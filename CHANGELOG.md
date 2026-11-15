@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed / 修复
+
+- **Dataset Maker on a small laptop screen**: at 1366x768 the title of step 4 (Clean captions before export) showed only its top edge, and nothing on Linux. The strip of four step names above the numbered sections is left out when the side panel is narrow (it repeated them and took two rows there); wider windows keep it.
+  - **小笔记本屏幕上的数据集制作**：在 1366x768 下，第 4 步（导出前清理字幕）的标题只露出一条边，在 Linux 上完全看不到。侧栏较窄时，不再显示编号区块上方那排四个步骤名（它重复了下面的内容，在这里还要占两行）；更宽的窗口照旧显示。
+
 ## [3.11.0] - 2026-11-16
 
 ### Added / 新增
