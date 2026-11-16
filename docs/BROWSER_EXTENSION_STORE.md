@@ -87,6 +87,7 @@ Save pictures from web pages into the SD Image Sorter program running on the use
 - Add-on id: `sd-image-sorter@rinne414.github.io`.
 - Source code: the package is the source. No bundler, no minifier; `browser-extension/build.py` only copies `browser-extension/src` and writes the manifest.
 - License: the repository's license.
+- Compatibility: desktop Firefox only. Leave "Firefox for Android" unticked on upload: the program does not run on a phone. Mozilla's linter (`web-ext lint`) reports 0 errors and one warning about exactly this (Firefox for Android reads `data_collection_permissions` from 142, the manifest says 140); the warning does not block the upload.
 
 ## Notes for the reviewer
 
@@ -105,3 +106,5 @@ No account is needed. Nothing leaves the computer.
 2. "Save pictures on this page...": the picker over a web page.
 3. The picker after saving.
 4. The saved pictures in the program's gallery.
+
+Take them from a real run, in English and in Chinese: the built extension loaded in a browser, paired with a scratch copy of the program on its default address, saving from a page whose pictures are your own. An optional fifth is the program's "Allow this browser extension?" question.
