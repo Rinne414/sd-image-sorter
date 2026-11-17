@@ -131,3 +131,4 @@ Take them from a real run, in English and in Chinese: the built extension loaded
 - "Test instructions" takes 500 characters; Username and Password stay empty.
 - "Submit for review" stays grey until the account's Settings page has a contact email and that email is verified. The email is shown publicly with the item.
 - Chrome lets no browser extension operate Web Store pages, the console included, so an automation extension cannot fill this form.
+- "Submit for review" asks twice: a confirmation with "Publish automatically after it has passed review" ticked, then a notice that the broad host permission may bring an in-depth review and a later publishing date. After that the item reads "Pending review". Unpublishing does not cancel a review.
