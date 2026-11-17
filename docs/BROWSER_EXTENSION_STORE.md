@@ -100,11 +100,34 @@ The extension talks to a program on the same computer, so it does nothing visibl
 
 No account is needed. Nothing leaves the computer.
 
+## Notes for the reviewer, short (Chrome Web Store "Test instructions", 500 characters at most)
+
+Needs a free program on the same computer; no account.
+1. Get the Windows or Linux package from https://github.com/Rinne414/sd-image-sorter/releases/latest , extract and start it (`run-portable.bat` or `./run-portable.sh`). It serves `http://127.0.0.1:8487`.
+2. In the extension's options press "Pair with the program", then Allow in the program's page.
+3. Right-click a picture on any web page and choose "Save to SD Image Sorter". It appears in the program's gallery.
+
+Nothing leaves the computer.
+
 ## Screenshots (1280 x 800)
 
-1. The options page, paired.
-2. "Save pictures on this page...": the picker over a web page.
-3. The picker after saving.
-4. The saved pictures in the program's gallery.
+Upload them in this order; a store list shows only the first one.
 
-Take them from a real run, in English and in Chinese: the built extension loaded in a browser, paired with a scratch copy of the program on its default address, saving from a page whose pictures are your own. An optional fifth is the program's "Allow this browser extension?" question.
+1. "Save pictures on this page...": the picker over a web page.
+2. The picker after saving.
+3. The saved pictures in the program's gallery.
+4. The options page, paired.
+5. The program's "Allow this browser extension?" question.
+
+Take them from a real run, in English and in Chinese: the built extension loaded in a browser, paired with a scratch copy of the program on its default address, saving from a page whose pictures are your own.
+
+## What the Chrome Web Store console asked (filled as a draft on 2026-11-17)
+
+- Title and summary are read from the package, per language. Nothing to type.
+- Screenshots have two required places: "Global screenshots" (every language) and "Localized screenshots" (the language chosen under "Current editing language"). The five English ones went into both; the five Chinese ones into "Localized screenshots" with Chinese (China) chosen. Each upload takes one file, and the pictures show in upload order.
+- Category "Tools" is offered. The store icon and the small promo tile are uploaded once, for all languages.
+- The Privacy tab asked for the single purpose, one justification each for contextMenus, storage, alarms, declarativeNetRequestWithHostAccess and the host permission, the data-usage boxes, the three certifications and the privacy policy URL. It showed no remote-code question for this package.
+- Distribution starts as Free of charge, Public, All regions.
+- "Test instructions" takes 500 characters; Username and Password stay empty.
+- "Submit for review" stays grey until the account's Settings page has a contact email and that email is verified. The email is shown publicly with the item.
+- Chrome lets no browser extension operate Web Store pages, the console included, so an automation extension cannot fill this form.
