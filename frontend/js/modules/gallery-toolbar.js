@@ -411,7 +411,16 @@
         const input = document.getElementById('gallery-search-input');
         if (!host || !input) return;
         host.textContent = '';
-        suggestState = { items, active: items.length ? 0 : -1, ctx };
+        // A typed part of a LoRA or checkpoint name is a search by itself (every
+        // name containing it), so Enter must keep what was typed: nothing in
+        // that list starts out picked. Down / Up, Tab or a click picks one name.
+        const typedPartSearches = ctx?.endpointKey === 'loras' || ctx?.endpointKey === 'checkpoints';
+        // A list drawn again while it is open (a late answer for the same text)
+        // keeps the row the user had moved to.
+        const pickedBefore = suggestState.items[suggestState.active]?.value;
+        const keptIndex = pickedBefore == null ? -1 : items.findIndex((item) => item.value === pickedBefore);
+        const startIndex = items.length && !typedPartSearches ? 0 : -1;
+        suggestState = { items, active: keptIndex >= 0 ? keptIndex : startIndex, ctx };
         if (!items.length) {
             host.hidden = true;
             input.setAttribute('aria-expanded', 'false');
@@ -447,7 +456,9 @@
     function moveSuggestActive(delta) {
         if (!suggestState.items.length) return;
         const count = suggestState.items.length;
-        suggestState.active = ((suggestState.active + delta) % count + count) % count;
+        // With nothing picked yet, Up goes to the last row and Down to the first.
+        const from = suggestState.active < 0 && delta < 0 ? 0 : suggestState.active;
+        suggestState.active = ((from + delta) % count + count) % count;
         const host = suggestHost();
         if (!host) return;
         Array.from(host.children).forEach((child, index) => {

@@ -431,10 +431,33 @@ test('a typed part of a LoRA or checkpoint name stands for every name containing
   await openGallery(page)
   const input = page.locator('#gallery-search-input')
 
-  await input.fill('lora:detail model:anima')
+  await input.click()
+  await input.pressSequentially('lora:detail model:anima', { delay: 20 })
+  // Enter at a person's pace, with the name list already showing: the typed part
+  // still stands for every name, not for the first one in the list.
+  const suggest = page.locator('#gallery-search-suggest')
+  await expect(suggest).toBeVisible()
+  await expect(suggest.locator('.gsq-suggest-item').first()).toContainText('animagine-xl-4.0')
+  await expect(suggest.locator('.gsq-suggest-item.is-active')).toHaveCount(0)
   await input.press('Enter')
+  await expect(suggest).toBeHidden()
   await expect.poll(async () => (await filterState(page)).loras).toEqual(['detail_tweaker', 'add_detail'])
   expect((await filterState(page)).checkpoints).toEqual(['animagine-xl-4.0', 'anima_baseV10'])
+
+  // The list is still there to pick one name: Down then Enter takes the first, Up from nothing the last.
+  await input.fill('')
+  await input.pressSequentially('model:anima', { delay: 20 })
+  await expect(suggest).toBeVisible()
+  await expect(suggest.locator('.gsq-suggest-item')).toHaveCount(2)
+  await input.press('ArrowUp')
+  await expect(suggest.locator('.gsq-suggest-item.is-active')).toContainText('anima_baseV10')
+  await input.press('ArrowDown')
+  await expect(suggest.locator('.gsq-suggest-item.is-active')).toContainText('animagine-xl-4.0')
+  await input.press('Enter')
+  await expect(input).toHaveValue('model:animagine-xl-4.0 ')
+  await input.fill('lora:detail model:anima')
+  await input.press('Enter')
+  await expect.poll(async () => (await filterState(page)).checkpoints).toEqual(['animagine-xl-4.0', 'anima_baseV10'])
   // The line under the box still says what was typed.
   await expect(page.locator('#gallery-search-preview')).toContainText('detail')
 

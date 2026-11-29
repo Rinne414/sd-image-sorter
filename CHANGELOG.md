@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Dataset Maker on a small laptop screen**: at 1366x768 the title of step 4 (Clean captions before export) showed only its top edge, and nothing on Linux. The strip of four step names above the numbered sections is left out when the side panel is narrow (it repeated them and took two rows there); wider windows keep it.
   - **小笔记本屏幕上的数据集制作**：在 1366x768 下，第 4 步（导出前清理字幕）的标题只露出一条边，在 Linux 上完全看不到。侧栏较窄时，不再显示编号区块上方那排四个步骤名（它重复了下面的内容，在这里还要占两行）；更宽的窗口照旧显示。
+- **Searching by part of a LoRA or checkpoint name**: typing `model:anima` and pressing Enter after the name list had appeared searched only for the first name in the list. Enter now keeps what you typed, so it finds every name containing it; Down, Up, Tab or a click still picks one name.
+  - **用部分名称搜索 LoRA 或模型**：输入 `model:anima` 后，如果等名称列表出现了再按回车，只会搜列表里的第一个名称。现在回车保留你输入的内容，会找出所有包含它的名称；要选其中一个，照旧用上下键、Tab 或点击。
 
 ## [3.11.0] - 2026-11-16
 
