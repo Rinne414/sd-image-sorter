@@ -21,7 +21,7 @@ If the recommended local files are present, the app auto-selects them and shows 
 ## Simple Rule For Non-Coders
 
 1. Extract the release package to a normal folder.
-2. Double-click `run.bat`.
+2. Double-click `SD Image Sorter.exe` (or `run-portable.bat` for the browser; `run.bat` when running from source).
 3. Open the browser UI and open **Feature Setup / Model Manager**.
 4. Click **Prepare / Download** on the feature you want, and follow any restart prompt.
 5. Only touch custom paths if you already know why you need them.

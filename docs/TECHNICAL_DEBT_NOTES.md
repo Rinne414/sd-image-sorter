@@ -1,7 +1,7 @@
 # SD Image Sorter - Technical Debt Notes
 
 **Updated:** 2026-07-07 (v3.5.0 pre-release Linux QA round in WSL2 Ubuntu: Debt-12 Linux ext4 + mounted-NTFS trash legs validated; Debt-13 WSL-mount timing measured; Linux GPU repair validated end-to-end on an RTX 3090 — `onnxruntime-gpu[cuda,cudnn]` installed and `CUDAExecutionProvider` loaded; the same round caught and fixed a missing execute bit on `run.sh` inside `linux.tar.gz` built on Windows hosts. Previous sweep: 2026-07-03.)
-**Purpose:** Record confirmed structural debt found during recent stability fixes, and provide a reusable prompt for deeper whole-repo debt audits.
+**Purpose:** Record confirmed structural debt found during stability fixes. Entries are dated; file paths are the ones current when the entry was written (`frontend/js/app.js` was split into `frontend/js/app/` in 2026-07).
 
 ## Scope
 
@@ -294,7 +294,7 @@ Use this structure for future confirmed-debt entries:
   The current code blocks permanent deletion and reports per-file failures, which is the safe release-hardening behavior. Full OS trash matrix validation requires real platform runs outside the current targeted unit tests.
 
 ### Debt-13: Scan count pass needs real large-folder timing validation
-- Status: largely resolved (2026-07-03 local + 2026-07-07 WSL leg). Local NTFS, 51,545 images (`L:\Pictures\AAA Reference`, faithful `_iter_images` replica): 0.31s cold / 0.21s warm — far below noticeable. WSL2-mounted leg (same library via `/mnt/l`, 51,716 images): 21.5s cold / 18.5s warm — the 9P protocol makes per-entry stat ~60x slower. Verdict: not a blocker — anyone scanning 50k images over a WSL mount will spend orders of magnitude longer in the metadata pass itself, and the count runs under the existing progress UI; but if a Linux-package-on-WSL user reports a long pre-thumbnail pause, this measurement is the explanation and the "counted path spool" shape below is the fix. Remaining unmeasured: real network shares and slow external disks.
+- Status: largely resolved (2026-07-03 local + 2026-07-07 WSL leg). Local NTFS, 51,545 images (a local reference library, faithful `_iter_images` replica): 0.31s cold / 0.21s warm — far below noticeable. WSL2-mounted leg (same library via `/mnt/l`, 51,716 images): 21.5s cold / 18.5s warm — the 9P protocol makes per-entry stat ~60x slower. Verdict: not a blocker — anyone scanning 50k images over a WSL mount will spend orders of magnitude longer in the metadata pass itself, and the count runs under the existing progress UI; but if a Linux-package-on-WSL user reports a long pre-thumbnail pause, this measurement is the explanation and the "counted path spool" shape below is the fix. Remaining unmeasured: real network shares and slow external disks.
 - Type: performance / release validation
 - Impact: medium
 - Risk if ignored:
@@ -494,114 +494,6 @@ Do not promote them to confirmed debt without direct verification.
   `frontend/js/image-reader.js`
   `frontend/js/image-obfuscate.js`
   `frontend/js/obfuscate-engine.js`
-
-## Prompt For Another AI To Audit Debt Across The Whole Software
-
-Use the prompt below as-is, or adjust the output format if needed.
-
-```text
-You are auditing technical debt in the whole SD Image Sorter codebase.
-
-Repository context:
-- Local web app
-- FastAPI backend
-- Vanilla HTML/CSS/JS frontend
-- SQLite database
-- Main areas: gallery, metadata parsing, tagging, sorting, censor editor, similarity, prompts, artist identification, packaging/release scripts
-
-Your job:
-- Find structural debt, not just obvious bugs
-- Cover the whole software, not only move/copy/save flows
-- Prioritize debt that can cause future regressions, hidden inconsistency, maintainability collapse, UX confusion, performance cliffs, or release risk
-
-What counts as debt:
-- data model ambiguity
-- duplicated business rules
-- hidden invariants enforced in scattered places
-- backend/frontend contract drift
-- global state abuse
-- overgrown files or modules with too many responsibilities
-- feature-specific patches where a shared abstraction is missing
-- fragile persistence/session models
-- unclear selection/filter/sort semantics
-- platform/path/runtime assumptions that are easy to violate
-- test coverage holes around important invariants
-- docs drift from actual behavior
-- dependency/version/runtime deprecation risk
-- release/build/update pipeline fragility
-
-What not to do:
-- do not spend most of the report on cosmetic style complaints
-- do not rewrite code
-- do not produce a vague “needs refactor” summary
-- do not focus only on security unless it is genuinely debt with structural impact
-
-Audit instructions:
-1. Read project docs first:
-   - AGENTS.md
-   - README.md
-   - docs/architecture.md
-   - docs/API.md
-   - docs/IMPROVEMENT_PLAN.md
-   - .plans/sd-image-sorter-release/docs/architecture.md
-   - .plans/sd-image-sorter-release/docs/invariants.md
-2. Then inspect both backend and frontend broadly.
-3. Trace at least these cross-cutting themes end to end:
-   - path identity and source resolution
-   - scan/import/rescan/update lifecycle
-   - derived state invalidation for tags/embeddings/captions/scores/predictions
-   - sort/filter/selection semantics
-   - save/export/edit flows that can overwrite indexed files
-   - manual sort session persistence and restore
-   - API contract consistency between frontend calls and backend responses
-   - large-file and large-library performance behavior
-   - release/update/build packaging assumptions
-4. Distinguish:
-   - confirmed debt
-   - likely debt needing quick validation
-   - non-issues
-5. Prefer concrete evidence with file paths and functions.
-
-Required output format:
-
-# Executive Summary
-- 5 to 10 lines only
-
-# Top Debts
-For each item:
-- Title
-- Type: data model / architecture / state / UX contract / performance / testability / operability / docs / dependency / release
-- Severity: critical / high / medium / low
-- Confidence: high / medium / low
-- Why it is debt
-- Evidence
-- Likely failure modes
-- Suggested direction, not full implementation
-
-# Debt Map By Area
-- Backend
-- Frontend
-- Database
-- API contracts
-- UX/workflow semantics
-- Tooling/release/update
-- Tests/docs
-
-# Cross-Cutting Invariants That Need To Be Made Explicit
-- list the rules the codebase currently depends on but does not express cleanly
-
-# Quick Wins
-- low-risk debt reductions that can be done without destabilizing product behavior
-
-# Dangerous Refactors
-- debt that should only be addressed with migrations, staged rollout, or broad regression coverage
-
-Quality bar:
-- be direct
-- avoid filler
-- do not confuse bugs with structural debt
-- do not mark something as confirmed debt unless you can point to real evidence
-```
 
 ## Phase 6 Structural Debt Reductions Applied On 2026-04-28
 
@@ -931,7 +823,7 @@ Quality bar:
   - Disk: codebook artifact is ~220 MB and is resolution-dependent. Other resolutions degrade in accuracy.
   - License: "research only" disclaimer the user inherits would need explicit consent.
   - False-positive risk: ~10% on Gemini-supported resolutions. On the user's primary library type (Stable Diffusion / ComfyUI / NovelAI), spectral patterns can collide and mislabel legitimate SD images as Gemini.
-  - Marginal benefit: the current C2PA byte-scan already caught real Gemini and real ChatGPT images in `L:\Pictures\AAA Reference\undid` (the `0E404B43...png` file is one verified example with `claim_generator_info.name: "OpenAI Media Service API"` near a `c2pa` anchor at offset 57). Adding pixel-detection only helps the smaller "C2PA also stripped" subset.
+  - Marginal benefit: the current C2PA byte-scan already caught real Gemini and real ChatGPT images in a local folder of unidentified pictures (the `0E404B43...png` file is one verified example with `claim_generator_info.name: "OpenAI Media Service API"` near a `c2pa` anchor at offset 57). Adding pixel-detection only helps the smaller "C2PA also stripped" subset.
   - No corresponding open-source detector for OpenAI gpt-image, so any pixel-level work would only solve half the problem.
 - Plan when revisited:
   1. Add a separate Setup card for "Gemini watermark detector (research, advanced)" that downloads the reverse-SynthID codebook and installs the `torch.fft` requirements. Default off.

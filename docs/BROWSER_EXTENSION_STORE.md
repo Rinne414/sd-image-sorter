@@ -121,14 +121,13 @@ Upload them in this order; a store list shows only the first one.
 
 Take them from a real run, in English and in Chinese: the built extension loaded in a browser, paired with a scratch copy of the program on its default address, saving from a page whose pictures are your own.
 
-## What the Chrome Web Store console asked (filled as a draft on 2026-11-17)
+## What the Chrome Web Store console asks (as of 2026-11)
 
 - Title and summary are read from the package, per language. Nothing to type.
-- Screenshots have two required places: "Global screenshots" (every language) and "Localized screenshots" (the language chosen under "Current editing language"). The five English ones went into both; the five Chinese ones into "Localized screenshots" with Chinese (China) chosen. Each upload takes one file, and the pictures show in upload order.
+- Screenshots have two required places: "Global screenshots" (every language) and "Localized screenshots" (the language chosen under "Current editing language"). Put the five English ones into both, and the five Chinese ones into "Localized screenshots" with Chinese (China) chosen. Each upload takes one file, and the pictures show in upload order.
 - Category "Tools" is offered. The store icon and the small promo tile are uploaded once, for all languages.
 - The Privacy tab asked for the single purpose, one justification each for contextMenus, storage, alarms, declarativeNetRequestWithHostAccess and the host permission, the data-usage boxes, the three certifications and the privacy policy URL. It showed no remote-code question for this package.
 - Distribution starts as Free of charge, Public, All regions.
 - "Test instructions" takes 500 characters; Username and Password stay empty.
 - "Submit for review" stays grey until the account's Settings page has a contact email and that email is verified. The email is shown publicly with the item.
-- Chrome lets no browser extension operate Web Store pages, the console included, so an automation extension cannot fill this form.
 - "Submit for review" asks twice: a confirmation with "Publish automatically after it has passed review" ticked, then a notice that the broad host permission may bring an in-depth review and a later publishing date. After that the item reads "Pending review". Unpublishing does not cancel a review.

@@ -27,7 +27,7 @@ They are **not** the preferred model for privacy censoring.
 - The privacy model commonly shared by Wenaka is published on CivitAI:
   [CivitAI model page](https://civitai.com/models/1736285/and-or-dickvaginatitsanuscum-yolov8-segment-model)
 - CivitAI currently requires login to download that asset directly.
-- The app-side integration in this project is based on the local `wenaka_yolov8s-seg` files already placed in this folder.
+- The program looks for `wenaka_yolov8s-seg` in `data/models/yolo/`; the Model Center downloads it there, or you can place the files yourself.
 
 ## Normal User Workflow
 

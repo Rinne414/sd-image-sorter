@@ -219,9 +219,9 @@ Example response:
 ```json
 {
   "folders": [
-    "L:/Pictures/AAA Reference/AAAwith prompt",
-    "L:/Pictures/AAA Reference/AAAwith prompt/NSFW",
-    "L:/Pictures/AAA Reference/AAAwith prompt/SFW"
+    "D:/Pictures/SD/with prompt",
+    "D:/Pictures/SD/with prompt/NSFW",
+    "D:/Pictures/SD/with prompt/SFW"
   ]
 }
 ```
@@ -236,7 +236,7 @@ Example response:
   "roots": [
     {
       "id": 1,
-      "path": "L:/Pictures/AAA Reference",
+      "path": "D:/Pictures/SD",
       "label": null,
       "enabled": 1,
       "added_at": "2026-06-06T12:00:00",
@@ -2718,7 +2718,7 @@ Turn watching on or off for one library root. Body: `{"watch": true}` (`watch` i
 ```json
 {
   "id": 1,
-  "path": "L:/Pictures/AAA Reference",
+  "path": "D:/Pictures/SD",
   "library_id": "main",
   "label": null,
   "enabled": 1,
@@ -2752,7 +2752,7 @@ Live state of the folder watcher. Read-only.
   "roots": [
     {
       "root_id": 1,
-      "path": "L:/Pictures/AAA Reference",
+      "path": "D:/Pictures/SD",
       "library_id": "main",
       "mode": "native",
       "state": "watching",

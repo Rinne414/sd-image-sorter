@@ -52,6 +52,12 @@ This project now treats SQLite schema changes as versioned application code, not
   queries only use them to narrow which pictures the original LIKE conditions test, so a database whose SQLite has no
   FTS5 trigram tokenizer (older than 3.34) skips them and searches as before. `db_search_index.drop_search_index()`
   removes them (a rewound schema needs that, because the triggers read `sidecar_caption`).
+- Migration 068 adds `collections.parent_id` (a collection inside another collection). Additive and nullable;
+  existing collections stay top-level.
+- Migration 069 adds `images.note` (a note the user writes on a picture) and puts it into the text search index of
+  migration 067.
+- Migration 070 adds expression indexes for the `steps:`, `cfg:` and `sampler:` searches and for name order in a
+  large library. Derived data only.
 
 ## Downgrade Policy
 

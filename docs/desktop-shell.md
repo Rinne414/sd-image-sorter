@@ -81,7 +81,7 @@ The shell is a separate, rarely changing layer with its own version (`desktop/pa
 
 ## Shell choice: spike measurements (2026-10-23)
 
-Both spikes loaded the same isolated backend copy (port 8631, synthetic data) on the owner's PC (Windows 11, RTX 3090 machine, shared with other work, so absolute numbers carry some noise). Spike sources: the S6 scratch folder, not the repo.
+Both spikes loaded the same isolated backend copy (port 8631, synthetic data) on one Windows 11 PC that was also doing other work, so absolute numbers carry some noise. The spike sources are not in the repo.
 
 | | Electron 44.7.0 (electron-builder 26.15.3) | Tauri 2 (tauri 2.12.5, CLI 2.12.3, WebView2 155) |
 |---|---|---|
@@ -98,17 +98,17 @@ Both spikes loaded the same isolated backend copy (port 8631, synthetic data) on
 
 Not measurable here: a real drop into Photoshop, a browser upload field, ComfyUI's canvas and Explorer (needs a person at the mouse; listed for acceptance), and Linux (no Linux desktop on this PC).
 
-**Decision rule** (research D, section 8): pick the smallest shell that passes drag-out into all four targets on Windows and plays H.264/VP9 on both OSes without extra packages; otherwise Electron.
+**Decision rule**: pick the smallest shell that passes drag-out into all four targets on Windows and plays H.264/VP9 on both OSes without extra packages; otherwise Electron.
 
 **Decision: Electron.** Tauri is far smaller and lighter in the tray, but the rule's conditions cannot be shown for it: its drag-out call did not complete in the automated check while Electron's did, the four real drop targets need a manual test, and on Linux Tauri renders with WebKitGTK, whose H.264 playback depends on distro GStreamer packages (Tauri/WebKit docs) - "without extra packages" fails there. With the rule inconclusive, the brief says Electron. To narrow Electron's tray cost, the shell releases the page after 10 minutes hidden (the 71 MB private / 250 MB working-set row above is that state). The shell is kept thin (tray, shortcut, drag, windows, child process) so a later port to Tauri stays cheap if size or tray RAM draws complaints.
 
-## Verification (S6)
+## Verification
 
 - `desktop`: `npm test` - 13 pure-helper tests (app-root search, Python choice, backend env, port plan/attach, origin check, drag paths, shortcut parsing, settings, strings in both languages, Linux autostart entry).
 - Backend: `tests/test_desktop_shell_backend.py` (pause/resume, pause endpoint, Quick collect folder/skip/ids, unchanged default import, refused destination, lifeline fires on shell exit and for an already-gone shell, lifeline off by default).
 - Packaged shell driven with Playwright's Electron support on an isolated copy (port 8631, scratch data, synthetic pictures, windows kept off the visible screen): backend started by the shell, UI shown, second launch focuses the first, close keeps it in the tray with the backend answering, the registered Ctrl+Alt+Space callback shows the window with `#gallery-search-input` focused (a real OS key press was also checked once), dragstart on a card cancels the browser drag and calls `startDrag` with the card's file, and with both files of a two-card selection, Settings > Desktop toggles and shortcut capture, tray Pause/Resume reaching `/api/watch/status`, Quick collect importing a dropped synthetic PNG into `output/collected` and the gallery refreshing, no console errors. Process list before Quit: shell processes + `python main.py --port 8631`; after Quit: none. Killing only the shell's main process: the backend left within 8 s.
 
-### Owner acceptance (needs a person)
+### Checks that need a person
 
 1. Drag a picture card from the shell's gallery into Explorer, Photoshop, a browser upload field and ComfyUI's canvas; each should receive the real file. Drag two selected cards into Explorer.
 2. Right-click the tray icon: the menu shows Open, Quick collect, Pause folder watching, Quit; Pause turns into Resume.

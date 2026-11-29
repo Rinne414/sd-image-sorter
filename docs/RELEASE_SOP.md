@@ -6,7 +6,7 @@
 
 ## CRITICAL: GitHub Release Notes Structure
 
-The in-app "Check Update" popup (`app.js:_showUpdatePopup`) truncates
+The in-app "Check Update" popup (`frontend/js/app/update-popup.js`, `_showUpdatePopup`) truncates
 `release_notes` to the **first 200 characters** and displays it as "更新说明".
 The release body is fetched raw from `release.body` via the GitHub API
 (`update_service.py`).
@@ -26,7 +26,7 @@ instructions.**
 7. ---
 8. ## Validation / 验证  (CI results, one line)
 9. ---
-10. ## ⬇️ Download guide  (LAST — GitHub web readers see it, in-app users don't)
+10. ## ⬇️ Download guide  (GitHub web readers see it, in-app users don't)
 11. ---
 12. ## Checksums
 ```
@@ -55,7 +55,7 @@ Each bullet:
   - 中文描述。
 ```
 
-### Download Guide (ALWAYS LAST)
+### Download Guide (last explanatory section; only Checksums follows)
 
 ```
 ## ⬇️ Which file should I download? / 我该下载哪一个？
@@ -111,7 +111,30 @@ gh release view vX.Y.Z --json assets --jq '.assets[].name'
 - [ ] Full CI green (backend + E2E)
 - [ ] `build_release_packages.py` completes without errors
 - [ ] `python scripts/lazy_release_qa.py --skip-server` passes (asset completeness + SHA256-vs-manifest gate)
+- [ ] The exact Windows package, extracted into a fresh folder, starts and works as a new user
+- [ ] An install of the previous version updates to this one through its own in-app updater, user data intact
 - [ ] All 6 assets uploaded to GitHub release
 - [ ] Release notes first 200 chars are a useful bilingual summary (NOT download guide)
 - [ ] Release notes contain download guide section (at bottom)
 - [ ] Checksums table present
+- [ ] The checksums heading is exactly `## Checksums` (a test pins it)
+
+## Release QA script
+
+`scripts/lazy_release_qa.py` checks the built packages in `artifacts/release/`
+and can drive an isolated copy of the program (its own temporary data and
+database, a random local port, synthetic pictures).
+
+| Command | What it does |
+|---|---|
+| `python scripts/lazy_release_qa.py --skip-server` | Manifest SHA-256 and sizes, archive integrity, required files present, no dev or runtime folders packaged |
+| `python scripts/lazy_release_qa.py` | The above, then starts the backend and exercises scan, gallery, filters, selection export, thumbnails, copy, obfuscation round trip and the status endpoints |
+| `... --frontend` | Also clicks through the interface in a real browser (Playwright) |
+| `... --frontend --image-count 10000 --scan-timeout 900` | The same on a larger synthetic library |
+
+On failure the script prints the failed step and the end of the backend log.
+Its workspace is `.tmp/lazy-release-qa/` (`backend.log`, `images/`,
+`runtime-data/images.db`); `--keep-workdir` keeps the previous one.
+
+It does not judge the look, real model output quality, or anything on a real
+library: those are checked by hand before a release.

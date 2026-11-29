@@ -42,6 +42,7 @@ The surface is query + export + tagging ONLY — the assistant can never move, d
 | `semantic_search` | 语义找图（"a girl under cherry blossoms"）。需要先在「相似」页构建过一次向量；没构建时返回空结果而非报错。 |
 | `list_library` | 图库里有什么：`facet` = `tags` / `checkpoints` / `loras` / `prompts`，可加子串过滤 `q`。 |
 | `add_tags` / `remove_tags` | 批量加/删标签（按 `image_ids`；支持 `dry_run=true` 先预览影响面）。 |
+| `start_dataset_readiness` / `get_dataset_readiness` | 导出前的只读检查：用和之后导出完全相同的设置启动，返回 `report_id`，再用它查结果。 / Read-only check before an export: start it with the exact settings of the later export, then poll the returned `report_id`. |
 | `export_dataset` | 导出训练集（复制到 `output_folder`，原图不动）：caption sidecar、触发词、命名模式、`trainer_config="kohya_toml"` 生成现成的 dataset_config.toml、`mask_export` 附带蒙版。 |
 | `library_stats` | 图库总量、今日新增等汇总。 |
 

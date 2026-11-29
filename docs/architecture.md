@@ -114,7 +114,6 @@ Package-local runtime state is stored outside `backend/` code paths:
 - `data/thumbnails/` (thumbnail cache)
 - `data/models/` (downloaded runtime models)
 - `data/state/sort-session.json` (manual sort persisted session)
-- `data/config/interface.json` (which interface `/` opens)
 - `update/` (update downloads/logs/state/worker workspaces)
 
 All runtime paths are configurable by environment variables in `backend/config.py`.

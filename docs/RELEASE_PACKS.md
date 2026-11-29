@@ -51,7 +51,7 @@ There is **no `macos-portable-*.tar.gz` asset** by design. macOS users should cl
 Intel Mac supports the **core runtime and core-only development/test lock**. `backend/requirements-dev.txt` extends `requirements-core.txt`, excludes Torch/CUDA packages, and remains installable for Intel Mac CI and contributors. Do not install the separate full-AI `backend/requirements.txt` there because upstream publishes no current macOS x86_64 Torch wheel. Full-AI development requires macOS 14+ Apple Silicon, Windows, or Linux; ordinary Intel Mac users should keep the default core install.
 
 
-The reasons are documented in [`docs/AI_DECISION_LOG.md`](AI_DECISION_LOG.md) under **ADR-2026-05-24: macOS portable bundle deferred**, summarised here:
+The reasons are documented in [`docs/AI_DECISION_LOG.md`](AI_DECISION_LOG.md) under **ADR-AI-20260524-114: macOS portable bundle deferred**, summarised here:
 
 1. **Gatekeeper friction without notarization.** A macOS portable would need [Apple Developer notarization](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) (\$99 / yr Apple Developer Program) to launch without `"developer cannot be verified"` warnings on every fresh download. Without notarization, every user has to right-click → Open or `xattr -dr com.apple.quarantine sd-image-sorter/` before launching — a much worse first-run experience than the Windows / Linux portable double-click flow.
 2. **macOS users almost always already have Python.** Homebrew, `pyenv`, `asdf`, and `uv` are standard on macOS dev machines, so the "no system Python" pain point that drove the Linux portable basically does not exist on macOS. The existing `./run.sh` source path already creates a venv and installs deps; PR #12 fixed Darwin-clone detection so this works on the source bundle.
@@ -109,9 +109,9 @@ Every app package writes `update/package-manifest.json` with a
 - The release builder rejects an explicit request to include model payloads,
   so a future packaging call cannot accidentally turn into redistribution.
 
-## Manual App Updates
+## App Updates
 
-The app only checks for updates when the user clicks the update button.
+The program checks for a new version once, 30 seconds after it opens and at most once a day (Settings can turn this off), and when the user clicks the update button. It only reminds: nothing is downloaded or installed until the user presses Update.
 
 - Default channel: GitHub Releases
 - If GitHub is unreachable, the app will suggest setting up an update proxy
