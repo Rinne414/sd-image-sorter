@@ -51,17 +51,6 @@
 
 **SD Image Sorter：把“AI 图满盘爆炸、参数到处失踪、好图根本挑不出来、发出去前还得重新打码”的崩溃现场，硬生生压成“扫描、读取、打标、分拣、查重、炼词、识别、打码、加扰、评分”一套打完的本地工作流。**
 
-### v3.5 有什么新东西
-
-- **多个图库**：主图库、NAI style、ComfyUI 这类长期图集各自独立，图片、筛选、合集、数据集项目互不串库；图可以在图库之间搬。
-- **首页三个任务**：LoRA 数据集、批量整理、Pixiv 成套发布。点进去以后顶栏只留这条流程要用的页面，点任务名称还能看到每一步要做什么。
-- **Pixiv 成套发布**：挑图、打码、排顺序、批量改名，导出一组能直接上传的图。还没打码的图也能照原图一起导出，由你决定。
-- **数据集工作台**：项目可以保存、随时接着做；Smart Tag 一次跑完 WD14 + VLM；遮罩编辑、导出前审计、导出 kohya 等训练格式。
-- **模型中心**：第一次用某个 AI 功能时，先告诉你要下载多大、要不要重启；需要重启时一键重启，回来接着做。
-- **不再硬挡**：数量上限、导出条件这类硬卡改成提醒，让你自己选。
-- **更快**：图库翻页从 0.36 秒降到 0.045 秒；批量打标 1000 张从 170 秒降到 106 秒（实测）。
-- **中英文完整**：中文界面里的按钮提示也都是中文。
-
 ### v3.11.0
 
 - **新图片与留 / 汰**：首页的“新图片”只看上次挑选之后生成的图；留 / 汰结束后可以直接把保留的移走、把剔除的送进回收站，上一次的结果会留着。
@@ -73,66 +62,7 @@
 - **大图库更快**：10 万张图时搜索快约十倍，空闲内存从 880 MB 降到 147 MB。
 - **只保留一套界面**：V Opus 和试验界面已停用，旧地址会直接打开程序。
 
-### v3.10.2
-
-- **桌面程序更顺手**：桌面程序里能新建和重命名图库；所有询问都改用程序自己的对话框；更新后第一次打开会说明改了什么；设置里有了“关于”（版本、检查更新、复制诊断信息）。
-
-### v3.10.1
-
-- **QQ 图片能读图**：从 QQ 复制或拖出的图片可以直接在读图里打开；导入不再擅自在原文件夹生成 `_real.png`，还原聊天伪装图改为导入时的选项，默认关闭。
-
-### v3.10.0
-
-- **V Opus 补齐经典功能**：画风地图、视频（筛选、播放、安装）、GIF/视频打码、收集与浏览器扩展、发送到生成器、聊天伪装、提示词预设、桌面设置、自定义顶栏等都进了 V Opus 和新界面，并都能用 Ctrl K 找到。
-
-### v3.9.2
-
-- **图库刷新提示**：原地刷新较久时“加载更多”一行会显示“正在更新图库…”；你正在看的图被删掉时，由紧接着的那张接替位置。
-
-### v3.9.1
-
-- **检查覆盖文件夹里的图**：健康检查和角色纯度都会检查从文件夹导入的图；所有底模（SDXL、FLUX、Krea 2、Anima）都能精确计数 token；读不到的图保留 AI caption 和分数；删除、清理重复、加密等长操作不再卡住程序。
-
-### v3.9.0
-
-- **数据集检查新增三项**：人数标签冲突的修正（可预览、逐张勾选、可撤销）、可能糊或过平的图的提示、Anima 的精确 token 数（第一次使用时下载约 14 MB 的分词器文件）；经典界面和 Vopus 都有。
-
-### v3.8.1
-
-- **英文数量与中文补全**：英文界面数量为 1 时用单数，不再写 image(s)；中文界面里残留的英文提示补上中文。
-
-### v3.8.0
-
-- **桌面程序（Windows）**：解压后双击 `SD Image Sorter.exe`，关掉窗口会留在托盘；Ctrl+Alt+Space 随时叫出；图库里的图可以直接拖进别的程序。`run-portable.bat` 照旧用浏览器打开。
-- **自己收集新图**：给输出文件夹勾上「监看新图片」，ComfyUI / WebUI 新出的图几秒内进图库；浏览器扩展右键存网上的图；在图库里 Ctrl+V 粘贴；视频也能放进图库。
-- **送回生成器**：右键图片可以复制 WebUI / NovelAI 提示词、复制或保存 ComfyUI 工作流，或直接在 ComfyUI 再跑一次。
-- **打标更新**：12 GB 以上的 NVIDIA 显卡默认用 PixAI v1.0（认得更多新角色，会标作品名）；新增 DanbooruTagQuery B/16 与 L/16；VLM 提示词可以存成自己的预设。
-- **导出更顺**：LoRA caption 每个标签只写一次，导出预览跟着最新的标签，生成器分页的张数跟着筛选变。
-
-### v3.7.0
-
-- **两套界面，同一个图库**：经典界面仍是首页，第二套界面 Vopus 在设置 → 界面里切换，选择会被记住。
-- **升级前备份数据库**：数据库升级前会先在 `data/backups` 留一份副本。
-- **操作结果如实说明**：移动、撤销、导出、批量打码都会说清楚最后结果；没撤销完的可以再撤销一次。
-- **键盘和后退键**：按住 Ctrl 时字母快捷键不再触发，Ctrl+Shift+R 能强制刷新；浏览器后退键和鼠标侧键像 Esc 一样退一层。
-
-### v3.6.1
-
-- **保存不用先设置**：打码、Pixiv 成套发布、视频打码在保存文件夹留空时存到程序里的 `output` 文件夹；同一张图再存一个版本会自动加编号（`name_2`），不用手动改名。
-- **手动排序跳过已分类的图**：自动分类或手动排序处理过的图不再重复出现，一键可重新包含；撤销会说明撤销了什么。
-- **LoRA 数据集**：默认导出每个标签只写一次、触发词照你输入的写，并采用 kohya 的 `<repeats>_<名称>` 文件夹；打码的调色预览重新显示在图上。
-
-### v3.6.0（vFable）
-
-- **ComfyUI 提示词读对了**：Impact Pack 管线、TIPO / WD14 屏蔽词、高清修复第二遍，不再把反向混进正向或存两遍；设置 → 数据集体检 里新增「重读 ComfyUI 提示词」，一键修好以前扫进来的图。
-- **打码**：Windows CPU 安装能读新版 PyTorch 导出的 YOLO（ONNX opset 22）了；读不了时会说清楚是 opset 不匹配。
-- **图库与数据集**：搜索不再套用打了一半的标签；caption 的 `{quality}` 在有 deepghs 动画等级时改用它。
-
-### v3.5.1
-
-- **视频和 GIF 打码**：文件夹里的 GIF 和视频可以逐帧自动打码；可选动漫检测器和脸部保护。
-- **隐私**：聊天伪装、把队列收成循环 GIF、去掉藏在像素里的提示词。扫描会把伪装图的真图另存为 `_real.png`。
-- **美学分**：可选 Waifu Scorer V3 和 deepghs 动画等级。3.5.0 以前的分数仍保留，需要时再重算。
+更早的版本见 [CHANGELOG.md](CHANGELOG.md)。
 
 ### 为什么选 SD Image Sorter？
 
@@ -174,10 +104,6 @@ Eagle、Billfish 是通用素材库，不列入这张 SD 工作流细表。详�
 - **真适合大图库**：几千张图不是展示案例，是默认使用场景。
 - **真有速度感**：WASD 手动分拣、批量动作、后台进度、快捷键都不是摆设。
 - **真有界面**：不是冷冰冰的调试页。中性石墨底、单一强调色、发丝线分隔，长时间看图不累。
-
-## 截图
-
-顶部 GitHub 附图是目前仓库能稳定显示的界面预览。`docs/screenshots/` 目录没有随仓库发布的 PNG，因此不再嵌入会裂图的本地路径。
 
 ## 核心功能
 
@@ -335,7 +261,7 @@ Eagle、Billfish 是通用素材库，不列入这张 SD 工作流细表。详�
 2. 解压到任意目录
 3. 双击 `SD Image Sorter.exe`。第一次启动会弹出一个控制台窗口，安装核心组件（要联网，要几分钟，进度都在那个窗口里）；之后程序在自己的窗口里打开。第一次还会问要不要在桌面和开始菜单放快捷方式（不需要管理员权限，也可以之后在托盘菜单里创建）
 4. 只想用浏览器：双击 `run-portable.bat`，浏览器会自动打开 `http://localhost:8487`（请用近两年的桌面浏览器：Chrome / Edge 89+、Firefox 108+、Safari 16.4+；画风地图需要 WebGL）。两种启动方式用的是同一个文件夹里的同一份数据，不要同时开两个
-5. 首次使用请点击右上角 **Setup Now** 下载所需的 AI 模型
+5. 首次使用请点右上角的齿轮（设置），打开 **模型中心**，下载所需的 AI 模型
 6. 退出：托盘图标右键 → 退出。关闭窗口只是收到托盘，文件夹监看继续工作（可在 设置 > 桌面 里改成关闭即退出）
 7. 程序内更新只更新程序文件，不会替换 `SD Image Sorter.exe`，也不会装上它。如果某个版本需要新的桌面程序，「检查更新」会告诉你去下载完整包，不会半途更新。3.8.0 之前装的、一直在程序里更新的，文件夹里没有桌面程序：先退出程序，把完整包解压到原来的文件夹并覆盖即可（`data` 文件夹不在包里，图库、设置和模型都会保留），设置页的「桌面」一栏也会这样提示
 
@@ -402,12 +328,12 @@ run.bat
 | 状态 | 功能 | 说明 |
 |:--|:--|:--|
 | 第一次 `run.bat` 后直接可用 | 扫描 / 导入图库、浏览、筛选、搜索、批量选择、自动分类、WASD 手动分类、Prompt Helper、元数据读取、手动打码编辑器、导出同名 sidecar | 只依赖轻量核心包；不会在启动时主动拉 Torch / SAM3 / NudeNet / Ultralytics / FastEmbed。用到对应功能时再下载该模型，并显示安装进度。 |
-| 需要下载模型文件，但不需要额外 Python 包 | WD14 / Camie / PixAI / DanbooruTagQuery / OppaiOracle / CL Tagger v2 ONNX 打标 | 点击 **功能准备 / Prepare** 或首次打标时下载模型文件；ONNX Runtime 已在核心依赖里。CL Tagger v2 需先接受 Hugging Face 条款。 |
+| 需要下载模型文件，但不需要额外 Python 包 | WD14 / Camie / PixAI / DanbooruTagQuery / OppaiOracle / CL Tagger v2 ONNX 打标 | 在 **模型中心** 点 Prepare，或首次打标时下载模型文件；ONNX Runtime 已在核心依赖里。CL Tagger v2 需先接受 Hugging Face 条款。 |
 | 需要 Prepare / Download，可能要求重启 | CLIP 相似搜索、美学评分、画师识别、NudeNet、Privacy YOLO、SAM3、ToriiGate | 如果准备过程安装了 Python 包，界面会提示重启。一般 Torch 功能在 macOS 上仅支持 macOS 14+ Apple Silicon；SAM3 仍需 Windows/Linux 的 NVIDIA CUDA。ToriiGate 首次模型约 9.6 GB，SAM3 / Torch 也会占用较多空间。 |
 
-缩略图缓存默认上限是 **500 MB**。它只删可重新生成的缩略图，不会删原图；你可以在 **功能准备 → 磁盘占用 → 缩略图缓存上限** 改大小，填 `0` 可关闭持久缩略图缓存。界面会提示取舍：上限越低越省磁盘，但大图库滚动时可能更常重建缩略图，CPU / 硬盘 IO 会更忙。
+缩略图缓存默认上限是 **500 MB**。它只删可重新生成的缩略图，不会删原图；你可以在 **设置 → 磁盘占用 → 缩略图缓存上限** 改大小，填 `0` 可关闭持久缩略图缓存。界面会提示取舍：上限越低越省磁盘，但大图库滚动时可能更常重建缩略图，CPU / 硬盘 IO 会更忙。
 
-旧用户如果之前已经安装过全量 AI Python 包，可以在 **功能准备 → 磁盘占用 → Python 运行环境** 点击「下次启动重建轻量运行环境」。它只会安排下次启动器启动时重建 Python 运行环境，源码/Linux 版会重建 `backend/venv`，Windows 便携版会清掉嵌入式 Python 的已安装包；不会删除 `data/`、`images.db`、设置、缓存或已下载模型。
+旧用户如果之前已经安装过全量 AI Python 包，可以在 **设置 → 磁盘占用 → Python 运行环境** 点击「下次启动重建轻量运行环境」。它只会安排下次启动器启动时重建 Python 运行环境，源码/Linux 版会重建 `backend/venv`，Windows 便携版会清掉嵌入式 Python 的已安装包；不会删除 `data/`、`images.db`、设置、缓存或已下载模型。
 
 ### GPU / 运行时说明
 
@@ -418,16 +344,10 @@ run.bat
 - NVIDIA 全量模式首次启动如果停在 `Checking Windows ONNX Runtime package state...`，可能是在补 CUDA / cuDNN 运行库；新版会显示真实 pip 进度，不是死机
 - Intel Arc / AMD Radeon 在全量模式下会切到 `onnxruntime-directml`
 - 没有合适 GPU 也能 CPU 跑，只是慢一些
-- `v3.0.2` 修了 Windows 下部分显卡 VRAM 识别不准导致 batch size 偏保守的问题
-- `v3.0.3` 修了 portable launcher 无视 `SD_IMAGE_SORTER_PORT` 打开错误 URL、Civitai 下载 403、艺术家识别诊断接口一直回 `available:false`、ToriiGate 首次下载没有明确 5 GB 提示
-- `v3.0.4` 收口了 4 个发布阻塞：Reader 剪贴板图片会明确提示 metadata 可能丢失、`censor-legacy` prepare 改成结构化 `409` 登录墙错误、scan 会隔离 corrupt/truncated 图片、similarity 进度会点名跳过/坏图/失败项
-- `v3.0.5` 自动 GPU 安全策略、Censor 侧栏布局、流式扫描、版本同步
-- `v3.0.6` ComfyUI 高级工作流 prompt 提取、LoRA 权重显示、VAE/CLIP 提取、aesthetic 冻死修复、JPG/WebP metadata 保留、禁用 LoRA 过滤、Artist ID 进度修复
-- `v3.1.0` Reader 可直接编辑 metadata 并另存新图（png/webp/jpg）、同路径覆盖先确认；扫描更早可浏览且后台继续补图/补 metadata；新增「重连遗失文件」流程（图被改名/移动后不用重新导入）；Feature Setup 新增「磁盘占用」面板（tmp / pip 缓存 / 缩略图 / 通用缓存可勾选清理，模型与 HF/Torch runtime 只读保护）；自动分类批量移动/复制可中途取消；美学分数与画师筛选并入排序通道；identify-batch / obfuscation 单次上限提到 5 万、后端 image_ids 上限 500 万；新增 Camie / PixAI tagger；新增 SAM3 Pro 文字 prompt 分割（实验性，建议主打码继续用 NudeNet 或 Wenaka）；修了 Clear gallery ReferenceError、自动移动 0% 卡死、批量打标走批量 DB 查询、相似度死锁正确报错并支持取消、手动分类撤销失败回滚 session、aesthetic 停止后分数不再消失、Windows 第一次启动 CUDA wheel 不再被旧的 CPU torch 误导、WSL/Linux 下旧 Windows 路径（`L:\...`）图库不再丢缩略图；SAM3 后端从 `sam3==0.1.3` 换到 `transformers.Sam3Model`，Portable 内建 Python 升到 3.12.8；`file://` 协议模型下载默认拒绝（除非显式打开测试旗标）；跨平台 lockfile 哈希修好，CI 在 Linux + Windows 双平台全套通过
 
 ### 无法访问 HuggingFace？
 
-打开 **Setup Now**（模型管理器），顶部有 **Download Source** 下拉选单：
+打开 **模型中心**，顶部有 **下载源** 下拉选单：
 
 - **Auto** — 先试 HuggingFace，失败自动走 hf-mirror.com
 - **hf-mirror.com** — HuggingFace 镜像
@@ -443,7 +363,7 @@ run.bat
 |----------|----------|----------|
 | 第一次启动，或更新后依赖有变化 | PyPI。安装前会同时试 pypi.org 和清华、阿里、中科大镜像，选最快的 | 只下载 Python 套件，不送你的数据 |
 | 第一次用某个 AI 功能，或在模型中心点下载 | Hugging Face（失败时改用 hf-mirror.com）、ModelScope、GitHub、Civitai（隐私 YOLO 模型） | 只下载模型文件；有的功能还会自动安装它需要的 Python 套件 |
-| 检查更新 | GitHub | 只查询有没有新版本。两个界面默认都在打开 30 秒后自动查一次（原版界面一天最多一次），可以在设置里关掉；只提醒，你按「更新」之前不会安装任何东西 |
+| 检查更新 | GitHub | 只查询有没有新版本。默认在打开 30 秒后自动查一次，一天最多一次，可以在设置里关掉；只提醒，你按「更新」之前不会安装任何东西 |
 | 你点「安装视频支持」 | GitHub（BtbN/FFmpeg-Builds） | 只下载 ffmpeg 的 LGPL 版本（Windows 约 77 MB，Linux 约 64 MB），按发布页的 SHA256 校验后放进程序的 data/tools/ffmpeg。系统里已有 ffmpeg 时不用下载 |
 | 你设置了云端 VLM / LLM，并用它打标、写描述或翻译 | 你填的服务（OpenAI 兼容接口、Anthropic、Google Gemini / Vertex） | **会送出图片**（缩小后的 JPEG）和提示词。不想上传图片，就不要设置云端服务，或改用本机的 Ollama |
 | 数据集翻译选了外部翻译服务 | Google 翻译、MyMemory、百度等 | 只送要翻译的标签或句子，不送图片。默认用你设置的 VLM |
@@ -629,6 +549,10 @@ run.bat
 sd-image-sorter/
 ├── backend/            # FastAPI + SQLite + AI model orchestration
 ├── frontend/           # Vanilla HTML / JS / CSS UI
+├── desktop/            # 桌面程序外壳（Electron）
+├── browser-extension/  # 浏览器扩展（把网页上的图存进图库）
+├── scripts/            # CI、打包、发布检查
+├── docs/               # API、架构、发布说明
 ├── data/               # 运行时状态（images.db、thumbnails、models、state 等）
 ├── models/             # 发布时附带的基础模型文件（运行时会同步到 data/models）
 ├── run-portable.bat    # Windows 便携版入口
@@ -709,17 +633,6 @@ Eagle and Billfish are general asset managers and are not in this SD-workflow ta
 
 **SD Image Sorter turns “my AI image folder is a landfill” into a fast local workflow for finding, filtering, tagging, sorting, comparing, and cleaning your best shots.**
 
-### What's new in 3.5
-
-- **Multiple libraries**: long-lived sets (Main, NAI style, ComfyUI, ...) each keep their own images, filters, collections, and dataset projects; images can move between libraries.
-- **Three missions on the home page**: LoRA dataset, batch organize, Pixiv set publishing. Inside a mission the top bar shows only the pages that flow needs, and the mission name lists what each step asks.
-- **Pixiv set publishing**: pick, censor, order, batch rename, and export a set that is ready to upload. Images you did not censor can be exported as they are; you decide.
-- **Dataset workbench**: saved projects you can come back to, Smart Tag (WD14 + VLM in one pass), masks, a pre-export audit, and kohya-style export.
-- **Model Center**: before a first-time download it tells you the size, the packages, and whether a restart follows; a restart is one click and the setup continues afterwards.
-- **No hard stops**: caps and export gates became warnings with a choice.
-- **Faster**: gallery page 0.36 s to 0.045 s; Mass Tag on 1,000 images 170 s to 106 s (measured).
-- **Complete Chinese and English UI**, tooltips included.
-
 ### v3.11.0
 
 - **New Pictures and Keep / Reject**: New Pictures on Home shows only what was made since your last cull; when a Keep / Reject session ends you can move the kept and send the rejected to the recycle bin from one line, and the last result is remembered.
@@ -731,66 +644,7 @@ Eagle and Billfish are general asset managers and are not in this SD-workflow ta
 - **Faster in a large library**: at 100,000 pictures the search is about ten times faster, and idle memory went from 880 MB to 147 MB.
 - **One interface**: V Opus and the trial interface are retired; the old addresses open the program.
 
-### v3.10.2
-
-- **Desktop program fixes**: New and Rename library work in the desktop program; every question uses the program's own dialog; the first start after an update says what changed; Settings has an About section (version, update check, diagnostics).
-
-### v3.10.1
-
-- **QQ pictures in the Reader**: pictures copied or dragged from QQ open in the Reader; imports no longer write `_real.png` files into your folders unasked: restoring chat disguises is an import option, off by default.
-
-### v3.10.0
-
-- **V Opus has every classic feature**: the Style Map, videos (filter, playback, install), GIF and video censoring, collecting and the browser extension, Send to generator, the chat disguise, prompt presets, desktop settings, top-bar customization and the rest are in V Opus and the new interface, each with Ctrl K.
-
-### v3.9.2
-
-- **Refresh notice**: a long refresh in place says "Updating the gallery…" in the Load More row; when the picture you were reading is deleted, the next one takes its place.
-
-### v3.9.1
-
-- **Checks cover folder pictures**: the health check and character purity read pictures imported from a folder; exact token counts for every base model (SDXL, FLUX, Krea 2, Anima); pictures that cannot be read keep their AI captions and scores; trash, duplicate cleanup, protect and other long actions no longer freeze the program.
-
-### v3.9.0
-
-- **Three new dataset checks**: subject-count conflicts with a fix to preview, tick and undo; hints for possibly blurry or very flat pictures; exact Anima token counts (a 14 MB tokenizer download the first time). In the classic interface and Vopus.
-
-### v3.8.1
-
-- **English counts and Chinese gaps**: English counts read right for one and no longer say image(s); the lines that stayed English in Chinese mode are translated.
-
-### v3.8.0
-
-- **Desktop program (Windows)**: extract and double-click `SD Image Sorter.exe`; closing the window keeps it in the tray, Ctrl+Alt+Space brings it back, and gallery pictures can be dragged into other programs. `run-portable.bat` still opens the browser mode.
-- **Pictures come in by themselves**: tick "Watch for new pictures" on an output folder and new ComfyUI or WebUI pictures join the gallery within seconds; the browser extension saves a right-clicked web picture; Ctrl+V in the gallery pastes one; videos join the library too.
-- **Send to generator**: right-click a picture to copy its WebUI or NovelAI prompt, copy or save its ComfyUI workflow, or run it again in ComfyUI.
-- **Tagging**: on an NVIDIA GPU with 12 GB or more the default is PixAI v1.0 (more of the newer characters, and series names); DanbooruTagQuery B/16 and L/16 are new; VLM prompts can be saved as your own presets.
-- **Smoother export**: the LoRA caption writes each tag once, the export preview follows your newest tags, and the generator tabs count what the filters leave.
-
-### v3.7.0
-
-- **Two interfaces, one library**: the classic interface stays the start page; Vopus, the second interface, is switched on in Settings → Interface and the choice is remembered.
-- **Database backup before upgrades**: a copy is saved to `data/backups` before the database is upgraded.
-- **Honest results**: moves, undo, exports and batch censoring say how they ended; an undo that left files behind can be run again.
-- **Keyboard and Back**: letter shortcuts no longer fire while Ctrl is held, so Ctrl+Shift+R hard-refreshes; the browser Back and mouse back buttons go up one level, like Esc.
-
-### v3.6.1
-
-- **Saving without setup**: Censor, Pixiv set publishing and video censoring save into the program's `output` folder when the folder field is empty; another version of a picture is numbered (`name_2`) instead of needing a rename.
-- **Manual Sort skips sorted pictures**: pictures Auto-Separate or Manual Sort already handled stay out of new sessions, with one click to include them; undo says what it undid.
-- **LoRA datasets**: the default export writes each tag once with the trigger as typed, into kohya's `<repeats>_<name>` folder; the Censor Adjust preview shows on the picture again.
-
-### v3.6.0 (vFable)
-
-- **ComfyUI prompts read right**: Impact Pack pipes, TIPO / WD14 ban lists and hires passes no longer put the negative prompt inside the positive or store it twice; Settings → Dataset Audit gains "Re-read ComfyUI Prompts" to repair images scanned before.
-- **Censor**: Windows CPU installs read YOLO models exported by current PyTorch (ONNX opset 22); when a model still cannot be read, the message names the opset mismatch.
-- **Gallery and dataset**: search no longer applies a half-typed tag; the caption slot `{quality}` uses the deepghs anime grade when a picture has one.
-
-### v3.5.1
-
-- **Video and GIF censor**: auto-censor every frame in a folder, with an opt-in anime detector and face guard.
-- **Privacy**: chat disguise, a plain looping GIF of the queue, and stripping of prompts hidden in pixels. A scan saves the real picture of a disguise as `_real.png`.
-- **Aesthetic scores**: optional Waifu Scorer V3 and deepghs grades. Scores from before 3.5.1 are kept until you choose to re-score.
+Earlier versions: [CHANGELOG.md](CHANGELOG.md).
 
 ### Highlights
 
@@ -820,10 +674,6 @@ Eagle and Billfish are general asset managers and are not in this SD-workflow ta
 - **Resident desktop program, folder watching, send to generator, browser extension, paste to collect, videos**: see "Always-on desktop program, watching and collecting" below
 - **Models we considered but have not added**, and why: [docs/MODELS_CONSIDERED.md](docs/MODELS_CONSIDERED.md)
 
-### Screenshots
-
-The GitHub attachment at the top of this README is the screenshot that currently ships with the repository. `docs/screenshots/` is empty in this tree, so local PNG embeds were removed to avoid broken images.
-
 ### Quick Start
 
 Every build lives under **Assets** on the **[Releases page](https://github.com/Rinne414/sd-image-sorter/releases/latest)**. Grab exactly one. Vopus, the second interface, was retired on 2026-11-12: the program has one interface now, and an old `/vopus/` address opens it.
@@ -843,7 +693,7 @@ Every build lives under **Assets** on the **[Releases page](https://github.com/R
 2. Extract it anywhere
 3. Double-click `SD Image Sorter.exe`. The first start opens a console window that installs the core packages (needs the internet, takes a few minutes, progress shows in that window); after that the program opens in its own window. The first start also asks whether to add desktop and Start menu shortcuts (no administrator rights needed; the tray menu can make them later)
 4. Prefer the browser? Double-click `run-portable.bat`: your browser opens `http://localhost:8487` (use a desktop browser from the last two years: Chrome / Edge 89+, Firefox 108+, Safari 16.4+; the Style Map needs WebGL). Both ways use the same data in the same folder; do not run both at once
-5. First time? Click **Setup Now** (top-right) to download the AI models you need
+5. First time? Click the gear at the top right (Settings) and open **Model Center** to download the AI models you need
 6. To quit: right-click the tray icon and choose Quit. Closing the window only sends the program to the tray, where folder watching keeps working (Settings > Desktop can make closing quit instead)
 7. The in-app update replaces program files but never `SD Image Sorter.exe`, and never installs it. When a release needs a newer desktop program, "Check update" tells you to download the full package instead of updating half-way. An install from before 3.8.0 that was updated in the program has no desktop program: quit the program and extract the full package over the same folder (the `data` folder is not in the package, so your library, settings and models stay). Settings > Desktop says the same
 
@@ -907,12 +757,12 @@ cd sd-image-sorter
 | Status | Features | Notes |
 |:--|:--|:--|
 | Ready after first launch | Scan/import, gallery browsing, metadata reading, filters/search, batch selection, auto-separate, WASD manual sort, Prompt Helper, manual censor editor, sidecar export | Uses only the lightweight core install. It does not pull Torch / SAM3 / NudeNet / Ultralytics / FastEmbed at startup. Using a feature downloads that model with install progress. |
-| Needs model files only | WD14 / Camie / PixAI / DanbooruTagQuery / OppaiOracle / CL Tagger v2 ONNX tagging | Click **Setup Now / Prepare** or start tagging to download model files; ONNX Runtime is already part of core. CL Tagger v2 requires accepting Hugging Face terms. |
+| Needs model files only | WD14 / Camie / PixAI / DanbooruTagQuery / OppaiOracle / CL Tagger v2 ONNX tagging | Click **Prepare** in the **Model Center** or start tagging to download model files; ONNX Runtime is already part of core. CL Tagger v2 requires accepting Hugging Face terms. |
 | Needs Prepare / Download and may need restart | CLIP similarity, aesthetic scoring, Artist ID, NudeNet, Privacy YOLO, SAM3, ToriiGate | If Prepare installs Python packages, restart before using that feature. General Torch-backed features on macOS require macOS 14+ Apple Silicon; SAM3 still requires NVIDIA CUDA on Windows/Linux. ToriiGate is about 9.6 GB; SAM3 / Torch can also be large. |
 
-Thumbnail cache is capped at **500 MB** by default. It only removes regeneratable thumbnails, never original images. Change it in **Setup Now → Disk Usage → Thumbnail cache limit**; set `0` to disable persistent thumbnail caching. The UI explains the trade-off: lower limits save disk, but large-gallery scrolling can spend more CPU / disk I/O regenerating thumbnails.
+Thumbnail cache is capped at **500 MB** by default. It only removes regeneratable thumbnails, never original images. Change it in **Settings → Disk Usage → Thumbnail cache limit**; set `0` to disable persistent thumbnail caching. The UI explains the trade-off: lower limits save disk, but large-gallery scrolling can spend more CPU / disk I/O regenerating thumbnails.
 
-If an old install already pulled full AI Python packages, use **Setup Now → Disk Usage → Python runtime environment → Rebuild lightweight runtime on next start**. It schedules the next launcher start to rebuild only the Python runtime: source/Linux builds recreate `backend/venv`, and Windows portable clears installed packages from embedded Python. `data/`, `images.db`, settings, caches, and downloaded models are kept.
+If an old install already pulled full AI Python packages, use **Settings → Disk Usage → Python runtime environment → Rebuild lightweight runtime on next start**. It schedules the next launcher start to rebuild only the Python runtime: source/Linux builds recreate `backend/venv`, and Windows portable clears installed packages from embedded Python. `data/`, `images.db`, settings, caches, and downloaded models are kept.
 
 ### Data & Privacy: What Goes Online
 
@@ -922,7 +772,7 @@ Your pictures, tags and library data stay on your computer. The server only acce
 |------|-------|--------------|
 | First start, or after an update changes the dependencies | PyPI. Before installing, the launcher tries pypi.org and the Tsinghua, Aliyun and USTC mirrors and uses the fastest | Package downloads only; none of your data |
 | First use of an AI feature, or Download in the Model Center | Hugging Face (falls back to hf-mirror.com), ModelScope, GitHub, Civitai (privacy YOLO model) | Model file downloads only; some features also install the Python packages they need |
-| Checking for updates | GitHub | A version lookup only. Both interfaces check once, 30 seconds after they open (the classic one at most once a day), unless you turn that off in Settings; it only reminds you, and nothing is installed until you press Update |
+| Checking for updates | GitHub | A version lookup only. By default the program checks once, 30 seconds after it opens and at most once a day, unless you turn that off in Settings; it only reminds you, and nothing is installed until you press Update |
 | You press "Install video support" | GitHub (BtbN/FFmpeg-Builds) | A download of the LGPL ffmpeg build only (about 77 MB on Windows, 64 MB on Linux), checked against the release's SHA256 list and unpacked into data/tools/ffmpeg. Not needed when ffmpeg is already on your system |
 | You set up a cloud VLM / LLM and use it to tag, describe or translate | The service you entered (OpenAI-compatible APIs, Anthropic, Google Gemini / Vertex) | **Your pictures** (downscaled JPEG) and the prompt. To keep pictures local, leave cloud services unset or use a local Ollama |
 | Dataset translation with an external translation service | Google Translate, MyMemory, Baidu and others | The tag or sentence text only, never pictures. The default uses your configured VLM |
@@ -943,9 +793,10 @@ To change sources: switch the model download source in the Model Center; set `SD
 ### Notes
 
 - Local-only by design
-- Models are fetched through Model Manager Prepare / Download
-- Can't access HuggingFace? Open **Setup Now** and switch **Download Source** to hf-mirror or ModelScope
+- Models are fetched through Prepare / Download in the Model Center
+- Can't access HuggingFace? Open the **Model Center** and switch **Download Source** to hf-mirror or ModelScope
 - See [CHANGELOG.md](CHANGELOG.md) for recent fixes and release history
+- More docs: [docs/API.md](docs/API.md), [docs/architecture.md](docs/architecture.md), [SECURITY.md](SECURITY.md)
 
 ### Runtime Chunk Rules
 
