@@ -1511,11 +1511,11 @@ def test_macos_compat_installs_node_dependencies_before_backend_suite():
         1,
     )[0]
 
-    setup_node_index = macos_job.index("actions/setup-node@v4")
+    setup_node_index = macos_job.index("actions/setup-node@v7")
     npm_install_index = macos_job.index("npm ci")
     backend_suite_index = macos_job.index("Backend full test suite (macOS)")
 
-    assert 'node-version: "20"' in macos_job
+    assert 'node-version: "22"' in macos_job
     assert "working-directory: tests/e2e" in macos_job
     assert setup_node_index < npm_install_index < backend_suite_index
 
