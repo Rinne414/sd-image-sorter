@@ -2,9 +2,10 @@
 
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app_security import require_own_page
 from assistant import llm, runs, settings, tools
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
@@ -51,8 +52,11 @@ async def get_settings():
 
 
 @router.post("/settings")
-async def save_settings(request: SettingsRequest):
+async def save_settings(request: SettingsRequest, http_request: Request):
     """Save the assistant's model service and how much it may do."""
+    # The address is where conversations go and the access says what it may
+    # change: another local web app must not set either.
+    require_own_page(http_request, "change the assistant's settings")
     settings.save(request.model_dump())
     return settings.public_view()
 
@@ -69,8 +73,9 @@ async def list_tools():
 
 
 @router.post("/models")
-async def list_models():
+async def list_models(http_request: Request):
     """The models the configured service offers."""
+    require_own_page(http_request, "ask the assistant's model service for its models")
     connection = settings.resolve(need_model=False)
     if connection is None:
         raise HTTPException(
@@ -83,8 +88,9 @@ async def list_models():
 
 
 @router.post("/test")
-async def test_connection():
+async def test_connection(http_request: Request):
     """One short question to the model, to prove the address, key and model work."""
+    require_own_page(http_request, "test the assistant's model service")
     connection = settings.resolve()
     if connection is None:
         raise HTTPException(
@@ -103,8 +109,9 @@ async def test_connection():
 
 
 @router.post("/runs")
-async def start_run(request: RunRequest):
+async def start_run(request: RunRequest, http_request: Request):
     """Start the assistant on the conversation so far; returns the run to poll."""
+    require_own_page(http_request, "start the assistant")
     try:
         run = runs.start(request.messages, request.view)
     except RuntimeError as exc:
@@ -131,8 +138,9 @@ async def run_events(run_id: str, after: int = 0):
 
 
 @router.post("/runs/{run_id}/confirm")
-async def confirm_change(run_id: str, request: ConfirmRequest):
+async def confirm_change(run_id: str, request: ConfirmRequest, http_request: Request):
     """The user's answer to a change the assistant wants to make."""
+    require_own_page(http_request, "answer the assistant's request for a change")
     if not _run_or_404(run_id).answer(request.id, request.approved):
         raise HTTPException(
             status_code=409, detail="This confirmation is no longer waiting."
@@ -141,7 +149,8 @@ async def confirm_change(run_id: str, request: ConfirmRequest):
 
 
 @router.post("/runs/{run_id}/stop")
-async def stop_run(run_id: str):
+async def stop_run(run_id: str, http_request: Request):
     """Stop a run: ends the model request and refuses a waiting confirmation."""
+    require_own_page(http_request, "stop the assistant")
     _run_or_404(run_id).stop()
     return {"ok": True}

@@ -3141,28 +3141,28 @@ The built-in assistant (the chat panel). It talks to a chat model the user set u
 Return `{endpoint, model, api_key_display, access, extra_instructions, use_caption_service, caption_service, ready, using}`. Addresses are returned without embedded credentials. The key itself is never returned. `using` is the service in force: the assistant's own, or the AI caption service when nothing is entered here and that service speaks the OpenAI chat format. `access` is `ask` (default), `read_only` or `auto`.
 
 #### POST /api/assistant/settings
-Body: any of `{endpoint, api_key, model, access, extra_instructions, use_caption_service, clear_api_key}`; a field left out or `null` keeps its stored value. `use_caption_service` is the user's yes to using the AI caption service when the assistant has no address of its own (never assumed). `clear_api_key` removes the stored key; the key is also dropped when the address moves to another host without a new key. Returns the same shape as GET.
+Body: any of `{endpoint, api_key, model, access, extra_instructions, use_caption_service, clear_api_key}`; a field left out or `null` keeps its stored value. `use_caption_service` is the user's yes to using the AI caption service when the assistant has no address of its own (never assumed). `clear_api_key` removes the stored key; the key is also dropped when the address moves to another host without a new key. Returns the same shape as GET. **Only this program's own page may call it.**
 
 #### GET /api/assistant/tools
 Return `{tools: [{name, kind, description}]}`: what the assistant can do, with each tool's class (`read`, `show`, `change`).
 
 #### POST /api/assistant/models
-Ask the configured service for its model names: `{models: [...]}`. Needs an address but no model. 400 when no address is set, 502 with the reason when the service cannot be reached.
+Ask the configured service for its model names: `{models: [...]}`. Needs an address but no model. 400 when no address is set, 502 with the reason when the service cannot be reached. **Only this program's own page may call it.**
 
 #### POST /api/assistant/test
-One short question to the model: `{ok, model, reply}`. 400 when nothing is set up, 502 with the reason when it fails.
+One short question to the model: `{ok, model, reply}`. 400 when nothing is set up, 502 with the reason when it fails. **Only this program's own page may call it.**
 
 #### POST /api/assistant/runs
-Body: `{messages, view}`. `messages` is the conversation so far (roles `user`, `assistant`, `tool`), ending with the user's message; `view` is what the user is looking at (page, filters, selected ids, language). Starts a run and returns `{run_id}`. 409 when no model service is set up. The model is asked in the OpenAI chat format; a server that answers `/api/version` as Ollama does is asked through Ollama's own `/api/chat` with `num_ctx` 16384 instead, because its OpenAI-style endpoint cannot bound the context it loads.
+Body: `{messages, view}`. `messages` is the conversation so far (roles `user`, `assistant`, `tool`), ending with the user's message; `view` is what the user is looking at (page, filters, selected ids, language). Starts a run and returns `{run_id}`. 409 when no model service is set up. **Only this program's own page may call it.** The model is asked in the OpenAI chat format; a server that answers `/api/version` as Ollama does is asked through Ollama's own `/api/chat` with `num_ctx` 16384 instead, because its OpenAI-style endpoint cannot bound the context it loads.
 
 #### GET /api/assistant/runs/{run_id}/events
 Query: `after` (index of the first event wanted). Waits up to 20 seconds for something new and returns `{events, next, finished}`. Event types: `text` (`delta`), `text_end`, `tool` / `tool_end` (`name`, `id`, `ok`), `show` (`action`, `args`: the panel applies it), `confirm` (`id`, `summary`), `confirm_closed`, `applying`, `changed` (`summary`, `result` with `pictures_done`, `pictures_asked` and `stopped_early` when it did not finish), `empty` (`reason`), `limit`, and one last `done`, `stopped` or `error`, each with `messages`: the assistant and tool messages to append to the conversation.
 
 #### POST /api/assistant/runs/{run_id}/confirm
-Body: `{id, approved}`. The user's answer to a `confirm` event. 409 when that confirmation is no longer waiting. A confirmation nobody answers is refused after 10 minutes.
+Body: `{id, approved}`. The user's answer to a `confirm` event. 409 when that confirmation is no longer waiting. A confirmation nobody answers is refused after 10 minutes. **Only this program's own page may call it.**
 
 #### POST /api/assistant/runs/{run_id}/stop
-Stop the run: the model request ends, a waiting confirmation is refused, and the run closes with a `stopped` event. A confirmed change that is already running is allowed to finish first and is recorded as done.
+Stop the run: the model request ends, a waiting confirmation is refused, and the run closes with a `stopped` event. A confirmed change that is already running is allowed to finish first and is recorded as done. **Only this program's own page may call it.**
 
 ### Output folders
 
