@@ -126,8 +126,10 @@ async def start_run(request: RunRequest, http_request: Request):
 
 
 @router.get("/runs/{run_id}/events")
-async def run_events(run_id: str, after: int = 0):
+async def run_events(run_id: str, http_request: Request, after: int = 0):
     """Events of a run from index ``after``; waits a while when there is nothing new yet."""
+    # The events carry the conversation and what the assistant looked up.
+    require_own_page(http_request, "read the assistant's conversation")
     run = _run_or_404(run_id)
     events = await run.events_after(max(0, after))
     return {

@@ -87,3 +87,39 @@ def test_own_page_and_scripts_reach_the_other_write_routes(own_page_client, head
     for path, body in WRITE_ROUTES[1:]:
         answered = own_page_client.post(path, json=body, headers=headers)
         assert answered.status_code == expected[path], (path, answered.text)
+
+
+@pytest.fixture
+def finished_run():
+    """A finished run holding one event, so reading it never waits."""
+    import time
+
+    from assistant import runs
+
+    run = runs.Run({})
+    run.events.append({"type": "text", "delta": "private conversation"})
+    run.finished_at = time.time()
+    runs._runs[run.id] = run
+    yield run
+    runs._runs.pop(run.id, None)
+
+
+@pytest.mark.parametrize("headers", [OTHER_PORT, CROSS_SITE])
+def test_run_events_refuse_other_local_pages(own_page_client, finished_run, headers):
+    refused = own_page_client.get(
+        f"/api/assistant/runs/{finished_run.id}/events", headers=headers
+    )
+    assert refused.status_code == 403, refused.text
+    assert "private conversation" not in refused.text
+
+
+@pytest.mark.parametrize("headers", [OWN_PAGE, {}])
+def test_own_page_and_scripts_still_read_run_events(
+    own_page_client, finished_run, headers
+):
+    answered = own_page_client.get(
+        f"/api/assistant/runs/{finished_run.id}/events", headers=headers
+    )
+    assert answered.status_code == 200, answered.text
+    assert answered.json()["events"][0]["delta"] == "private conversation"
+    assert answered.json()["finished"] is True
