@@ -46,8 +46,11 @@ def _run_or_404(run_id: str) -> runs.Run:
 
 
 @router.get("/settings")
-async def get_settings():
+async def get_settings(http_request: Request):
     """The assistant's settings as the panel shows them (the key is never returned)."""
+    # The model address, the extra instructions and the start of the key are
+    # the user's own: another local web app has no use for them.
+    require_own_page(http_request, "read the assistant's settings")
     return settings.public_view()
 
 

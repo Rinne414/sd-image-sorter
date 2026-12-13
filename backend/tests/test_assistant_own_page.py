@@ -73,6 +73,44 @@ def test_own_page_and_scripts_still_save_the_settings(own_page_client, headers):
     assert saved.json()["access"] == "read_only"
 
 
+@pytest.mark.parametrize(
+    "headers",
+    [
+        OTHER_PORT,
+        CROSS_SITE,
+        # One wrong signal each, so a check that reads only the other one fails.
+        {"Origin": "http://127.0.0.1:7860"},
+        {"Sec-Fetch-Site": "same-site"},
+    ],
+)
+def test_another_page_cannot_read_the_assistant_settings(own_page_client, headers):
+    own_page_client.post(
+        "/api/assistant/settings",
+        json={
+            "endpoint": "http://127.0.0.1:11434/v1",
+            "api_key": "sk-PROBE1234567890",
+            "extra_instructions": "private note",
+        },
+        headers=OWN_PAGE,
+    )
+    refused = own_page_client.get("/api/assistant/settings", headers=headers)
+    assert refused.status_code == 403, refused.text
+    assert "Only this program's own page can read the assistant's settings." in (
+        refused.text
+    )
+    assert "sk-PRO" not in refused.text
+    assert "private note" not in refused.text
+
+
+@pytest.mark.parametrize("headers", [OWN_PAGE, {}])
+def test_own_page_and_scripts_still_read_the_assistant_settings(
+    own_page_client, headers
+):
+    answered = own_page_client.get("/api/assistant/settings", headers=headers)
+    assert answered.status_code == 200, answered.text
+    assert "access" in answered.json()
+
+
 @pytest.mark.parametrize("headers", [OWN_PAGE, {}])
 def test_own_page_and_scripts_reach_the_other_write_routes(own_page_client, headers):
     # Nothing is set up, so each call gets past the own-page check and meets

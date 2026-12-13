@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Protocol, TypedDict
 from urllib.parse import urlsplit, urlunsplit
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 
+from app_security import require_own_page
 from config import CONFIG_DIR
 from services.gallery_job_gate import gallery_job_activity
 from utils.source_paths import resolve_existing_indexed_image_path
@@ -342,7 +343,11 @@ async def get_settings():
 
 
 @router.post("/settings")
-async def save_settings(request: SaveSettingsRequest):
+async def save_settings(request: SaveSettingsRequest, http_request: Request):
+    # The assistant reads these proxy fields (and, when the user chose the
+    # caption service for it, the address and key): another local web app
+    # must not set where its conversations go.
+    require_own_page(http_request, "change the AI caption settings")
     current = _load_vlm_settings()
     updates = {k: v for k, v in request.model_dump().items() if v is not None}
     current.update(updates)
@@ -351,7 +356,8 @@ async def save_settings(request: SaveSettingsRequest):
 
 
 @router.post("/test")
-async def test_connection():
+async def test_connection(http_request: Request):
+    require_own_page(http_request, "test the AI caption service")
     config = _build_config()
     if not config.endpoint and not config.use_vertex:
         raise HTTPException(400, "No endpoint configured")
@@ -398,13 +404,16 @@ async def _run_concurrency_probe_level(provider: Any, level: int) -> Dict[str, A
 
 
 @router.post("/probe-concurrency")
-async def probe_concurrency(request: ProbeConcurrencyRequest):
+async def probe_concurrency(
+    request: ProbeConcurrencyRequest, http_request: Request
+):
     """Ramp concurrent test_connection calls to find a stable worker count.
 
     User-facing goal: different VLM APIs have different parallel limits; this
     probe discovers the highest N where all N concurrent health checks succeed,
     then optionally writes it to ``concurrent_requests``.
     """
+    require_own_page(http_request, "test the AI caption service")
     config = _build_config()
     if not config.endpoint and not config.use_vertex:
         raise HTTPException(400, "No endpoint configured")
@@ -450,7 +459,8 @@ async def probe_concurrency(request: ProbeConcurrencyRequest):
 
 
 @router.post("/models")
-async def fetch_models():
+async def fetch_models(http_request: Request):
+    require_own_page(http_request, "list the AI caption service's models")
     config = _build_config()
     if not config.endpoint and not config.use_vertex:
         raise HTTPException(400, "No endpoint configured")
@@ -460,8 +470,9 @@ async def fetch_models():
 
 
 @router.post("/caption")
-async def caption_single(request: CaptionSingleRequest):
+async def caption_single(request: CaptionSingleRequest, http_request: Request):
     """Caption a single image by ID."""
+    require_own_page(http_request, "start AI captioning")
     with gallery_job_activity("vlm_caption"):
         import database as db
 
@@ -598,7 +609,7 @@ def start_caption_batch_from_queue(
 
 
 @router.post("/caption-batch")
-async def caption_batch(request: BatchCaptionRequest):
+async def caption_batch(request: BatchCaptionRequest, http_request: Request):
     """Start batch captioning, or queue it behind a running AI job.
 
     Returns {"status": "started", ...} immediately when the batch starts
@@ -608,6 +619,7 @@ async def caption_batch(request: BatchCaptionRequest):
     finishes; the queue is persisted and restored across restarts). Poll
     /caption-batch/progress either way.
     """
+    require_own_page(http_request, "start AI captioning")
     from routers.tags import get_tagging_service
     from services.tagging_pipeline_service import get_tagging_pipeline_service
 

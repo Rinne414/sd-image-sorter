@@ -228,7 +228,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `tags_bulk_models.py`: no prefix of its own; Request models + warning types for the bulk tag router.
 - `updates.py`: `/api/updates`, 9 routes; Self-update endpoints for package-local releases. (tests: `test_routers/test_updates.py`)
 - `videos.py`: `/api`, 6 routes; Video support endpoints: ffmpeg status and install, playback info, converted previews.
-- `vlm.py`: `/api/vlm`, 13 routes; VLM captioning API router. (tests: `test_routers/test_vlm.py`, `test_vlm_hybrid_parse.py`, `test_vlm_local_models.py` and 8 more)
+- `vlm.py`: `/api/vlm`, 13 routes; VLM captioning API router. (tests: `test_routers/test_vlm.py`, `test_vlm_hybrid_parse.py`, `test_vlm_local_models.py` and 9 more)
 - `vlm_batch_source.py`: no prefix of its own; Batch image-source builders for the VLM captioning router.
 - `vlm_debug.py`: no prefix of its own; Pure debug/redaction/coercion helpers for the VLM captioning router.
 - `vlm_models.py`: no prefix of its own; Request models + persistence-store types for the VLM captioning router.
@@ -1009,7 +1009,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 533 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 534 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 239 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
