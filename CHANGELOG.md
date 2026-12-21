@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **小笔记本屏幕上的数据集制作**：在 1366x768 下，第 4 步（导出前清理字幕）的标题只露出一条边，在 Linux 上完全看不到。侧栏较窄时，不再显示编号区块上方那排四个步骤名（它重复了下面的内容，在这里还要占两行）；更宽的窗口照旧显示。
 - **Searching by part of a LoRA or checkpoint name**: typing `model:anima` and pressing Enter after the name list had appeared searched only for the first name in the list. Enter now keeps what you typed, so it finds every name containing it; Down, Up, Tab or a click still picks one name.
   - **用部分名称搜索 LoRA 或模型**：输入 `model:anima` 后，如果等名称列表出现了再按回车，只会搜列表里的第一个名称。现在回车保留你输入的内容，会找出所有包含它的名称；要选其中一个，照旧用上下键、Tab 或点击。
+- **Home counts what you can open**: the picture numbers on Home, in the library menu and beside the library name left in every record whose file had been moved or deleted. They now count the pictures that open, and Home says how many more do not. "Added today" counts only pictures that are new to the library: moving a file, finding it again or re-reading it no longer adds to it.
+  - **首页的数字只算打得开的图片**：首页、图库菜单和图库名称旁的张数，以前把原文件已搬走或删掉的记录也算进去。现在只算打得开的，首页另外写出还有多少张打不开。“今日新增”只算新进图库的图片，搬动、找回或重新读取旧图不再算进去。
 
 ## [3.11.0] - 2026-11-16
 

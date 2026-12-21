@@ -108,8 +108,9 @@ EXPECTED_DERIVED_IMAGE_UPDATE_STATEMENTS = Counter({
         "created_at = COALESCE(library_order_time, created_at, ?), "
         "raw_metadata_gz = CASE WHEN ? IS NOT NULL THEN ? "
         "WHEN ? IS NOT NULL AND TRIM(?) != '' THEN NULL "
-        "ELSE raw_metadata_gz END, "
-        "indexed_at = CURRENT_TIMESTAMP WHERE id = ?",
+        "ELSE raw_metadata_gz END "
+        # indexed_at stays: it is when the picture was first added (Home counts it).
+        "WHERE id = ?",
     ): 1,
     (
         "db_images_write.py",
@@ -158,8 +159,9 @@ EXPECTED_DERIVED_IMAGE_UPDATE_STATEMENTS = Counter({
         "source_size = COALESCE(?, source_size), metadata_status = COALESCE(?, metadata_status), "
         "content_fingerprint = COALESCE(?, content_fingerprint), "
         "raw_metadata_gz = CASE WHEN ? IS NOT NULL AND TRIM(?) != '' THEN NULL "
-        "ELSE raw_metadata_gz END, "
-        "indexed_at = CURRENT_TIMESTAMP WHERE id = ?",
+        "ELSE raw_metadata_gz END "
+        # indexed_at stays: it is when the picture was first added (Home counts it).
+        "WHERE id = ?",
     ): 1,
     (
         "services/derived_state_service.py",

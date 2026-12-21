@@ -391,7 +391,10 @@
         state.summary = summary;
 
         const galleryCount = el('entry-count-gallery');
-        if (galleryCount) galleryCount.textContent = String(summary.library_total ?? '');
+        const missing = Number(summary.missing_total || 0);
+        // The number on Home is what the gallery can show, not how many records exist.
+        const openable = Math.max(0, Number(summary.library_total || 0) - missing);
+        if (galleryCount) galleryCount.textContent = String(openable);
         const gallerySub = el('entry-sub-gallery');
         if (gallerySub) {
             // JS-owned: strip the data-i18n default so applyToDOM can't reset it.
@@ -407,7 +410,9 @@
                 gallerySub.classList.remove('is-cta');
             } else {
                 gallerySub.classList.remove('is-cta');
-                gallerySub.textContent = (added > 0 || unviewed > 0)
+                gallerySub.textContent = missing > 0
+                    ? t('entry.tileGalleryMissing', { count: missing }, '{count} more cannot be opened: their files were moved or deleted. Find them in the gallery')
+                    : (added > 0 || unviewed > 0)
                     ? t('entry.tileGallerySub', { added, unviewed }, '{added} new today · {unviewed} not seen yet')
                     : t('entry.tileGallerySubQuiet', {}, 'Browse, filter, and pick images');
             }
@@ -437,7 +442,7 @@
 
         // Owner FB-2: greeting + stat row fills the art half of the canvas.
         const statTotal = el('entry-stat-total');
-        if (statTotal) statTotal.textContent = String(summary.library_total ?? 0);
+        if (statTotal) statTotal.textContent = String(openable);
         const statAdded = el('entry-stat-added');
         if (statAdded) statAdded.textContent = String(summary.added_today || 0);
         const statTouched = el('entry-stat-touched');

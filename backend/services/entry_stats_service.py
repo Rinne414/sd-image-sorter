@@ -136,7 +136,13 @@ def get_entry_summary(
     from library_context import current_library_sql
 
     lib_sql, lib_params = current_library_sql()
-    library_total = int(conn.execute(f"SELECT COUNT(*) FROM images WHERE {lib_sql}", lib_params).fetchone()[0])
+    library_total, missing_total = (
+        int(value or 0)
+        for value in conn.execute(
+            f"SELECT COUNT(*), SUM(COALESCE(is_readable, 1) = 0) FROM images WHERE {lib_sql}",
+            lib_params,
+        ).fetchone()
+    )
 
     local_midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
     added_today = int(
@@ -163,6 +169,7 @@ def get_entry_summary(
 
     summary: Dict[str, Any] = {
         "library_total": library_total,
+        "missing_total": missing_total,
         "added_today": added_today,
         "unviewed": unviewed,
         "hero": _pick_hero(conn, hero_seed),

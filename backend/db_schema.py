@@ -135,8 +135,7 @@ def _recover_stale_pending_metadata_rows(conn: sqlite3.Connection) -> int:
                 WHEN TRIM(COALESCE(read_error, '')) = '' THEN ?
                 ELSE read_error
             END,
-            metadata_status = 'error',
-            indexed_at = CURRENT_TIMESTAMP
+            metadata_status = 'error'
         WHERE LOWER(COALESCE(metadata_status, '')) = 'pending'
         """,
         (STALE_PENDING_METADATA_READ_ERROR,),

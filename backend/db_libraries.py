@@ -38,15 +38,28 @@ def ensure_default_library(conn=None) -> None:
         _run(c)
 
 
+# One grouped pass over the images: records per library, and how many of them do
+# not open (``missing_count``).
+_LIBRARIES_WITH_COUNTS_SQL = """
+    SELECT l.id, l.name, l.created_at, l.is_default,
+           counted.image_count, counted.missing_count
+    FROM libraries l
+    LEFT JOIN (
+        SELECT COALESCE(library_id, 'main') AS counted_id,
+               COUNT(*) AS image_count,
+               SUM(COALESCE(is_readable, 1) = 0) AS missing_count
+        FROM images
+        GROUP BY counted_id
+    ) counted ON counted.counted_id = l.id
+"""
+
+
 def list_libraries() -> List[Dict[str, Any]]:
     ensure_default_library()
     with get_db() as conn:
         rows = conn.execute(
-            """
-            SELECT l.id, l.name, l.created_at, l.is_default,
-                   (SELECT COUNT(*) FROM images i
-                    WHERE COALESCE(i.library_id, 'main') = l.id) AS image_count
-            FROM libraries l
+            f"""
+            {_LIBRARIES_WITH_COUNTS_SQL}
             ORDER BY l.is_default DESC, l.created_at ASC, l.id ASC
             """
         ).fetchall()
@@ -57,6 +70,7 @@ def list_libraries() -> List[Dict[str, Any]]:
             "created_at": str(row["created_at"] or ""),
             "is_default": bool(row["is_default"]),
             "image_count": int(row["image_count"] or 0),
+            "missing_count": int(row["missing_count"] or 0),
         }
         for row in rows
     ]
@@ -67,11 +81,8 @@ def get_library(library_id: str) -> Optional[Dict[str, Any]]:
     ensure_default_library()
     with get_db() as conn:
         row = conn.execute(
-            """
-            SELECT l.id, l.name, l.created_at, l.is_default,
-                   (SELECT COUNT(*) FROM images i
-                    WHERE COALESCE(i.library_id, 'main') = l.id) AS image_count
-            FROM libraries l
+            f"""
+            {_LIBRARIES_WITH_COUNTS_SQL}
             WHERE l.id = ?
             """,
             (lid,),
@@ -84,6 +95,7 @@ def get_library(library_id: str) -> Optional[Dict[str, Any]]:
         "created_at": str(row["created_at"] or ""),
         "is_default": bool(row["is_default"]),
         "image_count": int(row["image_count"] or 0),
+        "missing_count": int(row["missing_count"] or 0),
     }
 
 

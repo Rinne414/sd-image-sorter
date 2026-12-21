@@ -5738,6 +5738,7 @@ window.I18nLang_zhCN = {
     'entry.tileGallery': '图片库',
     'entry.tileGallerySub': '今天新进 {added} 张 · {unviewed} 张还没看过',
     'entry.tileGallerySubQuiet': '浏览、筛选、挑图都在这',
+    'entry.tileGalleryMissing': '另有 {count} 张打不开：原文件搬走或删掉了，进图库可以找回',
     'entry.tileGalleryEmpty': '图库还是空的：先导入一个有图片的文件夹。',
     'entry.tileSort': '手动排序',
     'entry.tileSortSub': '上次剩的 · 接着来',

@@ -83,8 +83,7 @@ def reconnect_image_source_path(
                 END,
                 source_mtime_ns = COALESCE(?, source_mtime_ns),
                 source_size = COALESCE(?, source_size),
-                source_file_mtime = COALESCE(?, source_file_mtime),
-                indexed_at = CURRENT_TIMESTAMP
+                source_file_mtime = COALESCE(?, source_file_mtime)
             WHERE id = ?
             """,
             (
@@ -166,8 +165,7 @@ def mark_pending_images_metadata_error(image_ids: List[int], read_error: str) ->
             UPDATE images
             SET is_readable = 0,
                 metadata_status = 'error',
-                read_error = ?,
-                indexed_at = CURRENT_TIMESTAMP
+                read_error = ?
             WHERE id IN ({placeholders})
               AND LOWER(COALESCE(metadata_status, '')) = 'pending'
             """,
@@ -223,8 +221,7 @@ def update_image_path(image_id: int, new_path: str):
                          OR LOWER(COALESCE(read_error, '')) LIKE '%missing%'
                     THEN 'complete'
                     ELSE COALESCE(metadata_status, 'complete')
-                END,
-                indexed_at = CURRENT_TIMESTAMP
+                END
             WHERE id = ?
             """,
             (normalized_path, new_filename, image_id)
@@ -293,8 +290,7 @@ def _mark_unreadable(cursor, image_id: int, stored_cause: Optional[str]) -> None
         UPDATE images
         SET is_readable = 0,
             read_error = ?,
-            metadata_status = 'error',
-            indexed_at = CURRENT_TIMESTAMP
+            metadata_status = 'error'
         WHERE id = ?
         """,
         (stored_cause, image_id),
@@ -318,8 +314,7 @@ def mark_image_unreadable_by_path(path: str, read_error: Optional[str]) -> None:
             UPDATE images
             SET is_readable = 0,
                 read_error = ?,
-                metadata_status = 'error',
-                indexed_at = CURRENT_TIMESTAMP
+                metadata_status = 'error'
             WHERE {clause}
             """,
             [_stored_unreadable_cause(read_error), *params],
@@ -335,8 +330,7 @@ def mark_image_readable(image_id: int) -> None:
             UPDATE images
             SET is_readable = 1,
                 read_error = NULL,
-                metadata_status = 'complete',
-                indexed_at = CURRENT_TIMESTAMP
+                metadata_status = 'complete'
             WHERE id = ?
             """,
             (image_id,),

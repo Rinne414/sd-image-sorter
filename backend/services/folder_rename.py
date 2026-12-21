@@ -134,7 +134,7 @@ def _repoint_pictures(
     for image_id, old_path in pictures:
         new_path = _normalize_indexed_image_path(_new_path(old_path, old, new))
         cursor.execute(
-            "UPDATE images SET path = ?, indexed_at = CURRENT_TIMESTAMP WHERE id = ?",
+            "UPDATE images SET path = ? WHERE id = ?",
             (new_path, image_id),
         )
         _sync_image_path_identity(cursor, image_id, new_path)

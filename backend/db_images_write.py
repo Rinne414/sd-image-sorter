@@ -369,8 +369,7 @@ def _upsert_image_record(
                     WHEN ? IS NOT NULL THEN ?
                     WHEN ? IS NOT NULL AND TRIM(?) != '' THEN NULL
                     ELSE raw_metadata_gz
-                END,
-                indexed_at = CURRENT_TIMESTAMP
+                END
             WHERE id = ?
             """,
             (
@@ -699,8 +698,7 @@ def update_image_metadata(
                 raw_metadata_gz = CASE
                     WHEN ? IS NOT NULL AND TRIM(?) != '' THEN NULL
                     ELSE raw_metadata_gz
-                END,
-                indexed_at = CURRENT_TIMESTAMP
+                END
             WHERE id = ?
             """,
             (
@@ -780,8 +778,7 @@ def update_reparsed_prompt_fields(
                 loras = COALESCE(?, loras),
                 sidecar_caption = COALESCE(?, sidecar_caption),
                 sidecar_caption_format = COALESCE(?, sidecar_caption_format),
-                raw_metadata_gz = NULL,
-                indexed_at = CURRENT_TIMESTAMP
+                raw_metadata_gz = NULL
             WHERE id = ?
             """,
             (
@@ -838,8 +835,7 @@ def update_reparsed_sidecar_caption(image_id: int, sidecar_caption: str) -> None
             """
             UPDATE images
             SET sidecar_caption = ?,
-                sidecar_caption_format = ?,
-                indexed_at = CURRENT_TIMESTAMP
+                sidecar_caption_format = ?
             WHERE id = ?
             """,
             (sidecar_caption, stored_format, image_id),

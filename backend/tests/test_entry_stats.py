@@ -124,6 +124,43 @@ class TestLibraryCounts:
         assert summary["library_total"] == 2
         assert summary["added_today"] == 1
 
+    def test_pictures_that_do_not_open_are_counted_apart(self, test_db):
+        _add_image(test_db, "/lib/a.png", "a.png")
+        gone = _add_image(test_db, "/lib/gone.png", "gone.png")
+        _mark_unreadable(test_db, gone)
+        summary = entry_stats_service.get_entry_summary()
+        assert summary["library_total"] == 2
+        assert summary["missing_total"] == 1
+
+    def test_library_list_says_how_many_do_not_open(self, test_db):
+        import db_libraries
+
+        _add_image(test_db, "/lib/a.png", "a.png")
+        gone = _add_image(test_db, "/lib/gone.png", "gone.png")
+        _mark_unreadable(test_db, gone)
+        main = next(lib for lib in db_libraries.list_libraries() if lib["is_default"])
+        assert (main["image_count"], main["missing_count"]) == (2, 1)
+        assert db_libraries.get_library(main["id"])["missing_count"] == 1
+
+    def test_only_a_new_picture_counts_as_added_today(self, test_db):
+        """Moving, losing, finding or reconnecting a file does not add a picture."""
+        steps = {
+            "reconnect": lambda i: test_db.reconnect_image_source_path(i, "/new/r.png"),
+            "move": lambda i: test_db.update_image_path(i, "/new/m.png"),
+            "lost": lambda i: test_db.mark_image_unreadable(i, "File not found on disk"),
+            "found": lambda i: test_db.mark_image_readable(i),
+        }
+        conn = test_db.get_connection()
+        for name, step in steps.items():
+            image_id = _add_image(test_db, f"/lib/{name}.png", f"{name}.png")
+            conn.execute(
+                "UPDATE images SET indexed_at = '2000-01-01 00:00:00' WHERE id = ?",
+                (image_id,),
+            )
+            conn.commit()
+            step(image_id)
+            assert entry_stats_service.get_entry_summary()["added_today"] == 0, name
+
     def test_unviewed_uses_watermark(self, test_db):
         _add_image(test_db, "/lib/seen.png", "seen.png")
         watermark = entry_stats_service.get_entry_summary()["server_now"]

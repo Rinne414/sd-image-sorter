@@ -124,6 +124,11 @@
         return lib ? lib.name : '';
     }
 
+    /** Pictures that can be shown: a record whose file is gone is not one of them. */
+    function openableCount(lib) {
+        return Math.max(0, Number(lib?.image_count || 0) - Number(lib?.missing_count || 0));
+    }
+
     function getCurrentLibrary() {
         const id = getCurrentLibraryId();
         const list = (_cache && _cache.libraries) || [];
@@ -134,6 +139,7 @@
                 name: libraryDisplayName(found),
                 is_default: Boolean(found.is_default),
                 image_count: Number(found.image_count || 0),
+                openable_count: openableCount(found),
             };
         }
         return {
@@ -141,6 +147,7 @@
             name: _t('library.defaultName', 'Main library'),
             is_default: id === DEFAULT_ID,
             image_count: 0,
+            openable_count: 0,
         };
     }
 
@@ -285,7 +292,7 @@
         const nameEl = document.getElementById('sidebar-library-name');
         if (!nameEl) return;
         const current = getCurrentLibrary();
-        writeNameAndCount(nameEl, current.name, current.image_count);
+        writeNameAndCount(nameEl, current.name, current.openable_count);
         const button = document.getElementById('btn-sidebar-clear-library');
         if (button) {
             button.title = _t('library.clearTitle', 'Clears only the records of "{name}"; the image files on disk stay. You are asked first.', { name: current.name });
@@ -298,7 +305,7 @@
         const label = document.getElementById('nav-library-chip-label');
         if (!chip || !label) return;
         const current = getCurrentLibrary();
-        writeNameAndCount(label, current.name, current.image_count);
+        writeNameAndCount(label, current.name, current.openable_count);
         chip.hidden = false;
         chip.title = _t(
             'nav.libraryChipTitle',
@@ -339,7 +346,7 @@
             && !document.getElementById('entry-page').hidden) {
             // Prefer server summary when present; otherwise show library count.
             if (!countEl.textContent || countEl.dataset.fromLibrary === '1') {
-                countEl.textContent = String(current.image_count);
+                countEl.textContent = String(current.openable_count);
                 countEl.dataset.fromLibrary = '1';
             }
         }
@@ -366,7 +373,7 @@
             btn.setAttribute('role', 'option');
             btn.setAttribute('aria-selected', String(lib.id === current.id));
             btn.dataset.libraryId = lib.id;
-            const count = Number(lib.image_count || 0);
+            const count = openableCount(lib);
             const shownName = libraryDisplayName(lib);
             btn.textContent = count > 0 ? `${shownName} (${count})` : shownName;
             btn.addEventListener('click', async () => {
