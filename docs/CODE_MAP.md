@@ -25,6 +25,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `ccip.py`: CCIP anime-character embedding + comparator (deepghs/ccip_onnx).
 - `censor.py`: SD Image Sorter - Censor Module (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 10 more)
 - `censor_transforms.py`: SD Image Sorter - Censor Transforms
+- `checked_session.py`: Never trust one answer of the graphics card where a wrong one leaves a picture uncovered. (tests: `test_checked_session.py`)
 - `civitai_extractor.py`: Civitai Resources Extractor (tests: `test_civitai_extractor.py`)
 - `cl_tagger_v2.py`: Optional CL Tagger v2 ONNX Runtime backend. (tests: `test_cl_tagger_v2.py`)
 - `clip_multilingual.py`: Text queries in languages other than English for the similarity search. (tests: `test_clip_multilingual.py`)
@@ -1022,7 +1023,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 536 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 537 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 240 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.

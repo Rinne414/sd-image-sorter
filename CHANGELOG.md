@@ -14,8 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
-- **Automatic censoring uses the graphics card**: the bundled detector ran almost entirely on the processor on Windows, about 2 seconds a picture. It now runs on an NVIDIA card, more than ten times faster; finds differ only by rounding right at the confidence limit.
-  - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快十倍以上；只有刚好卡在置信度界线上的检测结果可能有细微差别。
+- **Automatic censoring uses the graphics card**: the bundled detector ran almost entirely on the processor on Windows, about 2 seconds a picture. It now runs on an NVIDIA card, about seven times faster. Every picture is checked twice there, and when the two answers differ the processor decides, so a graphics card error cannot leave a picture uncovered.
+  - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快约七倍。每张图会在显卡上检测两次，两次结果不一致时改由处理器重算，显卡出错也不会让图片漏掉打码。
 - **16-bit grey pictures**: covering or exporting one no longer turns it white.
   - **16 位灰度图**：打码或导出后不再变成一片白。
 - **Dataset Maker on a small laptop screen**: at 1366x768 the title of step 4 (Clean captions before export) showed only its top edge, and nothing on Linux. The strip of four step names above the numbered sections is left out when the side panel is narrow (it repeated them and took two rows there); wider windows keep it.

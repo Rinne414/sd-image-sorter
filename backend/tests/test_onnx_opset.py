@@ -53,7 +53,8 @@ def test_the_detector_hands_the_marked_model_to_the_gpu_only(tmp_path, monkeypat
     seen = []
     monkeypatch.setattr(censor, "ort", SimpleNamespace(InferenceSession=lambda source, **_kwargs: seen.append(source) or "session"))
 
-    assert censor.open_onnx_session(path, None, providers) == "session"
+    opened = censor.open_onnx_session(path, None, providers)
+    assert getattr(opened, "_session", opened) == "session"
     assert seen == [_model((b"", 21)) if marked else path]
 
 
@@ -69,4 +70,4 @@ def test_a_model_that_refuses_the_mark_opens_as_it_is(tmp_path, monkeypatch):
 
     monkeypatch.setattr(censor, "ort", SimpleNamespace(InferenceSession=session))
 
-    assert censor.open_onnx_session(path, None, ["CUDAExecutionProvider"]) == "session"
+    assert censor.open_onnx_session(path, None, ["CUDAExecutionProvider"])._session == "session"

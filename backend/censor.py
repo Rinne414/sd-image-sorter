@@ -83,17 +83,35 @@ def _ensure_ort():
                 logger.debug("onnxruntime.preload_dlls() was not usable: %s", exc)
 
 
+# Sustained work on the processor stays light: every core at full load once took a PC down.
+_PROCESSOR_THREADS = 4
+
+
+def _open_on_processor(model_path: str):
+    sess_options = ort.SessionOptions()
+    sess_options.intra_op_num_threads = _PROCESSOR_THREADS
+    sess_options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    return ort.InferenceSession(model_path, sess_options=sess_options, providers=["CPUExecutionProvider"])
+
+
 def open_onnx_session(model_path: str, sess_options, providers: List[str]):
-    """Open a detector model; on the GPU an opset 22 file goes in marked 21 (onnx_opset.py)."""
+    """Open a detector model. On the GPU an opset 22 file goes in marked 21 (onnx_opset.py)
+    and every answer is checked (checked_session.py)."""
+    from checked_session import CheckedSession
     from onnx_opset import as_opset_21
 
-    marked = as_opset_21(model_path) if "CUDAExecutionProvider" in providers else None
+    if "CUDAExecutionProvider" not in providers:
+        return ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
+    marked = as_opset_21(model_path)
+    session = None
     if marked is not None:
         try:
-            return ort.InferenceSession(marked, sess_options=sess_options, providers=providers)
+            session = ort.InferenceSession(marked, sess_options=sess_options, providers=providers)
         except Exception as exc:
             logger.info("Opset 21 mark refused for %s, opening the file as it is: %s", model_path, exc)
-    return ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
+    if session is None:
+        session = ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
+    return CheckedSession(session, lambda: _open_on_processor(model_path))
 
 
 _cv2 = None
@@ -351,10 +369,17 @@ class CensorDetector:
             sess_options.intra_op_num_threads = num_threads
             sess_options.inter_op_num_threads = max(1, num_threads // 2)
             sess_options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-            sess_options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            # On the GPU, ONNX Runtime 1.21 spoiled part of the answer in more than half of
+            # the runs with the memory pattern off, and now and then with fused layers.
+            # Basic optimisation with the pattern on: 0 of 1,011 runs (2026-12-22).
+            sess_options.graph_optimization_level = (
+                ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+                if gpu_enabled
+                else ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+            )
             sess_options.add_session_config_entry("session.intra_op.allow_spinning", "0")
             sess_options.enable_cpu_mem_arena = 'CUDAExecutionProvider' not in providers
-            sess_options.enable_mem_pattern = 'CUDAExecutionProvider' not in providers
+            sess_options.enable_mem_pattern = True
             with exclusive_ai_runtime("censor-onnx-load"):
                 session = open_onnx_session(self.model_path, sess_options, providers)
             

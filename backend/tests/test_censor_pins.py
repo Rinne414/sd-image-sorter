@@ -309,6 +309,7 @@ class _FakeExecutionMode:
 
 class _FakeGraphOptLevel:
     ORT_ENABLE_ALL = "all"
+    ORT_ENABLE_BASIC = "basic"
 
 
 class _FakeOrt:
@@ -405,7 +406,9 @@ class TestLoadGpuCpuDecision:
         # GPU sessions keep exactly 2 intra-op threads and skip CPU mem arena.
         assert opts.intra_op_num_threads == 2
         assert opts.enable_cpu_mem_arena is False
-        assert opts.enable_mem_pattern is False
+        # Pattern off or fused layers: ONNX Runtime 1.21 spoiled answers silently.
+        assert opts.enable_mem_pattern is True
+        assert opts.graph_optimization_level == _FakeGraphOptLevel.ORT_ENABLE_BASIC
 
 
 # ---------------------------------------------------------------------------
