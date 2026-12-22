@@ -285,16 +285,21 @@ test('a choice made just before switching libraries is saved to its own library'
   const made = await request.post('/api/libraries', { data: { name: `make-set-other-${Date.now()}` } })
   const body = await made.json()
   const other = (body.library ?? body).id
-  await page.setViewportSize({ width: 1366, height: 768 })
-  const ids = seed()
-  await open(page, ids)
-  const written = saved(page)
-  await page.keyboard.press('1')
-  await page.evaluate((id) => (window as any).LibraryWorkspace.setCurrentLibraryId(id), other)
-  const sent = (await written).request()
-  expect(sent.headers()['x-sd-library-id']).not.toBe(other)
-  const inOther = await request.get('/api/make-set', { headers: { 'X-SD-Library-Id': other } })
-  expect(Object.keys((await inOther.json()).state?.choice ?? {})).toEqual([])
+  try {
+    await page.setViewportSize({ width: 1366, height: 768 })
+    const ids = seed()
+    await open(page, ids)
+    const written = saved(page)
+    await page.keyboard.press('1')
+    await page.evaluate((id) => (window as any).LibraryWorkspace.setCurrentLibraryId(id), other)
+    const sent = (await written).request()
+    expect(sent.headers()['x-sd-library-id']).not.toBe(other)
+    const inOther = await request.get('/api/make-set', { headers: { 'X-SD-Library-Id': other } })
+    expect(Object.keys((await inOther.json()).state?.choice ?? {})).toEqual([])
+  } finally {
+    // Left behind, it shows up in the library menu of every later spec.
+    await request.delete(`/api/libraries/${encodeURIComponent(other)}`)
+  }
 })
 
 test('the Large button reads on a bright picture, and a finished import does not cover the steps', async ({ page }) => {

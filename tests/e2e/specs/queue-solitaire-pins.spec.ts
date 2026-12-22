@@ -527,6 +527,9 @@ test('same-queue rerenders preserve the sections viewport across drag and select
   expect(before.visibleId).not.toBeNull()
   expect(before.dropId).not.toBeNull()
   const draggedId = Number(before.visibleId)
+  // A mouse release that lands while the thumbnails still load can hang the
+  // browser driver until the test times out (18 of 105 runs; 0 of 60 with this).
+  await page.waitForLoadState('networkidle')
   await page.locator('#qs-sections').evaluate((element) => {
     const sections = element as HTMLElement
     sections.addEventListener('dragstart', (event) => {

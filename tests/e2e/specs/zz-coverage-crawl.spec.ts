@@ -46,6 +46,12 @@ const DENY_PATTERNS: RegExp[] = [
     /language-toggle/,
 ]
 
+// Detect with no detection model installed answers 503 and names the folder to
+// put one in. The crawl reaches it only when earlier specs left pictures behind.
+function isNoDetectorAnswer(status: number, url: string): boolean {
+    return status === 503 && new URL(url, 'http://127.0.0.1').pathname === '/api/censor/detect'
+}
+
 interface ControlRecord {
     key: string
     context: string
@@ -116,11 +122,11 @@ test.describe('coverage crawl', () => {
         const pageErrors: string[] = []
         const badResponses: string[] = []
         page.on('console', (msg) => {
-            if (msg.type() === 'error') consoleErrors.push(msg.text().slice(0, 300))
+            if (msg.type() === 'error' && !isNoDetectorAnswer(503, msg.location().url)) consoleErrors.push(msg.text().slice(0, 300))
         })
         page.on('pageerror', (err) => pageErrors.push(String(err).slice(0, 300)))
         page.on('response', (res) => {
-            if (res.status() >= 400) badResponses.push(`${res.status()} ${res.url().slice(0, 200)}`)
+            if (res.status() >= 400 && !isNoDetectorAnswer(res.status(), res.url())) badResponses.push(`${res.status()} ${res.url().slice(0, 200)}`)
         })
 
         await page.coverage.startJSCoverage({ resetOnNavigation: false })
