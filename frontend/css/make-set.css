@@ -75,7 +75,12 @@
     pointer-events: none;
 }
 .is-done .ms-mark { top: 4px; right: 4px; padding: 1px 5px; font-size: 12px; }
-.make-set .ms-look { position: absolute; left: 10px; bottom: 10px; background: rgba(14, 14, 15, 0.82); }
+.make-set .ms-look { position: absolute; left: 10px; bottom: 10px; }
+/* It lies on a picture, so it needs a solid ground of its own; the see-through
+   ground every other button gets (tokens.css) loses the words on a bright one. */
+.make-set .ms-look,
+.make-set .ms-look:hover { background: rgba(14, 14, 15, 0.82) !important; color: #fff !important; }
+.make-set .ms-look:hover { background: rgb(14, 14, 15) !important; }
 
 .ms-look-dialog {
     width: 100vw;

@@ -297,6 +297,22 @@ test('a choice made just before switching libraries is saved to its own library'
   expect(Object.keys((await inOther.json()).state?.choice ?? {})).toEqual([])
 })
 
+test('the Large button reads on a bright picture, and a finished import does not cover the steps', async ({ page }) => {
+  const ids = seed()
+  await open(page, ids)
+  const look = page.locator('.ms-look').first()
+  const alpha = () => look.evaluate((button) => {
+    const parts = getComputedStyle(button).backgroundColor.match(/[\d.]+/g)!.map(Number)
+    return parts.length === 4 ? parts[3] : 1
+  })
+  expect(await alpha()).toBeGreaterThan(0.75)
+  await look.hover()
+  await expect.poll(alpha).toBeGreaterThan(0.75)
+
+  await page.evaluate(() => (window as any).App.showPipelineNextStep({ title: 'Imported 3 images. What next?', actions: [] }))
+  await expect(page.locator('#pipeline-next-step')).toBeHidden()
+})
+
 test('Home, the More menu and the catalog all lead here', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await page.addInitScript(() => {

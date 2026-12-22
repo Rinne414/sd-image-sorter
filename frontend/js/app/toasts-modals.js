@@ -581,6 +581,8 @@ let _pipelineNextStepDismissBound = false;
 function showPipelineNextStep(opts = {}) {
     const banner = document.getElementById('pipeline-next-step');
     if (!banner) return;
+    // "Make a set" has its own next step; an import that ends meanwhile must not cover it.
+    if (AppState.currentView === 'makeset') return;
     const iconEl = banner.querySelector('.pns-icon');
     const titleEl = banner.querySelector('.pns-title');
     const actionsEl = banner.querySelector('.pns-actions');
