@@ -143,7 +143,7 @@ test('with a marker only later pictures count, and "nothing new" says since when
   await expect(page.getByText('Go through new pictures', { exact: true })).toBeVisible()
 })
 
-test('the Home column still fits with the fourth mission at 1280x720 and 1366x768 (zh-CN too)', async ({ page }) => {
+test('the Home column still fits with five missions at 1280x720 and 1366x768 (zh-CN too)', async ({ page }) => {
   await mockLibrary(page, [41, 42, 43])
   for (const [width, height, lang] of [[1280, 720, 'zh-CN'], [1366, 768, 'en']] as const) {
     await page.setViewportSize({ width, height })
@@ -156,12 +156,12 @@ test('the Home column still fits with the fourth mission at 1280x720 and 1366x76
     await expect(page.locator('#entry-mission-new-count')).not.toHaveText('')
     const fit = await page.evaluate(() => {
       const tile = document.getElementById('entry-mission-new')!.getBoundingClientRect()
-      const pixiv = document.getElementById('entry-mission-pixiv')!.getBoundingClientRect()
+      const set = document.getElementById('entry-mission-set')!.getBoundingClientRect()
       const rows = Array.from(document.querySelectorAll('.entry-mosaic > *')).filter((node) => (node as HTMLElement).offsetParent)
       const bottom = Math.max(...rows.map((node) => node.getBoundingClientRect().bottom))
       const count = document.getElementById('entry-mission-new-count')!
       return {
-        sameRow: Math.abs(tile.top - pixiv.top) < 1 && Math.abs(tile.height - pixiv.height) < 1,
+        sameRow: Math.abs(tile.top - set.top) < 1 && Math.abs(tile.height - set.height) < 1,
         insideWindow: bottom <= window.innerHeight && tile.right <= window.innerWidth,
         lineFits: count.scrollWidth <= count.clientWidth + 1,
         sideways: document.documentElement.scrollWidth - window.innerWidth,

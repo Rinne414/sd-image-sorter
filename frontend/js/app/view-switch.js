@@ -127,6 +127,8 @@ function switchView(viewName) {
         if (window.ArtistIdent && typeof window.ArtistIdent.init === 'function') {
             window.ArtistIdent.init();
         }
+    } else if (viewName === 'makeset') {
+        window.MakeSet?.init();
     } else if (viewName === 'stylemap') {
         // ES module (js/style-map/boot.js); it watches the view's class for leave.
         if (window.StyleMap && typeof window.StyleMap.init === 'function') {

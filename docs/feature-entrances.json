@@ -7,6 +7,15 @@
   ],
   "features": [
     {
+      "id": "entry.make-set",
+      "area": "entry",
+      "en": "Make a set: new pictures to a finished set (pick by prompt, cover, order, export) on one page",
+      "zh": "做一套图：从新图片到能发布的一套（按提示词成批挑图、打码、排序、导出），一页做完",
+      "classic": [
+        "#entry-mission-set"
+      ]
+    },
+    {
       "id": "entry.missions",
       "area": "entry",
       "en": "Guided missions (LoRA dataset, batch organize, Pixiv set)",
@@ -248,10 +257,11 @@
     {
       "id": "nav.places",
       "area": "shell",
-      "en": "Place tabs (gallery, reader, organize, censor, similar, dataset, reverse prompt, prompt helper, style finder, style map)",
-      "zh": "页面标签（图库、读图、分拣、打码、相似、数据集、反推、提示词助手、画风识别、画风地图）",
+      "en": "Place tabs (gallery, make a set, reader, organize, censor, similar, dataset, reverse prompt, prompt helper, style finder, style map)",
+      "zh": "页面标签（图库、做一套图、读图、分拣、打码、相似、数据集、反推、提示词助手、画风识别、画风地图）",
       "classic": [
         "#nav-tab-gallery",
+        "#nav-tab-makeset",
         "#nav-tab-reader",
         "#nav-tab-sorting",
         "#nav-tab-censor",
@@ -279,7 +289,8 @@
         "#nav-tools-censor",
         "#nav-tools-similar",
         "#nav-tools-dataset",
-        "#nav-tools-dup-cleaner"
+        "#nav-tools-dup-cleaner",
+        "#nav-tools-makeset"
       ]
     },
     {

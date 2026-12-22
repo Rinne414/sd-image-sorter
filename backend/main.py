@@ -135,7 +135,7 @@ from exceptions import (
 
 # Import routers
 import network_proxy
-from routers import images, tags, sorting, censor, prompts, similarity, artists, models, obfuscation, disguise, censor_media, aesthetic, updates, disk, vlm, colors, tags_bulk, dataset, dataset_quality, caption_tokens, dataset_projects, annotations, smart_tag, collections, entry, libraries, duplicates, publish, metadata_repair, masks, style_map, output_folders, batches, batch_uploads, file_manager, image_lookup, folder_watch, generator_recipe, browser_extension, collect, videos
+from routers import images, tags, sorting, censor, prompts, similarity, artists, models, obfuscation, disguise, censor_media, aesthetic, updates, disk, vlm, colors, tags_bulk, dataset, dataset_quality, caption_tokens, dataset_projects, annotations, smart_tag, collections, entry, libraries, duplicates, publish, make_set, metadata_repair, masks, style_map, output_folders, batches, batch_uploads, file_manager, image_lookup, folder_watch, generator_recipe, browser_extension, collect, videos
 
 # Import services
 from services import (
@@ -443,6 +443,7 @@ app.include_router(libraries.router)
 app.include_router(duplicates.router)
 app.include_router(masks.router)
 app.include_router(publish.router)
+app.include_router(make_set.router)
 app.include_router(batches.router)
 app.include_router(batch_uploads.router)
 app.include_router(metadata_repair.router)

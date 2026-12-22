@@ -31,7 +31,7 @@
     // Missions whose steps already popped open once; later entries stay quiet.
     const STEPS_SEEN_KEY = 'aurora-nav-mission-steps-seen';
 
-    const ALL_VIEWS = ['gallery', 'reader', 'sorting', 'censor', 'similar', 'dataset', 'promptlab', 'artist', 'stylemap', 'reverse'];
+    const ALL_VIEWS = ['gallery', 'makeset', 'reader', 'sorting', 'censor', 'similar', 'dataset', 'promptlab', 'artist', 'stylemap', 'reverse'];
     // Owner 2026-09-30: the Style Map is a default tab (sixth, after Similar).
     const DEFAULT_TABS = ['gallery', 'reader', 'sorting', 'censor', 'similar', 'stylemap'];
     const LOCKED_TABS = ['gallery'];

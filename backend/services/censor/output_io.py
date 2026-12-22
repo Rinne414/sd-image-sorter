@@ -115,6 +115,11 @@ def _image_has_alpha(image: Image.Image) -> bool:
 
 def _normalize_censor_source(image: Image.Image) -> Image.Image:
     '''Return a detached RGB/RGBA raster suitable for censor operations.'''
+    if image.mode.startswith('I'):
+        # 16-bit grey: Pillow's convert() clips every value above 255 to white.
+        import numpy as np
+
+        image = Image.fromarray((np.asarray(image).clip(0, 65535) // 257).astype('uint8'))
     target_mode = 'RGBA' if _image_has_alpha(image) else 'RGB'
     return image.convert(target_mode)
 

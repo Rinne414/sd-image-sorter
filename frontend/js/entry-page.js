@@ -818,6 +818,9 @@
         '.stylemap-locate-pop:not([hidden])',
         // Style map: the open "what the axes mean" card owns ESC (style-map/axes-panel.js).
         '#view-stylemap.active .stylemap-axes-panel:not([hidden])',
+        // Make a set: the large view (pick.js) and the open cover editor (cover.js).
+        '.ms-look-dialog[open]',
+        '#view-makeset.active .ms-editor',
     ].join(', ');
 
     // Something open that Esc would close first. Selection mode is not one for
@@ -898,6 +901,7 @@
                 window.showToast?.(t('pub.entryPickThenCensor', null,
                     'Select the images for this set in the Gallery first, then click Censor Edit in the bar at the bottom.'), 'info');
             },
+            'entry-mission-set': () => freeNavigate('makeset'),
             // Only what was made since the last cull, opened in the Gallery with
             // Keep / Reject one press away (modules/new-pictures.js). With nothing
             // new it says so and stays on Home.
@@ -1034,7 +1038,7 @@
 
     // An address can name one page to open (/?view=stylemap): that page
     // instead of the entry page.
-    const LINKABLE_VIEWS = ['gallery', 'reader', 'sorting', 'censor', 'similar', 'stylemap', 'dataset', 'promptlab', 'reverse', 'artist'];
+    const LINKABLE_VIEWS = ['gallery', 'makeset', 'reader', 'sorting', 'censor', 'similar', 'stylemap', 'dataset', 'promptlab', 'reverse', 'artist'];
 
     function linkedView() {
         let view = null;

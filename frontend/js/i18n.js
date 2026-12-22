@@ -40,7 +40,7 @@
         seconds: 'second', minutes: 'minute', grades: 'grade', comparisons: 'comparison', sections: 'section',
         prompts: 'prompt', blockers: 'blocker', regions: 'region', variants: 'variant', suggestions: 'suggestion',
         problems: 'problem', packages: 'package', edits: 'edit', detections: 'detection', candidates: 'candidate',
-        GIFs: 'GIF', outliers: 'outlier', findings: 'finding'
+        days: 'day', GIFs: 'GIF', outliers: 'outlier', findings: 'finding'
     };
     var MODIFIERS = [
         'folder', 'image', 'old', 'more', 'new', 'edited', 'hand-edited', 'untagged', 'uncensored', 'selected',
@@ -48,7 +48,7 @@
         'indexed', 'matching', 'filter', 'unique', 'flagged', 'duplicate', 'redundant', 'censored', 'queued',
         'ready-made', 'gallery', 'moved', 'sidecar', 'noise', 'local', 'dataset', 'unreadable', 'middle',
         'near-identical', 'scan', 'original', 'unconfirmed', 'detection', 'matched', 'queue', 'category',
-        'existing', 'trait', 'disguise', 'missing', 'suspected', 'filtered'
+        'existing', 'different', 'trait', 'disguise', 'missing', 'suspected', 'filtered'
     ];
     var VERBS = {
         are: 'is', were: 'was', have: 'has', do: 'does', look: 'looks', spell: 'spells', share: 'shares',

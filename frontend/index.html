@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="/static/css/server-watch.css">
     <link rel="stylesheet" href="/static/css/catalog-key.css">
     <link rel="stylesheet" href="/static/css/assistant.css">
+    <link rel="stylesheet" href="/static/css/make-set.css">
     <!-- tokens.css must stay the LAST stylesheet: it owns the Graphite palette
          and remaps every legacy token defined by the sheets above. -->
     <link rel="stylesheet" href="/static/css/tokens.css">
@@ -247,6 +248,24 @@
 
             <div class="entry-eyebrow"><span data-i18n="entry.groupMissions">Missions</span></div>
             <div class="entry-row">
+                <button type="button" class="entry-tile entry-mission-set" id="entry-mission-set">
+                    <span class="tile-head">
+                        <span class="tile-title" data-i18n="makeSet.title">Make a Set</span>
+                        <span class="tile-arrow" aria-hidden="true">→</span>
+                    </span>
+                    <span class="tile-output" data-i18n="makeSet.tileOutput">New pictures to a finished set, on one page</span>
+                    <span class="tile-steps" data-i18n="makeSet.tileSteps">Pick, censor, order, export</span>
+                </button>
+                <button type="button" class="entry-tile entry-mission-new" id="entry-mission-new">
+                    <span class="tile-head">
+                        <span class="tile-title" data-i18n="entry.missionNewTitle">New Pictures</span>
+                        <span class="tile-arrow" aria-hidden="true">→</span>
+                    </span>
+                    <span class="tile-output" data-i18n="entry.missionNewOutput">Keep the good ones, clear out the rest</span>
+                    <span class="tile-steps" id="entry-mission-new-count"></span>
+                </button>
+            </div>
+            <div class="entry-row">
                 <button type="button" class="entry-tile entry-mission-lora" id="entry-mission-lora">
                     <span class="tile-head">
                         <span class="tile-title" data-i18n="entry.missionLoraTitle">LoRA Dataset</span>
@@ -263,9 +282,6 @@
                     <span class="tile-output" data-i18n="entry.missionOrganizeOutput">Sort a messy pile into folders</span>
                     <span class="tile-steps" data-i18n="entry.missionOrganizeSteps">Auto-sort first, finish by hand with WASD</span>
                 </button>
-            </div>
-
-            <div class="entry-row">
                 <button type="button" class="entry-tile entry-mission-pixiv" id="entry-mission-pixiv">
                     <span class="tile-head">
                         <span class="tile-title" data-i18n="entry.missionPixivTitle">Pixiv Set Publishing</span>
@@ -274,15 +290,8 @@
                     <span class="tile-output" data-i18n="entry.missionPixivOutput">A censored, ordered set ready to upload</span>
                     <span class="tile-steps" data-i18n="entry.missionPixivSteps">Pick, censor, order and rename, export</span>
                 </button>
-                <button type="button" class="entry-tile entry-mission-new" id="entry-mission-new">
-                    <span class="tile-head">
-                        <span class="tile-title" data-i18n="entry.missionNewTitle">New Pictures</span>
-                        <span class="tile-arrow" aria-hidden="true">→</span>
-                    </span>
-                    <span class="tile-output" data-i18n="entry.missionNewOutput">Keep the good ones, clear out the rest</span>
-                    <span class="tile-steps" id="entry-mission-new-count"></span>
-                </button>
             </div>
+
 
             <div class="entry-eyebrow"><span data-i18n="entry.groupTools">Tools</span></div>
             <!-- Owner FB (2026-07-07): the Library is the app's home and gets
@@ -468,6 +477,11 @@
                         <span class="tab-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
                         <span class="tab-text" data-i18n="nav.gallery">Gallery</span>
                     </button>
+                    <button class="nav-tab" id="nav-tab-makeset" data-view="makeset" role="tab" aria-selected="false" aria-controls="view-makeset"
+                            data-i18n-title="catalog.makeSet" title="New pictures to a finished set: pick, cover, order, export">
+                        <span class="tab-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
+                        <span class="tab-text" data-i18n="makeSet.title">Make a Set</span>
+                    </button>
                     <button class="nav-tab" id="nav-tab-reader" data-view="reader" role="tab" aria-selected="false" aria-controls="view-reader"
                             data-i18n-title="catalog.reader" title="Drop an image to read its prompt, model, and generation parameters">
                         <span class="tab-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
@@ -569,6 +583,11 @@
                                  click plain [data-view=...] locators and a duplicate
                                  would trip Playwright strict mode. nav-missions.js shows
                                  each mirror only while its direct tab is tucked. -->
+                            <button class="nav-tab nav-tools-item nav-custom-mirror" id="nav-tools-makeset" data-mirror-view="makeset" type="button" hidden
+                                    data-i18n-title="makeSet.title" title="Make a Set">
+                                <span class="tab-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></span>
+                                <span class="tab-text" data-i18n="makeSet.title">Make a Set</span>
+                            </button>
                             <button class="nav-tab nav-tools-item nav-custom-mirror" id="nav-tools-reader" data-mirror-view="reader" type="button" hidden
                                     data-i18n-title="nav.reader" title="Read Image">
                                 <span class="tab-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
@@ -1926,6 +1945,10 @@
             </div>
 
             <!-- Sorting View (Auto-Separate + Manual Sort) -->
+            <section id="view-makeset" class="view" role="tabpanel" aria-labelledby="nav-tab-makeset">
+                <div class="make-set" id="make-set-root"></div>
+            </section>
+
             <section id="view-sorting" class="view">
                 <div class="sorting-sub-tabs">
                     <button class="btn btn-ghost sorting-sub-tab active" data-sorting-sub="autosep" onclick="window._switchSortingSub('autosep')">
@@ -9344,6 +9367,12 @@
     <script src="/static/js/modules/pose-view-chooser.js"></script>
     <script src="/static/js/modules/pick-varied.js"></script>
     <script src="/static/js/modules/new-pictures.js"></script>
+    <script src="/static/js/make-set/state.js"></script>
+    <script src="/static/js/make-set/dom.js"></script>
+    <script src="/static/js/make-set/pick.js"></script>
+    <script src="/static/js/make-set/cover.js"></script>
+    <script src="/static/js/make-set/finish.js"></script>
+    <script src="/static/js/make-set/view.js"></script>
     <script src="/static/js/modules/last-cull.js"></script>
     <script src="/static/js/modules/dataset-next-step.js"></script>
     <script src="/static/js/modules/gallery-describe.js"></script>

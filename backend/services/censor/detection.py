@@ -345,6 +345,9 @@ class _DetectionMixin:
             # prose warnings so a caller can tell "a detector failed" from
             # "every detector ran and found nothing".
             failed_backends: List[Dict[str, str]] = []
+            # What the single YOLO model can find at all: a general object model
+            # finding nothing is not a checked picture.
+            model_classes: Optional[List[str]] = None
             # V4 asks for the upright frame; V3.5 leaves the flag off and gets the raw frame.
             upright_image = self._open_upright(image_path) if request.upright else None
 
@@ -459,6 +462,8 @@ class _DetectionMixin:
 
                 detector = get_detector(legacy_model_path)
                 detections = self._run_legacy(detector, image_path, upright_image, request.confidence_threshold)
+                classes = getattr(detector, "classes", None)
+                model_classes = list(classes) if isinstance(classes, (list, tuple)) else None
 
             filtered_detections = self._filter_detections_by_targets(detections, request.target_classes)
 
@@ -507,6 +512,7 @@ class _DetectionMixin:
                 "status": "ok",
                 "image_id": request.image_id,
                 "model_type": model_type,
+                "model_classes": model_classes,
                 "detections": clean_detections,
                 "selected_target_classes": request.target_classes or [],
                 "combined_mask": combined_mask_payload["combined_mask"],

@@ -7,8 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added / 新增
+
+- **Make a set**: from new pictures to a finished set on one page. Pictures of the same prompt are shown side by side as one batch, so you keep the best of a roll with a click or a number key and go on with Enter; the large view flips between them in place. Then the program covers what it finds and you fix what it missed, drag the order, and export into a new dated folder without prompts or settings. It continues where you stopped, and pictures you did not keep are only left out: no file is deleted. On Home, in the More menu and in the function catalog.
+  - **做一套图**：从新图片到能发布的一套，都在一页里做完。同一组提示词生成的图排在一起成一批，点一下或按数字键留下最好的，按回车看下一批；看大图时可以在同一位置来回切换对比。接着程序先打码，漏掉的自己补，拖动排好顺序，再导出到当天日期的新文件夹，提示词和参数都会去掉。中途离开会从停下的地方继续；没留的图只是不放进这套，不会删除文件。入口在首页、“更多”菜单和功能目录。
+
 ### Fixed / 修复
 
+- **16-bit grey pictures**: covering or exporting one no longer turns it white.
+  - **16 位灰度图**：打码或导出后不再变成一片白。
 - **Dataset Maker on a small laptop screen**: at 1366x768 the title of step 4 (Clean captions before export) showed only its top edge, and nothing on Linux. The strip of four step names above the numbered sections is left out when the side panel is narrow (it repeated them and took two rows there); wider windows keep it.
   - **小笔记本屏幕上的数据集制作**：在 1366x768 下，第 4 步（导出前清理字幕）的标题只露出一条边，在 Linux 上完全看不到。侧栏较窄时，不再显示编号区块上方那排四个步骤名（它重复了下面的内容，在这里还要占两行）；更宽的窗口照旧显示。
 - **Searching by part of a LoRA or checkpoint name**: typing `model:anima` and pressing Enter after the name list had appeared searched only for the first name in the list. Enter now keeps what you typed, so it finds every name containing it; Down, Up, Tab or a click still picks one name.

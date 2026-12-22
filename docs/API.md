@@ -788,6 +788,18 @@ Create a fresh, empty folder under the data directory (`publish-staging/<session
 #### POST /api/publish/export
 Export an ordered publish set with sequential platform-style names (v3.5.0). Body: `{ "items": [{ "image_id", "use_censored", "censored_path"?, "output_name"? }], "metadata_option": "strip" | "keep" | "minimal" (default "strip"), "output_folder", "name_prefix": "", "start_index": 1, "pad_width": 1-4 (default 2), "caption_text": "", "censor_suffix": "_censored", "overwrite": false, "watermark": { "enabled": false, "text": "", "position": "bottom_right", "opacity": 80, "size_percent": 8, "margin_percent": 2, "color": "#FFFFFF" } }`. Item position defines the publish index: each file is copied to `{name_prefix}{number:0{pad}}{ext}` (source extension kept, e.g. `01.png`, `02.jpg`); numbering stays stable across retries because it is positional. An item's `output_name` (a name given on the Censor page) replaces the numbered name; its extension always follows the exported file, and a name used twice in one set fails that item. Items requesting `use_censored` export their `censored_path` when one is sent, otherwise the `{stem}{suffix}.*` pairing; they FAIL (per-item error) when no censored file resolves — the uncensored original is never silently substituted. `metadata_option` controls generation info: `strip` (default) re-encodes without PNG text chunks, EXIF or XMP, `minimal` keeps only the color profile and DPI, `keep` copies the file unchanged (with a watermark it re-encodes and carries the original's generation info over). Animated sources can only be exported with `keep` and no watermark. Existing files are skipped unless `overwrite`. When `watermark.enabled` is true, the selected source is rendered with the configured text into the export copy only; gallery and training sources are untouched. Non-empty `caption_text` is written to `caption.txt`. Output folder is validated against traversal and created if needed (400 on invalid); a blank `output_folder` means the `publish` folder under the output root (see Output folders). Returns `{ "success", "exported": [{ "index", "output_name", "image_id", "used_censored", "source_path", "metadata" }], "skipped_existing", "errors", "caption_file", "output_folder", "reveal_path", "metadata_option" }`; `reveal_path` is the first written (else first skipped) file, for `POST /api/output-folders/reveal`.
 
+#### GET /api/make-set
+The open library's unfinished set on the "Make a set" page: `{ "state": {...} | null }`. Kept in the state folder (`make-set.json`, one entry per library), so the browser and the desktop program continue the same set.
+
+#### PATCH /api/make-set
+Store that progress; the body replaces the earlier one: `{ "step": "pick" | "censor" | "order" | "export", "days", "choice": { image_id: "keep" | "drop" }, "order": [image_id], "boxes": { image_id: [[x1, y1, x2, y2]] }, "failed": [image_id], "ok": [image_id], "seen": [image_id], "name", "folder" }`. Every field has a default; unknown fields are refused. `drop` only leaves a picture out of the set; no file is touched.
+
+#### POST /api/make-set/folder
+Make a new folder for one set. Body: `{ "folder": "" , "name": "" }` (blank folder = the `publish` folder under the output root). The folder is named `YYYYMMDD` or `YYYYMMDD-name`; when that exists, `_2`, `_3`, ... is added, so two sets of a day never mix. Returns `{ "folder", "prefix" }`; 400 on an invalid folder.
+
+#### POST /api/make-set/picture
+Write one picture of the set. Body: `{ "image_id", "regions": [[x1, y1, x2, y2]], "folder", "prefix", "number" }` with `folder` and `prefix` from the call above. The picture is turned upright first (EXIF orientation), so `regions` are positions on the picture as it is shown; each is covered with a mosaic whose tile is 1/100 of the long side, at least 4 px. Prompt, settings and all other metadata are removed; the format stays that of the source (PNG, JPEG, WebP; anything else becomes PNG). Returns `{ "name", "path" }`; 404 when the picture, its file or the folder is gone, 422 for an animated picture or a region outside the picture.
+
 #### GET /api/tags/pose-view
 The tags of the open library that say a pose or a camera angle, most used first: `{view: [{tag, count, name}], pose: [...], untagged}`. `view` holds camera angle, framing and gaze tags; `name` is the tag's Chinese name when the bundled table has one; `untagged` counts pictures with no tags yet, which this list cannot know. Behind the Gallery sidebar's pose and camera-angle chooser.
 
@@ -1653,6 +1665,10 @@ Stop after the current frame; unfinished files are marked skipped.
 
 #### POST /api/censor/detect
 Run censor detection.
+
+`model_classes` in the answer lists what the chosen YOLO model can find (`legacy`
+only, otherwise `null`): a general object model finding nothing has not checked
+the picture.
 
 `face_guard` (default `true`) drops pussy / anus / breasts detections that lie
 mostly (>= 50%) on a face found by the anime face model, when that model is

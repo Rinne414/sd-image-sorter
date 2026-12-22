@@ -78,6 +78,7 @@
         {
             titleKey: 'catalog.groupPipelines', titleFallback: 'Pipelines',
             items: [
+                { icon: '#i-layers', nameKey: 'makeSet.title', name: 'Make a Set', descKey: 'catalog.makeSet', desc: 'New pictures to a finished set: pick, cover, order, export', run: () => goView('makeset') },
                 { icon: '#i-target', nameKey: 'entry.missionLoraTitle', name: 'LoRA Dataset', descKey: 'catalog.lora', desc: 'Pick, tag and caption, then export a kohya-ready training set', run: () => enterMission('lora', 'entry-mission-lora') },
                 { icon: '#i-upload', nameKey: 'entry.missionPixivTitle', name: 'Pixiv Set Publishing', descKey: 'catalog.pixiv', desc: 'Pick, censor and rename, then export a ready-to-post set', run: () => enterMission('pixiv', 'entry-mission-pixiv') },
                 { icon: '#i-folders', nameKey: 'entry.missionOrganizeTitle', name: 'Batch Organize', descKey: 'catalog.organize', desc: 'Move a mountain of images into clean folders, with undo', run: () => enterMission('organize', 'entry-mission-organize') },

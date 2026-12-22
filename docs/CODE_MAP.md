@@ -210,6 +210,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `images.py`: `/api`; Image endpoints for SD Image Sorter. (tests: `test_routers/test_images.py`, `test_routers/test_images_count.py`, `test_images_by_ids.py` and 1 more)
 - `libraries.py`: `/api/libraries`, 8 routes; Long-lived multi-library (workspace) API. (tests: `test_libraries_isolation.py`)
 - `local_picture.py`: `/api`, 1 route; Read a picture on this computer by its location. (tests: `test_local_picture.py`)
+- `make_set.py`: `/api/make-set`, 4 routes; Make a set: the page's saved progress and its export (services/make_set_service.py). (tests: `test_make_set.py`)
 - `masks.py`: `/api`, 6 routes; Masked-training mask endpoints (Phase 4 mask editor).
 - `metadata_repair.py`: `/api`, 3 routes; Metadata L3 repair endpoints: parse-health counts + bulk recovery job. (tests: `test_metadata_repair.py`, `test_metadata_repair_readable_guard.py`)
 - `models.py`: `/api/models`, 11 routes; Unified model inventory + preparation endpoints. (tests: `test_routers/test_models_sources.py`, `test_models_status_off_event_loop.py`)
@@ -332,6 +333,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `image_service.py`: Image service for SD Image Sorter. (tests: `test_image_service_pins.py`)
 - `indexed_file_mutation_service.py`: Shared helpers for file writes that may overwrite already-indexed library paths.
 - `local_picture.py`: Find a picture on this computer from the location a drop or paste carried. (tests: `test_local_picture.py`)
+- `make_set_service.py`: Make a set: pick from the new pictures, cover, order, export, in one page.
 - `mask_service.py`: Masked-training mask storage + generation (Phase 4 mask editor). (tests: `test_mask_service.py`)
 - `media_censor_service.py`: Auto-censor moving pictures: every frame of a GIF (and, with ffmpeg, a video). (tests: `test_media_censor_service.py`)
 - `metadata_repair_service.py`: Metadata L3 repair: recover missing image text through the current parser.
@@ -752,6 +754,15 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `render.js`: image-reader/render.js — image-reader.js decomposition (verbatim Object.assign mixin).
 - `sections-scroll.js`: image-reader/sections-scroll.js — image-reader.js decomposition (verbatim Object.assign mixin).
 
+### `frontend/js/make-set/` (tests: `make-set.spec.ts`)
+
+- `cover.js`: make-set/cover.js - step 2: every kept picture with its mosaic, fix the ones that need it.
+- `dom.js`: make-set/dom.js - small helpers the "Make a set" steps share: elements, words, pictures.
+- `finish.js`: make-set/finish.js - steps 3 and 4: put the set in order, then write it out.
+- `pick.js`: make-set/pick.js - step 1: pictures of one prompt side by side, keep the best.
+- `state.js`: make-set/state.js - what "Make a set" knows: pictures, choices, covered areas, order.
+- `view.js`: make-set/view.js - "Make a set": new pictures to a finished set in four steps on one page.
+
 ### `frontend/js/manual-sort/` (tests: `manual-sort-library.spec.ts`, `manual-sort-pins.spec.ts`, `manual-sort-resume.spec.ts` and 2 more)
 
 - `boot-touch.js`: manual-sort/boot-touch.js — manual-sort.js decomposition (the boot).
@@ -986,6 +997,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `look-pro-b.css`: look-pro-b.css - identity proposal B, worn on top of the pro look.
 - `look-pro-pages.css`: look-pro-pages.css - the pro look on every page beside the gallery.
 - `look-pro.css`: look-pro.css - the "pro" look of the classic interface (opt-in sample).
+- `make-set.css`: Make a set (js/make-set/): pick, cover, order, export on one page.
 - `mass-tag-editor.css`: SD Image Sorter — Mass Tag Editor (v3.2.1+)
 - `new-views.css`: SD Image Sorter - New View Styles
 - `publish-set.css`: SD Image Sorter — Publish Set workbench (v3.5.0 Tier 1, Pixiv publishing).
@@ -1009,9 +1021,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 534 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 535 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 239 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 240 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

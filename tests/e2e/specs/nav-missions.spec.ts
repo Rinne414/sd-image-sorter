@@ -102,7 +102,7 @@ test('customize offers every view, and the bar follows the order set with the ar
   await page.click('#nav-tools-toggle')
   await page.click('#nav-tools-customize')
   const modal = page.locator('#nav-customize-modal')
-  await expect(modal.locator('[data-custom-row]')).toHaveCount(10)
+  await expect(modal.locator('[data-custom-row]')).toHaveCount(11)
   await expect(modal.locator('input[data-custom-view="gallery"]')).toBeDisabled()
   // S3: the Style Map is an advanced tool like Style Finder — offered here too.
   await expect(modal.locator('input[data-custom-view="stylemap"]')).toHaveCount(1)

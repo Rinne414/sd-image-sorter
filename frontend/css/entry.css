@@ -551,7 +551,8 @@ body.entry-active {
 .entry-mission-lora,
 .entry-mission-organize,
 .entry-mission-pixiv,
-.entry-mission-new { flex: 1; }
+.entry-mission-new,
+.entry-mission-set { flex: 1; }
 
 /* function tiles: equal cards inside each row; the live numbers still talk,
    at one calm size instead of four */
@@ -1256,6 +1257,13 @@ body.entry-active {
 @media (max-height: 800px) {
     .entry-mosaic {
         gap: 6px;
+    }
+
+    /* Three missions share a row: what comes out of them stays, the steps show on taller windows. */
+    .entry-mission-lora .tile-steps,
+    .entry-mission-organize .tile-steps,
+    .entry-mission-pixiv .tile-steps {
+        display: none;
     }
 
     .entry-find {
