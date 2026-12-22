@@ -135,6 +135,7 @@ def _load_yolo_class_names(model_path: Path) -> List[str]:
         if not model_roots.is_under_allowed_model_root(model_path):
             return []
         try:
+            import runtime_env  # noqa: F401  (first: it switches the library's usage reports off)
             from ultralytics import YOLO
 
             with _svc().exclusive_ai_runtime("model-health-ultralytics-metadata"):

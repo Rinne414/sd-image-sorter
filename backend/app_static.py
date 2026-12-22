@@ -29,6 +29,14 @@ class NoCacheStaticFiles(StaticFiles):
     bare URL (a script appended at runtime) or a stale token revalidates.
     """
 
+    def lookup_path(self, path: str):
+        """Only files of the program's own folder. A network path in the address
+        (``/static/%5C%5Chost%5Cshare``) would make Windows sign in to that
+        computer before anything could answer "not found" (CVE-2026-48818)."""
+        if path.startswith(("/", "\\")) or ":" in path:
+            return "", None
+        return super().lookup_path(path)
+
     async def get_response(self, path: str, scope):  # type: ignore[override]
         response = await super().get_response(path, scope)
         response.headers["Cache-Control"] = (

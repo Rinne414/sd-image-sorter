@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Automatic censoring uses the graphics card**: the bundled detector ran almost entirely on the processor on Windows, about 2 seconds a picture. It now runs on an NVIDIA card, about seven times faster. Every picture is checked twice there, and when the two answers differ the processor decides, so a graphics card error cannot leave a picture uncovered.
   - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快约七倍。每张图会在显卡上检测两次，两次结果不一致时改由处理器重算，显卡出错也不会让图片漏掉打码。
+- **No usage reports from the libraries either**: the library that runs `.pt` detection models told Google Analytics each time it was used (an id made from this computer's network card, the processor name and version numbers; no pictures, names or settings), and the official Windows build of ONNX Runtime reports usage events to Microsoft through Windows. The README said there was no telemetry, so both are switched off now, together with the same switch of the Hugging Face library.
+  - **第三方套件也不再送统计**：运行 `.pt` 检测模型的套件，每次使用都会向 Google Analytics 报告（一个由网卡算出的编号、处理器名称和版本号，没有图片、名称或设置）；ONNX Runtime 的官方 Windows 版会通过 Windows 向微软报告使用情况。README 一直写着“没有统计或遥测”，所以现在两者都关掉，Hugging Face 套件的同类开关也一起关掉。
+- **A web page can no longer make the program look on another computer**: an address of the program that named a network share made Windows look for the file there, and Windows signs in with your account when it does. Any page open in your browser could have asked for such an address. It is refused now before anything is looked up.
+  - **网页不能再让程序去别的电脑找文件**：程序的网址里如果写了网络共享路径，Windows 会去那台电脑找文件，并用你的账户登录过去；浏览器里打开的任何网页都可能请求这样的网址。现在会直接拒绝，不再去找。
 - **16-bit grey pictures**: covering or exporting one no longer turns it white.
   - **16 位灰度图**：打码或导出后不再变成一片白。
 - **Dataset Maker on a small laptop screen**: at 1366x768 the title of step 4 (Clean captions before export) showed only its top edge, and nothing on Linux. The strip of four step names above the numbered sections is left out when the side panel is narrow (it repeated them and took two rows there); wider windows keep it.

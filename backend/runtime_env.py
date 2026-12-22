@@ -13,14 +13,29 @@ logger = logging.getLogger(__name__)
 _prepare_lock = threading.Lock()
 _prepared = False
 
+# Libraries that report usage unless told not to, and their off switches. The
+# README promises that the program has no telemetry, so each one is off before
+# it loads (importing this module is enough); a value the user set stays.
+USAGE_REPORT_SWITCHES = {
+    "YOLO_OFFLINE": "true",  # ultralytics: Google Analytics, with an id made from the network card
+    "HF_HUB_DISABLE_TELEMETRY": "1",  # huggingface_hub and transformers
+    "ORT_DISABLE_TELEMETRY": "1",  # ONNX Runtime's official Windows builds (newer than the pinned one)
+}
+for _switch, _off in USAGE_REPORT_SWITCHES.items():
+    os.environ.setdefault(_switch, _off)
 
-def _configure_onnxruntime_console_logging() -> None:
-    """Keep native ONNX Runtime diagnostics to actionable errors only."""
+
+def _configure_onnxruntime() -> None:
+    """Native diagnostics: actionable errors only. Usage events: off."""
     try:
         import onnxruntime as ort
     except (ImportError, OSError) as exc:
         logger.debug("ONNX Runtime logging configuration skipped: %s", exc)
         return
+
+    switch_events_off = getattr(ort, "disable_telemetry_events", None)
+    if callable(switch_events_off):
+        switch_events_off()
 
     configure = getattr(ort, "set_default_logger_severity", None)
     if not callable(configure):
@@ -36,7 +51,7 @@ def prepare_onnxruntime_environment() -> None:
         return
 
     if sys.platform != "win32":
-        _configure_onnxruntime_console_logging()
+        _configure_onnxruntime()
         _prepared = True
         return
 
@@ -80,5 +95,5 @@ def prepare_onnxruntime_environment() -> None:
                 except (AttributeError, OSError):
                     pass
 
-        _configure_onnxruntime_console_logging()
+        _configure_onnxruntime()
         _prepared = True

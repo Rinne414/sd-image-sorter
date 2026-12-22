@@ -237,6 +237,7 @@ class CensorDetector:
         if not model_roots.is_under_allowed_model_root(model_path):
             raise RuntimeError(model_roots.UNTRUSTED_MODEL_LOCATION_ERROR)
         os.environ["YOLO_AUTOINSTALL"] = "false"
+        import runtime_env  # noqa: F401  (first: it switches the library's usage reports off)
         from ultralytics import YOLO
 
         logger.info("Loading model with Ultralytics runtime: %s", model_path)
