@@ -122,6 +122,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `network_proxy.py`: One proxy setting for everything that goes online. (tests: `test_network_proxy.py`)
 - `nudenet_detector.py`: NudeNet v3 detector for the SD Image Sorter censor pipeline. (tests: `test_nudenet_detector.py`)
 - `obfuscation.py`: Reference-compatible image obfuscation helpers. (tests: `test_routers/test_obfuscation.py`, `test_obfuscation_client_engine_parity.py`, `test_obfuscation_metadata_roundtrip.py` and 1 more)
+- `onnx_opset.py`: Let the GPU run ONNX models saved in opset 22. (tests: `test_onnx_opset.py`)
 - `oppai_oracle_inference.py`: Inference mixin for OppaiOracleTagger (split from oppai_oracle_tagger.py, 2026-07).
 - `oppai_oracle_loader.py`: Loader / file-resolution mixin for OppaiOracleTagger (split 2026-07).
 - `oppai_oracle_tagger.py`: OppaiOracle V1.1 ONNX tagger backend. (tests: `test_oppai_oracle_tagger.py`)
@@ -1021,7 +1022,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 535 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 536 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 240 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.

@@ -83,6 +83,19 @@ def _ensure_ort():
                 logger.debug("onnxruntime.preload_dlls() was not usable: %s", exc)
 
 
+def open_onnx_session(model_path: str, sess_options, providers: List[str]):
+    """Open a detector model; on the GPU an opset 22 file goes in marked 21 (onnx_opset.py)."""
+    from onnx_opset import as_opset_21
+
+    marked = as_opset_21(model_path) if "CUDAExecutionProvider" in providers else None
+    if marked is not None:
+        try:
+            return ort.InferenceSession(marked, sess_options=sess_options, providers=providers)
+        except Exception as exc:
+            logger.info("Opset 21 mark refused for %s, opening the file as it is: %s", model_path, exc)
+    return ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
+
+
 _cv2 = None
 
 
@@ -343,7 +356,7 @@ class CensorDetector:
             sess_options.enable_cpu_mem_arena = 'CUDAExecutionProvider' not in providers
             sess_options.enable_mem_pattern = 'CUDAExecutionProvider' not in providers
             with exclusive_ai_runtime("censor-onnx-load"):
-                session = ort.InferenceSession(self.model_path, sess_options=sess_options, providers=providers)
+                session = open_onnx_session(self.model_path, sess_options, providers)
             
             # Get input details
             input_info = session.get_inputs()[0]
