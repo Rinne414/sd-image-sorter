@@ -192,7 +192,8 @@ def vlm_captioner_problem() -> Optional[str]:
                 "language captioning."
             )
         return None
-    if not endpoint:
+    # Claude and Gemini know their own address; every other service needs one.
+    if not endpoint and provider_name not in ("anthropic", "gemini"):
         return (
             "Natural-language captioning is enabled, but VLM Settings "
             "has no endpoint configured. Open VLM Settings and "

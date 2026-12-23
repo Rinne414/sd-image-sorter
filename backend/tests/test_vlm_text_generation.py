@@ -119,21 +119,21 @@ def test_openai_compat_generate_text_surfaces_bad_scheme_as_config_error():
     assert result.error_type == "config"
 
 
-def test_gemini_generate_text_uses_public_text_request(monkeypatch):
+def test_gemini_generate_text_uses_text_only_request(monkeypatch):
     provider = GeminiProvider(VLMConfig(endpoint="http://example.test", model="dummy"))
     captured = {}
 
-    async def fake_text_request(prompt, **kwargs):
-        captured["prompt"] = prompt
+    async def fake_request(parts, **kwargs):
+        captured["parts"] = parts
         captured["kwargs"] = kwargs
         return {"caption": "translated", "tokens": 5}
 
-    monkeypatch.setattr(provider, "_public_text_request", fake_text_request)
+    monkeypatch.setattr(provider, "_request", fake_request)
 
     result = asyncio.run(provider.generate_text("hello", system_prompt="sys", max_tokens=321))
 
     assert result.caption == "translated"
-    assert captured["prompt"] == "hello"
+    assert captured["parts"] == [{"text": "hello"}]
     assert captured["kwargs"]["system_prompt"] == "sys"
     assert captured["kwargs"]["max_tokens"] == 321
 
@@ -141,10 +141,10 @@ def test_gemini_generate_text_uses_public_text_request(monkeypatch):
 def test_gemini_generate_text_rejects_empty_response(monkeypatch):
     provider = GeminiProvider(VLMConfig(endpoint="http://example.test", model="dummy"))
 
-    async def fake_text_request(prompt, **kwargs):
+    async def fake_request(parts, **kwargs):
         return {"caption": "\n", "tokens": 1}
 
-    monkeypatch.setattr(provider, "_public_text_request", fake_text_request)
+    monkeypatch.setattr(provider, "_request", fake_request)
 
     result = asyncio.run(provider.generate_text("hello"))
 

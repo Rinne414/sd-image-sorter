@@ -4,12 +4,30 @@ from __future__ import annotations
 
 import asyncio
 import json
+import socket
 
 import pytest
 
 from assistant import llm, runs, settings, tools
 
 CONNECTION = settings.Connection("http://127.0.0.1:1/v1", "", "test-model", "own")
+
+
+@pytest.mark.parametrize("key", ["sk-secret\nsecond line", "\uff53\uff4b-secret"])
+def test_a_key_that_cannot_be_sent_is_not_shown(key):
+    """The library that writes the headers quotes a bad one in full, once it is connected."""
+
+    async def nothing(_text):
+        return None
+
+    with socket.create_server(("127.0.0.1", 0)) as listening:
+        address = f"http://127.0.0.1:{listening.getsockname()[1]}/v1"
+        connection = settings.Connection(address, key, "test-model", "own")
+        with pytest.raises(llm.ModelError) as problem:
+            asyncio.run(llm.stream_reply(connection, [{"role": "user", "content": "hello"}], [], nothing))
+
+    assert "secret" not in str(problem.value)
+    assert "Copy the key" in str(problem.value)
 
 
 def _sync(test):

@@ -21,11 +21,28 @@ def get_provider(config: VLMConfig) -> VLMProvider:
     return OpenAICompatProvider(config)
 
 
+def setup_problem(config: VLMConfig) -> str:
+    """What is still missing before this service can be asked, or "" when it is ready.
+
+    Claude and Gemini know their own address. Without a key a picture would be
+    uploaded there only to be turned away, so that is said first.
+    """
+    provider = config.provider.lower().strip()
+    if config.endpoint or (provider == "gemini" and config.use_vertex):
+        return ""
+    if provider not in ("anthropic", "gemini"):
+        return "No endpoint configured"
+    return "" if config.api_key else "No API key configured"
+
+
 def list_providers() -> List[Dict[str, str]]:
+    from vlm_providers.anthropic import AnthropicProvider
+    from vlm_providers.gemini import GeminiProvider
+
     return [
-        {"id": "openai_compat", "name": "OpenAI Compatible", "description": "OpenAI, Ollama, vLLM, LMStudio, OpenRouter, Volcengine Ark, etc."},
-        {"id": "anthropic", "name": "Anthropic Claude", "description": "Claude 3.5/4 Sonnet, Opus, Haiku"},
-        {"id": "gemini", "name": "Google Gemini", "description": "Gemini 2.0 Flash/Pro (public API or Vertex AI)"},
+        {"id": "openai_compat", "name": "OpenAI Compatible", "description": "OpenAI, Ollama, vLLM, LMStudio, OpenRouter, Volcengine Ark, etc.", "default_model": ""},
+        {"id": "anthropic", "name": "Anthropic Claude", "description": "Claude Opus, Sonnet and Haiku", "default_model": AnthropicProvider.default_model},
+        {"id": "gemini", "name": "Google Gemini", "description": "Gemini Flash and Pro (public API or Vertex AI)", "default_model": GeminiProvider.default_model},
     ]
 
 

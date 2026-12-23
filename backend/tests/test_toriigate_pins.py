@@ -586,6 +586,64 @@ def test_tag_success_returns_full_result_with_nl_text(monkeypatch):
     assert result["rating"] == "general"
 
 
+def _answers(tagger, monkeypatch, tmp_path, text: str, tokens: list[int]) -> dict:
+    """What tag() makes of a model that wrote ``tokens`` (99 = its end mark), decoded as ``text``."""
+    path = tmp_path / "picture.png"
+    Image.new("RGB", (32, 32), "white").save(path)
+
+    class _Processor:
+        def apply_chat_template(self, messages, **_kwargs):
+            return "PROMPT"
+
+        def __call__(self, **_kwargs):
+            return {"input_ids": np.array([[1, 2, 3]])}
+
+        def batch_decode(self, _tokens, skip_special_tokens):
+            return [text]
+
+    tagger.model = SimpleNamespace(
+        parameters=lambda: iter([SimpleNamespace(device="cpu")]),
+        generate=lambda **_kwargs: np.array([[1, 2, 3, *tokens]]),
+        generation_config=SimpleNamespace(eos_token_id=[98, 99]),
+    )
+    tagger.processor, tagger._loaded = _Processor(), True
+    monkeypatch.setattr(tg, "torch", _fake_torch_gpu())
+    monkeypatch.setattr(tg, "exclusive_ai_runtime", lambda _n, **_k: contextlib.nullcontext())
+    return tagger.tag(str(path))
+
+
+@pytest.mark.parametrize("text,kept", [
+    ("A girl sits. She holds a red", "A girl sits."),
+    ("A girl with long", ""),
+    ('{"description": "A girl sits. She holds', "A girl sits."),
+    ('{"description": "A girl sits by the sea", "tags": "1girl, lon', "A girl sits by the sea"),
+])
+def test_an_answer_that_hit_the_token_limit_keeps_its_whole_sentences(monkeypatch, tmp_path, text, kept):
+    result = _answers(_bare(max_new_tokens=4), monkeypatch, tmp_path, text, [7, 7, 7, 7])
+
+    assert (result["nl_text"], result["truncated"]) == (kept, True)
+    assert result["raw_text"] == text
+
+
+def test_a_tag_that_was_cut_off_is_dropped(monkeypatch, tmp_path):
+    result = _answers(_bare(max_new_tokens=4), monkeypatch, tmp_path, "1girl, solo, blue_ey", [7, 7, 7, 7])
+
+    assert [tag["tag"] for tag in result["general_tags"]] == ["1girl", "solo"]
+
+
+@pytest.mark.parametrize("tokens", [[7, 7, 99], [7, 7, 7, 99]])
+def test_an_answer_that_ended_by_itself_is_kept_as_it_is(monkeypatch, tmp_path, tokens):
+    result = _answers(_bare(max_new_tokens=4), monkeypatch, tmp_path, "A girl by the sea", tokens)
+
+    assert (result["nl_text"], result["truncated"]) == ("A girl by the sea", False)
+
+
+def test_quotes_inside_the_description_do_not_end_it():
+    said = '{"description": "A girl holds a sign that says "HELLO", "WORLD" in red.", "tags": "1girl, sign"}'
+
+    assert ToriiGateTagger._build_result(said)["nl_text"] == 'A girl holds a sign that says "HELLO", "WORLD" in red.'
+
+
 def test_tag_error_without_fallback_returns_unknown_error_dict(monkeypatch):
     tagger = _bare(use_gpu=False)  # no GPU -> no CPU retry
     monkeypatch.setattr(

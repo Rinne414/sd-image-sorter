@@ -171,6 +171,26 @@ test('window.VLMCaption is an unsealed object literal exposing the seams + docum
 // 2. openSettingsModal (inbound seam) + populateSettingsForm — settings -> DOM.
 // ---------------------------------------------------------------------------
 
+test('the model field says which model an empty field means, for each provider', async ({ page }) => {
+  await page.route('**/api/vlm/local-models/recommended', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ollama_installed: false, models: [] }) }))
+  await page.evaluate(() => {
+    const V = (window as any).VLMCaption
+    V.settings = {}
+    V.openSettingsModal()
+  })
+  const provider = page.locator('#vlm-provider')
+  const model = page.locator('#vlm-model')
+
+  await expect(model).toHaveAttribute('placeholder', 'qwen3-vl:8b-instruct') // an example: there is no default here
+  await provider.selectOption('anthropic')
+  await expect(model).toHaveAttribute('placeholder', /claude-sonnet-5-6/)
+  await provider.selectOption('gemini')
+  await expect(model).toHaveAttribute('placeholder', /gemini-3\.5-flash-lite/)
+  await provider.selectOption('openai_compat')
+  await expect(model).toHaveAttribute('placeholder', 'qwen3-vl:8b-instruct')
+})
+
 test('openSettingsModal shows the modal and populateSettingsForm maps settings (proxies, output format, vertex, masked fields) into the DOM', async ({ page }) => {
   await page.route('**/api/vlm/local-models/recommended', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ollama_installed: false, models: [] }) }))
@@ -269,7 +289,7 @@ test('_collectSettingsForm serializes the form: temperature 0 kept, masked api_k
     set('vlm-socks-proxy', 'socks5://l')
     setChk('vlm-use-vertex', true)
     set('vlm-vertex-project', 'proj')
-    set('vlm-vertex-location', '') // empty -> default us-central1
+    set('vlm-vertex-location', '') // empty -> default global
     set('vlm-api-key', '*** (configured)') // masked -> omitted
     set('vlm-vertex-sa-json', '') // empty -> omitted
     set('vlm-user-prompt-with-tags', 'withtags')
@@ -292,7 +312,7 @@ test('_collectSettingsForm serializes the form: temperature 0 kept, masked api_k
   expect(probe.masked.socks_proxy).toBe('socks5://l')
   expect(probe.masked.use_vertex).toBe(true)
   expect(probe.masked.vertex_project).toBe('proj')
-  expect(probe.masked.vertex_location).toBe('us-central1') // empty -> default
+  expect(probe.masked.vertex_location).toBe('global') // empty -> default
   expect(probe.masked.user_prompt_with_tags).toBe('withtags')
   expect('api_key' in probe.masked).toBe(false) // masked value not sent
   expect('service_account_json' in probe.masked).toBe(false)
@@ -629,6 +649,67 @@ test('fetchModels saves first, lists returned models as clickable buttons, and s
   expect(probe.first).toBe('qwen2.5-vl:7b')
   expect(probe.selectedModel).toBe('minicpm-v') // clicking a model item fills #vlm-model
   expect(probe.statusClass).toContain('vlm-status-success')
+})
+
+test('a connection test that could not check the key does not say Connected', async ({ page }) => {
+  await page.route('**/api/vlm/settings', (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ json: {} }) : route.continue())
+  let answer: Record<string, unknown> = { status: 'ok', models: [], key_checked: false }
+  await page.route('**/api/vlm/test', (route) => route.fulfill({ json: answer }))
+  const test = () => page.evaluate(() => (window as any).VLMCaption.testConnection())
+  const status = page.locator('#vlm-status')
+  await page.evaluate(() => (window as any).VLMCaption.openSettingsModal())
+
+  await test()
+  await expect(status).toContainText('the API key was not checked')
+  await expect(status).not.toContainText('Connected')
+
+  answer = { status: 'error', error: 'The service did not accept the key', error_type: 'auth' }
+  await test()
+  await expect(status).toContainText('did not accept the key')
+
+  answer = { status: 'ok', models: ['one', 'two'] }
+  await test()
+  await expect(status).toContainText('Connected')
+})
+
+// ---------------------------------------------------------------------------
+// 9b. Descriptions that reached the token limit are kept and counted.
+// ---------------------------------------------------------------------------
+
+test('the batch summary counts the descriptions that reached the token limit', async ({ page }) => {
+  await makeWorkflowContextVisible(page)
+  const summary = (shortened: number) => page.evaluate((count) => {
+    (window as any).VLMCaption._showBatchSummary({ total: 3, completed: 3, failed: 0, shortened: count, errors: [] })
+    const line = document.getElementById('vlm-batch-status')
+    return { text: line?.textContent, look: line?.className }
+  }, shortened)
+
+  const whole = await summary(0)
+  expect(whole.text).not.toContain('token limit')
+  expect(whole.look).toContain('vlm-status-success')
+
+  const cut = await summary(1)
+  expect(cut.text).toContain('1 description stops at the last whole sentence')
+  expect(cut.look).toContain('vlm-status-warning')
+})
+
+test('describing one picture says when the description reached the token limit', async ({ page }) => {
+  let shortened = true
+  await page.route('**/api/vlm/caption', (route) => route.fulfill({ json: { image_id: 1, caption: 'A girl.', shortened } }))
+  const describe = () => page.evaluate(async () => {
+    const gallery = (window as any).Gallery
+    gallery._currentPreviewId = 1
+    gallery._refreshCurrentPreviewDetails = async () => undefined
+    await gallery._handleModalAnalysis('caption')
+  })
+
+  await describe()
+  await expect(page.locator('#toast-container .warning')).toContainText('It reached the token limit')
+
+  shortened = false
+  await describe()
+  await expect(page.locator('#toast-container .success')).toHaveText(/Caption updated/)
 })
 
 // ---------------------------------------------------------------------------

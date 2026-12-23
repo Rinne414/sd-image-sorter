@@ -181,7 +181,7 @@
                         { reason: snap.message || smartTagT('smartTag.unknownError', 'unknown error'), extra: failedErrorSuffix }))
                 : isWarning
                     ? fill(smartTagT('smartTag.finishedWarningsToast', 'Smart Tag finished with warnings: {ok} ok, {fail} failed{extra}.'),
-                        { ok, fail, extra: noiseSuffix + skippedSuffix + errorSuffix })
+                        { ok, fail, extra: noiseSuffix + skippedSuffix + smartTagDescriptionNote(snap) + errorSuffix })
                     : fill(smartTagT('smartTag.finishedToast', 'Smart Tag finished: {ok} ok, {fail} failed{extra}.'),
                         { ok, fail, extra: noiseSuffix + skippedSuffix });
         const toastType = status === 'failed'

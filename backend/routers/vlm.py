@@ -26,6 +26,8 @@ from vlm_providers import (
     get_provider,
     list_providers,
 )
+from vlm_providers.base import DEFAULT_VERTEX_LOCATION
+from vlm_providers.registry import setup_problem
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/vlm", tags=["vlm"])
@@ -77,6 +79,7 @@ _batch_state: Dict[str, Any] = {
     "total": 0,
     "completed": 0,
     "failed": 0,
+    "shortened": 0,
     "tokens_used": 0,
     "errors": [],
     "current_image": "",
@@ -293,7 +296,7 @@ def _build_config(overrides: Optional[Dict[str, Any]] = None) -> VLMConfig:
         socks_proxy=settings.get("socks_proxy", ""),
         use_vertex=bool(settings.get("use_vertex", False)),
         vertex_project=settings.get("vertex_project", ""),
-        vertex_location=settings.get("vertex_location", "us-central1"),
+        vertex_location=settings.get("vertex_location") or DEFAULT_VERTEX_LOCATION,
         service_account_json=settings.get("service_account_json", ""),
     )
 
@@ -355,12 +358,17 @@ async def save_settings(request: SaveSettingsRequest, http_request: Request):
     return {"status": "ok"}
 
 
+def _refuse_unless_ready(config: VLMConfig) -> None:
+    problem = setup_problem(config)
+    if problem:
+        raise HTTPException(400, problem)
+
+
 @router.post("/test")
 async def test_connection(http_request: Request):
     require_own_page(http_request, "test the AI caption service")
     config = _build_config()
-    if not config.endpoint and not config.use_vertex:
-        raise HTTPException(400, "No endpoint configured")
+    _refuse_unless_ready(config)
     provider = get_provider(config)
     result = await provider.test_connection()
     return result
@@ -415,8 +423,7 @@ async def probe_concurrency(
     """
     require_own_page(http_request, "test the AI caption service")
     config = _build_config()
-    if not config.endpoint and not config.use_vertex:
-        raise HTTPException(400, "No endpoint configured")
+    _refuse_unless_ready(config)
     provider = get_provider(config)
 
     levels: List[Dict[str, Any]] = []
@@ -462,11 +469,12 @@ async def probe_concurrency(
 async def fetch_models(http_request: Request):
     require_own_page(http_request, "list the AI caption service's models")
     config = _build_config()
-    if not config.endpoint and not config.use_vertex:
-        raise HTTPException(400, "No endpoint configured")
+    _refuse_unless_ready(config)
     provider = get_provider(config)
-    models = await provider.list_models()
-    return {"models": models}
+    found = await provider.test_connection()
+    if found.get("status") == "error":
+        raise HTTPException(502, str(found.get("error") or "The service did not answer"))
+    return {"models": found.get("models") or []}
 
 
 @router.post("/caption")
@@ -488,8 +496,7 @@ async def caption_single(request: CaptionSingleRequest, http_request: Request):
             tags = [t["tag"] for t in tag_rows] if tag_rows else []
 
         config = _build_config()
-        if not config.endpoint and not config.use_vertex:
-            raise HTTPException(400, "No VLM endpoint configured")
+        _refuse_unless_ready(config)
 
         provider = get_provider(config)
         result = await provider.caption_image(image_path, tags=tags)
@@ -518,6 +525,7 @@ async def caption_single(request: CaptionSingleRequest, http_request: Request):
             "model": result.model,
             "output_format": config.output_format,
             "dropped_tags": dropped_tags,
+            "shortened": result.truncated,
         }
 
 
@@ -548,6 +556,7 @@ async def _start_claimed_caption_batch(
                 "total": image_source.total,
                 "completed": 0,
                 "failed": 0,
+                "shortened": 0,
                 "tokens_used": 0,
                 "errors": [],
                 "current_image": "",
@@ -624,6 +633,7 @@ async def caption_batch(request: BatchCaptionRequest, http_request: Request):
     from services.tagging_pipeline_service import get_tagging_pipeline_service
 
     config = _build_config()
+    _refuse_unless_ready(config)
 
     # Mutual exclusion with Smart Tag / gallery AI Tag: the coordinator runs
     # the claim under its shared start lock so no other tagging job can start
@@ -793,6 +803,7 @@ async def _run_batch(image_source: _BatchImageSource) -> None:
                     return
                 with _batch_state_lock:
                     _batch_state["completed"] += 1
+                    _batch_state["shortened"] += int(result.truncated)
                     _batch_state["tokens_used"] += result.tokens_used
                     _batch_state["api_ok"] += 1
                     _batch_state["last_api_latency_ms"] = latency_ms

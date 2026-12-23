@@ -243,7 +243,10 @@ Object.assign(window.VLMCaption, {
         this.lastProgress = data;
         this.lastFailedImageIds = this._extractFailedImageIds(data);
         const msg = `${this._t('vlm.summaryDone', 'Done')}! ${data.completed || 0} ${this._t('vlm.summaryCaptioned', 'captioned')}, ${data.failed || 0} ${this._t('vlm.summaryFailed', 'failed')}, ${data.tokens_used || 0} tokens. ${window.I18n.joinLabel(this._t('vlm.progressApi', 'API'), this._formatApiStatus(data))}`;
-        this._announceBatch(msg, data.failed ? 'warning' : 'success');
+        const shortened = data.shortened > 0
+            ? ` ${I18n.format(this._t('vlm.summaryShortened', '{count} descriptions stop at the last whole sentence (token limit reached).'), { count: data.shortened })}`
+            : '';
+        this._announceBatch(msg + shortened, data.failed || shortened ? 'warning' : 'success');
 
         this._syncRetryFailedButton(data);
         if (data.errors?.length) {

@@ -53,6 +53,7 @@ from services.smart_tag_service import (  # noqa: E402
 )
 from services.smart_tag.request import SmartTagCaptionProfile  # noqa: E402
 import services.smart_tag_service as smart_tag_service  # noqa: E402
+from vlm_providers.base import VLMConfig  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -1836,10 +1837,7 @@ def _run_pipeline_with_provider_construction_failure(
     )
     monkeypatch.setattr(
         "routers.vlm._build_config",
-        lambda overrides=None: SimpleNamespace(
-            endpoint="http://127.0.0.1:11434/v1",
-            api_key="",
-        ),
+        lambda overrides=None: VLMConfig(endpoint="http://127.0.0.1:11434/v1"),
     )
     monkeypatch.setattr(vlm_providers, "get_provider", _raise_provider_error)
 
@@ -1877,12 +1875,13 @@ def test_krea_profile_provider_construction_failure_is_fail_closed(monkeypatch) 
     assert persisted_paths == []
 
 
-def test_unprofiled_provider_failure_keeps_legacy_booru_fallback(monkeypatch) -> None:
+def test_unprofiled_provider_failure_keeps_the_tags_and_says_there_are_no_descriptions(monkeypatch) -> None:
     job, tagger, persisted_db, persisted_paths = (
         _run_pipeline_with_provider_construction_failure(monkeypatch, None)
     )
 
-    assert job.status == "completed"
+    assert job.status == "warning"
+    assert "No descriptions were written: provider construction exploded" in job.message
     assert job.succeeded == 2
     assert [
         path
@@ -2804,7 +2803,7 @@ def test_multi_tagger_pipeline_batches_and_runs_vlm_concurrently(monkeypatch) ->
     vlm = _ConcurrencyTrackingVlm(concurrent_requests=4)
     monkeypatch.setattr(
         "routers.vlm._build_config",
-        lambda overrides=None: SimpleNamespace(endpoint="http://localhost:11434", api_key=""),
+        lambda overrides=None: VLMConfig(endpoint="http://localhost:11434"),
     )
     monkeypatch.setattr("vlm_providers.get_provider", lambda config: vlm)
 
@@ -2867,7 +2866,7 @@ def test_multi_tagger_krea_profile_all_caption_failures_end_failed(monkeypatch) 
     monkeypatch.setattr(smart_tag_service, "_resolve_tagger_by_model", fake_resolve)
     monkeypatch.setattr(
         "routers.vlm._build_config",
-        lambda: SimpleNamespace(endpoint="http://localhost:11434", api_key=""),
+        lambda: VLMConfig(endpoint="http://localhost:11434"),
     )
     monkeypatch.setattr(
         "vlm_providers.get_provider",

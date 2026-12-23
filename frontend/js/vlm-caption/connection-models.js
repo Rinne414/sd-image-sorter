@@ -22,6 +22,10 @@ Object.assign(window.VLMCaption, {
             const data = await resp.json().catch(() => ({}));
             if (resp.ok && data.status === 'ok') {
                 const modelCount = data.models?.length || 0;
+                if (data.key_checked === false) {
+                    this._showStatus('vlm-status', this._t('vlmSettings.connectedUnchecked', 'The service answers, but it has no list of models, so the API key was not checked.'), 'info');
+                    return;
+                }
                 this._showStatus('vlm-status', `${this._t('vlmSettings.connected', 'Connected ✓')} ${modelCount ? `(${modelCount} models)` : ''}`, 'success');
             } else {
                 const reason = data.error || data.detail || resp.statusText || 'Unknown';

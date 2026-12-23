@@ -15,7 +15,7 @@ from __future__ import annotations
 import gc
 import logging
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from ai_runtime_guard import CpuMemoryShortError
 from config import TAGGER_MODELS
@@ -329,23 +329,23 @@ def _tag_batch_with_thresholds(
 def _toriigate_nl_text(
     nl_tagger,
     image_path: str,
-    image_id: int,
     tags: Optional[List[str]] = None,
-) -> str:
-    """Run a single ToriiGate natural-language caption (local model, serial)."""
-    try:
-        # Only pass the kwarg when grounding tags exist so pre-v3.4.3 tagger
-        # doubles (tests, custom backends) without the kwarg keep working.
-        out = nl_tagger.tag(image_path, tags=tags) if tags else nl_tagger.tag(image_path)
-        # nl_text is the JSON-sanitized prose; raw_text may be a (truncated)
-        # JSON blob the model emitted and must never reach the caption.
-        nl_text = str(out.get("nl_text") or "").strip()
-        if not nl_text:
-            nl_text = ", ".join(_flatten_tag_names(out.get("general_tags") or []))
-        return nl_text
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("ToriiGate natural-language caption failed for image %s: %s", image_id, exc)
-        return ""
+) -> Tuple[str, bool]:
+    """One ToriiGate caption (local model, serial), and whether its token limit shortened it."""
+    # Only pass the kwarg when grounding tags exist so pre-v3.4.3 tagger
+    # doubles (tests, custom backends) without the kwarg keep working.
+    out = nl_tagger.tag(image_path, tags=tags) if tags else nl_tagger.tag(image_path)
+    # nl_text is the JSON-sanitized prose; raw_text may be a (truncated)
+    # JSON blob the model emitted and must never reach the caption.
+    nl_text = str(out.get("nl_text") or "").strip()
+    nl_text = nl_text or ", ".join(_flatten_tag_names(out.get("general_tags") or []))
+    shortened = bool(out.get("truncated"))
+    if not nl_text:
+        raise RuntimeError(out.get("error") or (
+            "ToriiGate reached its token limit before it finished one sentence"
+            if shortened else "ToriiGate returned no description"
+        ))
+    return nl_text, shortened
 
 
 def _florence2_nl_text(

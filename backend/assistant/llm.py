@@ -16,7 +16,7 @@ from typing import Any, AsyncIterator, Awaitable, Callable, Dict, List, Optional
 import httpx
 
 from assistant.settings import Connection
-from vlm_providers.base import ProviderError, assert_safe_request_url, make_async_client
+from vlm_providers.base import ProviderError, assert_safe_request_url, make_async_client, request_problem
 
 # How long to wait for the next piece of an answer. A model on this computer may
 # first have to load (minutes for a large one); Stop ends the wait at any time.
@@ -110,8 +110,12 @@ def _merge_tool_call(calls: Dict[int, Dict[str, Any]], delta: Dict[str, Any]) ->
         call["function"]["arguments"] += function["arguments"]
 
 
-def _transport_error(exc: httpx.HTTPError) -> ModelError:
-    """A connection problem in words the user can act on."""
+# A key with a character no header can hold fails before anything is sent.
+_NOT_SENT = (httpx.HTTPError, UnicodeEncodeError)
+
+
+def _transport_error(exc: Exception) -> ModelError:
+    """A connection problem in words the user can act on; never the key."""
     if isinstance(exc, httpx.ReadTimeout):
         minutes = int(REQUEST_TIMEOUT_SECONDS // 60)
         return ModelError(
@@ -122,7 +126,7 @@ def _transport_error(exc: httpx.HTTPError) -> ModelError:
         return ModelError(
             "Could not connect to the model service. Check the address, and that the model server is running."
         )
-    return ModelError(f"Could not reach the model service: {type(exc).__name__}: {exc}")
+    return ModelError(f"Could not reach the model service: {request_problem(exc)}")
 
 
 # --- Ollama -----------------------------------------------------------------
@@ -269,7 +273,7 @@ async def _stream_ollama(
                     )
                 if chunk.get("done"):
                     reply.finish_reason = str(chunk.get("done_reason") or "stop")
-    except httpx.HTTPError as exc:
+    except _NOT_SENT as exc:
         raise _transport_error(exc) from exc
     finally:
         if owned:
@@ -327,7 +331,7 @@ async def stream_reply(
                         _merge_tool_call(calls, tool_delta)
                     if choice.get("finish_reason"):
                         reply.finish_reason = str(choice["finish_reason"])
-    except httpx.HTTPError as exc:
+    except _NOT_SENT as exc:
         raise _transport_error(exc) from exc
     finally:
         if owned:
@@ -352,10 +356,8 @@ async def list_models(connection: Connection) -> List[str]:
             response = await client.get(
                 url, headers=_headers(connection, config.api_key)
             )
-        except httpx.HTTPError as exc:
-            raise ModelError(
-                f"Could not reach the model service: {type(exc).__name__}: {exc}"
-            ) from exc
+        except _NOT_SENT as exc:
+            raise _transport_error(exc) from exc
     if response.status_code >= 400:
         raise ModelError(_explain(response.status_code, response.text))
     try:

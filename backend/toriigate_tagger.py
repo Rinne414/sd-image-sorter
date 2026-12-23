@@ -558,12 +558,25 @@ class ToriiGateTagger(_CaptionParsingMixin):
 
         prompt_tokens = inputs["input_ids"].shape[1]
         new_tokens = generated[:, prompt_tokens:]
+        self._cut_off = self._stopped_at_limit(new_tokens[0])
         text = self.processor.batch_decode(new_tokens, skip_special_tokens=True)[0]
         return text.strip()
 
+    def _stopped_at_limit(self, written: Any) -> bool:
+        """Whether the answer used every token it may write and still had not ended."""
+        if len(written) < self.max_new_tokens:
+            return False
+        ends = getattr(getattr(self.model, "generation_config", None), "eos_token_id", None)
+        return int(written[-1]) not in (ends if isinstance(ends, (list, tuple)) else (ends,))
+
+    def _describe(self, image_path: str, tags: Optional[List[str]]) -> Dict[str, Any]:
+        self._cut_off = False
+        text = self._generate_text(image_path, tags)
+        return self._build_result(text, self._cut_off)
+
     def tag(self, image_path: str, tags: Optional[List[str]] = None) -> Dict[str, Any]:
         try:
-            return self._build_result(self._generate_text(image_path, tags))
+            return self._describe(image_path, tags)
         except Exception as exc:
             logger.error("ToriiGate failed on %s: %s", image_path, exc)
             if (
@@ -576,7 +589,7 @@ class ToriiGateTagger(_CaptionParsingMixin):
                 self.device = "cpu"
                 self._recreate_session()
                 try:
-                    return self._build_result(self._generate_text(image_path, tags))
+                    return self._describe(image_path, tags)
                 except Exception as retry_exc:
                     logger.error("ToriiGate CPU retry failed on %s: %s", image_path, retry_exc)
                     exc = retry_exc

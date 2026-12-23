@@ -83,6 +83,9 @@ from services.dataset_translate_providers import (
     _translate_translators_web,
 )
 
+# What one translation request may write; an answer that needs more is cut off.
+TRANSLATION_MAX_TOKENS = 4096
+
 
 class _DatasetTranslateFacade(types.ModuleType):
     """Live-forward the three cache-state seams to ``dataset_translate_cache``.
@@ -326,9 +329,9 @@ async def translate_dataset_texts(payload: DatasetTranslateRequest, texts: List[
     - External mode adds ``provider_mode='external'``, ``provider`` (the one
       that actually succeeded), ``source_lang``, ``target_lang``, ``mode``,
       ``cache_hits``, ``cache_misses``, ``unique_terms``.
-    - Errors: 400 when VLM mode has no endpoint configured; 502 with
+    - Errors: 400 when VLM mode lacks an endpoint or a key; 502 with
       ``{error, error_type, provider}`` detail when the provider (or every
-      provider in an auto chain) fails or returns empty output.
+      provider in an auto chain) fails, is cut off or returns empty output.
     """
     if not texts:
         return {"translations": [], "provider_mode": payload.provider_mode}
@@ -339,10 +342,12 @@ async def translate_dataset_texts(payload: DatasetTranslateRequest, texts: List[
 
     from routers.vlm import _build_config
     from vlm_providers import get_provider
+    from vlm_providers.registry import setup_problem
 
     config = _build_config()
-    if not config.endpoint and not config.use_vertex:
-        raise HTTPException(status_code=400, detail="No VLM endpoint configured for translation")
+    problem = setup_problem(config)
+    if problem:
+        raise HTTPException(status_code=400, detail=f"{problem} for translation. Open VLM Settings.")
 
     mode = "tags" if str(payload.mode or "").lower() == "tags" else "caption"
     custom_prompt = str(payload.prompt or "").strip()
@@ -364,11 +369,20 @@ async def translate_dataset_texts(payload: DatasetTranslateRequest, texts: List[
         f"Input JSON array:\n{json.dumps(texts, ensure_ascii=False)}"
     )
     provider = get_provider(config)
-    result = await provider.generate_text(prompt, system_prompt=system_prompt, max_tokens=4096, temperature=0.1)
-    if result.error:
+    result = await provider.generate_text(
+        prompt, system_prompt=system_prompt, max_tokens=TRANSLATION_MAX_TOKENS, temperature=0.1
+    )
+    error, error_type = result.error, result.error_type or "provider_error"
+    if not error and result.truncated:
+        # What came back ends in the middle: some texts would lack their end, or be missing.
+        error, error_type = (
+            f"The translation was cut off at {TRANSLATION_MAX_TOKENS} tokens. "
+            "Translate fewer or shorter texts at a time, or pick a model that thinks less."
+        ), "truncated_response"
+    if error:
         raise HTTPException(status_code=502, detail={
-            "error": result.error,
-            "error_type": result.error_type or "provider_error",
+            "error": error,
+            "error_type": error_type,
             "provider": config.provider,
             "model": config.model,
         })

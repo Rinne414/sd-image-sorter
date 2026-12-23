@@ -196,6 +196,26 @@ def _record_required_caption_failure(
     )
 
 
+def _goes_on_without_description(
+    job: SmartTagJobState,
+    req: "SmartTagRequest",
+    source_key: str,
+    error: Exception,
+) -> bool:
+    """Note a description that failed, and whether the picture is saved anyway.
+
+    A booru run keeps its tags. Without a tagger, or with a caption profile,
+    the description is what the run was for: the picture counts as failed.
+    """
+    logger.warning("Description failed for image %s: %s", source_key, error)
+    if req.caption_profile is not None or not req.enable_wd14:
+        _record_required_caption_failure(job, source_key, error)
+        return False
+    job.undescribed += 1
+    job.undescribed_reason = str(error)
+    return True
+
+
 def _run_caption_phase(
     job: SmartTagJobState,
     req: "SmartTagRequest",
@@ -224,6 +244,7 @@ def _run_caption_phase(
                 if job.cancel_requested:
                     return
                 nl_text = ""
+                shortened = False
                 try:
                     async with sem:
                         if job.cancel_requested:
@@ -239,26 +260,21 @@ def _run_caption_phase(
                         if provider_error:
                             raise RuntimeError(provider_error)
                         nl_text = (getattr(res, "caption", "") or "").strip()
-                        if req.caption_profile is not None and not nl_text:
+                        if not nl_text:
                             raise RuntimeError(
+                                "The VLM returned no description" if req.caption_profile is None else
                                 f"Caption profile {req.caption_profile.value!r} requires a non-empty "
                                 "natural-language caption, but the VLM returned no answer content."
                             )
+                        shortened = bool(getattr(res, "truncated", False))
                 except Exception as exc:  # noqa: BLE001
-                    # Legacy generic jobs retain their booru output. Explicit
-                    # caption profiles fail closed because tag-only output does
-                    # not satisfy their training-caption contract.
-                    logger.warning(
-                        "VLM caption failed for image %s: %s", image_id or source_key, exc
-                    )
-                    if req.caption_profile is not None:
-                        _record_required_caption_failure(job, source_key, exc)
+                    if not _goes_on_without_description(job, req, source_key, exc):
                         return
-                    nl_text = ""
                 _handle_caption_result(
                     job, req, source_key, image_id, path, partial, nl_text,
                     nl_active=ctx.nl_active,
                 )
+                job.shortened += int(shortened)
 
             await asyncio.gather(*[_one(item) for item in items], return_exceptions=True)
 
@@ -273,18 +289,23 @@ def _run_caption_phase(
                 if captions_since_pressure_check >= TORIIGATE_PRESSURE_CHECK_INTERVAL:
                     captions_since_pressure_check = 0
                     _relieve_caption_pressure(job, ctx.nl_tagger)
+            nl_text = ""
+            shortened = False
             if ctx.use_toriigate:
-                nl_text = _toriigate_nl_text(
-                    ctx.nl_tagger,
-                    path,
-                    image_id,
-                    tags=_vlm_context_tags_for(
-                        partial,
-                        req.toriigate_grounding,
-                        req.training_purpose,
-                        req.trigger_word,
-                    ),
-                )
+                try:
+                    nl_text, shortened = _toriigate_nl_text(
+                        ctx.nl_tagger,
+                        path,
+                        tags=_vlm_context_tags_for(
+                            partial,
+                            req.toriigate_grounding,
+                            req.training_purpose,
+                            req.trigger_word,
+                        ),
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    if not _goes_on_without_description(job, req, source_key, exc):
+                        continue
             elif ctx.use_florence2:
                 try:
                     nl_text = _florence2_nl_text(
@@ -300,12 +321,11 @@ def _run_caption_phase(
                     )
                     _record_required_caption_failure(job, source_key, exc)
                     continue
-            else:
-                nl_text = ""
             _handle_caption_result(
                 job, req, source_key, image_id, path, partial, nl_text,
                 nl_active=ctx.nl_active,
             )
+            job.shortened += int(shortened)
 
 
 # How many serial ToriiGate captions between live memory-pressure checks.

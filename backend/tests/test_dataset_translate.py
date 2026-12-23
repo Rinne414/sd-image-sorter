@@ -72,7 +72,7 @@ def test_dataset_translate_requires_vlm_settings(test_client, monkeypatch):
     })
 
     assert response.status_code == 400
-    assert "No VLM endpoint" in response.text
+    assert "No endpoint configured for translation. Open VLM Settings." in response.text
 
 
 def test_dataset_translate_vlm_success(test_client, monkeypatch):
@@ -119,6 +119,43 @@ def test_dataset_translate_vlm_provider_error(test_client, monkeypatch):
 
     assert response.status_code == 502
     assert "bad gateway" in response.text
+
+
+def test_a_translation_that_was_cut_off_is_an_error(test_client, monkeypatch):
+    """The end of the last text would be missing, or whole texts."""
+    import routers.vlm as vlm_router
+    import vlm_providers
+
+    config = VLMConfig(provider="openai_compat", endpoint="http://example.test/v1", model="dummy")
+    monkeypatch.setattr(vlm_router, "_build_config", lambda overrides=None: config)
+    monkeypatch.setattr(
+        vlm_providers,
+        "get_provider",
+        lambda cfg: DummyTextProvider(VLMResult(caption='["长发，蓝', truncated=True, model="dummy")),
+    )
+
+    response = test_client.post("/api/dataset/translate", json={"texts": ["long_hair"], "provider_mode": "vlm"})
+
+    assert response.status_code == 502
+    assert "cut off" in response.text and "truncated_response" in response.text
+
+
+def test_claude_without_an_address_can_translate(test_client, monkeypatch):
+    import routers.vlm as vlm_router
+    import vlm_providers
+
+    config = VLMConfig(provider="anthropic", api_key="made-up")
+    monkeypatch.setattr(vlm_router, "_build_config", lambda overrides=None: config)
+    monkeypatch.setattr(
+        vlm_providers,
+        "get_provider",
+        lambda cfg: DummyTextProvider(VLMResult(caption='["长发"]', model="dummy")),
+    )
+
+    response = test_client.post("/api/dataset/translate", json={"texts": ["long_hair"], "provider_mode": "vlm"})
+
+    assert response.status_code == 200, response.text
+    assert response.json()["translations"] == ["长发"]
 
 
 def test_dataset_translate_vlm_empty_translation_is_error(test_client, monkeypatch):

@@ -238,7 +238,11 @@ Object.assign(window.Gallery, {
                 }
                 await this._refreshCurrentPreviewDetails(id);
                 await app.loadImages?.();
-                showToast?.(this._t('modal.captionThisDone', null, 'Caption updated'), 'success');
+                if (result?.shortened) {
+                    showToast?.(this._t('modal.captionThisShortened', null, 'Caption updated. It reached the token limit and stops at its last whole sentence; VLM Settings has the limit.'), 'warning');
+                } else {
+                    showToast?.(this._t('modal.captionThisDone', null, 'Caption updated'), 'success');
+                }
             }
         } catch (error) {
             showToast?.(

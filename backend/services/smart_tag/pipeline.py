@@ -522,6 +522,7 @@ def _run_pipeline(job: SmartTagJobState, req: SmartTagRequest) -> None:
                 try:
                     from routers.vlm import _build_config as _build_vlm_config
                     from vlm_providers import get_provider as _get_vlm_provider
+                    from vlm_providers.registry import setup_problem
 
                     vlm_config = _build_vlm_config()
                     # Fix B2: _coerce_request already rejected the
@@ -531,16 +532,15 @@ def _run_pipeline(job: SmartTagJobState, req: SmartTagRequest) -> None:
                     # validation and worker start (e.g. user wiped VLM
                     # settings while the request was in flight) — fail loud
                     # rather than silently downgrading to booru-only.
-                    if not (vlm_config.endpoint or vlm_config.api_key):
-                        raise RuntimeError(
-                            "VLM endpoint/api_key disappeared between request "
-                            "validation and worker start. Re-check VLM Settings."
-                        )
+                    problem = setup_problem(vlm_config)
+                    if problem:
+                        raise RuntimeError(f"{problem}. Re-check VLM Settings.")
                     vlm_provider = _get_vlm_provider(vlm_config)
                 except Exception as exc:
                     if not req.enable_wd14 or req.caption_profile is not None:
                         raise
                     logger.warning("VLM provider not available, continuing without it: %s", exc)
+                    job.caption_unavailable = str(exc)
                     vlm_provider = None
 
         # ---- Multi-tagger mode: process ALL images per-tagger to avoid

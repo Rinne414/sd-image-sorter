@@ -89,7 +89,7 @@ Object.assign(window.VLMCaption, {
         this._setVal('vlm-socks-proxy', s.socks_proxy || '');
         this._setChecked('vlm-use-vertex', !!s.use_vertex);
         this._setVal('vlm-vertex-project', s.vertex_project || '');
-        this._setVal('vlm-vertex-location', s.vertex_location || 'us-central1');
+        this._setVal('vlm-vertex-location', s.vertex_location || 'global');
         // service_account_json is masked as "*** (configured)" on the GET side;
         // clear the textarea so the user only sends a new value if they type one.
         this._setVal('vlm-vertex-sa-json', s.service_account_json_display ? '' : (s.service_account_json || ''));
@@ -121,6 +121,7 @@ Object.assign(window.VLMCaption, {
     _refreshAdvancedSectionsVisibility() {
         // Vertex AI section is only meaningful when provider = gemini.
         const provider = this._getVal('vlm-provider');
+        this._refreshModelPlaceholder();
         const vertexDetails = document.getElementById('vlm-vertex-details');
         if (vertexDetails) {
             vertexDetails.hidden = provider !== 'gemini';
@@ -133,6 +134,18 @@ Object.assign(window.VLMCaption, {
         const vertexActive = this._getChecked('vlm-use-vertex');
         const vertexBadge = document.getElementById('vlm-vertex-active-badge');
         if (vertexBadge) vertexBadge.hidden = !vertexActive;
+    },
+
+    // Claude and Gemini work with an empty model field: say which model that is.
+    // A server of one's own has no such model, so the field shows an example name.
+    _refreshModelPlaceholder() {
+        const field = document.getElementById('vlm-model');
+        const option = document.getElementById('vlm-provider')?.selectedOptions?.[0];
+        if (!field || !option) return;
+        const model = option.dataset.defaultModel;
+        field.placeholder = model
+            ? I18n.format(this._t('vlmSettings.modelWhenEmpty', 'Leave empty for {model}'), { model })
+            : field.dataset.exampleModel;
     },
 
     _collectSettingsForm() {
@@ -166,7 +179,7 @@ Object.assign(window.VLMCaption, {
             socks_proxy: this._getVal('vlm-socks-proxy'),
             use_vertex: this._getChecked('vlm-use-vertex'),
             vertex_project: this._getVal('vlm-vertex-project'),
-            vertex_location: this._getVal('vlm-vertex-location') || 'us-central1',
+            vertex_location: this._getVal('vlm-vertex-location') || 'global',
         };
         const apiKey = this._getVal('vlm-api-key');
         if (apiKey && !apiKey.includes('***')) data.api_key = apiKey;

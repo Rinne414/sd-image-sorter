@@ -44,6 +44,7 @@ from config import (
     validate_config,
     ensure_directories,
 )
+from log_privacy import LogFileFormatter, clean_log_files
 from model_console_logging import StarterConsoleFilter, StarterConsoleFormatter
 
 # Configure logging
@@ -51,7 +52,7 @@ def configure_console_logging() -> None:
     """Keep normal console output quiet while preserving a support log file."""
     level = getattr(logging, LOG_LEVEL.upper(), logging.INFO)
     log_format = "%(asctime)s %(levelname)s [%(name)s] %(message)s"
-    formatter = logging.Formatter(log_format, datefmt="%H:%M:%S")
+    formatter = LogFileFormatter(log_format, datefmt="%H:%M:%S")
     logging.basicConfig(level=level, format=log_format, datefmt="%H:%M:%S")
     root_logger = logging.getLogger()
     root_logger.setLevel(level)
@@ -82,6 +83,7 @@ def configure_console_logging() -> None:
 
     try:
         log_path.parent.mkdir(parents=True, exist_ok=True)
+        clean_log_files(log_path)
         file_handler = RotatingFileHandler(
             log_path,
             maxBytes=LOG_FILE_MAX_BYTES,

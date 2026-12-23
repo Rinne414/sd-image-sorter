@@ -302,18 +302,12 @@ class _CaptionParsingMixin:
             strings = [item.strip() for item in parsed if isinstance(item, str) and item.strip()]
             return " ".join(strings)
 
-        # Truncated JSON: pull the (possibly unterminated) caption value.
-        match = re.search(
-            r'"(?:description|caption|nl|nl_caption|natural_language|text|summary)"\s*:\s*"((?:[^"\\]|\\.)*)',
-            cleaned,
-        )
-        if match:
-            value = match.group(1).rstrip("\\")
-            try:
-                value = json.loads(f'"{value}"')
-            except Exception:
-                value = value.replace('\\"', '"').replace("\\n", " ")
-            return value.strip()
+        # Truncated JSON, or quotes inside the text: pull the caption value.
+        from vlm_providers.base import _broken_json_value
+
+        value = _broken_json_value(cleaned, "|".join(cls._NL_CAPTION_JSON_KEYS))
+        if value:
+            return value
 
         # Key/value soup without a caption key: longest non-tag value wins.
         pairs = re.findall(r'"([^"]+)"\s*:\s*"((?:[^"\\]|\\.)*)"', cleaned)
@@ -394,8 +388,17 @@ class _CaptionParsingMixin:
         return "general"
 
     @classmethod
-    def _build_result(cls, text: str) -> Dict[str, Any]:
-        tags = cls._extract_tags(text)
+    def _build_result(cls, text: str, cut_off: bool = False) -> Dict[str, Any]:
+        """``cut_off``: the answer stopped at the token limit, inside a sentence or a tag."""
+        nl_text = cls._sanitize_nl_text(text)
+        whole = text
+        if cut_off:
+            from vlm_providers.base import VLMResult
+            from vlm_providers.cut_off import without_fragment
+
+            nl_text = without_fragment(VLMResult(caption=nl_text, raw_text=text)).caption
+            whole = re.sub(r"[^,.!?\n]*$", "", text)
+        tags = cls._extract_tags(whole)
         rating = cls._derive_rating(tags)
         normalized_tags = [tag for tag in tags if tag not in RATING_TAGS]
         general_tags = []
@@ -416,7 +419,8 @@ class _CaptionParsingMixin:
             "rating_confidences": {rating: 1.0},
             "all_tags": all_tags,
             "raw_text": text,
-            "nl_text": cls._sanitize_nl_text(text),
+            "nl_text": nl_text,
+            "truncated": cut_off,
         }
 
     @staticmethod

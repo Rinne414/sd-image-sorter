@@ -1,6 +1,6 @@
 """Local VLM model management via Ollama.
 
-Provides one-click download/deploy for vision-capable models like Gemma-4, Qwen2.5-VL, etc.
+Provides one-click download/deploy for vision-capable models like Gemma 4, Qwen3-VL, etc.
 Uses Ollama's REST API for model pulling, listing, and status checking.
 """
 from __future__ import annotations
@@ -18,7 +18,10 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 
-# Vision-capable models recommended for captioning, ordered by VRAM requirement
+# Vision-capable models recommended for captioning, ordered by VRAM requirement.
+# size_gb is the download as Ollama's registry gives it (read 2026-12-23), vram_min_gb
+# a card that holds the whole model and one picture. The registry answers 404 to a
+# name that is off by one character: ask it before adding or renaming an entry.
 RECOMMENDED_MODELS: List[Dict[str, Any]] = [
     {
         "id": "openbmb/minicpm-v4.6",
@@ -31,7 +34,7 @@ RECOMMENDED_MODELS: List[Dict[str, Any]] = [
     {
         "id": "gemma3:4b",
         "name": "Gemma 3 4B",
-        "size_gb": 3.0,
+        "size_gb": 3.3,
         "vram_min_gb": 4,
         "description": "Google Gemma 3 4B - fast, small, vision-capable, good for low VRAM",
         "nsfw_ok": True,
@@ -39,8 +42,8 @@ RECOMMENDED_MODELS: List[Dict[str, Any]] = [
     {
         "id": "gemma4:e2b",
         "name": "Gemma 4 E2B",
-        "size_gb": 7.2,
-        "vram_min_gb": 5,
+        "size_gb": 4.6,
+        "vram_min_gb": 6,
         "description": "Google Gemma 4 E2B - vision+audio, 128K context, fast edge model",
         "nsfw_ok": True,
     },
@@ -48,40 +51,40 @@ RECOMMENDED_MODELS: List[Dict[str, Any]] = [
         "id": "qwen3-vl:8b-instruct",
         "name": "Qwen3 VL 8B Instruct",
         "size_gb": 6.1,
-        "vram_min_gb": 6,
+        "vram_min_gb": 8,
         "description": "Alibaba Qwen3-VL 8B Instruct - strong vision captioning without a reasoning-token tax",
         "nsfw_ok": True,
     },
     {
         "id": "openbmb/minicpm-v4.5",
         "name": "MiniCPM-V 4.5",
-        "size_gb": 5.9,
+        "size_gb": 6.1,
         "vram_min_gb": 8,
         "description": "OpenBMB MiniCPM-V 4.5 - excellent detail, 40K context, proven captioning quality",
         "nsfw_ok": False,
     },
     {
+        "id": "qwen2.5vl:7b",
+        "name": "Qwen 2.5 VL 7B",
+        "size_gb": 6.0,
+        "vram_min_gb": 8,
+        "description": "Alibaba Qwen 2.5 VL 7B - proven for anime/CJK, NSFW tolerant, stable fallback",
+        "nsfw_ok": True,
+    },
+    {
         "id": "gemma4:26b",
         "name": "Gemma 4 26B (MoE A4B)",
-        "size_gb": 18.0,
-        "vram_min_gb": 12,
-        "description": "Google Gemma 4 26B - native vision, MoE (4B active), 256K context, excellent quality",
+        "size_gb": 18.7,
+        "vram_min_gb": 24,
+        "description": "Google Gemma 4 26B - native vision, MoE (4B active), 256K context, excellent quality; slower on a smaller card",
         "nsfw_ok": True,
     },
     {
-        "id": "prutser/gemma-4-26B-A4B-it-ara-abliterated",
+        "id": "huihui_ai/gemma-4-abliterated:26b",
         "name": "Gemma 4 26B Uncensored",
         "size_gb": 18.0,
-        "vram_min_gb": 12,
-        "description": "Gemma 4 26B abliterated - native vision, NSFW tolerant, community uncensored",
-        "nsfw_ok": True,
-    },
-    {
-        "id": "qwen2.5-vl:7b",
-        "name": "Qwen 2.5 VL 7B",
-        "size_gb": 4.7,
-        "vram_min_gb": 6,
-        "description": "Alibaba Qwen 2.5 VL 7B - proven for anime/CJK, NSFW tolerant, stable fallback",
+        "vram_min_gb": 24,
+        "description": "Gemma 4 26B abliterated - native vision, NSFW tolerant, community uncensored; slower on a smaller card",
         "nsfw_ok": True,
     },
     {
@@ -93,10 +96,6 @@ RECOMMENDED_MODELS: List[Dict[str, Any]] = [
         "nsfw_ok": True,
     },
 ]
-
-# Qwen3-VL is the true vision successor to Qwen2.5-VL (not Qwen3.5/3.6 which are text-only).
-# MiniCPM-V 4.5/4.6 from OpenBMB are excellent compact alternatives on Ollama.
-# For NSFW: Gemma 4 Heretic or Qwen-family VL models are most tolerant.
 
 
 class OllamaManager:

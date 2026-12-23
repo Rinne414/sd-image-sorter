@@ -677,6 +677,33 @@ test('warning terminal applies successful path captions and reports the first im
   await expect(page.locator('#toast-container [role="alert"].success')).toHaveCount(0)
 })
 
+test('the finish notice says how many pictures got no description, and why', async ({ page }) => {
+  const item = { id: -932, path: 'C:/dataset/undescribed.png', booru: 'prior_tag', nl: '' }
+  const progress = {
+    job_id: 'pin-undescribed', status: 'warning', active: false, total: 3, processed: 3, succeeded: 3, failed: 0,
+    caption_result_count: 1, errors: [], message_key: 'done_warning',
+    message_args: {
+      degraded: false, undescribed: 2, undescribed_reason: 'The model refused to describe this picture (SAFETY)',
+      caption_unavailable: false, shortened: 1,
+    },
+    settings: { merge_strategy: 'replace', enable_vlm: true, natural_language_mode: 'vlm' },
+  }
+  await seedLocalCaptionItems(page, [item])
+  await installCompletedPathJob(page, 'pin-undescribed', 'replace', [
+    { path: item.path, caption: 'new_tag', booru_text: 'new_tag', nl_text: '' },
+  ])
+  await page.route('**/api/smart-tag/progress**', (route) => route.fulfill({ json: progress }))
+
+  await openDatasetAndReady(page)
+  await page.locator('#btn-smart-tag-run').click()
+
+  const done = page.locator('#smart-tag-done')
+  await expect(done).toContainText('2 images got no description: The model refused to describe this picture (SAFETY)')
+  await expect(done).toContainText('1 description stops at the last whole sentence')
+  const box = await done.boundingBox()
+  expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height)
+})
+
 test('cancelled terminal applies completed path captions and uses an informational toast', async ({ page }) => {
   const item = {
     id: -941,

@@ -14,6 +14,7 @@ from fastapi import HTTPException
 
 from app_info import APP_VERSION
 import config
+from log_privacy import without_secrets
 
 
 logger = logging.getLogger("sd-image-sorter")
@@ -30,7 +31,8 @@ def _read_tail_lines(path: Path, max_lines: int) -> tuple[list[str], int]:
 
 
 def _redact_support_log_text(text: str) -> str:
-    """Redact likely local filesystem paths before exposing logs to the browser."""
+    """Redact likely local filesystem paths and address queries before exposing logs to the browser."""
+    text = without_secrets(text)
     field_boundary = r"(?=(?:\s+[-A-Za-z0-9_]+[:=])|[\r\n\"'<>]|$)"
     text = re.sub(rf"[A-Za-z]:\\.*?{field_boundary}", "<PATH>", text)
     # /private: macOS spells /var and /tmp as /private/var and /private/tmp once resolved.

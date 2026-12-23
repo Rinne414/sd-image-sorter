@@ -277,6 +277,7 @@ class TestModuleConstantsAndStateShape:
             "total",
             "completed",
             "failed",
+            "shortened",
             "tokens_used",
             "errors",
             "current_image",
@@ -714,7 +715,7 @@ class TestBuildConfigMapping:
         assert config.concurrent_requests == 2
         assert config.max_retries == 3
         assert config.include_tags_as_context is True
-        assert config.vertex_location == "us-central1"
+        assert config.vertex_location == "global"
 
     def test_proxy_fields_round_trip(self, monkeypatch):
         self._patch_settings(
@@ -945,6 +946,56 @@ def test_fetch_models_no_endpoint_is_400(test_client, tmp_path, monkeypatch):
     resp = test_client.post("/api/vlm/models")
     assert resp.status_code == 400
     assert "No endpoint configured" in resp.json()["error"]
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "gemini"])
+@pytest.mark.parametrize("path", ["test", "models", "probe-concurrency", "caption-batch"])
+def test_claude_and_gemini_need_a_key_and_no_address(test_client, monkeypatch, provider, path):
+    """They know their own address; the field may stay empty."""
+    import routers.vlm as vlm_router
+    from vlm_providers.base import VLMConfig
+
+    body = {"image_ids": [9_999_999]} if path == "caption-batch" else {}
+    monkeypatch.setattr(vlm_router, "_build_config", lambda overrides=None: VLMConfig(provider=provider))
+    refused = test_client.post(f"/api/vlm/{path}", json=body)
+
+    assert refused.status_code == 400
+    assert "No API key configured" in refused.text
+
+    asked = []
+
+    class Service:
+        config = VLMConfig(provider=provider, api_key="made-up")
+
+        async def test_connection(self):
+            asked.append(path)
+            return {"status": "ok", "models": ["m"]}
+
+    monkeypatch.setattr(vlm_router, "_build_config", lambda overrides=None: Service.config)
+    monkeypatch.setattr(vlm_router, "get_provider", lambda config: Service())
+    if path == "caption-batch":
+        return
+    accepted = test_client.post(f"/api/vlm/{path}", json=body)
+
+    assert accepted.status_code == 200, accepted.text
+    assert asked
+
+
+def test_a_list_of_models_that_was_turned_away_says_why(test_client, monkeypatch):
+    import routers.vlm as vlm_router
+    from vlm_providers.base import VLMConfig
+
+    class Service:
+        async def test_connection(self):
+            return {"status": "error", "error": "The service did not accept the key", "error_type": "auth"}
+
+    monkeypatch.setattr(vlm_router, "_build_config", lambda overrides=None: VLMConfig(provider="anthropic", api_key="k"))
+    monkeypatch.setattr(vlm_router, "get_provider", lambda config: Service())
+
+    answer = test_client.post("/api/vlm/models")
+
+    assert answer.status_code == 502
+    assert "did not accept the key" in answer.text
 
 
 def test_caption_single_missing_image_is_404(test_client):

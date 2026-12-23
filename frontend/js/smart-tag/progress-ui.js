@@ -51,8 +51,25 @@
         counts.textContent = I18n.format(
             smartTagT('smartTag.doneCounts', '{tagged} tagged · {skipped} skipped · {failed} failed'),
             values,
-        );
+        ) + smartTagDescriptionNote(snap);
         done.hidden = false;
+    }
+
+    // Descriptions the run was asked for and did not write, or not in full.
+    function smartTagDescriptionNote(snap) {
+        const args = snap?.message_args || {};
+        const missing = args.caption_unavailable
+            ? smartTagT('smartTag.msg.undescribedAll', 'No descriptions were written')
+            : args.undescribed > 0
+                ? I18n.format(smartTagT('smartTag.msg.undescribed', '{count} images got no description'), { count: args.undescribed })
+                : '';
+        const shortened = args.shortened > 0
+            ? I18n.format(smartTagT('smartTag.msg.shortened', '{count} descriptions stop at the last whole sentence (token limit reached)'), { count: args.shortened })
+            : '';
+        return [missing && window.I18n.joinLabel(missing, args.undescribed_reason || ''), shortened]
+            .filter(Boolean)
+            .map((note) => ` · ${note}`)
+            .join('');
     }
 
     function showProgress(show) {
@@ -246,7 +263,8 @@
             case 'loading_captioner': return fill('smartTag.msg.loadingCaptioner', 'Loading the {captioner} natural-language model...', { captioner: args.captioner || '' });
             case 'done': return smartTagT('smartTag.msg.done', 'Done.') + ' ' + countsText();
             case 'done_warning': return smartTagT('smartTag.msg.doneWarning', 'Completed with warnings.') + ' ' + countsText()
-                + (args.degraded ? ' ' + smartTagT('smartTag.msg.degraded', 'Some of the selected tagger models could not be loaded.') : '');
+                + (args.degraded ? ' ' + smartTagT('smartTag.msg.degraded', 'Some of the selected tagger models could not be loaded.') : '')
+                + smartTagDescriptionNote(snap);
             case 'failed_all': return withDetail(fill('smartTag.msg.failedAll', 'Smart Tag failed for all {count} images', { count: failed }), args.detail);
             case 'failed_caption_profile': return withDetail(fill('smartTag.msg.failedCaptionProfile', 'Caption profile {profile} failed for all {count} images', { profile: args.profile || '', count: failed }), args.detail);
             case 'failed': return withDetail(smartTagT('smartTag.msg.failed', 'Smart Tag failed'), args.detail);

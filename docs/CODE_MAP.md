@@ -99,6 +99,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `launcher_port.py`: Launcher-side localhost port selection for SD Image Sorter. (tests: `test_launcher_port.py`)
 - `library_context.py`: Request-scoped current library (long-lived workspace) id.
 - `llama_cpp_wheel.py`: Install llama-cpp-python from the official prebuilt CPU extra-index. (tests: `test_llama_cpp_wheel.py`)
+- `log_privacy.py`: What never belongs in the log file: keys, passwords, and the text a request carries in its address. (tests: `test_log_privacy.py`)
 - `lucida_matting.py`: Lazy Lucida subject matting for persistent training-mask previews. (tests: `test_lucida_matting.py`)
 - `main.py`: FastAPI backend for SD Image Sorter. (tests: `test_main_logging.py`)
 - `mcp_server.py`: MCP server: lets AI assistants (Claude Desktop/Code, etc.) drive this app. (tests: `test_mcp_server.py`)
@@ -176,7 +177,7 @@ Packages:
 - `migrations/`: 63 modules; SQLite migration loader for numbered migration files.
 - `tag_vocab/`: 6 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
 - `utils/`: 9 modules
-- `vlm_providers/`: 6 modules; VLM (Vision Language Model) provider system for natural language image captioning.
+- `vlm_providers/`: 10 modules; VLM (Vision Language Model) provider system for natural language image captioning.
 
 ## Routers (`backend/routers/`)
 
@@ -222,7 +223,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `prompts.py`: `/api/prompts`, 17 routes; Prompt generation and tag management router. (tests: `test_routers/test_prompts_censor_similarity_artists.py`)
 - `publish.py`: `/api`, 3 routes; Publish-set workbench endpoints (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_export_honest.py`, `test_publish_metadata.py`, `test_publish_service.py`)
 - `similarity.py`: `/api/similarity`, 13 routes; Similarity search router. (tests: `test_routers/test_similarity_compare_near.py`, `test_routers/test_similarity_embed_body.py`, `test_similarity_ann.py` and 3 more)
-- `smart_tag.py`: `/api/smart-tag`, 5 routes; FastAPI router for the Smart Tag wizard. (tests: `test_routers/test_smart_tag.py`, `test_smart_tag_cancel_scope.py`, `test_smart_tag_captioner_status.py` and 8 more)
+- `smart_tag.py`: `/api/smart-tag`, 5 routes; FastAPI router for the Smart Tag wizard. (tests: `test_routers/test_smart_tag.py`, `test_smart_tag_cancel_scope.py`, `test_smart_tag_captioner_status.py` and 9 more)
 - `sorting.py`: `/api`, 36 routes; Sorting endpoints for SD Image Sorter. (tests: `test_routers/test_sorting.py`, `test_sorting_service_pins.py`)
 - `style_map.py`: `/api/style-map`, 16 routes; Style map API: style-vector extraction jobs (slice S1). (tests: `test_style_map_axes.py`, `test_style_map_clip_real_mtimes.py`, `test_style_map_colors.py` and 10 more)
 - `tags.py`: `/api`, 38 routes; Tag endpoints for SD Image Sorter. (tests: `test_routers/test_tags.py`, `test_routers/test_tags_bulk.py`, `test_tags_bulk_pins.py`)
@@ -231,7 +232,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `tags_bulk_models.py`: no prefix of its own; Request models + warning types for the bulk tag router.
 - `updates.py`: `/api/updates`, 9 routes; Self-update endpoints for package-local releases. (tests: `test_routers/test_updates.py`)
 - `videos.py`: `/api`, 6 routes; Video support endpoints: ffmpeg status and install, playback info, converted previews.
-- `vlm.py`: `/api/vlm`, 13 routes; VLM captioning API router. (tests: `test_routers/test_vlm.py`, `test_vlm_hybrid_parse.py`, `test_vlm_local_models.py` and 9 more)
+- `vlm.py`: `/api/vlm`, 13 routes; VLM captioning API router. (tests: `test_routers/test_vlm.py`, `test_vlm_cut_off_answers.py`, `test_vlm_hybrid_parse.py` and 12 more)
 - `vlm_batch_source.py`: no prefix of its own; Batch image-source builders for the VLM captioning router.
 - `vlm_debug.py`: no prefix of its own; Pure debug/redaction/coercion helpers for the VLM captioning router.
 - `vlm_models.py`: no prefix of its own; Request models + persistence-store types for the VLM captioning router.
@@ -1023,7 +1024,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 538 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 543 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 240 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.

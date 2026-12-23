@@ -29,6 +29,16 @@ def _hybrid() -> VLMProvider:
     return VLMProvider(VLMConfig(output_format=OUTPUT_FORMAT_BOTH))
 
 
+def test_quotes_inside_the_description_do_not_end_it():
+    """Models forget to escape them when the picture shows writing."""
+    said = '{"description": "A girl holds a sign that says "HELLO", "WORLD" in red.", "tags": "1girl, sign"}'
+
+    both, plain = _hybrid().parse_output(said), _nl().parse_output(said)
+
+    assert both.caption == plain.caption == 'A girl holds a sign that says "HELLO", "WORLD" in red.'
+    assert "sign" in both.tags
+
+
 def test_parse_json_object():
     r = _hybrid().parse_output(
         '{"description": "A girl stands in a field.", "tags": "1girl, solo, field"}'

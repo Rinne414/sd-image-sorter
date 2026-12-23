@@ -2,7 +2,7 @@
 
 Supports two modes:
 - Public Gemini API (https://generativelanguage.googleapis.com/) using API key.
-- Vertex AI (https://{region}-aiplatform.googleapis.com/) using service account JSON for OAuth2 token.
+- Vertex AI (one address per location, see _vertex_address) using service account JSON for OAuth2 token.
 
 When use_vertex=True, requires google-auth library. Falls back gracefully with helpful error.
 """
@@ -13,18 +13,17 @@ import json
 import logging
 import os
 import time
+from datetime import timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-import httpx
-
 from vlm_providers.base import (
+    DEFAULT_VERTEX_LOCATION,
     ProviderError,
     VLMConfig,
-    VLMProvider,
-    VLMResult,
-    encode_image_base64,
     make_async_client,
+    request_problem,
 )
+from vlm_providers.chat_service import ChatService, connection_report
 
 logger = logging.getLogger(__name__)
 
@@ -99,250 +98,129 @@ async def _get_vertex_access_token(config: VLMConfig) -> str:
         loop = asyncio.get_event_loop()
         await loop.run_in_executor(None, credentials.refresh, Request())
         token = credentials.token
-        expiry = credentials.expiry.timestamp() if credentials.expiry else (time.time() + 3000)
+        # google-auth gives the time in UTC without saying so.
+        runs_out = credentials.expiry
+        expiry = runs_out.replace(tzinfo=timezone.utc).timestamp() if runs_out else (time.time() + 3000)
         _VERTEX_TOKEN_CACHE[cache_key] = (token, expiry)
         return token
     except Exception as e:
         raise ProviderError(f"Vertex auth failed: {e}", error_type="auth", retryable=False)
 
 
-class GeminiProvider(VLMProvider):
+PUBLIC_ADDRESS = "https://generativelanguage.googleapis.com"
+_REFUSED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "IMAGE_PROHIBITED_CONTENT", "RECITATION", "SPII"}
+
+
+def _vertex_address(location: str) -> str:
+    """Google's address for a location: the shared one, the US and EU ones, or a single region."""
+    if location == "global":
+        return "https://aiplatform.googleapis.com"
+    if location in ("us", "eu"):
+        return f"https://aiplatform.{location}.rep.googleapis.com"
+    return f"https://{location}-aiplatform.googleapis.com"
+
+
+class GeminiProvider(ChatService):
     """Provider for Google Gemini / Vertex AI."""
 
     name = "gemini"
+    default_model = "gemini-3.5-flash-lite"
+    spoken = {"temperature": ("temperature",), "thinkingConfig": ("thinking",)}
 
-    async def caption_image(
-        self,
-        image_path: str,
-        *,
-        tags: Optional[List[str]] = None,
-    ) -> VLMResult:
-        image_b64 = encode_image_base64(image_path, self.config.max_image_size)
-        user_message = self.build_user_message(tags)
+    @property
+    def _location(self) -> str:
+        return self.config.vertex_location or DEFAULT_VERTEX_LOCATION
 
-        last_error = None
-        retries = 0
+    @property
+    def _address(self) -> str:
+        own = self.config.endpoint.rstrip("/")
+        return own or (_vertex_address(self._location) if self.config.use_vertex else PUBLIC_ADDRESS)
 
-        for attempt in range(self.config.max_retries + 1):
-            try:
-                result = await self._request(image_b64, user_message)
-                raw_text = result.get("caption", "").strip()
-                tokens = result.get("tokens", 0)
+    @property
+    def _key(self) -> Dict[str, str]:
+        # A header, not ?key= in the address: addresses are written to the log.
+        return {"x-goog-api-key": self.config.api_key}
 
-                if not raw_text:
-                    retries += 1
-                    if attempt < self.config.max_retries:
-                        await asyncio.sleep(self.config.retry_delay_seconds)
-                        continue
-                    return VLMResult(
-                        error="Empty response",
-                        error_type="empty_response",
-                        retries_used=retries,
-                        model=self.config.model,
-                    )
+    @property
+    def _thinking(self) -> Optional[Dict[str, str]]:
+        """Thinking counts towards the token limit; a description needs little of it.
 
-                parsed = self.parse_output(raw_text)
-                parsed.tokens_used = tokens
-                parsed.retries_used = retries
-                parsed.model = self.config.model
-                return parsed
+        The default model thinks least when nothing is said, so nothing is said to it.
+        """
+        return None if self.model == self.default_model else {"thinkingLevel": "LOW"}
 
-            except ProviderError as e:
-                last_error = e
-                retries += 1
-                if not e.retryable or attempt >= self.config.max_retries:
-                    break
-                await asyncio.sleep(self.config.retry_delay_seconds * (attempt + 1))
-
-        return VLMResult(
-            error=str(last_error) if last_error else "Unknown error",
-            error_type=last_error.error_type if last_error else "unknown",
-            retries_used=retries,
-            model=self.config.model,
-        )
-
-    async def _request(self, image_b64: str, user_message: str) -> Dict[str, Any]:
-        if self.config.use_vertex:
-            return await self._vertex_request(image_b64, user_message)
-        return await self._public_request(image_b64, user_message)
-
-    async def generate_text(
-        self,
-        prompt: str,
-        *,
-        system_prompt: str = "",
-        max_tokens: int = 2048,
-        temperature: float = 0.1,
-    ) -> VLMResult:
-        try:
-            if self.config.use_vertex:
-                result = await self._vertex_text_request(
-                    str(prompt or ""),
-                    system_prompt=system_prompt,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                )
-            else:
-                result = await self._public_text_request(
-                    str(prompt or ""),
-                    system_prompt=system_prompt,
-                    max_tokens=max_tokens,
-                    temperature=temperature,
-                )
-            raw_text = result.get("caption", "").strip()
-            if not raw_text:
-                return VLMResult(error="Provider returned an empty text response", error_type="empty_response", model=self.config.model)
-            return VLMResult(
-                caption=raw_text,
-                tokens_used=int(result.get("tokens", 0) or 0),
-                model=self.config.model,
-                raw_text=raw_text,
-            )
-        except ProviderError as e:
-            return VLMResult(error=str(e), error_type=e.error_type, model=self.config.model)
-
-    async def _public_request(self, image_b64: str, user_message: str) -> Dict[str, Any]:
-        """Public Gemini API (generativelanguage.googleapis.com)."""
-        model = self.config.model or "gemini-2.0-flash"
-        endpoint = self.config.endpoint.rstrip("/") or "https://generativelanguage.googleapis.com"
-        url = f"{endpoint}/v1beta/models/{model}:generateContent?key={self.config.api_key}"
-        return await self._do_request(
-            url,
-            image_b64,
-            user_message,
-            headers={},
+    async def _ask_about_picture(self, image_b64: str, question: str) -> Dict[str, Any]:
+        return await self._request(
+            [{"inline_data": {"mime_type": "image/jpeg", "data": image_b64}}, {"text": question}],
             max_tokens=self.config.caption_max_tokens,
             temperature=self.config.caption_temperature,
         )
 
-    async def _public_text_request(
-        self,
-        user_message: str,
-        *,
-        system_prompt: str,
-        max_tokens: int,
-        temperature: float,
+    async def _ask_in_text(
+        self, prompt: str, *, system_prompt: str, max_tokens: int, temperature: float
     ) -> Dict[str, Any]:
-        model = self.config.model or "gemini-2.0-flash"
-        endpoint = self.config.endpoint.rstrip("/") or "https://generativelanguage.googleapis.com"
-        url = f"{endpoint}/v1beta/models/{model}:generateContent?key={self.config.api_key}"
-        return await self._do_request(
-            url,
-            None,
-            user_message,
-            headers={},
-            system_prompt=system_prompt,
-            max_tokens=max_tokens,
-            temperature=temperature,
+        return await self._request(
+            [{"text": prompt}], system_prompt=system_prompt, max_tokens=max_tokens, temperature=temperature
         )
 
-    async def _vertex_request(self, image_b64: str, user_message: str) -> Dict[str, Any]:
-        """Vertex AI Gemini endpoint with OAuth bearer token."""
-        if not self.config.vertex_project:
-            raise ProviderError("Vertex requires vertex_project", error_type="config", retryable=False)
-        model = self.config.model or "gemini-2.0-flash-001"
-        location = self.config.vertex_location or "us-central1"
-        endpoint = self.config.endpoint.rstrip("/") or f"https://{location}-aiplatform.googleapis.com"
-        url = (
-            f"{endpoint}/v1/projects/{self.config.vertex_project}"
-            f"/locations/{location}/publishers/google/models/{model}:generateContent"
-        )
-        token = await _get_vertex_access_token(self.config)
-        headers = {"Authorization": f"Bearer {token}"}
-        return await self._do_request(
-            url,
-            image_b64,
-            user_message,
-            headers=headers,
-            max_tokens=self.config.caption_max_tokens,
-            temperature=self.config.caption_temperature,
-        )
-
-    async def _vertex_text_request(
+    async def _request(
         self,
-        user_message: str,
+        parts: List[Dict[str, Any]],
         *,
-        system_prompt: str,
-        max_tokens: int,
-        temperature: float,
-    ) -> Dict[str, Any]:
-        if not self.config.vertex_project:
-            raise ProviderError("Vertex requires vertex_project", error_type="config", retryable=False)
-        model = self.config.model or "gemini-2.0-flash-001"
-        location = self.config.vertex_location or "us-central1"
-        endpoint = self.config.endpoint.rstrip("/") or f"https://{location}-aiplatform.googleapis.com"
-        url = (
-            f"{endpoint}/v1/projects/{self.config.vertex_project}"
-            f"/locations/{location}/publishers/google/models/{model}:generateContent"
-        )
-        token = await _get_vertex_access_token(self.config)
-        headers = {"Authorization": f"Bearer {token}"}
-        return await self._do_request(
-            url,
-            None,
-            user_message,
-            headers=headers,
-            system_prompt=system_prompt,
-            max_tokens=max_tokens,
-            temperature=temperature,
-        )
-
-    async def _do_request(
-        self,
-        url: str,
-        image_b64: Optional[str],
-        user_message: str,
-        *,
-        headers: Dict[str, str],
         system_prompt: Optional[str] = None,
         max_tokens: int = 1024,
         temperature: float = 0.3,
     ) -> Dict[str, Any]:
-        parts: List[Dict[str, Any]] = []
-        if image_b64:
-            parts.append({"inline_data": {"mime_type": "image/jpeg", "data": image_b64}})
-        parts.append({"text": user_message})
-        payload: Dict[str, Any] = {
-            "contents": [{"parts": parts}],
-            "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature},
-        }
-        effective_system_prompt = self.config.system_prompt if system_prompt is None else system_prompt
-        if effective_system_prompt:
-            payload["systemInstruction"] = {"parts": [{"text": effective_system_prompt}]}
+        body: Dict[str, Any] = {"contents": [{"role": "user", "parts": parts}]}
+        system = self.config.system_prompt if system_prompt is None else system_prompt
+        if system:
+            body["systemInstruction"] = {"parts": [{"text": system}]}
+        url, headers = await self._where()
+        try:
+            data = await self._post(
+                lambda: make_async_client(self.config),
+                url,
+                headers,
+                {"temperature": temperature, "thinkingConfig": self._thinking},
+                lambda settings: {**body, "generationConfig": {"maxOutputTokens": max_tokens, **settings}},
+            )
+        except ProviderError as e:
+            if self.config.use_vertex and e.error_type == "http_404":
+                raise ProviderError(
+                    f"Google has no model {self.model!r} in the region {self._location!r}. Check its name in VLM "
+                    f"Settings, or set the region to global, us or eu. ({e})",
+                    error_type="http_404",
+                ) from e
+            raise
+        return self._answer(data)
 
-        send_headers = {"Content-Type": "application/json", **headers}
+    async def _where(self) -> Tuple[str, Dict[str, str]]:
+        """The address to ask, and the header that says who asks."""
+        if not self.config.use_vertex:
+            return f"{self._address}/v1beta/models/{self.model}:generateContent", self._key
+        if not self.config.vertex_project:
+            raise ProviderError("Vertex requires vertex_project", error_type="config", retryable=False)
+        token = await _get_vertex_access_token(self.config)
+        place = f"projects/{self.config.vertex_project}/locations/{self._location}"
+        return (
+            f"{self._address}/v1/{place}/publishers/google/models/{self.model}:generateContent",
+            {"Authorization": f"Bearer {token}"},
+        )
 
-        async with make_async_client(self.config) as client:
-            try:
-                resp = await client.post(url, json=payload, headers=send_headers)
-            except httpx.TimeoutException:
-                raise ProviderError("Request timed out", error_type="timeout", retryable=True)
-            except httpx.ConnectError as e:
-                raise ProviderError(f"Connection failed: {e}", error_type="connection", retryable=True)
-            except httpx.RequestError as e:
-                raise ProviderError(f"Request error: {e}", error_type="network", retryable=True)
-
-        if resp.status_code == 429:
-            raise ProviderError("Rate limited", error_type="rate_limit", retryable=True)
-        if resp.status_code >= 500:
-            raise ProviderError(f"Server error {resp.status_code}", error_type="server_error", retryable=True)
-        if resp.status_code == 401 or resp.status_code == 403:
-            raise ProviderError(f"Auth failed: {resp.text[:300]}", error_type="auth", retryable=False)
-        if resp.status_code != 200:
-            raise ProviderError(f"HTTP {resp.status_code}: {resp.text[:300]}", error_type=f"http_{resp.status_code}", retryable=False)
-
-        data = resp.json()
-        caption = ""
-        candidates = data.get("candidates") or []
-        if candidates:
-            content = candidates[0].get("content") or {}
-            for part in content.get("parts") or []:
-                if "text" in part:
-                    caption += part["text"]
-
+    @staticmethod
+    def _answer(data: Dict[str, Any]) -> Dict[str, Any]:
+        first = (data.get("candidates") or [{}])[0]
+        parts = (first.get("content") or {}).get("parts") or []
+        finish = str(first.get("finishReason") or "").removeprefix("FINISH_REASON_")
+        blocked = (data.get("promptFeedback") or {}).get("blockReason")
         usage = data.get("usageMetadata") or {}
-        tokens = (usage.get("promptTokenCount") or 0) + (usage.get("candidatesTokenCount") or 0)
-        return {"caption": caption, "tokens": tokens}
+        counted = ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount")
+        return {
+            "caption": "".join(part.get("text") or "" for part in parts if not part.get("thought")),
+            "tokens": sum(usage.get(name) or 0 for name in counted),
+            "truncated": finish == "MAX_TOKENS",
+            "refused": blocked or (finish if finish in _REFUSED else ""),
+        }
 
     async def test_connection(self) -> Dict[str, Any]:
         if self.config.use_vertex:
@@ -350,50 +228,36 @@ class GeminiProvider(VLMProvider):
         return await self._test_public()
 
     async def _test_public(self) -> Dict[str, Any]:
-        endpoint = self.config.endpoint.rstrip("/") or "https://generativelanguage.googleapis.com"
-        url = f"{endpoint}/v1beta/models?key={self.config.api_key}"
         try:
             async with make_async_client(self.config, timeout=10.0) as client:
-                resp = await client.get(url)
-            if resp.status_code == 200:
-                data = resp.json()
-                models = [
-                    m.get("name", "").split("/")[-1]
-                    for m in data.get("models", [])
-                    if "gemini" in m.get("name", "").lower()
-                ]
-                return {"status": "ok", "models": models}
-            if resp.status_code in (400, 401, 403):
-                return {"status": "error", "error": "Invalid API key", "error_type": "auth"}
-            return {"status": "error", "error": f"HTTP {resp.status_code}", "error_type": "unknown"}
+                resp = await client.get(f"{self._address}/v1beta/models", headers=self._key)
+            if resp.status_code == 400:  # Google's answer to a wrong key
+                return {"status": "error", "error": "The service did not accept the key", "error_type": "auth"}
+            return connection_report(resp, lambda data: _gemini_names(data.get("models")))
         except Exception as e:
-            return {"status": "error", "error": str(e), "error_type": "connection"}
+            return {"status": "error", "error": request_problem(e), "error_type": "connection"}
 
     async def _test_vertex(self) -> Dict[str, Any]:
         try:
-            await _get_vertex_access_token(self.config)
+            token = await _get_vertex_access_token(self.config)
+            async with make_async_client(self.config, timeout=10.0) as client:
+                resp = await client.get(
+                    f"{self._address}/v1/publishers/google/models", headers={"Authorization": f"Bearer {token}"}
+                )
+            if resp.status_code == 200:
+                return {"status": "ok", "models": _gemini_names(resp.json().get("publisherModels")), "note": "Vertex AI"}
+            # The login itself worked, or there would be no token.
+            return {"status": "ok", "models": [], "note": f"Vertex auth OK, model list HTTP {resp.status_code}"}
         except ProviderError as e:
             return {"status": "error", "error": str(e), "error_type": e.error_type}
-        # Try to list models in the project
-        try:
-            location = self.config.vertex_location or "us-central1"
-            endpoint = self.config.endpoint.rstrip("/") or f"https://{location}-aiplatform.googleapis.com"
-            token = await _get_vertex_access_token(self.config)
-            url = f"{endpoint}/v1/publishers/google/models"
-            async with make_async_client(self.config, timeout=10.0) as client:
-                resp = await client.get(url, headers={"Authorization": f"Bearer {token}"})
-            if resp.status_code == 200:
-                data = resp.json()
-                models = [
-                    m.get("name", "").split("/")[-1]
-                    for m in data.get("publisherModels", [])
-                    if "gemini" in m.get("name", "").lower()
-                ]
-                return {"status": "ok", "models": models, "note": "Vertex AI"}
-            return {"status": "ok", "models": [], "note": f"Vertex auth OK, model list HTTP {resp.status_code}"}
         except Exception as e:
-            return {"status": "error", "error": str(e), "error_type": "connection"}
+            return {"status": "error", "error": request_problem(e), "error_type": "connection"}
 
     async def list_models(self) -> List[str]:
         result = await self.test_connection()
         return result.get("models", [])
+
+
+def _gemini_names(listed: Any) -> List[str]:
+    names = [str(entry.get("name") or "") for entry in listed or []]
+    return [name.split("/")[-1] for name in names if "gemini" in name.lower()]

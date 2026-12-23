@@ -40,7 +40,7 @@
         seconds: 'second', minutes: 'minute', grades: 'grade', comparisons: 'comparison', sections: 'section',
         prompts: 'prompt', blockers: 'blocker', regions: 'region', variants: 'variant', suggestions: 'suggestion',
         problems: 'problem', packages: 'package', edits: 'edit', detections: 'detection', candidates: 'candidate',
-        days: 'day', GIFs: 'GIF', outliers: 'outlier', findings: 'finding'
+        days: 'day', GIFs: 'GIF', outliers: 'outlier', findings: 'finding', descriptions: 'description'
     };
     var MODIFIERS = [
         'folder', 'image', 'old', 'more', 'new', 'edited', 'hand-edited', 'untagged', 'uncensored', 'selected',

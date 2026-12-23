@@ -2,7 +2,7 @@
 
 Owns SmartTagJobState (the polled progress snapshot) and the small
 job-counter helpers (_record_job_error / _completion_message /
-_fail_missing_source). The job REGISTRY (_jobs / _active_job_id /
+_description_note / _fail_missing_source). The job REGISTRY (_jobs / _active_job_id /
 _jobs_lock) deliberately lives in pipeline.py instead: the functions that
 rebind those globals via `global` statements must share one namespace.
 
@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from text_counts import count_text
 
 SMART_TAG_MAX_ERRORS = 50
 SMART_TAG_RECENT_RESULT_LIMIT = 25
@@ -62,6 +63,12 @@ class SmartTagJobState:
     # processed images. Surfaced in the snapshot so the UI can show
     # "Auto-stripped N noise tags" feedback for the active job.
     noise_stripped_count: int = 0
+    # Descriptions the run was asked for and did not get in full. A refusal or a
+    # service that could not be reached used to leave only a line in the log.
+    undescribed: int = 0
+    undescribed_reason: str = ""
+    shortened: int = 0
+    caption_unavailable: str = ""
     # Fix M1: per-phase completion (0.0-1.0). Lets the frontend render one
     # smooth bar across the tagging->vlm transition instead of snapping
     # back to 0% when the next phase begins. ``total``/``processed`` keep
@@ -124,6 +131,21 @@ def _completion_message(job: SmartTagJobState) -> str:
             f"{job.skipped} skipped (already tagged)."
         )
     return message
+
+
+def _description_note(job: SmartTagJobState) -> str:
+    """What the run was asked to describe and did not, or not in full."""
+    notes = []
+    if job.caption_unavailable:
+        notes.append(f"No descriptions were written: {job.caption_unavailable}")
+    elif job.undescribed:
+        notes.append(f"{count_text(job.undescribed, 'image')} got no description: {job.undescribed_reason}")
+    if job.shortened:
+        notes.append(
+            f"{count_text(job.shortened, 'description')} reached the token limit and "
+            f"{'ends' if job.shortened == 1 else 'end'} with the last whole sentence."
+        )
+    return " ".join(notes)
 
 
 def _fail_missing_source(job: SmartTagJobState, source_key: str) -> None:

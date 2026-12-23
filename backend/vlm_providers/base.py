@@ -34,6 +34,9 @@ except Exception:  # pragma: no cover - launcher_port is stdlib-only; this is de
 
 logger = logging.getLogger(__name__)
 
+# Google serves its newer models from the shared location, not from every single region.
+DEFAULT_VERTEX_LOCATION = "global"
+
 
 def _redact_url(url: str) -> str:
     """Redact secrets in a URL for safe logging / display.
@@ -139,6 +142,20 @@ class ProviderError(Exception):
         self.retryable = retryable
 
 
+def request_problem(error: Exception) -> str:
+    """What to say when a request could not be sent.
+
+    A header that cannot be written is quoted in full by the libraries, key
+    included, and this text is shown, logged and copied into bug reports.
+    """
+    if isinstance(error, (httpx.LocalProtocolError, UnicodeEncodeError)):
+        return (
+            "The key holds a character that cannot be sent, such as a line break or a full-width letter. "
+            "Copy the key into VLM Settings again."
+        )
+    return str(error) or type(error).__name__
+
+
 @dataclass
 class VLMConfig:
     """Configuration for a VLM provider instance."""
@@ -170,7 +187,7 @@ class VLMConfig:
     # Vertex AI specific (only used when provider=='gemini' and using Vertex)
     use_vertex: bool = False
     vertex_project: str = ""
-    vertex_location: str = "us-central1"
+    vertex_location: str = DEFAULT_VERTEX_LOCATION
     service_account_json: str = ""  # JSON content or path to file
 
     def __post_init__(self) -> None:
@@ -185,6 +202,8 @@ class VLMConfig:
         feature limit: switching the endpoint to https (or pointing at a
         loopback host) restores the key.
         """
+        # Copied text often brings a space or a line break along.
+        self.api_key, self.endpoint, self.model = self.api_key.strip(), self.endpoint.strip(), self.model.strip()
         if not self.api_key:
             return
 
@@ -483,6 +502,8 @@ class VLMProvider:
 
         if self.config.output_format == OUTPUT_FORMAT_BOTH:
             nl_part, tags_part = _parse_hybrid_output(text)
+            if not nl_part and not tags_part and _looks_like_jsonish_payload(text):
+                nl_part, tags_part = _parse_broken_json(text)
             # If no structured format was found (the model ignored the JSON /
             # marker contract), fall back to a shape-based split so a weak
             # model's "tags, tags. Prose." blob doesn't dump booru tags into the
@@ -519,13 +540,15 @@ def _parse_tag_list(text: str) -> List[str]:
 
 
 def _strip_json_fence(text: str) -> str:
-    """Remove a whole-response markdown code fence, if present."""
+    """Remove a whole-response markdown code fence, also one the answer ended before closing."""
     import re as _re
 
     candidate = (text or "").strip()
     fence = _re.match(r"^```[a-zA-Z0-9_-]*\s*\n?(.*?)\n?```\s*$", candidate, _re.DOTALL)
     if fence:
         return fence.group(1).strip()
+    if candidate.startswith("```") and candidate.count("```") == 1:
+        return _re.sub(r"^```[a-zA-Z0-9_-]*\s*", "", candidate)
     return candidate
 
 
@@ -598,6 +621,36 @@ def _try_parse_json_hybrid(text: str) -> Optional[tuple[str, str]]:
     return None
 
 
+# The quote that ends a value: the next key, the end of the object or of the answer follows.
+# Quotes inside the text ('a sign that says "HELLO" in red') are followed by something else.
+_JSON_VALUE_END = re.compile(r'(?<!\\)"\s*(?:,\s*"\w+"\s*:|,\s*"?\w*$|\}|$)')
+
+
+def _broken_json_value(text: str, keys: str) -> str:
+    """The text value of one of ``keys`` in JSON that is cut off or badly quoted, or ""."""
+    import json as _json
+
+    start = re.search(rf'"(?:{keys})"\s*:\s*"', text)
+    if not start:
+        return ""
+    rest = text[start.end():]
+    end = _JSON_VALUE_END.search(rest)
+    value = (rest[:end.start()] if end else rest).rstrip("\\")
+    try:
+        value = _json.loads(f'"{value}"')
+    except ValueError:
+        value = value.replace('\\"', '"').replace("\\n", " ")
+    return value.strip()
+
+
+def _parse_broken_json(text: str) -> tuple[str, str]:
+    """``(nl, tags)`` from JSON that does not parse: cut off, or quotes inside the text."""
+    candidate = _strip_json_fence(text)
+    caption = _broken_json_value(candidate, "description|caption|nl|nl_caption|natural_language")
+    tags = re.search(r'"tags?"\s*:\s*[\["]+([^\]}]*)', candidate)
+    return caption, tags.group(1).replace('"', "") if tags else ""
+
+
 def _extract_caption_from_jsonish(text: str) -> Optional[str]:
     """Pull prose out of a JSON-shaped answer, or ``None`` if not JSON-shaped.
 
@@ -608,7 +661,6 @@ def _extract_caption_from_jsonish(text: str) -> Optional[str]:
     from here) or ``None`` when the text does not look like JSON at all.
     """
     import json as _json
-    import re as _re
 
     candidate = _strip_json_fence(text)
     if not _looks_like_jsonish_payload(candidate):
@@ -630,23 +682,10 @@ def _extract_caption_from_jsonish(text: str) -> Optional[str]:
         ]
         return " ".join(strings)
 
-    # Truncated JSON: pull the (possibly unterminated) caption value.
-    match = _re.search(
-        r'"(?:description|caption|nl|nl_caption|natural_language|text|summary)"'
-        r'\s*:\s*"((?:[^"\\]|\\.)*)',
-        candidate,
-    )
-    if match:
-        value = match.group(1).rstrip("\\")
-        try:
-            value = _json.loads(f'"{value}"')
-        except Exception:
-            value = value.replace('\\"', '"').replace("\\n", " ")
-        return value.strip()
-
-    # JSON-shaped but nothing prose-like to salvage (e.g. truncated tags-only
-    # object): an empty caption beats leaking raw JSON into training data.
-    return ""
+    # Truncated JSON: the (possibly unterminated) caption value. JSON-shaped but
+    # nothing prose-like to salvage (e.g. truncated tags-only object): an empty
+    # caption beats leaking raw JSON into training data.
+    return _broken_json_value(candidate, "description|caption|nl|nl_caption|natural_language|text|summary")
 
 
 def _heuristic_split_tags_prose(text: str) -> tuple[str, str]:

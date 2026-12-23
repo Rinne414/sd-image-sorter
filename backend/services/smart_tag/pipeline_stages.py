@@ -28,7 +28,7 @@ import logging
 from typing import Any, Dict, List, Optional, Tuple
 
 from services.smart_tag.consensus import compute_consensus_tags
-from services.smart_tag.jobs import SmartTagJobState, _completion_message
+from services.smart_tag.jobs import SmartTagJobState, _completion_message, _description_note
 from services.smart_tag.prompts import (
     _vlm_context_tags_for,
     build_vlm_prompt,
@@ -103,8 +103,9 @@ def _finish_job(
 ) -> None:
     """Apply the terminal outcome and its localisation key to ``job``."""
     was_running = job.status == "running" and not job.cancel_requested
+    description_note = _description_note(job)
     job.status, job.message = _terminal_job_outcome(
-        job, req, degraded_reason=degraded_reason
+        job, req, degraded_reason=f"{degraded_reason} {description_note}".strip()
     )
     if job.cancel_requested:
         job.message_key, job.message_args = "cancelled", {}
@@ -115,6 +116,13 @@ def _finish_job(
     elif job.status == "warning":
         job.message_key = "done_warning"
         job.message_args = {"degraded": bool(degraded_reason)}
+        if description_note:
+            job.message_args |= {
+                "undescribed": job.undescribed,
+                "undescribed_reason": job.caption_unavailable or job.undescribed_reason,
+                "caption_unavailable": bool(job.caption_unavailable),
+                "shortened": job.shortened,
+            }
     else:
         last_error = next(
             (
@@ -134,6 +142,14 @@ def _finish_job(
             job.message_key = "failed_all"
             job.message_args = {"detail": last_error}
     job.note_device_fallback()
+
+
+def _toriigate_nl_text_or_nothing(nl_tagger, image_path: str, image_id: int, tags=None) -> str:
+    try:
+        return _toriigate_nl_text(nl_tagger, image_path, tags=tags)[0]
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("ToriiGate natural-language caption failed for image %s: %s", image_id, exc)
+        return ""
 
 
 def _process_one_image(
@@ -186,7 +202,7 @@ def _process_one_image(
     # ------- Stage 2: VLM caption --------------------------------------
     nl_text = ""
     if req.enable_vlm and req.natural_language_mode == "toriigate" and nl_tagger is not None:
-        nl_text = _toriigate_nl_text(
+        nl_text = _toriigate_nl_text_or_nothing(
             nl_tagger,
             image_path,
             image_id,
