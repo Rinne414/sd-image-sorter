@@ -1,0 +1,141 @@
+"""POST /api/images/closest: what the Gallery shows after the last exact result."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+import database as db
+
+
+@pytest.fixture
+def pictures(test_client, tmp_path: Path) -> dict:
+    """Four pictures with files on disk, by what they show."""
+
+    def add(name: str, tags: list, prompt: str = "", generator: str = "comfyui") -> int:
+        path = tmp_path / f"{name}.png"
+        Image.new("RGB", (8, 8)).save(path)
+        image_id = db.add_image(
+            path=str(path), filename=path.name, prompt=prompt, generator=generator
+        )
+        db.add_tags(image_id, [{"tag": tag, "confidence": 0.9} for tag in tags])
+        return image_id
+
+    return {
+        "girl with umbrella": add(
+            "one", ["1girl", "umbrella", "rain"], "1girl, umbrella, rain"
+        ),
+        "umbrella": add("two", ["umbrella"], "an umbrella on the beach", "nai"),
+        "girl": add("three", ["1girl"], "1girl, smile"),
+        "cat": add("four", ["cat"], "a cat"),
+    }
+
+
+def closest(test_client, words: str, **body) -> dict:
+    response = test_client.post("/api/images/closest", json={"words": words, **body})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_best_match_comes_first_as_a_gallery_row(test_client, pictures):
+    answer = closest(test_client, "雨中撑伞的女孩")
+
+    assert answer["image_ids"][0] == pictures["girl with umbrella"]
+    listed = test_client.get("/api/images?sort_by=name_asc").json()["images"]
+    same = next(row for row in listed if row["id"] == pictures["girl with umbrella"])
+    assert answer["images"][0].keys() == same.keys()
+    assert answer["images"][0]["filename"] == "one.png"
+
+
+def test_words_are_answered_with_what_they_were_read_as(test_client, pictures):
+    answer = closest(test_client, "雨伞 女孩 zxqwv 饕餮")
+
+    assert [(w["word"], w["known"], w["pictures"]) for w in answer["words"]] == [
+        ("雨伞", True, 2),
+        ("女孩", True, 2),
+        ("zxqwv", True, 0),
+        ("饕餮", False, 0),
+    ]
+    assert answer["words"][0]["tags"][0] == "umbrella"
+    assert not any(word["nearest"] for word in answer["words"])
+    # Only one picture has both words that any picture has.
+    assert answer["complete"] == 1
+    assert set(answer["image_ids"][1:]) == {pictures["umbrella"], pictures["girl"]}
+
+
+def test_pictures_already_on_the_page_are_left_out(test_client, pictures):
+    answer = closest(test_client, "umbrella", shown={"search": "umbrella on the beach"})
+
+    assert answer["image_ids"] == [pictures["girl with umbrella"]]
+
+
+def test_the_other_gallery_filters_still_count(test_client, pictures):
+    answer = closest(test_client, "雨伞", filters={"generators": ["nai"]})
+
+    assert answer["image_ids"] == [pictures["umbrella"]]
+
+
+def test_every_source_is_counted_whichever_is_chosen(test_client, pictures):
+    everywhere = closest(test_client, "雨伞")
+    only_nai = closest(test_client, "雨伞", filters={"generators": ["nai"]})
+    without_nai = closest(test_client, "雨伞", filters={"excludeGenerators": ["nai"]})
+
+    assert everywhere["complete_by_generator"] == {"comfyui": 1, "nai": 1}
+    assert only_nai["complete_by_generator"] == {"comfyui": 1, "nai": 1}
+    assert (only_nai["complete"], without_nai["complete"]) == (1, 1)
+    assert without_nai["image_ids"] == [pictures["girl with umbrella"]]
+
+
+def test_a_later_page_goes_on_where_the_first_one_ended(test_client, pictures):
+    whole = closest(test_client, "雨伞 女孩")
+    second = closest(test_client, "雨伞 女孩", offset=1, limit=1)
+
+    assert [row["id"] for row in whole["images"]] == whole["image_ids"]
+    assert [row["id"] for row in second["images"]] == whole["image_ids"][1:2]
+    assert second["image_ids"] == whole["image_ids"]
+
+
+def test_a_picture_whose_file_is_gone_is_not_offered(test_client, pictures):
+    Path(db.get_image_by_id(pictures["girl with umbrella"])["path"]).unlink()
+
+    answer = closest(test_client, "雨伞 女孩")
+
+    assert pictures["girl with umbrella"] not in answer["image_ids"]
+    assert answer["complete"] == 0
+    assert len(answer["images"]) == 2
+
+
+def test_words_asked_not_to_have_are_marked(test_client, pictures):
+    answer = closest(test_client, "girl without umbrella")
+
+    assert [(w["word"], w["without"]) for w in answer["words"]] == [
+        ("girl", False),
+        ("umbrella", True),
+    ]
+    assert answer["image_ids"] == [pictures["girl"]]
+
+
+def test_a_whole_prompt_can_be_pasted(test_client, pictures):
+    prompt = "umbrella, " + ", ".join(f"someword{n}" for n in range(2000))
+
+    answer = closest(test_client, prompt)
+
+    assert answer["words"][0]["word"] == "umbrella"
+    assert len(answer["words"]) + answer["left_out"] == 2001
+    assert answer["left_out"] > 1900
+    assert set(answer["image_ids"]) == {
+        pictures["umbrella"],
+        pictures["girl with umbrella"],
+    }
+
+
+def test_no_words_find_nothing(test_client, pictures):
+    for words in ("", "  ", "the of a"):
+        answer = closest(test_client, words)
+        assert (answer["images"], answer["image_ids"], answer["complete"]) == (
+            [],
+            [],
+            0,
+        )

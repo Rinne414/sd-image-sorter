@@ -6,31 +6,22 @@ so "猫耳" found nothing although the program ships a table that knows 猫耳 i
 that table as a whole name, never as a part of one: "猫" must not quietly
 become ``cat_ears``.
 
-Several tags can carry the same Chinese name. The one the user's library
-actually has wins (most pictures first); when the library has none of them the
-most common tag on Danbooru is returned with ``pictures`` 0, so the caller can
-still search the prompt text for its English words.
+Several tags can carry the same Chinese name. Those the user's library has
+come first; among them the tag the word is the everyday name of beats one that
+only also uses it (裙子 is skirt before dress), and then the one with more
+pictures. When the library has none of them the surest one is returned with
+``pictures`` 0, so the caller can still search the prompt text for its English
+words.
 """
 
 from __future__ import annotations
 
 import sqlite3
-from typing import Any, Dict, Iterable, List
+from typing import Any, Dict, Iterable
 
-from services import tag_suggest_service
+from services import word_meanings
 
 MAX_WORDS = 20
-
-
-def _candidates(word: str) -> List[str]:
-    """Tags whose Chinese/Japanese names include exactly ``word``, most common first."""
-    tag_suggest_service._ensure_loaded()
-    wanted = word.strip().lower()
-    found: List[str] = []
-    for names, tag, _count, _code in tag_suggest_service._ZH_BLOBS or []:
-        if wanted in names and wanted in (name.strip() for name in names.split(",")):
-            found.append(tag)
-    return found
 
 
 def _library_counts(tags: Iterable[str]) -> Dict[str, int]:
@@ -59,16 +50,23 @@ def _library_counts(tags: Iterable[str]) -> Dict[str, int]:
 
 
 def lookup(words: Iterable[str]) -> Dict[str, Dict[str, Any]]:
-    """``{word: {"tag", "pictures"}}`` for every word the table knows as a whole name."""
+    """``{word: {"tag", "pictures"}}`` for every word the table knows as a whole name.
+
+    Without words it only gets the tables ready: the page asks like that when the
+    search box gets the focus.
+    """
+    word_meanings.prepare()
     result: Dict[str, Dict[str, Any]] = {}
     for word in list(dict.fromkeys(str(w).strip() for w in words if str(w).strip()))[
         :MAX_WORDS
     ]:
-        candidates = _candidates(word)
-        if not candidates:
+        meant = word_meanings.exact(word)
+        if not meant:
             continue
-        counts = _library_counts(candidates)
-        # Most pictures in this library first; the table's own order (most common) breaks ties.
-        best = max(candidates, key=lambda tag: counts.get(tag, 0))
+        counts = _library_counts(meant)
+        # The table's own order (most common tag first) breaks the last ties.
+        best = max(
+            meant, key=lambda tag: (counts.get(tag, 0) > 0, meant[tag], counts.get(tag, 0))
+        )
         result[word] = {"tag": best, "pictures": counts.get(best, 0)}
     return result

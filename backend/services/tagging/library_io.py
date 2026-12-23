@@ -35,11 +35,26 @@ class LibraryIOMixin:
         limit: Optional[int] = None,
         search_query: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Get tags library with frequency and sorting options."""
+        """The library's tags with how often each is used, all or those matching a search.
+
+        A search in Chinese or Japanese also finds the tags with that name (伞 is umbrella).
+        """
+        from services import tag_suggest_service
+
         if sort_by not in VALID_SORT_OPTIONS:
             sort_by = "frequency"
 
-        return db.search_tags(search_query, sort_by=sort_by, limit=limit)
+        named = tag_suggest_service.library_tags_named(search_query or "")
+        if not named:
+            return db.search_tags(search_query, sort_by=sort_by, limit=limit)
+        written = db.search_tags(search_query, sort_by=sort_by)
+        if sort_by == "alphabetical":
+            named = sorted(named, key=lambda row: row["tag"].lower())
+        known = {row["tag"] for row in written["tags"]}
+        tags = written["tags"] + [
+            {"tag": row["tag"], "count": row["count"]} for row in named if row["tag"] not in known
+        ]
+        return {**written, "tags": tags if limit is None else tags[:limit], "total": len(tags)}
 
     def get_prompts_library(
         self,

@@ -1,0 +1,108 @@
+"""The everyday tag names: the bundled file itself, and what is shown and found with it."""
+
+from __future__ import annotations
+
+import csv
+import re
+
+import pytest
+
+from services import everyday_names, tag_suggest_service, tag_word_lookup
+
+KANA = re.compile("[\u3041-\u3096\u30a1-\u30fa]")
+
+
+@pytest.fixture
+def bundled_names():
+    """The tables as they ship, loaded fresh and dropped again."""
+    tag_suggest_service.reset_cache()
+    yield
+    tag_suggest_service.reset_cache()
+
+
+def test_every_row_of_the_file_names_one_tag_in_chinese():
+    with everyday_names.NAMES_CSV.open(encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+
+    tags = [row["tag"] for row in rows]
+    assert len(rows) > 4000
+    assert len(tags) == len(set(tags))
+    assert [t for t in tags if t != t.strip().lower().replace(" ", "_")] == []
+    assert [r["tag"] for r in rows if not r["zh"] or KANA.search(r["zh"])] == []
+    assert [r["tag"] for r in rows if any("," in value for value in r.values())] == []
+
+
+@pytest.mark.parametrize(
+    "typed, compared",
+    [
+        ("雨傘", "雨伞"),
+        ("長髮", "长发"),
+        ("看著觀眾", "看着观众"),
+        ("Cat", "cat"),
+        ("猫耳", "猫耳"),
+    ],
+)
+def test_traditional_and_simplified_spellings_compare_equal(typed, compared):
+    assert everyday_names.fold(typed) == compared
+
+
+def test_the_shown_chinese_name_is_the_everyday_word(test_db, bundled_names):
+    shown = {}
+    for tag in ("umbrella", "cat_ears", "jellyfish"):
+        hits = tag_suggest_service.suggest(q=tag)["suggestions"]
+        shown[tag] = next(hit["zh"] for hit in hits if hit["tag"] == tag)
+
+    assert shown == {"umbrella": "伞", "cat_ears": "猫耳", "jellyfish": "水母"}
+
+
+def test_typing_an_everyday_word_suggests_its_tag(test_db, bundled_names):
+    for typed in ("雨伞", "雨傘"):
+        tags = [s["tag"] for s in tag_suggest_service.suggest(q=typed)["suggestions"]]
+        assert "umbrella" in tags, typed
+
+
+def test_a_personal_translation_file_still_wins_and_keeps_the_everyday_words(
+    test_db, tmp_path, monkeypatch, bundled_names
+):
+    own = tmp_path / "danbooru_zh.csv"
+    own.write_text('umbrella,"我的伞,洋伞"\n', encoding="utf-8")
+    monkeypatch.setattr(tag_suggest_service, "_zh_csv_paths", lambda: [own])
+    tag_suggest_service.reset_cache()
+
+    hits = tag_suggest_service.suggest(q="雨伞")["suggestions"]
+    umbrella = next(hit for hit in hits if hit["tag"] == "umbrella")
+    others = tag_suggest_service.suggest(q="jellyfish")["suggestions"]
+
+    assert umbrella["zh"] == "我的伞"
+    assert next(hit for hit in others if hit["tag"] == "jellyfish")["zh"] == "水母"
+
+
+def test_everyday_words_typed_into_the_search_are_read_as_tags(test_db, bundled_names):
+    found = tag_word_lookup.lookup(["雨伞", "雨傘", "火车", "水母"])
+
+    assert {word: hit["tag"] for word, hit in found.items()} == {
+        "雨伞": "umbrella",
+        "雨傘": "umbrella",
+        "火车": "train",
+        "水母": "jellyfish",
+    }
+
+
+def test_the_tag_a_word_is_the_name_of_beats_one_that_only_also_uses_it(
+    test_db, monkeypatch, bundled_names
+):
+    # 裙子 is the name of skirt and a second word for dress, which has more pictures.
+    counts = {"skirt": 3, "dress": 50}
+    monkeypatch.setattr(tag_word_lookup, "_library_counts", lambda tags: counts)
+
+    assert tag_word_lookup.lookup(["裙子"]) == {"裙子": {"tag": "skirt", "pictures": 3}}
+
+
+def test_a_word_goes_to_its_second_tag_when_the_library_has_none_of_the_first(
+    test_db, monkeypatch, bundled_names
+):
+    monkeypatch.setattr(tag_word_lookup, "_library_counts", lambda tags: {"dress": 50})
+
+    assert tag_word_lookup.lookup(["裙子"]) == {
+        "裙子": {"tag": "dress", "pictures": 50}
+    }

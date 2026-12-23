@@ -1,0 +1,700 @@
+{"lang": "en", "q": "girl without glasses", "want": ["girl"], "without": ["glasses"]}
+{"lang": "en", "q": "girl no hat", "want": ["girl"], "without": ["hat"]}
+{"lang": "en", "q": "1girl -hat", "want": ["1girl"], "without": ["hat"]}
+{"lang": "en", "q": "cat girl, no tail please", "want": ["cat girl"], "without": ["tail"]}
+{"lang": "en", "q": "find me a beach at sunset with nobody around, no people", "want": ["beach", "sunset"], "without": ["people"]}
+{"lang": "en", "q": "i dont want to see any weapons", "want": [], "without": ["weapons"]}
+{"lang": "en", "q": "forest but not at night", "want": ["forest"], "without": ["night"]}
+{"lang": "en", "q": "all the animals except cats", "want": ["animals"], "without": ["cats"]}
+{"lang": "en", "q": "show me dresses other than red ones", "want": ["dresses"], "without": ["red"]}
+{"lang": "en", "q": "city street, exclude cars", "want": ["city street"], "without": ["cars"]}
+{"lang": "en", "q": "a dog instead of a cat", "want": ["dog"], "without": ["cat"]}
+{"lang": "en", "q": "no hats, glasses, or weapons", "want": [], "without": ["hats", "glasses", "weapons"]}
+{"lang": "en", "q": "without glasses and with a hat", "want": ["hat"], "without": ["glasses"]}
+{"lang": "en", "q": "could you find pictures of a maid who isnt smiling? thank you", "want": ["maid"], "without": ["smiling"]}
+{"lang": "en", "q": "long hair but not blonde", "want": ["long hair"], "without": ["blonde"]}
+{"lang": "en", "q": "-text -watermark", "want": [], "without": ["text", "watermark"]}
+{"lang": "en", "q": "snow scene no footprints", "want": ["snow"], "without": ["footprints"]}
+{"lang": "en", "q": "elf archer, she shouldn't be holding a bow", "want": ["elf", "archer"], "without": ["bow"]}
+{"lang": "en", "q": "two girls and no boys", "want": ["two girls"], "without": ["boys"]}
+{"lang": "en", "q": "kimono pics where its not raining", "want": ["kimono"], "without": ["raining"]}
+{"lang": "en", "q": "please leave out anything with a watermark", "want": [], "without": ["watermark"]}
+{"lang": "en", "q": "school uniform minus the necktie", "want": ["school uniform"], "without": ["necktie"]}
+{"lang": "en", "q": "solo girl, nothing on her head like a crown", "want": ["solo", "girl"], "without": ["crown"]}
+{"lang": "en", "q": "I want a bedroom that doesn't have a window", "want": ["bedroom"], "without": ["window"]}
+{"lang": "en", "q": "witch with no broom and no cat", "want": ["witch"], "without": ["broom", "cat"]}
+{"lang": "en", "q": "blue eyes NOT blue hair", "want": ["blue eyes"], "without": ["blue hair"]}
+{"lang": "en", "q": "anything but chibi", "want": [], "without": ["chibi"]}
+{"lang": "en", "q": "knight in armor, helmet off please, i mean no helmet", "want": ["knight", "armor"], "without": ["helmet"]}
+{"lang": "en", "q": "pictures without any humans, just mountains", "want": ["mountains"], "without": ["humans"]}
+{"lang": "en", "q": "hate umbrellas, show rain without them, no umbrella", "want": ["rain"], "without": ["umbrella"]}
+{"lang": "en", "q": "ponytail girl who is not wearing a ribbon", "want": ["ponytail", "girl"], "without": ["ribbon"]}
+{"lang": "en", "q": "a garden with flowers but without butterflies", "want": ["garden", "flowers"], "without": ["butterflies"]}
+{"lang": "en", "q": "standing pose, not sitting", "want": ["standing"], "without": ["sitting"]}
+{"lang": "en", "q": "get rid of the nsfw stuff", "want": [], "without": ["nsfw"]}
+{"lang": "en", "q": "catgirl -cat ears", "want": ["catgirl"], "without": ["cat ears"]}
+{"lang": "en", "q": "i need a landscape with a river, zero buildings", "want": ["landscape", "river"], "without": ["buildings"]}
+{"lang": "en", "q": "glasses yes, hat no", "want": ["glasses"], "without": ["hat"]}
+{"lang": "en", "q": "barefoot is fine but no sandals", "want": ["barefoot"], "without": ["sandals"]}
+{"lang": "en", "q": "a vampire who dosnt have wings", "want": ["vampire"], "without": ["wings"]}
+{"lang": "en", "q": "night sky with stars excluding the moon", "want": ["night sky", "stars"], "without": ["moon"]}
+{"lang": "en", "q": "not a photo realistic style, I want watercolor", "want": ["watercolor"], "without": ["photo realistic"]}
+{"lang": "en", "q": "girls holding nothing, no phones no cups", "want": ["girls"], "without": ["phones", "cups"]}
+{"lang": "en", "q": "kitchen, someone cooking, but skip the apron", "want": ["kitchen", "cooking"], "without": ["apron"]}
+{"lang": "en", "q": "sleeveless dress", "want": ["sleeveless dress"], "without": []}
+{"lang": "en", "q": "not only a cat but also a dog", "want": ["cat", "dog"], "without": []}
+{"lang": "en", "q": "heterochromia, two different colored eyes", "want": ["heterochromia", "two different colored eyes"], "without": []}
+{"lang": "en", "q": "girl reading a book in a library", "want": ["girl", "reading", "book", "library"], "without": []}
+{"lang": "en", "q": "endless ocean", "want": ["endless ocean"], "without": []}
+{"lang": "en", "q": "Noelle in a maid outfit", "want": ["Noelle", "maid outfit"], "without": []}
+{"lang": "en", "q": "a homeless kitten in the rain", "want": ["homeless kitten", "rain"], "without": []}
+{"lang": "en", "q": "nostalgic summer afternoon", "want": ["nostalgic", "summer", "afternoon"], "without": []}
+{"lang": "en", "q": "silver hair twintails", "want": ["silver hair", "twintails"], "without": []}
+{"lang": "en", "q": "can you find the one with the dragon on a cliff", "want": ["dragon", "cliff"], "without": []}
+{"lang": "en", "q": "crying face close-up", "want": ["crying", "close-up"], "without": []}
+{"lang": "en", "q": "fox ears and a fluffy tail", "want": ["fox ears", "fluffy tail"], "without": []}
+{"lang": "en", "q": "strapless gown at a ball", "want": ["strapless gown", "ball"], "without": []}
+{"lang": "en", "q": "Nozomi waving", "want": ["Nozomi", "waving"], "without": []}
+{"lang": "en", "q": "a speech bubble that says hello", "want": ["speech bubble"], "without": []}
+{"lang": "en", "q": "timeless gothic cathedral", "want": ["gothic cathedral"], "without": []}
+{"lang": "en", "q": "three girls having a picnic", "want": ["three girls", "picnic"], "without": []}
+{"lang": "en", "q": "pixel art of a spaceship", "want": ["pixel art", "spaceship"], "without": []}
+{"lang": "en", "q": "is there any picture with a red scarf?", "want": ["red scarf"], "without": []}
+{"lang": "en", "q": "cherry blossoms, wind, looking back", "want": ["cherry blossoms", "wind", "looking back"], "without": []}
+{"lang": "en", "q": "snowman wearing a knot tie", "want": ["snowman", "knot tie"], "without": []}
+{"lang": "en", "q": "north star over a lighthouse", "want": ["north star", "lighthouse"], "without": []}
+{"lang": "zh", "q": "女孩 不要眼镜", "want": ["女孩"], "without": ["眼镜"]}
+{"lang": "zh", "q": "没有眼镜和帽子的女孩", "want": ["女孩"], "without": ["眼镜", "帽子"]}
+{"lang": "zh", "q": "不戴眼镜但是戴帽子", "want": ["帽子"], "without": ["眼镜"]}
+{"lang": "zh", "q": "帮我找一张海边的图，不要有人", "want": ["海边"], "without": ["人"]}
+{"lang": "zh", "q": "除了猫以外的动物", "want": ["动物"], "without": ["猫"]}
+{"lang": "zh", "q": "红色头发不要双马尾", "want": ["红色头发"], "without": ["双马尾"]}
+{"lang": "zh", "q": "不想看到下雨天", "want": [], "without": ["下雨天"]}
+{"lang": "zh", "q": "森林里的精灵，别拿弓箭", "want": ["森林", "精灵"], "without": ["弓箭"]}
+{"lang": "zh", "q": "风景图 没有人", "want": ["风景"], "without": ["人"]}
+{"lang": "zh", "q": "穿和服的少女，去掉有伞的", "want": ["和服", "少女"], "without": ["伞"]}
+{"lang": "zh", "q": "排除水印和文字", "want": [], "without": ["水印", "文字"]}
+{"lang": "zh", "q": "长发，非金发", "want": ["长发"], "without": ["金发"]}
+{"lang": "zh", "q": "猫娘不要尾巴", "want": ["猫娘"], "without": ["尾巴"]}
+{"lang": "zh", "q": "要狗不要猫", "want": ["狗"], "without": ["猫"]}
+{"lang": "zh", "q": "麻烦找下女仆装的图，最好别是在室内的，谢谢", "want": ["女仆装"], "without": ["室内"]}
+{"lang": "zh", "q": "不含nsfw", "want": [], "without": ["nsfw"]}
+{"lang": "zh", "q": "夜景但不要月亮", "want": ["夜景"], "without": ["月亮"]}
+{"lang": "zh", "q": "一个人的图，不是两个人的", "want": ["一个人"], "without": ["两个人"]}
+{"lang": "zh", "q": "蓝眼睛 -眼镜", "want": ["蓝眼睛"], "without": ["眼镜"]}
+{"lang": "zh", "q": "我不要翅膀，只要天使光环", "want": ["天使光环"], "without": ["翅膀"]}
+{"lang": "zh", "q": "除了白色以外的连衣裙", "want": ["连衣裙"], "without": ["白色"]}
+{"lang": "zh", "q": "站着的女孩，不要坐着的", "want": ["站着", "女孩"], "without": ["坐着"]}
+{"lang": "zh", "q": "城市街道不要汽车不要招牌", "want": ["城市街道"], "without": ["汽车", "招牌"]}
+{"lang": "zh", "q": "没戴项链的公主", "want": ["公主"], "without": ["项链"]}
+{"lang": "zh", "q": "雪地里的狐狸，画面里别出现人类", "want": ["雪地", "狐狸"], "without": ["人类"]}
+{"lang": "zh", "q": "不要笑的表情，想要哭的", "want": ["哭"], "without": ["笑"]}
+{"lang": "zh", "q": "帽子去掉 双马尾保留", "want": ["双马尾"], "without": ["帽子"]}
+{"lang": "zh", "q": "校服少女不打领带", "want": ["校服", "少女"], "without": ["领带"]}
+{"lang": "zh", "q": "有樱花没有建筑的风景", "want": ["樱花", "风景"], "without": ["建筑"]}
+{"lang": "zh", "q": "不要Q版的", "want": [], "without": ["Q版"]}
+{"lang": "zh", "q": "黑丝就算了，换成白袜", "want": ["白袜"], "without": ["黑丝"]}
+{"lang": "zh", "q": "不要男的", "want": [], "without": ["男的"]}
+{"lang": "zh", "q": "骑士，不带头盔不拿剑", "want": ["骑士"], "without": ["头盔", "剑"]}
+{"lang": "zh", "q": "泳池边的少女但是不要泳圈", "want": ["泳池", "少女"], "without": ["泳圈"]}
+{"lang": "zh", "q": "看镜头的不要，要侧脸", "want": ["侧脸"], "without": ["看镜头"]}
+{"lang": "zh", "q": "短裙以外的穿搭", "want": [], "without": ["短裙"]}
+{"lang": "zh", "q": "房间里不要有床", "want": ["房间"], "without": ["床"]}
+{"lang": "zh", "q": "咖啡厅看书，桌上别放蛋糕", "want": ["咖啡厅", "看书"], "without": ["蛋糕"]}
+{"lang": "zh", "q": "湖面倒影的风景，别要船", "want": ["湖面倒影", "风景"], "without": ["船"]}
+{"lang": "zh", "q": "非写实风格的龙", "want": ["龙"], "without": ["写实风格"]}
+{"lang": "zh", "q": "兽耳不要，呆毛要", "want": ["呆毛"], "without": ["兽耳"]}
+{"lang": "zh", "q": "给我找没有背景杂物的立绘", "want": ["立绘"], "without": ["背景杂物"]}
+{"lang": "zh", "q": "吸血鬼 排除蝙蝠", "want": ["吸血鬼"], "without": ["蝙蝠"]}
+{"lang": "zh", "q": "初音未来但不是蓝绿色头发的", "want": ["初音未来"], "without": ["蓝绿色头发"]}
+{"lang": "zh", "q": "不知火舞", "want": ["不知火舞"], "without": []}
+{"lang": "zh", "q": "无袖连衣裙", "want": ["无袖连衣裙"], "without": []}
+{"lang": "zh", "q": "不同颜色的眼睛", "want": ["不同颜色的眼睛"], "without": []}
+{"lang": "zh", "q": "有没有猫娘的图", "want": ["猫娘"], "without": []}
+{"lang": "zh", "q": "特别可爱的兔子", "want": ["兔子"], "without": []}
+{"lang": "zh", "q": "看看是不是有穿旗袍的", "want": ["旗袍"], "without": []}
+{"lang": "zh", "q": "告别时挥手的少女", "want": ["告别", "挥手", "少女"], "without": []}
+{"lang": "zh", "q": "银色长发，非常飘逸", "want": ["银色长发", "飘逸"], "without": []}
+{"lang": "zh", "q": "星空下的灯塔", "want": ["星空", "灯塔"], "without": []}
+{"lang": "zh", "q": "无人机和少女", "want": ["无人机", "少女"], "without": []}
+{"lang": "zh", "q": "不良少女叼着棒棒糖", "want": ["不良少女", "棒棒糖"], "without": []}
+{"lang": "zh", "q": "非洲草原上的狮子", "want": ["非洲草原", "狮子"], "without": []}
+{"lang": "zh", "q": "穿汉服打油纸伞", "want": ["汉服", "油纸伞"], "without": []}
+{"lang": "zh", "q": "别墅门口的柴犬", "want": ["别墅", "柴犬"], "without": []}
+{"lang": "zh", "q": "找一下傲娇表情的双马尾", "want": ["傲娇", "双马尾"], "without": []}
+{"lang": "zh", "q": "分别站在桥两边的两个人", "want": ["桥", "两个人"], "without": []}
+{"lang": "zh", "q": "赛博朋克风格的雨夜", "want": ["赛博朋克", "雨夜"], "without": []}
+{"lang": "zh", "q": "无限延伸的铁轨", "want": ["铁轨"], "without": []}
+{"lang": "zh", "q": "不死鸟", "want": ["不死鸟"], "without": []}
+{"lang": "zh", "q": "抱着枕头打哈欠", "want": ["枕头", "打哈欠"], "without": []}
+{"lang": "zh", "q": "图书馆里戴眼镜的学姐", "want": ["图书馆", "眼镜", "学姐"], "without": []}
+{"lang": "tw", "q": "女生不要戴眼鏡", "want": ["女生"], "without": ["眼鏡"]}
+{"lang": "tw", "q": "幫我找沒有人的海邊風景", "want": ["海邊風景"], "without": ["人"]}
+{"lang": "tw", "q": "不要帽子也不要口罩", "want": [], "without": ["帽子", "口罩"]}
+{"lang": "tw", "q": "除了貓咪以外的寵物", "want": ["寵物"], "without": ["貓咪"]}
+{"lang": "tw", "q": "長髮但不要黑髮的", "want": ["長髮"], "without": ["黑髮"]}
+{"lang": "tw", "q": "想看下雪的街道，不要有車子", "want": ["下雪", "街道"], "without": ["車子"]}
+{"lang": "tw", "q": "沒穿外套的高中生", "want": ["高中生"], "without": ["外套"]}
+{"lang": "tw", "q": "麻煩排除有浮水印的圖，謝謝", "want": [], "without": ["浮水印"]}
+{"lang": "tw", "q": "獸耳娘 -尾巴", "want": ["獸耳娘"], "without": ["尾巴"]}
+{"lang": "tw", "q": "不戴耳環但是有戴項鍊", "want": ["項鍊"], "without": ["耳環"]}
+{"lang": "tw", "q": "夜晚的城市，煙火就不用了", "want": ["夜晚", "城市"], "without": ["煙火"]}
+{"lang": "tw", "q": "穿洋裝的女孩，洋裝不要是紅色", "want": ["洋裝", "女孩"], "without": ["紅色"]}
+{"lang": "tw", "q": "不要出現文字跟對話框", "want": [], "without": ["文字", "對話框"]}
+{"lang": "tw", "q": "森林背景，非動物", "want": ["森林"], "without": ["動物"]}
+{"lang": "tw", "q": "拿掉翅膀，保留光環", "want": ["光環"], "without": ["翅膀"]}
+{"lang": "tw", "q": "騎士以外的男性角色", "want": ["男性角色"], "without": ["騎士"]}
+{"lang": "tw", "q": "不要哭臉，要笑臉", "want": ["笑臉"], "without": ["哭臉"]}
+{"lang": "tw", "q": "不知火舞的扇子", "want": ["不知火舞", "扇子"], "without": []}
+{"lang": "tw", "q": "無袖上衣配短褲", "want": ["無袖上衣", "短褲"], "without": []}
+{"lang": "tw", "q": "有沒有泡溫泉的水豚", "want": ["泡溫泉", "水豚"], "without": []}
+{"lang": "tw", "q": "特別華麗的禮服", "want": ["華麗", "禮服"], "without": []}
+{"lang": "tw", "q": "異色瞳的貓耳少女", "want": ["異色瞳", "貓耳", "少女"], "without": []}
+{"lang": "tw", "q": "便利商店門口吃冰", "want": ["便利商店", "吃冰"], "without": []}
+{"lang": "tw", "q": "非常開心地跳起來", "want": ["開心", "跳起來"], "without": []}
+{"lang": "tw", "q": "撐傘走在雨中", "want": ["撐傘", "雨"], "without": []}
+{"lang": "hk", "q": "個女仔唔要戴眼鏡", "want": ["女仔"], "without": ["眼鏡"]}
+{"lang": "hk", "q": "冇人嘅街景", "want": ["街景"], "without": ["人"]}
+{"lang": "hk", "q": "唔要帽", "want": [], "without": ["帽"]}
+{"lang": "hk", "q": "幫我搵啲貓相，唔好有狗", "want": ["貓"], "without": ["狗"]}
+{"lang": "hk", "q": "長頭髮但唔係金色嗰啲", "want": ["長頭髮"], "without": ["金色"]}
+{"lang": "hk", "q": "海灘，唔想見到遮", "want": ["海灘"], "without": ["遮"]}
+{"lang": "hk", "q": "除咗紅色之外嘅裙", "want": ["裙"], "without": ["紅色"]}
+{"lang": "hk", "q": "個男仔冇戴錶又冇戴頸鏈", "want": ["男仔"], "without": ["錶", "頸鏈"]}
+{"lang": "hk", "q": "唔好有字呀唔該", "want": [], "without": ["字"]}
+{"lang": "hk", "q": "要兔仔唔要熊仔", "want": ["兔仔"], "without": ["熊仔"]}
+{"lang": "hk", "q": "雪景入面冇樹嗰種", "want": ["雪景"], "without": ["樹"]}
+{"lang": "hk", "q": "戴帽但係唔戴口罩", "want": ["帽"], "without": ["口罩"]}
+{"lang": "hk", "q": "著校服嘅女仔，唔好著外套", "want": ["校服", "女仔"], "without": ["外套"]}
+{"lang": "hk", "q": "有冇啲喺天台睇星嘅圖", "want": ["天台", "睇星"], "without": []}
+{"lang": "hk", "q": "兩隻唔同顏色嘅眼", "want": ["唔同顏色嘅眼"], "without": []}
+{"lang": "hk", "q": "好靚嘅日落", "want": ["日落"], "without": []}
+{"lang": "hk", "q": "個女仔喺度食雪糕", "want": ["女仔", "食雪糕"], "without": []}
+{"lang": "hk", "q": "無袖背心", "want": ["無袖背心"], "without": []}
+{"lang": "hk", "q": "不知火舞呀", "want": ["不知火舞"], "without": []}
+{"lang": "hk", "q": "貓耳加女僕裝", "want": ["貓耳", "女僕裝"], "without": []}
+{"lang": "ja", "q": "眼鏡なしの女の子", "want": ["女の子"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "帽子も眼鏡もない", "want": [], "without": ["帽子", "眼鏡"]}
+{"lang": "ja", "q": "猫耳じゃない女の子", "want": ["女の子"], "without": ["猫耳"]}
+{"lang": "ja", "q": "人がいない海辺の風景", "want": ["海辺の風景"], "without": ["人"]}
+{"lang": "ja", "q": "誰もいない教室", "want": ["教室"], "without": ["誰"]}
+{"lang": "ja", "q": "傘はいらないので雨の街をください", "want": ["雨の街"], "without": ["傘"]}
+{"lang": "ja", "q": "金髪以外のエルフ", "want": ["エルフ"], "without": ["金髪"]}
+{"lang": "ja", "q": "帽子をかぶっていないメイドさん", "want": ["メイドさん"], "without": ["帽子"]}
+{"lang": "ja", "q": "水着抜きで夏の海", "want": ["夏の海"], "without": ["水着"]}
+{"lang": "ja", "q": "犬ではなく猫", "want": ["猫"], "without": ["犬"]}
+{"lang": "ja", "q": "文字と透かしは除外", "want": [], "without": ["文字", "透かし"]}
+{"lang": "ja", "q": "ツインテール、ただしリボンなし", "want": ["ツインテール"], "without": ["リボン"]}
+{"lang": "ja", "q": "笑っていない表情の騎士", "want": ["騎士"], "without": ["笑"]}
+{"lang": "ja", "q": "武器を持っていない兵士を見せてください", "want": ["兵士"], "without": ["武器"]}
+{"lang": "ja", "q": "夜じゃない森", "want": ["森"], "without": ["夜"]}
+{"lang": "ja", "q": "羽はいらない 天使の輪だけ", "want": ["天使の輪"], "without": ["羽"]}
+{"lang": "ja", "q": "制服だけどネクタイしてないやつ", "want": ["制服"], "without": ["ネクタイ"]}
+{"lang": "ja", "q": "赤以外のドレス", "want": ["ドレス"], "without": ["赤"]}
+{"lang": "ja", "q": "眼鏡なしで帽子あり", "want": ["帽子"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "マスクもピアスもしてない男の子", "want": ["男の子"], "without": ["マスク", "ピアス"]}
+{"lang": "ja", "q": "背景に建物がない草原", "want": ["草原"], "without": ["建物"]}
+{"lang": "ja", "q": "ちびキャラは除いて", "want": [], "without": ["ちびキャラ"]}
+{"lang": "ja", "q": "黒髪ロング -眼鏡", "want": ["黒髪ロング"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "座ってるのじゃなくて立ってる子", "want": ["立ってる"], "without": ["座ってる"]}
+{"lang": "ja", "q": "雪だるまのない雪景色", "want": ["雪景色"], "without": ["雪だるま"]}
+{"lang": "ja", "q": "メガネっ子は苦手なのでメガネ無しでお願いします", "want": [], "without": ["メガネ"]}
+{"lang": "ja", "q": "しっぽなしのケモミミ", "want": ["ケモミミ"], "without": ["しっぽ"]}
+{"lang": "ja", "q": "車が写ってない夜の街", "want": ["夜の街"], "without": ["車"]}
+{"lang": "ja", "q": "NSFWはいらない", "want": [], "without": ["NSFW"]}
+{"lang": "ja", "q": "水色の髪で、制服ではない子", "want": ["水色の髪"], "without": ["制服"]}
+{"lang": "ja", "q": "不知火舞の決めポーズ", "want": ["不知火舞", "決めポーズ"], "without": []}
+{"lang": "ja", "q": "切ない表情の少女", "want": ["切ない表情", "少女"], "without": []}
+{"lang": "ja", "q": "人が少ないカフェ", "want": ["カフェ"], "without": []}
+{"lang": "ja", "q": "もったいないおばけ", "want": ["もったいないおばけ"], "without": []}
+{"lang": "ja", "q": "危ない崖の上に立つ勇者", "want": ["崖", "立つ", "勇者"], "without": []}
+{"lang": "ja", "q": "ノースリーブのワンピース", "want": ["ノースリーブのワンピース"], "without": []}
+{"lang": "ja", "q": "オッドアイの白猫", "want": ["オッドアイ", "白猫"], "without": []}
+{"lang": "ja", "q": "あどけない笑顔", "want": ["あどけない笑顔"], "without": []}
+{"lang": "ja", "q": "花火を見上げる浴衣の女の子", "want": ["花火", "見上げる", "浴衣", "女の子"], "without": []}
+{"lang": "ja", "q": "ナースさんがピースしてる", "want": ["ナースさん", "ピース"], "without": []}
+{"lang": "ja", "q": "しないを構える剣道少女", "want": ["しない", "剣道少女"], "without": []}
+{"lang": "ja", "q": "図書館で居眠り", "want": ["図書館", "居眠り"], "without": []}
+{"lang": "ja", "q": "なのはのコスプレ", "want": ["なのは", "コスプレ"], "without": []}
+{"lang": "ja", "q": "空飛ぶクジラ", "want": ["空飛ぶクジラ"], "without": []}
+{"lang": "prompt", "q": "1girl, solo, long hair, (red eyes:1.3), school uniform, classroom\nNegative prompt: lowres, bad hands, hat, glasses\nSteps: 28, Sampler: DPM++ 2M Karras, CFG scale: 7, Seed: 1234567, Size: 832x1216", "want": ["1girl", "solo", "long hair", "red eyes", "school uniform", "classroom"], "without": []}
+{"lang": "prompt", "q": "1girl, {{smile}}, 1.2::blue hair::, -1::hat::, beach, sunset", "want": ["1girl", "smile", "blue hair", "beach", "sunset"], "without": ["hat"]}
+{"lang": "prompt", "q": "scenery, mountain, lake, -2::people::, -1.5::text::, morning fog", "want": ["scenery", "mountain", "lake", "morning fog"], "without": ["people", "text"]}
+{"lang": "prompt", "q": "1boy, armor, holding sword, (castle:0.8), cloudy sky", "want": ["1boy", "armor", "sword", "castle", "cloudy sky"], "without": []}
+{"lang": "prompt", "q": "{{{cat ears}}}, maid, [frills], 1.4::silver hair::, indoors", "want": ["cat ears", "maid", "frills", "silver hair", "indoors"], "without": []}
+{"lang": "prompt", "q": "(fox:1.2), snow, night, lantern\nNegative prompt: watermark, signature, blurry\nSteps: 20, Sampler: Euler a, CFG scale: 5.5, Seed: 42, Model: animagine", "want": ["fox", "snow", "night", "lantern"], "without": []}
+{"lang": "prompt", "q": "2girls, umbrella, rain, {{school bag}}, -1::glasses::, city street", "want": ["2girls", "umbrella", "rain", "school bag", "city street"], "without": ["glasses"]}
+{"lang": "prompt", "q": "1girl, witch hat, (broom:1.1), flying, full moon\nNegative prompt: cat, extra fingers", "want": ["1girl", "witch hat", "broom", "flying", "full moon"], "without": []}
+{"lang": "prompt", "q": "no humans, still life, teacup, rose, -1::watermark::", "want": ["still life", "teacup", "rose"], "without": ["humans", "watermark"]}
+{"lang": "prompt", "q": "1girl, ponytail, gym uniform, running, (sweatdrop:0.9), park\nNegative prompt: worst quality, jpeg artifacts, umbrella\nSteps: 30, Sampler: UniPC, CFG scale: 6, Seed: 998877, Size: 1024x1024", "want": ["1girl", "ponytail", "gym uniform", "running", "sweatdrop", "park"], "without": []}
+{"lang": "en", "q": "cat ears no tail pls", "want": ["cat ears"], "without": ["tail"]}
+{"lang": "en", "q": "yo gimme samurai pics but no helmet", "want": ["samurai"], "without": ["helmet"]}
+{"lang": "en", "q": "beach sunset, nobody there, no people at all", "want": ["beach", "sunset"], "without": ["people"]}
+{"lang": "en", "q": "I want a wallpaper of a mountain lake that doesn't have any text on it", "want": ["mountain lake"], "without": ["text"]}
+{"lang": "en", "q": "knight -helmet -cape", "want": ["knight"], "without": ["helmet", "cape"]}
+{"lang": "en", "q": "no watermark, cherry blossoms", "want": ["cherry blossoms"], "without": ["watermark"]}
+{"lang": "en", "q": "show me maids but skip the ones with twintails", "want": ["maids"], "without": ["twintails"]}
+{"lang": "en", "q": "blue hair anything but long hair", "want": ["blue hair"], "without": ["long hair"]}
+{"lang": "en", "q": "nekomimi girl w/o gloves", "want": ["nekomimi girl"], "without": ["gloves"]}
+{"lang": "en", "q": "forest path. i hate rain so none of that", "want": ["forest path"], "without": ["rain"]}
+{"lang": "en", "q": "school uniform, not smiling", "want": ["school uniform"], "without": ["smiling"]}
+{"lang": "en", "q": "dragon, excluding fire and smoke", "want": ["dragon"], "without": ["fire", "smoke"]}
+{"lang": "en", "q": "please find pictures of a city at night where there are no cars", "want": ["city", "night"], "without": ["cars"]}
+{"lang": "en", "q": "nsfw no. just cute foxes", "want": ["cute foxes"], "without": ["nsfw"]}
+{"lang": "en", "q": "elf archer minus the hood", "want": ["elf archer"], "without": ["hood"]}
+{"lang": "en", "q": "dont want hats. witch in library", "want": ["witch", "library"], "without": ["hats"]}
+{"lang": "en", "q": "solo girl, no ribbon no earrings no necklace", "want": ["solo", "girl"], "without": ["ribbon", "earrings", "necklace"]}
+{"lang": "en", "q": "the sky should be in it but never any clouds", "want": ["sky"], "without": ["clouds"]}
+{"lang": "en", "q": "boy with dog, not a cat", "want": ["boy", "dog"], "without": ["cat"]}
+{"lang": "en", "q": "miko holding broom but not wearing sandals", "want": ["miko", "broom"], "without": ["sandals"]}
+{"lang": "en", "q": "leave out the weapons, i only need armored girls", "want": ["armored girls"], "without": ["weapons"]}
+{"lang": "en", "q": "snowy village with zero humans", "want": ["snowy village"], "without": ["humans"]}
+{"lang": "en", "q": "pls no crying, happy idol on stage", "want": ["happy", "idol", "stage"], "without": ["crying"]}
+{"lang": "en", "q": "train station free of crowds", "want": ["train station"], "without": ["crowds"]}
+{"lang": "en", "q": "I am looking for girl which is not having wings", "want": ["girl"], "without": ["wings"]}
+{"lang": "en", "q": "pink hair no bangs ponytail", "want": ["pink hair", "ponytail"], "without": ["bangs"]}
+{"lang": "en", "q": "kimono pics, avoid red", "want": ["kimono"], "without": ["red"]}
+{"lang": "en", "q": "nothing with horns. demon girl", "want": ["demon girl"], "without": ["horns"]}
+{"lang": "en", "q": "sleeping cat on sofa, sofa yes, blanket no", "want": ["sleeping", "cat", "sofa"], "without": ["blanket"]}
+{"lang": "en", "q": "gurl wit umbrella but no rian", "want": ["gurl", "umbrella"], "without": ["rian"]}
+{"lang": "en", "q": "exclude speech bubbles: comic style cafe scene", "want": ["comic style", "cafe"], "without": ["speech bubbles"]}
+{"lang": "en", "q": "portrait, neither glasses nor mask", "want": ["portrait"], "without": ["glasses", "mask"]}
+{"lang": "en", "q": "can you get rid of anything with a signature, I need clean flower fields", "want": ["flower fields"], "without": ["signature"]}
+{"lang": "en", "q": "nurse NOT in a hospital", "want": ["nurse"], "without": ["hospital"]}
+{"lang": "en", "q": "if it has a phone i dont want it. girls sitting on bench", "want": ["girls", "sitting", "bench"], "without": ["phone"]}
+{"lang": "en", "q": "Nobara with hammer", "want": ["Nobara", "hammer"], "without": []}
+{"lang": "en", "q": "sleeveless dress in a garden", "want": ["sleeveless dress", "garden"], "without": []}
+{"lang": "en", "q": "Noelle in maid outfit", "want": ["Noelle", "maid outfit"], "without": []}
+{"lang": "en", "q": "snow white cosplay with apple", "want": ["snow white cosplay", "apple"], "without": []}
+{"lang": "en", "q": "northern lights over a cabin", "want": ["northern lights", "cabin"], "without": []}
+{"lang": "en", "q": "nottingham castle at dusk", "want": ["nottingham castle", "dusk"], "without": []}
+{"lang": "en", "q": "do you have any bunny girls?", "want": ["bunny girls"], "without": []}
+{"lang": "en", "q": "bare shoulders, hair bun, looking back", "want": ["bare shoulders", "hair bun", "looking back"], "without": []}
+{"lang": "en", "q": "nonchalant expression black jacket", "want": ["nonchalant expression", "black jacket"], "without": []}
+{"lang": "en", "q": "I'd like to see two friends sharing headphones on a rooftop", "want": ["two friends", "headphones", "rooftop"], "without": []}
+{"lang": "en", "q": "NieR 2B blindfold", "want": ["NieR 2B", "blindfold"], "without": []}
+{"lang": "en", "q": "noodles stall at night", "want": ["noodles stall", "night"], "without": []}
+{"lang": "en", "q": "watercolor style lighthouse", "want": ["watercolor style", "lighthouse"], "without": []}
+{"lang": "en", "q": "knot hairstyle and jade hairpin", "want": ["knot hairstyle", "jade hairpin"], "without": []}
+{"lang": "en", "q": "wink + peace sign!!", "want": ["wink", "peace sign"], "without": []}
+{"lang": "en", "q": "find me that one with the golden retriever and the little boy", "want": ["golden retriever", "little boy"], "without": []}
+{"lang": "en", "q": "notebook on a wooden desk", "want": ["notebook", "wooden desk"], "without": []}
+{"lang": "en", "q": "never ending staircase", "want": ["never ending staircase"], "without": []}
+{"lang": "zh", "q": "不戴眼镜的女孩", "want": ["女孩"], "without": ["眼镜"]}
+{"lang": "zh", "q": "猫耳 不要尾巴", "want": ["猫耳"], "without": ["尾巴"]}
+{"lang": "zh", "q": "帮我找海边的图，不要有人", "want": ["海边"], "without": ["人"]}
+{"lang": "zh", "q": "银发红瞳，别带帽子", "want": ["银发", "红瞳"], "without": ["帽子"]}
+{"lang": "zh", "q": "汉服小姐姐不要扇子", "want": ["汉服", "小姐姐"], "without": ["扇子"]}
+{"lang": "zh", "q": "风景壁纸 无水印 无文字", "want": ["风景"], "without": ["水印", "文字"]}
+{"lang": "zh", "q": "想要一张星空下的少年，身边没有任何动物", "want": ["星空", "少年"], "without": ["动物"]}
+{"lang": "zh", "q": "女仆装但是不要双马尾", "want": ["女仆装"], "without": ["双马尾"]}
+{"lang": "zh", "q": "把带翅膀的排除掉，只看天使光环", "want": ["天使光环"], "without": ["翅膀"]}
+{"lang": "zh", "q": "除了下雨以外的街道夜景", "want": ["街道", "夜景"], "without": ["下雨"]}
+{"lang": "zh", "q": "黑长直，没刘海的那种", "want": ["黑长直"], "without": ["刘海"]}
+{"lang": "zh", "q": "兽耳娘 -项圈 -铃铛", "want": ["兽耳娘"], "without": ["项圈", "铃铛"]}
+{"lang": "zh", "q": "不想看到哭的，来点开心的偶像", "want": ["开心", "偶像"], "without": ["哭"]}
+{"lang": "zh", "q": "樱花树下的学生，书包就不要了", "want": ["樱花树", "学生"], "without": ["书包"]}
+{"lang": "zh", "q": "龙，不带火焰，不带烟雾", "want": ["龙"], "without": ["火焰", "烟雾"]}
+{"lang": "zh", "q": "教室里空无一人的那种，一个学生都不要", "want": ["教室"], "without": ["学生"]}
+{"lang": "zh", "q": "狐狸面具什么的别出现，和风庭院就行", "want": ["和风庭院"], "without": ["狐狸面具"]}
+{"lang": "zh", "q": "要短发不要长发", "want": ["短发"], "without": ["长发"]}
+{"lang": "zh", "q": "nsfw的不要，可爱的猫咪", "want": ["猫咪"], "without": ["nsfw"]}
+{"lang": "zh", "q": "办公用的桌面壁纸，要雪山，千万别有人物", "want": ["雪山"], "without": ["人物"]}
+{"lang": "zh", "q": "穿旗袍的御姐 去掉高跟鞋", "want": ["旗袍", "御姐"], "without": ["高跟鞋"]}
+{"lang": "zh", "q": "泳装不要，要冬天的毛衣", "want": ["冬天", "毛衣"], "without": ["泳装"]}
+{"lang": "zh", "q": "魔法少女，不拿法杖的", "want": ["魔法少女"], "without": ["法杖"]}
+{"lang": "zh", "q": "别给我对话框，漫画风的咖啡店", "want": ["漫画风", "咖啡店"], "without": ["对话框"]}
+{"lang": "zh", "q": "精灵弓箭手，耳环项链手套都不要", "want": ["精灵弓箭手"], "without": ["耳环", "项链", "手套"]}
+{"lang": "zh", "q": "半身像，气球不要", "want": ["半身像"], "without": ["气球"]}
+{"lang": "zh", "q": "天空要蓝的 云一朵都别有", "want": ["天空", "蓝"], "without": ["云"]}
+{"lang": "zh", "q": "机甲图，禁止出现驾驶员", "want": ["机甲"], "without": ["驾驶员"]}
+{"lang": "zh", "q": "无眼镜白大褂研究员", "want": ["白大褂", "研究员"], "without": ["眼镜"]}
+{"lang": "zh", "q": "双手比心的少女，不要眨眼", "want": ["双手比心", "少女"], "without": ["眨眼"]}
+{"lang": "zh", "q": "我不喜欢蝴蝶结，给我找没蝴蝶结的洛丽塔裙子", "want": ["洛丽塔裙子"], "without": ["蝴蝶结"]}
+{"lang": "zh", "q": "赛博朋克城市不要霓虹招牌", "want": ["赛博朋克", "城市"], "without": ["霓虹招牌"]}
+{"lang": "zh", "q": "狗狗可以有，猫不行，公园", "want": ["狗狗", "公园"], "without": ["猫"]}
+{"lang": "zh", "q": "图里别有字", "want": [], "without": ["字"]}
+{"lang": "zh", "q": "不要黑丝，jk制服", "want": ["jk制服"], "without": ["黑丝"]}
+{"lang": "zh", "q": "坐在窗边看书的老人，窗帘就免了", "want": ["坐在窗边", "看书", "老人"], "without": ["窗帘"]}
+{"lang": "zh", "q": "双人图pass掉，要单人", "want": ["单人"], "without": ["双人"]}
+{"lang": "zh", "q": "古风剑客 勿要斗笠", "want": ["古风", "剑客"], "without": ["斗笠"]}
+{"lang": "zh", "q": "不知火舞 扇子", "want": ["不知火舞", "扇子"], "without": []}
+{"lang": "zh", "q": "无人机在田野上空", "want": ["无人机", "田野"], "without": []}
+{"lang": "zh", "q": "无限列车", "want": ["无限列车"], "without": []}
+{"lang": "zh", "q": "别墅的游泳池", "want": ["别墅", "游泳池"], "without": []}
+{"lang": "zh", "q": "露肩连衣裙，草帽，向日葵田", "want": ["露肩连衣裙", "草帽", "向日葵田"], "without": []}
+{"lang": "zh", "q": "是不是有那种撑伞站在雨里的", "want": ["撑伞", "雨"], "without": []}
+{"lang": "zh", "q": "不倒翁和小女孩", "want": ["不倒翁", "小女孩"], "without": []}
+{"lang": "zh", "q": "非常开心的笑脸", "want": ["开心", "笑脸"], "without": []}
+{"lang": "zh", "q": "无袖上衣 高马尾 运动场", "want": ["无袖上衣", "高马尾", "运动场"], "without": []}
+{"lang": "zh", "q": "给我来一张吃拉面的橘发男生", "want": ["拉面", "橘发", "男生"], "without": []}
+{"lang": "zh", "q": "水墨风的仙鹤", "want": ["水墨风", "仙鹤"], "without": []}
+{"lang": "zh", "q": "有没有戴耳机打游戏的少年啊", "want": ["耳机", "打游戏", "少年"], "without": []}
+{"lang": "zh", "q": "勿忘我花束", "want": ["勿忘我花束"], "without": []}
+{"lang": "zh", "q": "废墟里的机器人，别的不重要，要有夕阳", "want": ["废墟", "机器人", "夕阳"], "without": []}
+{"lang": "zh", "q": "没药花和神官", "want": ["没药花", "神官"], "without": []}
+{"lang": "zh", "q": "双马尾傲娇脸抱胸", "want": ["双马尾", "傲娇脸", "抱胸"], "without": []}
+{"lang": "tw", "q": "不要戴眼鏡的女生", "want": ["女生"], "without": ["眼鏡"]}
+{"lang": "tw", "q": "貓耳少女，尾巴不要", "want": ["貓耳", "少女"], "without": ["尾巴"]}
+{"lang": "tw", "q": "幫我找沒有路人的夜市街景", "want": ["夜市街景"], "without": ["路人"]}
+{"lang": "tw", "q": "和服美人 不要拿傘的", "want": ["和服", "美人"], "without": ["傘"]}
+{"lang": "tw", "q": "海景桌布，上面不可以有浮水印跟簽名", "want": ["海景"], "without": ["浮水印", "簽名"]}
+{"lang": "tw", "q": "金髮碧眼但別綁馬尾", "want": ["金髮", "碧眼"], "without": ["馬尾"]}
+{"lang": "tw", "q": "我想看騎士，可是不想看到頭盔耶", "want": ["騎士"], "without": ["頭盔"]}
+{"lang": "tw", "q": "去掉翅膀的天使", "want": ["天使"], "without": ["翅膀"]}
+{"lang": "tw", "q": "水手服，領巾除外", "want": ["水手服"], "without": ["領巾"]}
+{"lang": "tw", "q": "森林裡的小鹿，完全沒有人類", "want": ["森林", "小鹿"], "without": ["人類"]}
+{"lang": "tw", "q": "不含血腥的吸血鬼", "want": ["吸血鬼"], "without": ["血腥"]}
+{"lang": "tw", "q": "短髮 無瀏海 無耳環", "want": ["短髮"], "without": ["瀏海", "耳環"]}
+{"lang": "tw", "q": "下雪的就先不要，要晴天的神社", "want": ["晴天", "神社"], "without": ["下雪"]}
+{"lang": "tw", "q": "女僕咖啡廳店員，圍裙不用", "want": ["女僕咖啡廳店員"], "without": ["圍裙"]}
+{"lang": "tw", "q": "厚塗風格的龍，背景不要有城堡", "want": ["厚塗風格", "龍"], "without": ["城堡"]}
+{"lang": "tw", "q": "笑的不要 要冷酷表情的殺手", "want": ["冷酷表情", "殺手"], "without": ["笑"]}
+{"lang": "tw", "q": "拜託不要給我有對話框的，只要校園櫻花", "want": ["校園", "櫻花"], "without": ["對話框"]}
+{"lang": "tw", "q": "有沒有抱著柴犬的女孩子", "want": ["柴犬", "女孩子"], "without": []}
+{"lang": "tw", "q": "無尾熊抱樹", "want": ["無尾熊", "樹"], "without": []}
+{"lang": "tw", "q": "不二家牛奶妹", "want": ["不二家牛奶妹"], "without": []}
+{"lang": "tw", "q": "露背禮服配珍珠項鍊", "want": ["露背禮服", "珍珠項鍊"], "without": []}
+{"lang": "tw", "q": "想找喝珍奶的高中生", "want": ["珍奶", "高中生"], "without": []}
+{"lang": "tw", "q": "無花果跟少女的插畫", "want": ["無花果", "少女"], "without": []}
+{"lang": "tw", "q": "是否有穿雨衣的小朋友", "want": ["雨衣", "小朋友"], "without": []}
+{"lang": "tw", "q": "黃昏的鐵道平交道", "want": ["黃昏", "鐵道平交道"], "without": []}
+{"lang": "hk", "q": "唔要戴眼鏡嘅女仔", "want": ["女仔"], "without": ["眼鏡"]}
+{"lang": "hk", "q": "搵張海灘相 冇人嗰啲", "want": ["海灘"], "without": ["人"]}
+{"lang": "hk", "q": "貓娘但係唔好有鈴鐺", "want": ["貓娘"], "without": ["鈴鐺"]}
+{"lang": "hk", "q": "旺角夜景，唔該唔好有車", "want": ["旺角", "夜景"], "without": ["車"]}
+{"lang": "hk", "q": "除咗下雨天之外嘅公園", "want": ["公園"], "without": ["下雨天"]}
+{"lang": "hk", "q": "我唔想見到水印，要靚嘅山景", "want": ["山景"], "without": ["水印"]}
+{"lang": "hk", "q": "型仔劍士，披風就唔使喇", "want": ["型仔", "劍士"], "without": ["披風"]}
+{"lang": "hk", "q": "冇翼嘅龍", "want": ["龍"], "without": ["翼"]}
+{"lang": "hk", "q": "有冇食緊雪糕嘅男仔呀", "want": ["雪糕", "男仔"], "without": []}
+{"lang": "hk", "q": "戴住耳機訓覺隻貓", "want": ["耳機", "訓覺", "貓"], "without": []}
+{"lang": "hk", "q": "無印風格嘅房間", "want": ["無印風格", "房間"], "without": []}
+{"lang": "hk", "q": "著住旗袍喺茶餐廳飲奶茶", "want": ["旗袍", "茶餐廳", "奶茶"], "without": []}
+{"lang": "hk", "q": "走廊入面跑緊嘅小朋友", "want": ["走廊", "跑緊", "小朋友"], "without": []}
+{"lang": "ja", "q": "猫耳　尻尾なし", "want": ["猫耳"], "without": ["尻尾"]}
+{"lang": "ja", "q": "海の背景で、人がいないやつ", "want": ["海"], "without": ["人"]}
+{"lang": "ja", "q": "帽子をかぶっていない魔女", "want": ["魔女"], "without": ["帽子"]}
+{"lang": "ja", "q": "制服の子がいい。リボンはいらない", "want": ["制服"], "without": ["リボン"]}
+{"lang": "ja", "q": "透かしと文字は抜きで、桜の壁紙", "want": ["桜"], "without": ["透かし", "文字"]}
+{"lang": "ja", "q": "ツインテール以外のメイドさん", "want": ["メイドさん"], "without": ["ツインテール"]}
+{"lang": "ja", "q": "雨はNG、夜の街", "want": ["夜", "街"], "without": ["雨"]}
+{"lang": "ja", "q": "笑顔じゃない銀髪の騎士", "want": ["銀髪", "騎士"], "without": ["笑顔"]}
+{"lang": "ja", "q": "翼のない天使を探して", "want": ["天使"], "without": ["翼"]}
+{"lang": "ja", "q": "和服、ただし傘は持たないで", "want": ["和服"], "without": ["傘"]}
+{"lang": "ja", "q": "ドラゴン -炎 -煙", "want": ["ドラゴン"], "without": ["炎", "煙"]}
+{"lang": "ja", "q": "手袋もマフラーもしてない冬服の少年", "want": ["冬服", "少年"], "without": ["手袋", "マフラー"]}
+{"lang": "ja", "q": "雪山の風景で動物は入れないでください", "want": ["雪山"], "without": ["動物"]}
+{"lang": "ja", "q": "水着じゃなくて浴衣の子", "want": ["浴衣"], "without": ["水着"]}
+{"lang": "ja", "q": "吹き出しあるのは嫌、カフェの漫画風イラスト", "want": ["カフェ", "漫画風"], "without": ["吹き出し"]}
+{"lang": "ja", "q": "武器を持ってないエルフ", "want": ["エルフ"], "without": ["武器"]}
+{"lang": "ja", "q": "黒髪ロングで前髪なしがいい", "want": ["黒髪ロング"], "without": ["前髪"]}
+{"lang": "ja", "q": "首輪なしの猫耳娘", "want": ["猫耳娘"], "without": ["首輪"]}
+{"lang": "ja", "q": "泣き顔は避けて、ステージのアイドル", "want": ["ステージ", "アイドル"], "without": ["泣き顔"]}
+{"lang": "ja", "q": "ヘルメット無しバイク少女", "want": ["バイク", "少女"], "without": ["ヘルメット"]}
+{"lang": "ja", "q": "青空がほしいんだけど雲はなくていい、むしろあったら困る", "want": ["青空"], "without": ["雲"]}
+{"lang": "ja", "q": "ピアス禁止　ショートヘアの男の子", "want": ["ショートヘア", "男の子"], "without": ["ピアス"]}
+{"lang": "ja", "q": "ロボットだけ見たい。パイロットは写ってないやつ", "want": ["ロボット"], "without": ["パイロット"]}
+{"lang": "ja", "q": "眼帯も包帯もなしのナース", "want": ["ナース"], "without": ["眼帯", "包帯"]}
+{"lang": "ja", "q": "ないしょのポーズをしてる女の子", "want": ["ないしょのポーズ", "女の子"], "without": []}
+{"lang": "ja", "q": "梨を持った少女", "want": ["梨", "少女"], "without": []}
+{"lang": "ja", "q": "ノースリーブのワンピースと麦わら帽子", "want": ["ノースリーブのワンピース", "麦わら帽子"], "without": []}
+{"lang": "ja", "q": "狐のお面をつけた巫女さんある？", "want": ["狐のお面", "巫女さん"], "without": []}
+{"lang": "ja", "q": "はにかみ笑顔", "want": ["はにかみ笑顔"], "without": []}
+{"lang": "ja", "q": "夏の終わりの線香花火", "want": ["夏の終わり", "線香花火"], "without": []}
+{"lang": "ja", "q": "不思議の国のアリスとうさぎ", "want": ["不思議の国のアリス", "うさぎ"], "without": []}
+{"lang": "ja", "q": "こたつでみかん食べてる猫", "want": ["こたつ", "みかん", "猫"], "without": []}
+{"lang": "ja", "q": "無表情のメイド", "want": ["無表情", "メイド"], "without": []}
+{"lang": "ja", "q": "水彩風の紫陽花と傘", "want": ["水彩風", "紫陽花", "傘"], "without": []}
+{"lang": "ja", "q": "ナイトプールではしゃぐ二人組", "want": ["ナイトプール", "二人組"], "without": []}
+{"lang": "ja", "q": "裸足で砂浜を走る子", "want": ["裸足", "砂浜", "走る"], "without": []}
+{"lang": "ja", "q": "ポニテ弓道部", "want": ["ポニテ", "弓道部"], "without": []}
+{"lang": "prompt", "q": "1girl, solo, silver hair, blue eyes, school uniform, classroom\nNegative prompt: glasses, hat, lowres, bad hands\nSteps: 28, Sampler: Euler a, CFG scale: 7, Seed: 1234567, Size: 832x1216", "want": ["1girl", "solo", "silver hair", "blue eyes", "school uniform", "classroom"], "without": []}
+{"lang": "prompt", "q": "1boy, black coat, snow, city street, -1::umbrella::, night", "want": ["1boy", "black coat", "snow", "city street", "night"], "without": ["umbrella"]}
+{"lang": "prompt", "q": "(red dress:1.2), long hair, ballroom, chandelier, (mask:-1.0)", "want": ["red dress", "long hair", "ballroom", "chandelier"], "without": ["mask"]}
+{"lang": "prompt", "q": "scenery, no humans, mountain, lake, autumn leaves\nNegative prompt: text, watermark, signature\nSteps: 30, Sampler: DPM++ 2M Karras, CFG scale: 6, Seed: 998877", "want": ["scenery", "mountain", "lake", "autumn leaves"], "without": ["humans"]}
+{"lang": "prompt", "q": "2girls, cafe, coffee cup, smile, {{window}}, -2::hair ribbon::, -1.5::speech bubble::", "want": ["2girls", "cafe", "coffee cup", "smile", "window"], "without": ["hair ribbon", "speech bubble"]}
+{"lang": "prompt", "q": "cat, sleeping, windowsill, sunlight, potted plant\nNegative prompt: dog, blurry\nSteps: 20, Sampler: Euler, CFG scale: 5.5, Seed: 42, Model: animeMix", "want": ["cat", "sleeping", "windowsill", "sunlight", "potted plant"], "without": []}
+{"lang": "prompt", "q": "1girl, witch, broom, starry sky, full moon, -1::witch hat::, flying", "want": ["1girl", "witch", "broom", "starry sky", "full moon", "flying"], "without": ["witch hat"]}
+{"lang": "prompt", "q": "1girl, kimono, fox ears, shrine, torii\nNegative prompt: (tail:1.4), extra fingers\nSteps: 25, Sampler: Euler a, CFG scale: 7", "want": ["1girl", "kimono", "fox ears", "shrine", "torii"], "without": []}
+{"lang": "prompt", "q": "solo, knight, armor, castle, (helmet:-1.2), (cape:-0.8), sunset", "want": ["solo", "knight", "armor", "castle", "sunset"], "without": ["helmet", "cape"]}
+{"lang": "prompt", "q": "1girl, gym uniform, ponytail, running track, no glasses, blue sky", "want": ["1girl", "gym uniform", "ponytail", "running track", "blue sky"], "without": ["glasses"]}
+{"lang": "en", "q": "Hello dear, I would like a picture of a garden with roses, but no people in it please", "want": ["garden", "roses"], "without": ["people"]}
+{"lang": "en", "q": "cat ears no tail", "want": ["cat ears"], "without": ["tail"]}
+{"lang": "en", "q": "need a night city bg for stream, nothing with text on it", "want": ["night city"], "without": ["text"]}
+{"lang": "en", "q": "swordsman pose refs pls, skip the ones with capes", "want": ["swordsman"], "without": ["capes"]}
+{"lang": "en", "q": "I want girl with umbrella, but without the rain", "want": ["girl", "umbrella"], "without": ["rain"]}
+{"lang": "en", "q": "-glasses -hat short hair", "want": ["short hair"], "without": ["glasses", "hat"]}
+{"lang": "en", "q": "show me the beach ones where nobody wears sunglasses", "want": ["beach"], "without": ["sunglasses"]}
+{"lang": "en", "q": "No Game No Life fanart", "want": ["No Game No Life"], "without": []}
+{"lang": "en", "q": "maid outfit, anything but black hair", "want": ["maid outfit"], "without": ["black hair"]}
+{"lang": "en", "q": "dont want any dogs. just kittens", "want": ["kittens"], "without": ["dogs"]}
+{"lang": "en", "q": "Would you be so kind as to find a winter landscape, preferably with no footprints?", "want": ["winter landscape"], "without": ["footprints"]}
+{"lang": "en", "q": "bro find me a guy in a hoodie w/o headphones", "want": ["guy", "hoodie"], "without": ["headphones"]}
+{"lang": "en", "q": "girl smiling not crying", "want": ["girl", "smiling"], "without": ["crying"]}
+{"lang": "en", "q": "is there a picture with a red scarf and snow?", "want": ["red scarf", "snow"], "without": []}
+{"lang": "en", "q": "twintails minus the ribbons", "want": ["twintails"], "without": ["ribbons"]}
+{"lang": "en", "q": "I am looking for woman in kimono, please not with fan", "want": ["woman", "kimono"], "without": ["fan"]}
+{"lang": "en", "q": "forest path, no animals no buildings no people", "want": ["forest path"], "without": ["animals", "buildings", "people"]}
+{"lang": "en", "q": "2girls holding hands", "want": ["2girls", "holding hands"], "without": []}
+{"lang": "en", "q": "Exclude watermarks. Dragon over mountains.", "want": ["Dragon", "mountains"], "without": ["watermarks"]}
+{"lang": "en", "q": "something with a lighthouse that isnt at night", "want": ["lighthouse"], "without": ["night"]}
+{"lang": "en", "q": "No-Face from Spirited Away", "want": ["No-Face"], "without": []}
+{"lang": "en", "q": "witch but lose the broom", "want": ["witch"], "without": ["broom"]}
+{"lang": "en", "q": "elf archer with long silver hair", "want": ["elf", "archer", "long silver hair"], "without": []}
+{"lang": "en", "q": "not a chibi, a normal proportioned knight", "want": ["knight"], "without": ["chibi"]}
+{"lang": "en", "q": "school uniform no tie sitting on stairs", "want": ["school uniform", "sitting", "stairs"], "without": ["tie"]}
+{"lang": "en", "q": "My grandson says I can ask for things. A little girl feeding ducks, and I do not care for any balloons.", "want": ["little girl", "ducks"], "without": ["balloons"]}
+{"lang": "en", "q": "solo boy reading a book in a library", "want": ["solo", "boy", "book", "library"], "without": []}
+{"lang": "en", "q": "hatsune miku without the twintails", "want": ["hatsune miku"], "without": ["twintails"]}
+{"lang": "en", "q": "nooo stop with the cat girls!! give me foxes", "want": ["foxes"], "without": ["cat girls"]}
+{"lang": "en", "q": "knotted ponytail and a snowy shrine", "want": ["knotted ponytail", "snowy shrine"], "without": []}
+{"lang": "en", "q": "armor, helmet off, outdoors", "want": ["armor", "outdoors"], "without": ["helmet"]}
+{"lang": "en", "q": "please hide everything that is nsfw, I want bunnies", "want": ["bunnies"], "without": ["nsfw"]}
+{"lang": "en", "q": "girl waving, no white background", "want": ["girl", "waving"], "without": ["white background"]}
+{"lang": "en", "q": "steampunk airship above the clouds", "want": ["steampunk airship", "clouds"], "without": []}
+{"lang": "en", "q": "men only no women", "want": ["men"], "without": ["women"]}
+{"lang": "en", "q": "coffee shop scene, zero speech bubbles", "want": ["coffee shop"], "without": ["speech bubbles"]}
+{"lang": "en", "q": "I need the picture of samurai in the sunset but it cannot to have blood", "want": ["samurai", "sunset"], "without": ["blood"]}
+{"lang": "en", "q": "pink hair blue eyes", "want": ["pink hair", "blue eyes"], "without": []}
+{"lang": "en", "q": "glasses? no thanks. ponytail yes", "want": ["ponytail"], "without": ["glasses"]}
+{"lang": "en", "q": "a dancer on stage, neither mask nor gloves", "want": ["dancer", "stage"], "without": ["mask", "gloves"]}
+{"lang": "en", "q": "that one with the whale flying in the sky", "want": ["whale", "flying", "sky"], "without": []}
+{"lang": "en", "q": "nurse costume, leave out the syringe", "want": ["nurse costume"], "without": ["syringe"]}
+{"lang": "en", "q": "castle interior with candles", "want": ["castle interior", "candles"], "without": []}
+{"lang": "en", "q": "I'd rather not see spiders. Halloween pumpkins would be lovely.", "want": ["Halloween pumpkins"], "without": ["spiders"]}
+{"lang": "en", "q": "barefoot girl in a sunflower field no straw hat", "want": ["barefoot", "girl", "sunflower field"], "without": ["straw hat"]}
+{"lang": "en", "q": "laughing so hard she can't stop, two friends", "want": ["laughing", "two friends"], "without": []}
+{"lang": "en", "q": "wolf, moon, without trees, without fog", "want": ["wolf", "moon"], "without": ["trees", "fog"]}
+{"lang": "en", "q": "angel with no wings", "want": ["angel"], "without": ["wings"]}
+{"lang": "en", "q": "idol concert with glowsticks", "want": ["idol", "concert", "glowsticks"], "without": []}
+{"lang": "en", "q": "pls no signature or logo, mecha in desert", "want": ["mecha", "desert"], "without": ["signature", "logo"]}
+{"lang": "en", "q": "vampire. not smiling.", "want": ["vampire"], "without": ["smiling"]}
+{"lang": "en", "q": "bakery storefront in watercolor style", "want": ["bakery storefront", "watercolor"], "without": []}
+{"lang": "en", "q": "get rid of anything with guns, i just want spaceships", "want": ["spaceships"], "without": ["guns"]}
+{"lang": "en", "q": "cowgirl on a horse, you can skip the lasso", "want": ["cowgirl", "horse"], "without": ["lasso"]}
+{"lang": "en", "q": "picture from Nier with the white blindfold", "want": ["Nier", "white blindfold"], "without": []}
+{"lang": "zh", "q": "找一张不戴眼镜的女孩", "want": ["女孩"], "without": ["眼镜"]}
+{"lang": "zh", "q": "白发红瞳", "want": ["白发", "红瞳"], "without": []}
+{"lang": "zh", "q": "海边的图，不要有人", "want": ["海边"], "without": ["人"]}
+{"lang": "zh", "q": "猫耳 无尾巴", "want": ["猫耳"], "without": ["尾巴"]}
+{"lang": "zh", "q": "想看下雪的街道，别给我带文字的", "want": ["下雪", "街道"], "without": ["文字"]}
+{"lang": "zh", "q": "有没有抱着熊玩偶的小女孩", "want": ["熊玩偶", "小女孩"], "without": []}
+{"lang": "zh", "q": "双马尾不要蝴蝶结", "want": ["双马尾"], "without": ["蝴蝶结"]}
+{"lang": "zh", "q": "古风少年，手里不能拿剑", "want": ["古风少年"], "without": ["剑"]}
+{"lang": "zh", "q": "您好，麻烦帮我找几张樱花树下的照片风格的图，最好不要出现动物，谢谢", "want": ["樱花树", "照片风格"], "without": ["动物"]}
+{"lang": "zh", "q": "女仆装 黑丝除外", "want": ["女仆装"], "without": ["黑丝"]}
+{"lang": "zh", "q": "去掉水印的风景图", "want": ["风景"], "without": ["水印"]}
+{"lang": "zh", "q": "长发没刘海", "want": ["长发"], "without": ["刘海"]}
+{"lang": "zh", "q": "别墅的客厅", "want": ["别墅", "客厅"], "without": []}
+{"lang": "zh", "q": "只要风景不要人物", "want": ["风景"], "without": ["人物"]}
+{"lang": "zh", "q": "帽子就算了，要个短发的男生", "want": ["短发", "男生"], "without": ["帽子"]}
+{"lang": "zh", "q": "穿无袖连衣裙的少女在麦田里", "want": ["无袖连衣裙", "少女", "麦田"], "without": []}
+{"lang": "zh", "q": "赛博朋克城市，不要霓虹招牌也不要汽车", "want": ["赛博朋克城市"], "without": ["霓虹招牌", "汽车"]}
+{"lang": "zh", "q": "狐狸娘，表情别哭", "want": ["狐狸娘"], "without": ["哭"]}
+{"lang": "zh", "q": "无人机在山谷上空飞", "want": ["无人机", "山谷"], "without": []}
+{"lang": "zh", "q": "图书馆 看书 没有眼镜 没有发饰", "want": ["图书馆", "看书"], "without": ["眼镜", "发饰"]}
+{"lang": "zh", "q": "我不想看到蛇，给我来点小兔子", "want": ["小兔子"], "without": ["蛇"]}
+{"lang": "zh", "q": "一个人坐在窗边喝咖啡", "want": ["一个人", "坐", "窗边", "喝咖啡"], "without": []}
+{"lang": "zh", "q": "泳池派对但是不要泳圈", "want": ["泳池派对"], "without": ["泳圈"]}
+{"lang": "zh", "q": "排除nsfw 和服少女", "want": ["和服少女"], "without": ["nsfw"]}
+{"lang": "zh", "q": "特别可爱的柴犬", "want": ["柴犬"], "without": []}
+{"lang": "zh", "q": "魔法师，不带法杖的那种", "want": ["魔法师"], "without": ["法杖"]}
+{"lang": "zh", "q": "夜景 无月亮", "want": ["夜景"], "without": ["月亮"]}
+{"lang": "zh", "q": "水手服女生 不要书包 要自行车", "want": ["水手服", "女生", "自行车"], "without": ["书包"]}
+{"lang": "zh", "q": "龙和骑士对峙", "want": ["龙", "骑士"], "without": []}
+{"lang": "zh", "q": "别是二头身的，正常比例的公主", "want": ["公主"], "without": ["二头身"]}
+{"lang": "zh", "q": "需要一张讲课用的实验室场景图，画面中请勿出现任何文字与标志", "want": ["实验室"], "without": ["文字", "标志"]}
+{"lang": "zh", "q": "不良少女靠在墙上", "want": ["不良少女", "墙"], "without": []}
+{"lang": "zh", "q": "银发御姐不要露肩", "want": ["银发", "御姐"], "without": ["露肩"]}
+{"lang": "zh", "q": "雨天撑伞的背影", "want": ["雨天", "撑伞", "背影"], "without": []}
+{"lang": "zh", "q": "啊啊啊不要再给我红头发的了！蓝头发！", "want": ["蓝头发"], "without": ["红头发"]}
+{"lang": "zh", "q": "草原上的羊群，没有牧羊人", "want": ["草原", "羊群"], "without": ["牧羊人"]}
+{"lang": "zh", "q": "手套不要 围巾要", "want": ["围巾"], "without": ["手套"]}
+{"lang": "zh", "q": "比耶的女高中生", "want": ["比耶", "女高中生"], "without": []}
+{"lang": "zh", "q": "蛋糕店 店员 围裙除掉", "want": ["蛋糕店", "店员"], "without": ["围裙"]}
+{"lang": "zh", "q": "田野上空是非常漂亮的蓝天", "want": ["田野", "蓝天"], "without": []}
+{"lang": "zh", "q": "吸血鬼，不要血，不要蝙蝠", "want": ["吸血鬼"], "without": ["血", "蝙蝠"]}
+{"lang": "zh", "q": "来张合照，三个女孩", "want": ["合照", "三个女孩"], "without": []}
+{"lang": "zh", "q": "除了猫以外什么动物都行", "want": ["动物"], "without": ["猫"]}
+{"lang": "zh", "q": "机甲 不要翅膀", "want": ["机甲"], "without": ["翅膀"]}
+{"lang": "zh", "q": "戴耳机打游戏的男孩子", "want": ["耳机", "打游戏", "男孩子"], "without": []}
+{"lang": "zh", "q": "汉服姐姐，扇子不要，灯笼要有", "want": ["汉服", "姐姐", "灯笼"], "without": ["扇子"]}
+{"lang": "zh", "q": "对话框什么的都别有，漫画风格就行", "want": ["漫画风格"], "without": ["对话框"]}
+{"lang": "zh", "q": "闭眼微笑", "want": ["闭眼", "微笑"], "without": []}
+{"lang": "zh", "q": "圣诞树旁边的女孩，她别戴圣诞帽", "want": ["圣诞树", "女孩"], "without": ["圣诞帽"]}
+{"lang": "zh", "q": "不可思议的水下宫殿", "want": ["水下宫殿"], "without": []}
+{"lang": "zh", "q": "弓箭手，勿要披风", "want": ["弓箭手"], "without": ["披风"]}
+{"lang": "zh", "q": "无人的教室", "want": ["教室"], "without": ["人"]}
+{"lang": "zh", "q": "金色长卷发的大小姐在喝红茶", "want": ["金色长卷发", "大小姐", "红茶"], "without": []}
+{"lang": "zh", "q": "兔女郎耳朵不要～只要西装", "want": ["西装"], "without": ["兔女郎耳朵"]}
+{"lang": "tw", "q": "想找沒有戴帽子的男生", "want": ["男生"], "without": ["帽子"]}
+{"lang": "tw", "q": "黑長直 不要眼鏡", "want": ["黑長直"], "without": ["眼鏡"]}
+{"lang": "tw", "q": "有沒有在夜市吃東西的女生", "want": ["夜市", "吃東西", "女生"], "without": []}
+{"lang": "tw", "q": "辦公室的背景圖，拜託不要有人", "want": ["辦公室"], "without": ["人"]}
+{"lang": "tw", "q": "貓咪睡在紙箱裡", "want": ["貓咪", "睡", "紙箱"], "without": []}
+{"lang": "tw", "q": "幫我找櫻花，不想要看到鳥居", "want": ["櫻花"], "without": ["鳥居"]}
+{"lang": "tw", "q": "穿西裝的大叔但是不要領帶", "want": ["西裝", "大叔"], "without": ["領帶"]}
+{"lang": "tw", "q": "浮水印的不要，風景就好", "want": ["風景"], "without": ["浮水印"]}
+{"lang": "tw", "q": "特別夢幻的星空", "want": ["夢幻", "星空"], "without": []}
+{"lang": "tw", "q": "雙馬尾蘿蔔髮飾", "want": ["雙馬尾", "蘿蔔髮飾"], "without": []}
+{"lang": "tw", "q": "天使不要翅膀也不要光環", "want": ["天使"], "without": ["翅膀", "光環"]}
+{"lang": "tw", "q": "海灘女孩 沒穿鞋 不要泳圈", "want": ["海灘", "女孩"], "without": ["鞋", "泳圈"]}
+{"lang": "tw", "q": "戴口罩的護理師", "want": ["口罩", "護理師"], "without": []}
+{"lang": "tw", "q": "別給我哭哭臉的，開心一點的小朋友", "want": ["開心", "小朋友"], "without": ["哭哭臉"]}
+{"lang": "tw", "q": "森林小屋 去掉煙囪", "want": ["森林小屋"], "without": ["煙囪"]}
+{"lang": "tw", "q": "不二周助打網球", "want": ["不二周助", "網球"], "without": []}
+{"lang": "tw", "q": "機車跟少年，安全帽就免了", "want": ["機車", "少年"], "without": ["安全帽"]}
+{"lang": "tw", "q": "可以給我下雨的車站嗎，不要撐傘的", "want": ["下雨", "車站"], "without": ["傘"]}
+{"lang": "tw", "q": "穿和服拿糰子的狐耳少女", "want": ["和服", "糰子", "狐耳少女"], "without": []}
+{"lang": "tw", "q": "除了紅色洋裝以外都可以，要舞會場景", "want": ["舞會"], "without": ["紅色洋裝"]}
+{"lang": "tw", "q": "無限列車", "want": ["無限列車"], "without": []}
+{"lang": "tw", "q": "龐克風女生，耳環不要、項圈不要", "want": ["龐克風", "女生"], "without": ["耳環", "項圈"]}
+{"lang": "tw", "q": "圖裡不要出現任何英文字，想要手繪風格的麵包", "want": ["手繪風格", "麵包"], "without": ["英文字"]}
+{"lang": "tw", "q": "熊貓抱竹子", "want": ["熊貓", "竹子"], "without": []}
+{"lang": "tw", "q": "短褲不要啦，長裙的學姊", "want": ["長裙", "學姊"], "without": ["短褲"]}
+{"lang": "hk", "q": "搵個冇戴眼鏡嘅女仔", "want": ["女仔"], "without": ["眼鏡"]}
+{"lang": "hk", "q": "有冇貓貓圖呀", "want": ["貓貓"], "without": []}
+{"lang": "hk", "q": "海邊日落 唔要人", "want": ["海邊", "日落"], "without": ["人"]}
+{"lang": "hk", "q": "著校服紮馬尾個妹妹仔", "want": ["校服", "馬尾", "妹妹仔"], "without": []}
+{"lang": "hk", "q": "唔該我想要聖誕背景，唔好有聖誕老人", "want": ["聖誕背景"], "without": ["聖誕老人"]}
+{"lang": "hk", "q": "型仔 唔好戴cap帽", "want": ["型仔"], "without": ["cap帽"]}
+{"lang": "hk", "q": "飲緊珍珠奶茶嘅女仔", "want": ["珍珠奶茶", "女仔"], "without": []}
+{"lang": "hk", "q": "啲有水印嗰啲唔要，淨係要山景", "want": ["山景"], "without": ["水印"]}
+{"lang": "hk", "q": "白色裙長頭髮，冇花冇蝴蝶", "want": ["白色裙", "長頭髮"], "without": ["花", "蝴蝶"]}
+{"lang": "hk", "q": "唔使有狗喇，俾隻倉鼠我", "want": ["倉鼠"], "without": ["狗"]}
+{"lang": "hk", "q": "有冇啲著住龍袍坐喺度嘅皇帝", "want": ["龍袍", "坐", "皇帝"], "without": []}
+{"lang": "hk", "q": "咪住 唔要喊緊嘅，要笑嘅BB", "want": ["笑", "BB"], "without": ["喊"]}
+{"lang": "hk", "q": "泳衣唔好出，nsfw嘢都唔好，我要行山嘅相", "want": ["行山"], "without": ["泳衣", "nsfw"]}
+{"lang": "hk", "q": "唔知點解好鍾意嘅藍色頭髮男仔", "want": ["藍色頭髮", "男仔"], "without": []}
+{"lang": "ja", "q": "猫耳メイド", "want": ["猫耳", "メイド"], "without": []}
+{"lang": "ja", "q": "海の背景、人物はいりません", "want": ["海"], "without": ["人物"]}
+{"lang": "ja", "q": "帽子をかぶっていない金髪の男性", "want": ["金髪", "男性"], "without": ["帽子"]}
+{"lang": "ja", "q": "梨を食べている女の子", "want": ["梨", "女の子"], "without": []}
+{"lang": "ja", "q": "和服　傘なし　紅葉", "want": ["和服", "紅葉"], "without": ["傘"]}
+{"lang": "ja", "q": "無表情の銀髪少女", "want": ["無表情", "銀髪", "少女"], "without": []}
+{"lang": "ja", "q": "ツインテール以外で、制服の子", "want": ["制服"], "without": ["ツインテール"]}
+{"lang": "ja", "q": "文字入りはNGです。桜並木の絵をお願いします", "want": ["桜並木"], "without": ["文字"]}
+{"lang": "ja", "q": "尻尾は描かれてないケモミミ娘", "want": ["ケモミミ娘"], "without": ["尻尾"]}
+{"lang": "ja", "q": "ナイトプールで浮き輪に乗ってる子", "want": ["ナイトプール", "浮き輪"], "without": []}
+{"lang": "ja", "q": "ロボット、武器抜きで", "want": ["ロボット"], "without": ["武器"]}
+{"lang": "ja", "q": "泣いてるのはやめて、笑顔の子がいい", "want": ["笑顔"], "without": ["泣いてる"]}
+{"lang": "ja", "q": "教室の窓際で本を読む少年", "want": ["教室", "窓際", "本", "少年"], "without": []}
+{"lang": "ja", "q": "雪景色　足跡なし　動物なし", "want": ["雪景色"], "without": ["足跡", "動物"]}
+{"lang": "ja", "q": "手袋とマフラーは無しで、冬の公園", "want": ["冬の公園"], "without": ["手袋", "マフラー"]}
+{"lang": "ja", "q": "ないしょのポーズをしてるアイドル", "want": ["ないしょのポーズ", "アイドル"], "without": []}
+{"lang": "ja", "q": "ドラゴンはいるけど騎士はいないやつ", "want": ["ドラゴン"], "without": ["騎士"]}
+{"lang": "ja", "q": "水着じゃない夏の女の子", "want": ["夏", "女の子"], "without": ["水着"]}
+{"lang": "ja", "q": "黒猫と魔女", "want": ["黒猫", "魔女"], "without": []}
+{"lang": "ja", "q": "透かしを除いた風景イラスト", "want": ["風景"], "without": ["透かし"]}
+{"lang": "ja", "q": "巫女さん、ほうきは持たせないで", "want": ["巫女さん"], "without": ["ほうき"]}
+{"lang": "ja", "q": "夕焼けの屋上に立つ女子高生", "want": ["夕焼け", "屋上", "立つ", "女子高生"], "without": []}
+{"lang": "ja", "q": "ヘッドホンいらん、ゲームしてる男の子", "want": ["ゲーム", "男の子"], "without": ["ヘッドホン"]}
+{"lang": "ja", "q": "吹き出しのない漫画風の画像を探しています", "want": ["漫画風"], "without": ["吹き出し"]}
+{"lang": "ja", "q": "ポニテ眼帯", "want": ["ポニテ", "眼帯"], "without": []}
+{"lang": "ja", "q": "羽根のない妖精", "want": ["妖精"], "without": ["羽根"]}
+{"lang": "ja", "q": "人がいない神社の参道", "want": ["神社の参道"], "without": ["人"]}
+{"lang": "ja", "q": "浴衣で花火を見上げる二人", "want": ["浴衣", "花火", "見上げる", "二人"], "without": []}
+{"lang": "ja", "q": "赤い目は嫌。青い目の吸血鬼で", "want": ["青い目", "吸血鬼"], "without": ["赤い目"]}
+{"lang": "ja", "q": "ｎｓｆｗ除外　水彩画　うさぎ", "want": ["水彩画", "うさぎ"], "without": ["ｎｓｆｗ"]}
+{"lang": "ja", "q": "カフェの店員さん、エプロンはつけてなくていいです、つけてないのを見せて", "want": ["カフェ", "店員さん"], "without": ["エプロン"]}
+{"lang": "ja", "q": "なでしこの花畑", "want": ["なでしこ", "花畑"], "without": []}
+{"lang": "ja", "q": "ネクタイ無しスーツお姉さん", "want": ["スーツ", "お姉さん"], "without": ["ネクタイ"]}
+{"lang": "ja", "q": "背景に建物が写っていない草原の馬", "want": ["草原", "馬"], "without": ["建物"]}
+{"lang": "ja", "q": "手を振ってるうさ耳の子", "want": ["手を振ってる", "うさ耳"], "without": []}
+{"lang": "ja", "q": "星空、月はなくていい", "want": ["星空"], "without": ["月"]}
+{"lang": "ja", "q": "着物の参考がほしい。洋服のは除外してください", "want": ["着物"], "without": ["洋服"]}
+{"lang": "ja", "q": "傘をさして歩く後ろ姿", "want": ["傘", "歩く", "後ろ姿"], "without": []}
+{"lang": "ja", "q": "ピアスもネックレスもしてないショートヘアの女性", "want": ["ショートヘア", "女性"], "without": ["ピアス", "ネックレス"]}
+{"lang": "prompt", "q": "1girl, solo, long hair, blue eyes, sundress, sunflower field\nNegative prompt: hat, glasses, lowres\nSteps: 28, Sampler: Euler a, CFG scale: 6, Seed: 182736455", "want": ["1girl", "solo", "long hair", "blue eyes", "sundress", "sunflower field"], "without": []}
+{"lang": "prompt", "q": "1boy, black hair, school uniform, classroom, -1::glasses::, -2::necktie::", "want": ["1boy", "black hair", "school uniform", "classroom"], "without": ["glasses", "necktie"]}
+{"lang": "prompt", "q": "scenery, mountain, lake, reflection, -1.5::people::, -1::watermark::", "want": ["scenery", "mountain", "lake", "reflection"], "without": ["people", "watermark"]}
+{"lang": "prompt", "q": "(silver hair:1.2), (red eyes:1.1), gothic dress, rose, night\nNegative prompt: (bad hands:1.4), text, signature\nSteps: 30, Sampler: DPM++ 2M Karras, CFG scale: 7, Size: 832x1216", "want": ["silver hair", "red eyes", "gothic dress", "rose", "night"], "without": []}
+{"lang": "prompt", "q": "2girls, cafe, sitting, cake, smile, 1.3::rain::, -1::umbrella::", "want": ["2girls", "cafe", "sitting", "cake", "smile", "rain"], "without": ["umbrella"]}
+{"lang": "prompt", "q": "cat, window, curtains, afternoon sunlight, sleeping", "want": ["cat", "window", "curtains", "afternoon sunlight", "sleeping"], "without": []}
+{"lang": "prompt", "q": "1girl, witch hat, broom, starry sky, flying, -3::cat::", "want": ["1girl", "witch hat", "broom", "starry sky", "flying"], "without": ["cat"]}
+{"lang": "prompt", "q": "{{fox ears}}, miko, shrine, autumn leaves, -2::fox tail::, year 2024", "want": ["fox ears", "miko", "shrine", "autumn leaves"], "without": ["fox tail"]}
+{"lang": "prompt", "q": "no humans, spaceship, planet, nebula\nNegative prompt: blurry, jpeg artifacts\nSteps: 25, Sampler: Euler, CFG scale: 5", "want": ["spaceship", "planet", "nebula"], "without": ["humans"]}
+{"lang": "prompt", "q": "1girl, ponytail, gym uniform, running, track and field, -1::headband::, -1::text::", "want": ["1girl", "ponytail", "gym uniform", "running", "track and field"], "without": ["headband", "text"]}
+{"lang": "en", "q": "glasses off, reading", "want": ["reading"], "without": ["glasses"]}
+{"lang": "en", "q": "girl with shoes off, on the beach", "want": ["girl", "beach"], "without": ["shoes"]}
+{"lang": "en", "q": "taking off jacket", "want": ["taking off jacket"], "without": []}
+{"lang": "en", "q": "showing off, smile", "want": ["smile"], "without": []}
+{"lang": "en", "q": "knight, mask off", "want": ["knight"], "without": ["mask"]}
+{"lang": "en", "q": "nobody holds a phone, just cats", "want": ["cats"], "without": ["phone"]}
+{"lang": "en", "q": "a street where no one carries an umbrella", "want": ["street"], "without": ["umbrella"]}
+{"lang": "en", "q": "girls but none wear hats", "want": ["girls"], "without": ["hats"]}
+{"lang": "en", "q": "maid but ditch the headdress", "want": ["maid"], "without": ["headdress"]}
+{"lang": "en", "q": "drop the hat, keep the scarf", "want": ["scarf"], "without": ["hat"]}
+{"lang": "en", "q": "water drop on a leaf", "want": ["water drop", "leaf"], "without": []}
+{"lang": "en", "q": "hide the ones with weapons, show swimsuits", "want": ["swimsuits"], "without": ["weapons"]}
+{"lang": "en", "q": "girl hiding behind a tree", "want": ["hiding", "tree"], "without": []}
+{"lang": "en", "q": "she tries to hide her face", "want": ["face"], "without": []}
+{"lang": "en", "q": "I do not care for hats", "want": [], "without": ["hats"]}
+{"lang": "en", "q": "i don't care about the background, blue hair", "want": ["blue hair"], "without": []}
+{"lang": "en", "q": "dont care for long hair, short hair please", "want": ["short hair"], "without": ["long hair"]}
+{"lang": "en", "q": "hat? nope. ribbon", "want": ["ribbon"], "without": ["hat"]}
+{"lang": "en", "q": "hat? no, ribbon", "want": ["ribbon"], "without": ["hat"]}
+{"lang": "en", "q": "glasses? yes. hat? no", "want": ["glasses"], "without": ["hat"]}
+{"lang": "en", "q": "a cat? no dogs please", "want": ["cat"], "without": ["dogs"]}
+{"lang": "en", "q": "stop showing me maids, i want nurses", "want": ["nurses"], "without": ["maids"]}
+{"lang": "en", "q": "enough with the swimsuits! kimono", "want": ["kimono"], "without": ["swimsuits"]}
+{"lang": "en", "q": "enough of cats, dogs now", "want": ["dogs"], "without": ["cats"]}
+{"lang": "en", "q": "zero hats, two girls", "want": ["girls"], "without": ["hats"]}
+{"lang": "en", "q": "zero blue flowers", "want": [], "without": ["blue flowers"]}
+{"lang": "en", "q": "zero two red horns", "want": ["horns"], "without": []}
+{"lang": "en", "q": "nooo hats!!", "want": [], "without": ["hats"]}
+{"lang": "en", "q": "noooo not again, a forest", "want": ["forest"], "without": []}
+{"lang": "en", "q": "forget the sword, a bow instead", "want": ["bow"], "without": ["sword"]}
+{"lang": "en", "q": "forget-me-not flowers", "want": ["flowers"], "without": []}
+{"lang": "en", "q": "elf, scrap the ears", "want": ["elf"], "without": ["ears"]}
+{"lang": "en", "q": "lights off, bedroom", "want": ["bedroom"], "without": []}
+{"lang": "en", "q": "nobody around, just a house", "want": ["house"], "without": []}
+{"lang": "zh", "q": "女仆～不要猫耳～", "want": ["女仆"], "without": ["猫耳"]}
+{"lang": "zh", "q": "女孩~长发~不要眼镜", "want": ["女孩", "长发"], "without": ["眼镜"]}
+{"lang": "zh", "q": "眼镜？不要。马尾", "want": ["马尾"], "without": ["眼镜"]}
+{"lang": "zh", "q": "眼镜？不要，马尾", "want": ["马尾"], "without": ["眼镜"]}
+{"lang": "zh", "q": "帽子？没有！红围巾", "want": ["红围巾"], "without": ["帽子"]}
+{"lang": "zh", "q": "有猫吗？不要狗", "want": ["猫"], "without": ["狗"]}
+{"lang": "zh", "q": "女仆，头饰除掉", "want": ["女仆"], "without": ["头饰"]}
+{"lang": "zh", "q": "除掉帽子的女孩", "want": ["女孩"], "without": ["帽子"]}
+{"lang": "zh", "q": "巫女 尾巴去了", "want": ["巫女"], "without": []}
+{"lang": "zh", "q": "草原上的羊群", "want": ["羊群"], "without": []}
+{"lang": "zh", "q": "羊群，不要人", "want": ["羊群"], "without": ["人"]}
+{"lang": "zh", "q": "夕阳下的马群和牛群", "want": ["马群", "牛群"], "without": []}
+{"lang": "zh", "q": "没有狼群的森林", "want": ["森林"], "without": ["狼群"]}
+{"lang": "tw", "q": "兔女郎～耳朵不要～", "want": ["兔女郎"], "without": ["耳朵"]}
+{"lang": "tw", "q": "眼鏡？不用，雙馬尾就好", "want": ["雙馬尾"], "without": ["眼鏡"]}
+{"lang": "hk", "q": "眼鏡？唔要，長頭髮", "want": ["長頭髮"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "猫耳以外で、メイド", "want": ["メイド"], "without": ["猫耳"]}
+{"lang": "ja", "q": "メガネ以外の小物", "want": [], "without": ["メガネ"]}
+{"lang": "ja", "q": "水着以外なら何でも、海", "want": ["海"], "without": ["水着"]}
+{"lang": "ja", "q": "帽子は描いてない女の子", "want": ["女の子"], "without": ["帽子"]}
+{"lang": "ja", "q": "帽子が描かれていない女の子", "want": ["女の子"], "without": ["帽子"]}
+{"lang": "ja", "q": "人が写っていない街", "want": ["街"], "without": ["人"]}
+{"lang": "ja", "q": "人が写ってない夜景", "want": ["夜景"], "without": ["人"]}
+{"lang": "ja", "q": "絵を描いてる女の子", "want": ["女の子"], "without": []}
+{"lang": "ja", "q": "眼鏡いらん、ポニテ", "want": ["ポニテ"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "帽子はいらんから長い髪", "want": ["長い髪"], "without": ["帽子"]}
+{"lang": "ja", "q": "眼鏡？いらない。ポニーテール", "want": ["ポニーテール"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "背景はいりません、制服", "want": ["制服"], "without": ["背景"]}
+{"lang": "ja", "q": "ツインテ～眼鏡なしで～", "want": ["ツインテ"], "without": ["眼鏡"]}
+{"lang": "ja", "q": "武器が出てこないファンタジー", "want": ["ファンタジー"], "without": ["武器"]}
+{"lang": "ja", "q": "文字が入ってない背景", "want": ["背景"], "without": ["文字"]}
+{"lang": "ja", "q": "マフラーつけてない冬の女の子", "want": ["冬", "女の子"], "without": ["マフラー"]}
+{"lang": "ja", "q": "リボンが付いてない帽子", "want": ["帽子"], "without": ["リボン"]}
+{"lang": "ja", "q": "なでしこのコスプレ", "want": ["なでしこ", "コスプレ"], "without": []}
+{"lang": "ja", "q": "猫はやだ、犬がいい", "want": ["犬"], "without": ["猫"]}
+{"lang": "prompt", "q": "rating:safe, 1girl", "want": ["rating", "1girl"], "without": []}
+{"lang": "prompt", "q": "Setting: classroom at night, Lighting: soft", "want": ["classroom", "night"], "without": []}
+{"lang": "prompt", "q": "clothing: white dress, hat", "want": ["white dress", "hat"], "without": []}
+{"lang": "prompt", "q": "1girl, solo BREAK night sky", "want": ["1girl", "solo", "night sky"], "without": []}
+{"lang": "ja", "q": "NG: 帽子", "want": [], "without": ["帽子"]}
+{"lang": "ja", "q": "女の子、NG：眼鏡", "want": ["女の子"], "without": ["眼鏡"]}
+{"lang": "zh", "q": "手里拿着剑的男性", "want": ["拿着剑", "男性"], "without": []}
+{"lang": "zh", "q": "头上戴着花环的女孩", "want": ["花环", "女孩"], "without": []}
+{"lang": "zh", "q": "脖子上戴着项链", "want": ["项链"], "without": []}
+{"lang": "zh", "q": "帮我找一张在海边穿泳装的女孩子", "want": ["海边", "泳装", "女孩子"], "without": []}
+{"lang": "zh", "q": "漂亮的小姐姐", "want": ["小姐姐"], "without": []}
+{"lang": "zh", "q": "姐姐和妹妹在厨房", "want": ["姐姐", "妹妹", "厨房"], "without": []}
+{"lang": "zh", "q": "水彩画风格的风景", "want": ["水彩", "风景"], "without": []}

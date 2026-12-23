@@ -172,6 +172,15 @@ class SelectionIdsResponse(BaseModel):
     total: int = 0
 
 
+class SelectionCheckRequest(BaseModel):
+    filters: SelectionIdsRequest = Field(default_factory=SelectionIdsRequest)
+    image_ids: List[int] = Field(max_length=1_000_000)
+
+
+class SelectionCheckResponse(BaseModel):
+    image_ids: List[int] = Field(default_factory=list)
+
+
 class SelectionTokenResponse(BaseModel):
     selection_token: str
     total_estimate: int = 0

@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from services import tag_suggest_service, tag_word_lookup
+from services import (
+    everyday_names,
+    tag_suggest_service,
+    tag_word_lookup,
+    word_meanings,
+)
 
 
 @pytest.fixture
@@ -16,6 +21,7 @@ def names(monkeypatch):
         ("猫耳", "animal_ears", 1000, 0),
         ("猫娘,猫女", "cat_girl", 89638, 0),
     ]
+    monkeypatch.setattr(everyday_names, "rows", lambda: {})
     monkeypatch.setattr(tag_suggest_service, "_ensure_loaded", lambda: None)
     monkeypatch.setattr(tag_suggest_service, "_ZH_BLOBS", rows)
 
@@ -40,6 +46,15 @@ def test_the_tag_the_library_has_wins_over_the_more_common_one(names, monkeypatc
     assert tag_word_lookup.lookup(["猫耳"]) == {
         "猫耳": {"tag": "animal_ears", "pictures": 12}
     }
+
+
+def test_asking_without_words_gets_the_tables_ready(names, monkeypatch):
+    monkeypatch.setattr(word_meanings, "_INDEX", None)
+    monkeypatch.setattr(word_meanings, "_BUILT_FROM", ())
+
+    assert tag_word_lookup.lookup([]) == {}
+
+    assert word_meanings._INDEX is not None
 
 
 def test_library_counts_see_both_spellings_of_a_tag(test_db, tmp_path):

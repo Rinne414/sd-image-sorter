@@ -137,6 +137,20 @@ SEARCHES = [
     "word12",
     "ear",
     "ca",
+    "silver hair, blue eyes",
+    "blue eyes, silver",
+    "red_hair, long hair",
+    "ab, cd",
+    "x, masterpiece",
+    "a, cat",
+    "modelx, 1girl, solo",
+    "img_00, 1girl, silver hair",
+    "holding sword, plain",
+    "<lora:look_a:0.8>, 1girl",
+    "masterpiece, not present anywhere",
+    "back\\slash, 50%",
+    "水彩, blue sky",
+    "1girl, solo, silver_hair, <lora:look_a:0.8> masterpiece",
 ]
 TERMS = [
     "silver_hair",
@@ -325,7 +339,8 @@ def test_a_long_word_is_looked_up_in_the_trigram_index(corpus_db):
         "image_text_fts MATCH ?" in clause
         and "prompt_token_vocab_fts MATCH ?" in clause
     )
-    assert params == ['"silver hair"', '"silver hair"']
+    near = 'NEAR("silver" "hair", 71)'  # a line break may stand between the words
+    assert params == [near, near]
 
 
 def test_a_one_or_two_character_word_is_tested_against_the_index_text_instead(
@@ -339,10 +354,13 @@ def test_a_one_or_two_character_word_is_tested_against_the_index_text_instead(
     assert params == ["%ab%", "%ab%"]
 
 
-def test_a_word_with_a_backslash_is_not_prefiltered(corpus_db):
+def test_a_backslash_or_bracket_stands_between_words(corpus_db):
     with corpus_db.get_db() as conn:
-        assert SearchPlan(conn).text_prefilter(["back\\slash"], []) is None
-        assert SearchPlan(conn).text_prefilter(["\\"], []) is None
+        _, escaped = SearchPlan(conn).text_prefilter(["miku \\(vocaloid\\)"], [])
+        _, plain = SearchPlan(conn).text_prefilter(["miku (vocaloid)"], [])
+        assert SearchPlan(conn).text_prefilter(["", "silver"], []) is None
+    assert escaped == ['NEAR("vocaloid" "miku", 77)']
+    assert plain == ['NEAR("vocaloid" "miku", 75)']
 
 
 def test_quotes_in_a_word_cannot_break_the_match_expression(corpus_db):

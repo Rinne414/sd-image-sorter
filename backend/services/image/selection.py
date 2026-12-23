@@ -334,6 +334,21 @@ class SelectionMixin:
             **selection_contract_db_filters(contract),
         )
 
+    def every_filtered_id(self, **filters: Any) -> List[int]:
+        """Every picture the gallery filters find, in their order.
+
+        For work inside the server: unlike ``get_filtered_selection_ids`` it has
+        no limit, because the ids do not travel to the page.
+        """
+        return self._selection_ids_from_contract(
+            self._build_selection_filter_contract(**filters)
+        )
+
+    def still_found(self, image_ids: List[int], **filters: Any) -> List[int]:
+        """Those of ``image_ids`` that the gallery filters find, in the order given."""
+        found = set(self.every_filtered_id(**filters))
+        return [image_id for image_id in image_ids if image_id in found]
+
     def _selection_total_estimate(self, contract: Dict[str, Any]) -> int:
         return db.get_filtered_image_count(**selection_contract_db_filters(contract))
 

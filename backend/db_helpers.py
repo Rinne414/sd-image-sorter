@@ -386,11 +386,12 @@ def normalize_prompt_match_mode(mode: Optional[str]) -> str:
 def escape_like_pattern(value: str) -> str:
     """Escape SQL LIKE wildcard characters to prevent pattern injection.
 
-    Escapes % and _ characters so they are treated as literals in LIKE patterns.
+    Escapes %, _ and the escape character itself, so they are treated as literals
+    in LIKE patterns with ESCAPE '\\'. Prompts are full of backslashes: "miku \\(vocaloid\\)".
 
     Example: "test_file" -> "test\\_file" (matches literal "test_file", not "testXfile")
     """
-    return value.replace('%', r'\%').replace('_', r'\_')
+    return value.replace('\\', r'\\').replace('%', r'\%').replace('_', r'\_')
 
 
 def normalize_lora_name(lora_name: str) -> str:
@@ -475,15 +476,23 @@ def extract_prompt_tokens(prompt: str) -> set:
     Used for exact token matching in filters.
     Splits by comma only, cleans parentheses/weights, normalizes.
     """
+    return {token for _written, token in prompt_pieces(prompt)}
+
+
+def prompt_pieces(prompt: Optional[str]) -> List[Tuple[str, str]]:
+    """The pieces of a prompt between its commas, in order: (as written, as a token).
+
+    Without weights and LoRA tags; a piece of a single character is no token.
+    """
     if not prompt:
-        return set()
+        return []
 
     # Remove XML-like tags and lora tags
     clean_prompt = re.sub(r'<[^>]+>[^<]*</[^>]+>', '', prompt)
     clean_prompt = re.sub(r'<lora:[^>]+>', '', clean_prompt)
     clean_prompt = re.sub(r'<[^>]+>', '', clean_prompt)
 
-    tokens = set()
+    pieces: List[Tuple[str, str]] = []
     for token in clean_prompt.split(','):
         token = token.strip()
         if not token:
@@ -496,9 +505,9 @@ def extract_prompt_tokens(prompt: str) -> set:
         if clean_token and len(clean_token) > 1:
             normalized = normalize_prompt_token(clean_token)
             if normalized and len(normalized) > 1:
-                tokens.add(normalized)
+                pieces.append((clean_token, normalized))
 
-    return tokens
+    return pieces
 
 
 def extract_lora_names(loras_json: str, prompt: str) -> set:

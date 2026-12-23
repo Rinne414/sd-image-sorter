@@ -33,6 +33,34 @@ included and remain copyright of their authors.
   still works if the user prefers that file; it is GPL-3.0 so we do not
   ship it. The bundled StoryAura table is the default.
 
+## everyday_tag_names.csv (bundled, written for this program)
+
+The word somebody would actually type or expect to read, for the 12,286 most
+used tags (8,740 ordinary ones and art styles, 3,546 series and characters): `umbrella` is 伞,
+also 雨伞, 阳伞 and "parasol". `danbooru_zh.csv` covers far more tags, but its
+first name is often a description or a mistranslation, so for these tags the
+words here are shown and matched first.
+
+- Shape: `tag,zh,zh_more,ja,en_more,alone,if_here`. `zh` is the name shown on
+  screen; `zh_more`, `ja` and `en_more` only help searching. A column may hold
+  several names, divided by `|`.
+- `alone` and `if_here` repeat names of series and characters that need care.
+  `alone`: the name is also an ordinary word (日常, 花火, 夜) and counts only when
+  it is typed by itself. `if_here`: the name reads like a description (龙与虎) and
+  counts only when a picture of the library has the tag.
+- Read by `services/everyday_names.py`; used by the tag suggestions, by
+  Chinese words in the Gallery search and by the closest pictures under its
+  results (`services/word_meanings.py`, `services/closest_search.py`).
+- A personal `<DATA_DIR>/danbooru_zh.csv` wins over it.
+
+## traditional_to_simplified.txt (bundled, Apache-2.0)
+
+Traditional characters and their simplified ones, one pair a line, so that 雨傘
+finds what 雨伞 finds. From [OpenCC](https://github.com/BYVoid/OpenCC)
+(`data/dictionary/TSCharacters.txt`, Apache License 2.0; see
+`OPENCC_LICENSE.txt`), the first simplified character of each line, plus 著 → 着.
+Only the comparison uses it: what is shown on screen is never converted.
+
 ## danbooru_characters.csv / danbooru_character_names.txt (bundled, MIT)
 
 Character metadata from the same StoryAura dump:

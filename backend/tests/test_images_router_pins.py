@@ -80,6 +80,7 @@ EXPECTED_ROUTES = {
     ("PATCH", "/api/images/{image_id}/caption"),
     ("POST", "/api/images/export-data"),
     ("POST", "/api/images/selection-ids"),
+    ("POST", "/api/images/selection-check"),
     ("POST", "/api/images/count"),
     ("POST", "/api/images/delete-selected"),
     ("POST", "/api/images/delete-selected/start"),

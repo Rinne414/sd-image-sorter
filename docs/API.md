@@ -143,7 +143,7 @@ Retrieve images with filters and cursor pagination.
 | `ratings` | string | - | Comma-separated: `general`, `sensitive`, `questionable`, `explicit` |
 | `checkpoints` | string | - | Comma-separated checkpoint names |
 | `loras` | string | - | Comma-separated LoRA names |
-| `search` | string | - | Free-text prompt / filename search |
+| `search` | string | - | Free-text search. Without a comma the text must stand in one place: the file name, the checkpoint, a piece of the prompt, a character's prompt, the sidecar caption or the note. With commas every piece must be found, each in any of these places. `<lora:...>` tags, weights, line breaks and the backslashes before brackets do not matter |
 | `artist` | string | - | Artist name filter |
 | `sort_by` | string | `newest` | `newest`, `oldest`, `name_asc`, `name_desc`, `generator`, `generator_desc`, `prompt_length`, `prompt_length_asc`, `tag_count`, `tag_count_asc`, `rating`, `rating_desc`, `character_count`, `character_count_asc`, `random`, `file_size`, `file_size_asc`, `aesthetic`, `aesthetic_asc`, `aesthetic_waifu`, `aesthetic_waifu_asc`, `aesthetic_anime`, `aesthetic_anime_asc` (unscored images last both ways), `brightness`, `brightness_asc`, `saturation`, `saturation_asc`, `brightness_skew`, `brightness_skew_asc`, `user_rating`, `user_rating_asc` |
 | `limit` | int | 100 | Max images per page |
@@ -357,6 +357,18 @@ Set an image's explicit user star rating (v3.3.2). Body `{ "stars": 0-5 }` where
 Resolve the full ordered ID set for the current filtered result set.
 
 This is the compatibility endpoint for callers that need one complete response. It uses the same filter payload as the gallery, including `tagMode` (`and`/`or`), `minUserRating`, color fields, `folder`, `hasMetadata`, `collectionId`, and all include/exclude filters (`excludeTags` / `excludeGenerators` / `excludeRatings` / `excludeCheckpoints` / `excludeLoras` / `excludePrompts` / `excludeColors`). Responses are capped at 100,000 IDs; larger selections return `413` and must use the token/chunk pair below unless `sortBy` is `random`.
+
+#### POST /api/images/selection-check
+Which of these pictures do the filters find? Body: `{ "filters", "image_ids" }`, where `filters` is the same filter payload as `selection-ids`. Returns `{ "image_ids" }`: the given ones that are found, in the order given. The Gallery asks when its results changed or were read again, so a selected picture further down than the loaded pages stays selected and one that left the results does not.
+
+#### POST /api/images/closest
+The pictures closest to a few typed words, best first. The Gallery shows them after the last exact result of a search. No model is used.
+
+Body: `{ "words", "filters", "shown", "offset": 0, "limit": 60 }`. `words` is what was typed (up to 50,000 characters, any language; the first 60 words are looked for). `filters` is the same filter payload as `selection-ids`, without the typed words; `shown` (optional) is a second one, and the pictures it finds are left out because they are on the page already. `limit` goes up to 500 and only counts the rows in `images`.
+
+Each word is looked for by itself: as a tag through its Chinese, Japanese and English names, and as a word of the prompt. English words that are one name stay together ("blue hair"). A run of Chinese or Japanese without spaces is cut into the names it is made of (下雨天撑伞的女孩: 下雨天, 撑伞, 女孩), and traditional characters find what simplified ones find. Words that only ask or join ("find me a picture of", 的, 正在) are passed over, and what follows "without", "no", 没有 or stands before なし must not be there. The name of a series finds the characters of the series and of its parts, and a character is found in every costume, although taggers write only the character's tag (原神 finds `hu_tao_(genshin_impact)`); a name that is also an ordinary word (花火, 日常) counts for the series or character only when nothing but such names stands beside it. Pictures that have every word come first, then at most 500 that have some of them; a word that few pictures have counts for more.
+
+Returns `{ "images", "image_ids", "complete", "complete_by_generator", "words": [{ "word", "tags", "pictures", "known", "without", "nearest" }], "left_out" }`: `images` are the asked-for rows as in `GET /api/images`, `image_ids` is the whole ranked list, `complete` says how many of them, counted from the first, have every word that any picture has, and `complete_by_generator` counts such pictures by generator whichever generators the filters ask for. `words` says which tags each word was read as and how many pictures of the whole program have it (0: no picture has it, so it was left out of the ranking); `without` marks a word that must not be there, and `known` is false for a Chinese or Japanese word that no word list and no prompt has. `nearest` marks a word the library only has something close to: a more general name (红色雨伞 where only umbrellas are tagged) or the name one slip of the keys away (umbrela). Pictures with it are listed, but it never counts as found, so `complete` is 0 then. `left_out` counts the words after the first 60.
 
 #### POST /api/images/count
 Count the images matching a gallery filter payload without returning rows or IDs.
@@ -759,7 +771,7 @@ Get all tags with counts.
 Get generators with counts.
 
 #### GET /api/tags/library
-Get tag library. Optional query params: `sort_by=frequency|alphabetical`, `q=<text>`, `limit=<n>`. Search runs across the full tag table before applying `limit`.
+Get tag library. Optional query params: `sort_by=frequency|alphabetical`, `q=<text>`, `limit=<n>`. Search runs across the full tag table before applying `limit`. A `q` in Chinese or Japanese also finds the library's tags with that name (伞: `umbrella`, `holding_umbrella`), those called exactly that first.
 
 #### POST /api/duplicates/scan
 Start a whole-library near-duplicate GROUP scan (v3.5.0). Body: `{ "threshold": 0.80-0.999, default 0.95 }`. Clusters all CLIP-embedded images into groups (hnswlib ANN when available, exact chunked matmul otherwise — no size cap), ranks each group's members by user rating → aesthetic → resolution → file size and flags the best as `suggested_keep`. Runs as a bulk background job: poll `GET /api/bulk-jobs/{job_id}` with the returned `job_id`. 409 while another scan runs. Results persist to `<state>/duplicate-groups.json`.
@@ -804,7 +816,7 @@ Write one picture of the set. Body: `{ "image_id", "regions": [[x1, y1, x2, y2]]
 The tags of the open library that say a pose or a camera angle, most used first: `{view: [{tag, count, name}], pose: [...], untagged}`. `view` holds camera angle, framing and gaze tags; `name` is the tag's Chinese name when the bundled table has one; `untagged` counts pictures with no tags yet, which this list cannot know. Behind the Gallery sidebar's pose and camera-angle chooser.
 
 #### GET /api/tags/words
-Query: `q` (repeat for several words). Reads Chinese or Japanese words as tags: each word is looked up in the bundled tag-name table as a whole name, never as a part of one. Returns `{words: {word: {tag, pictures}}}` for the words it knows; `pictures` is how many pictures of this library carry the tag (the tag this library has wins when several share the name). The Gallery search uses it for free-text words.
+Query: `q` (repeat for several words). Reads Chinese or Japanese words as tags: each word is looked up in the bundled tag names (`everyday_tag_names.csv`, then `danbooru_zh.csv`) as a whole name, never as a part of one; traditional characters are read as simplified ones. Returns `{words: {word: {tag, pictures}}}` for the words it knows; `pictures` is how many pictures of this library carry the tag. When several tags share the name, the ones this library has come first, and among them the one the word is the everyday name of. The Gallery search uses it for free-text words.
 
 #### GET /api/tags/suggest
 Type-ahead tag suggestions for autocomplete inputs (v3.5.0). Query params: `q=<partial token>`, `limit=<1..50, default 20>`. Merges the user's library tags (frequency-ranked, `source: "library"`) with the bundled danbooru vocabulary `backend/assets/danbooru_tags.csv` (popularity-ranked, alias-aware, `source: "danbooru"`). Each suggestion carries a 14-category `category` (same palette as Dataset Maker tag pills) and an optional `zh` display string. CJK queries fuzzy-match the bundled MIT Chinese/Japanese alias table (`backend/assets/danbooru_zh.csv`, derived from StoryAura/Danbooru-Dataset-csv); a user file at `data/danbooru_zh.csv` still overrides it. Returns `{ "suggestions": [{ "tag", "count", "source", "category", "zh", "copyright" }], "danbooru_loaded", "zh_loaded" }`. Character hits include the StoryAura series/copyright when known; accepting that suggestion in a comma-separated tag box also inserts the copyright token if it is not already present. Empty `q` returns the library's most frequent tags.

@@ -14,6 +14,8 @@ from routers.images import (
     ExportSelectionResponse,
     FilteredImageCountResponse,
     GeneratorCountsResponse,
+    SelectionCheckRequest,
+    SelectionCheckResponse,
     SelectionIdsRequest,
     SelectionIdsResponse,
     get_image_service,
@@ -170,6 +172,27 @@ def _filter_payload_kwargs(request: SelectionIdsRequest) -> dict:
         "min_waifu": request.minWaifu,
         "max_waifu": request.maxWaifu,
     }
+
+
+@router.post(
+    "/images/selection-check",
+    response_model=SelectionCheckResponse,
+    summary="Which of these images a gallery filter payload still finds",
+    description="""
+Return those of `image_ids` that the gallery filters find, in the order given.
+
+The Gallery asks after its results changed or were read again: a selected image
+that is further down than the loaded pages stays selected, one that left the
+results does not. The order of the results (`sortBy`) makes no difference.
+    """,
+)
+def check_selection(
+    request: SelectionCheckRequest,
+    service: ImageService = Depends(get_image_service),
+):
+    """Return the given ids that the gallery filter payload finds."""
+    filters = {**_filter_payload_kwargs(request.filters), "sort_by": "newest"}
+    return {"image_ids": service.still_found(request.image_ids, **filters)}
 
 
 @router.post(

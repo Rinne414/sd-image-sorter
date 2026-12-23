@@ -243,9 +243,10 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 `backend/routers/images_parts/`: Decomposed images-router endpoint groups (split from routers/images.py).
 
 - `changes.py`: no prefix of its own, 1 route; GET /images/{image_id}/changes: what changed from another picture.
+- `closest.py`: no prefix of its own, 1 route; POST /images/closest: the pictures closest to a few typed words, best first.
 - `counting.py`: no prefix of its own, 1 route; Query-param count endpoint: GET /images/count (decomposed from routers/images.py).
 - `detail.py`: no prefix of its own, 2 routes; Single-image endpoints: GET /images/{image_id} · PATCH caption (decomposed from routers/images.py).
-- `export.py`: no prefix of its own, 4 routes; Selection payload endpoints: export-data · selection-ids · POST count (decomposed from routers/images.py).
+- `export.py`: no prefix of its own, 5 routes; Selection payload endpoints: export-data · selection-ids · POST count (decomposed from routers/images.py).
 - `item_ops.py`: no prefix of its own, 2 routes; Per-image operation endpoints: reparse · rating (decomposed from routers/images.py).
 - `jobs.py`: no prefix of its own, 13 routes; Bulk job endpoints: delete-selected/* · remove-selected/* · bulk-jobs/* (decomposed from routers/images.py).
 - `listing.py`: no prefix of its own, 3 routes; Gallery listing endpoints: GET /images · /folders · /library-roots (decomposed from routers/images.py).
@@ -284,6 +285,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `caption_tokenizer_service.py`: Exact caption token counts with the tokenizers each base model reads captions with.
 - `censor_service.py`: Censor service for SD Image Sorter. (tests: `test_censor_service_pins.py`)
 - `character_purity_service.py`: Character-purity (CCIP) analysis service.
+- `closest_search.py`: The pictures closest to a few typed words, best first. (tests: `test_closest_search.py`)
 - `collect_download.py`: Download one picture from the web for "collect by URL". (tests: `test_collect_download_errors.py`)
 - `collect_importer.py`: Index collected pictures in the background and keep where they came from.
 - `collect_service.py`: Collect pictures into the program: from the browser extension, a paste, a URL.
@@ -313,7 +315,9 @@ Business logic between the routers and the database. Several top-level modules a
 - `duplicate_group_service.py`: Near-duplicate GROUP scanning for the cleanup workflow (v3.5.0 Tier 1).
 - `eagle_import.py`: Bring an Eagle library into the open library, in place. (tests: `test_eagle_import.py`)
 - `eagle_library.py`: Read an Eagle library folder: what its items are and what the user gave them. (tests: `test_eagle_library.py`)
+- `english_endings.py`: English words without their endings: "dresses" is dress, "sitting" is sit. (tests: `test_english_endings.py`)
 - `entry_stats_service.py`: Entry-page stats (v4.0 Aurora — backend API delta #4).
+- `everyday_names.py`: The words people say for the most used tags, in Chinese, Japanese and English. (tests: `test_everyday_names.py`)
 - `export_rating_quality.py`: Per-image rating / quality resolution for the caption template engine.
 - `export_tag_pipeline.py`: Tag processing pipeline: blacklist -> replace -> max N -> append.
 - `export_template_engine.py`: Export template engine for LoRA training caption files. (tests: `test_export_template_engine.py`)
@@ -335,6 +339,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `image_quality_service.py`: Picture quality hints for the Check step: scored in the background, cached.
 - `image_service.py`: Image service for SD Image Sorter. (tests: `test_image_service_pins.py`)
 - `indexed_file_mutation_service.py`: Shared helpers for file writes that may overwrite already-indexed library paths.
+- `library_cast.py`: Who belongs together in a library: the characters of a series, the costumes of a character.
 - `local_picture.py`: Find a picture on this computer from the location a drop or paste carried. (tests: `test_local_picture.py`)
 - `make_set_service.py`: Make a set: pick from the new pictures, cover, order, export, in one page.
 - `mask_service.py`: Masked-training mask storage + generation (Phase 4 mask editor). (tests: `test_mask_service.py`)
@@ -387,6 +392,8 @@ Business logic between the routers and the database. Several top-level modules a
 - `tagging_service.py`: Compatibility facade for the tagging service (decomposed 2026-07). (tests: `test_tagging_service.py`)
 - `tipo_service.py`: TIPO tag-upsampling assist (roadmap #8, v1). (tests: `test_tipo_service.py`)
 - `trait_pruning_service.py`: Character trait-pruning candidates (P1-17, owner-approved 2026-07-07).
+- `typed_word_lists.py`: The words a typed search uses to ask, to join things and to say "not".
+- `typed_words.py`: A typed search taken apart into the words that say something about the picture. (tests: `test_typed_words.py`)
 - `update_service.py`: Update service for package-local self-updates. (tests: `test_update_service.py`, `test_update_service_pins.py`)
 - `update_service_channel.py`: Update-channel resolution + SSRF host allowlist for the update service.
 - `update_service_delivery.py`: Release fetch, status, download integrity, and restart orchestration.
@@ -401,6 +408,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `wander.py`: Wander: browse for ideas, batch by batch, drifting away from where you started. (tests: `test_wander.py`)
 - `watermark_service.py`: Deterministic, opt-in watermark transforms for exported image copies. (tests: `test_watermark_service.py`)
 - `whats_new.py`: What changed in the running version, for a one-time notice after an update. (tests: `test_whats_new.py`)
+- `word_meanings.py`: What a typed word may mean: the tags it can stand for, and how surely. (tests: `test_word_meanings.py`)
 
 ### `backend/services/censor/`: Decomposed CensorService method mixins (split from services/censor_service.py).
 
@@ -1026,7 +1034,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 545 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 554 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 241 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.

@@ -18,7 +18,8 @@ feature code.
 Imports only from db_core / db_helpers / utils / stdlib to avoid an import
 cycle with the ``database`` facade.
 """
-from typing import Optional, List, Any
+import re
+from typing import Optional, List, Any, NamedTuple, Tuple
 
 from utils.model_names import checkpoint_identity_key
 from db_core import (
@@ -31,12 +32,12 @@ from db_helpers import (
     escape_like_pattern,
     normalize_lora_name,
     normalize_checkpoint_name,
-    extract_prompt_tokens,
+    prompt_pieces,
     _favorite_image_ids_params,
     _favorite_image_ids_query,
     _folder_scope_query_match_clause,
 )
-from db_search_index import SearchPlan, lora_condition
+from db_search_index import SearchPlan, lora_condition, words_pattern
 import db_generation_search
 
 
@@ -226,10 +227,123 @@ _CHARACTER_PROMPT_TEXT_NORMALIZED_SQL = (
 )
 
 
+# How many pieces of a search are looked at: hardly a prompt has as many, and
+# SQLite takes a condition of at most 1000 steps.
+_MOST_PIECES = 200
+# How many of them, the longest first, are looked up in the search index: a few
+# already leave hardly a picture to test, and every list has to be built.
+_MOST_LOOKUPS = 4
+
+
+class _SearchPiece(NamedTuple):
+    """One piece of a search, written the way each text it may stand in is compared."""
+
+    name: str
+    model: str
+    token: str
+    caption: str
+
+
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _search_pieces(search: str) -> List[_SearchPiece]:
+    """The pieces between the commas of a search; one without a comma is one piece.
+
+    A piece that says nothing by itself (a LoRA tag, a single letter) is passed
+    over when there are others. The <tags> of a structured prompt part it too.
+    """
+    parted = _TAG.sub(",", search)
+    pieces = prompt_pieces(parted)
+    if "," not in parted or not pieces:
+        whole = normalize_prompt_token(search)
+        return [_search_piece(search, pieces[0][1] if pieces else whole, whole)]
+    # A piece typed twice counts once.
+    written = {token: text for text, token in reversed(pieces[:_MOST_PIECES])}
+    return [
+        _search_piece(written[token], token, token)
+        for token in sorted(written, key=len, reverse=True)
+    ]
+
+
+def _search_piece(text: str, token: str, caption: str) -> _SearchPiece:
+    name = _plain(text.lower())
+    return _SearchPiece(name, checkpoint_identity_key(text) or name, token, caption)
+
+
+def _plain(text: str) -> str:
+    r"""A text without what is only a way of writing: "miku \(vocaloid\)" is "miku (vocaloid)"."""
+    return " ".join(text.replace("\\", "").split()) or text
+
+
+def _plain_sql(text_sql: str) -> str:
+    """The same in SQL: no backslashes, and every run of spaces and line breaks is one space."""
+    text_sql = f"REPLACE({text_sql}, char(92), '')"
+    for space in ("char(13)", "char(10)", "char(9)", "char(160)", "char(12288)"):
+        text_sql = f"REPLACE({text_sql}, {space}, ' ')"
+    # A run of any length: each space becomes a pair of marks, the marks that
+    # stand back to back go, and the pair that is left is one space again.
+    return (
+        f"REPLACE(REPLACE(REPLACE({text_sql}, ' ', char(1, 2)), char(2, 1), ''), char(1, 2), ' ')"
+    )
+
+
+def _holds_words(text_sql: str, words: str) -> Tuple[str, List[str]]:
+    """Condition: the text holds these words, however it writes them.
+
+    A prompt loses its line breaks on the way through the search box, and the
+    brackets of a name are written with or without a backslash.
+    """
+    pattern = f"%{escape_like_pattern(_plain(words))}%"
+    holds = f"{text_sql} LIKE ? ESCAPE '\\'"
+    if words_pattern(words) in (pattern, "%%"):  # one word, or nothing but signs
+        return holds, [pattern]
+    # The quick test first: only the few texts it lets through are rewritten.
+    return (
+        f"({holds} AND {_plain_sql(text_sql)} LIKE ? ESCAPE '\\')",
+        [words_pattern(words), pattern],
+    )
+
+
+def _piece_condition(piece: _SearchPiece) -> Tuple[str, List[str]]:
+    """Condition: this piece stands in one of the texts of the picture."""
+    token, token_params = _holds_words("ipt.token", piece.token)
+    texts = [
+        _holds_words(text_sql, piece.caption)
+        for text_sql in (
+            _SIDECAR_CAPTION_NORMALIZED_SQL,
+            _CHARACTER_PROMPT_TEXT_NORMALIZED_SQL,
+            _NOTE_NORMALIZED_SQL,
+        )
+    ]
+    # What stands inside <tags>...</tags> is not in the token index.
+    tagged, tagged_params = _holds_words(_PROMPT_NORMALIZED_SQL, piece.caption)
+    texts.append((f"(instr(i.prompt, '</') > 0 AND {tagged})", tagged_params))
+    condition = (
+        "("
+        "LOWER(i.filename) LIKE ? ESCAPE '\\' "
+        "OR LOWER(COALESCE(i.checkpoint_normalized, '')) LIKE ? ESCAPE '\\'"
+        " OR EXISTS (SELECT 1 FROM image_prompt_tokens ipt "
+        f"WHERE ipt.image_id = i.id AND {token})"
+        f"{''.join(f' OR {text}' for text, _params in texts)}"
+        ")"
+    )
+    return condition, [
+        f"%{escape_like_pattern(piece.name)}%",
+        f"%{escape_like_pattern(piece.model)}%",
+        *token_params,
+        *(param for _text, params in texts for param in params),
+    ]
+
+
 def _apply_search_filter(conditions: List[str], params: List[Any],
                          search_query: Optional[str],
                          plan: Optional[SearchPlan] = None) -> tuple:
-    """Apply free-text search over filename, checkpoint, prompt and caption.
+    """Apply free-text search over filename, checkpoint, prompt, caption and note.
+
+    Commas part the search into pieces and every piece must be found, each
+    wherever it stands: "red eyes, blue hair" finds a picture with one in its
+    prompt and the other in its file name.
 
     Normalizes: lowercase and replace underscore with space.
 
@@ -245,7 +359,7 @@ def _apply_search_filter(conditions: List[str], params: List[Any],
         conditions: Current WHERE conditions list
         params: Current parameter list
         search_query: Search term to look for
-        plan: When given and the search index can serve every needle, an
+        plan: When given and the search index can serve a piece, an
             ``i.id IN (...)`` condition limits the pictures tested; the
             conditions below still decide, so the result is the same.
 
@@ -263,67 +377,19 @@ def _apply_search_filter(conditions: List[str], params: List[Any],
     if not search_query.strip():
         return conditions, params
 
-    raw_search = str(search_query or "").strip()
-    normalized_search = normalize_prompt_token(raw_search)
-    checkpoint_search = checkpoint_identity_key(raw_search) or raw_search.lower()
-    prompt_tokens = sorted(extract_prompt_tokens(raw_search) or [])
-    if not prompt_tokens and normalized_search:
-        prompt_tokens = [normalized_search]
-
-    token_conditions: List[str] = []
-    token_params: List[Any] = []
-    for token in prompt_tokens[:8]:
-        token_like = f"%{escape_like_pattern(token)}%"
-        token_conditions.append(
-            "EXISTS (SELECT 1 FROM image_prompt_tokens ipt "
-            "WHERE ipt.image_id = i.id AND ipt.token LIKE ? ESCAPE '\\')"
-        )
-        token_params.append(token_like)
-
-    prompt_clause = " OR ".join(token_conditions)
-    if prompt_clause:
-        prompt_clause = f" OR ({prompt_clause})"
-
-    caption_clause = ""
-    caption_params: List[Any] = []
-    if normalized_search:
-        caption_clause = (
-            f" OR {_SIDECAR_CAPTION_NORMALIZED_SQL} LIKE ? ESCAPE '\\'"
-            f" OR {_CHARACTER_PROMPT_TEXT_NORMALIZED_SQL} LIKE ? ESCAPE '\\'"
-            f" OR {_NOTE_NORMALIZED_SQL} LIKE ? ESCAPE '\\'"
-        )
-        like = f"%{escape_like_pattern(normalized_search)}%"
-        caption_params.append(like)
-        caption_params.append(like)
-        caption_params.append(like)
-
+    pieces = _search_pieces(search_query.strip())
     if plan is not None:
-        # One needle per branch: file name, checkpoint, caption/character text
-        # (all in the picture text) and the prompt tokens (token index).
-        prefilter = plan.text_prefilter(
-            [raw_search.lower(), checkpoint_search, normalized_search],
-            prompt_tokens[:8],
-        )
-        if prefilter:
-            conditions.append(prefilter[0])
-            params.extend(prefilter[1])
-
-    conditions.append(
-        "("
-        "LOWER(i.filename) LIKE ? ESCAPE '\\' "
-        "OR LOWER(COALESCE(i.checkpoint_normalized, '')) LIKE ? ESCAPE '\\'"
-        f"{prompt_clause}"
-        f"{caption_clause}"
-        ")"
-    )
-    params.extend(
-        [
-            f"%{escape_like_pattern(raw_search.lower())}%",
-            f"%{escape_like_pattern(checkpoint_search)}%",
-        ]
-    )
-    params.extend(token_params)
-    params.extend(caption_params)
+        for piece in pieces[:_MOST_LOOKUPS]:
+            # One needle per branch: file name, checkpoint, caption/character text
+            # (all in the picture text) and the prompt tokens (token index).
+            prefilter = plan.text_prefilter([piece.name, piece.model, piece.caption], [piece.token])
+            if prefilter:
+                conditions.append(prefilter[0])
+                params.extend(prefilter[1])
+    for piece in pieces:
+        condition, piece_params = _piece_condition(piece)
+        conditions.append(condition)
+        params.extend(piece_params)
 
     return conditions, params
 

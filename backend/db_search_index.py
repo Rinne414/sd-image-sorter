@@ -15,14 +15,15 @@ match, so the lookups are built to over-match, never under-match:
   with the same LIKE pattern against the one text column (a single pass over
   the index text, not the whole table of columns) and, for the token index,
   against the distinct tokens;
-* a needle with a backslash (the LIKE escape character) can change which text
-  its pattern matches, so there is no prefilter and the query scans as before.
+* the words of a needle are looked up one by one near each other: in a prompt a
+  line break may stand where the search has a space, and a backslash before a bracket.
 
 Depends only on ``db_helpers`` for the LIKE escaping (no cycle with the
 ``database`` facade).
 """
 
 import math
+import re
 import sqlite3
 from typing import Iterable, List, Optional, Sequence, Tuple
 
@@ -33,6 +34,11 @@ VOCAB = "prompt_token_vocab"
 VOCAB_FTS = "prompt_token_vocab_fts"
 
 MIN_TRIGRAM_CHARS = 3
+# How much more than the typed space may stand between two words of a needle
+# (line breaks, more spaces), and how many of its words, the longest, are looked up.
+WIDEST_GAP = 60
+MOST_WORDS = 8
+_BETWEEN_WORDS = re.compile(r"[\s()\\]+")
 
 # When is a word too common for the lookup to pay off? The lookup builds the list
 # of every matching picture before the query starts, which costs more than testing
@@ -62,13 +68,23 @@ def fts_phrase(needle: str) -> str:
     return '"' + needle.replace('"', '""') + '"'
 
 
-def _like_pattern(needle: str) -> str:
-    return f"%{escape_like_pattern(needle)}%"
+def _words(needle: str) -> List[str]:
+    """The words of a needle that the trigram index can look up, the longest first."""
+    words = {word for word in _BETWEEN_WORDS.split(needle) if len(word) >= MIN_TRIGRAM_CHARS}
+    return sorted(words, key=lambda word: (-len(word), word))[:MOST_WORDS]
 
 
-def usable(needle: str) -> bool:
-    """True when a lookup for ``needle`` cannot miss a picture its LIKE condition finds."""
-    return bool(needle) and "\\" not in needle
+def _fts_words(needle: str) -> str:
+    """FTS5 expression for the words of ``needle`` near each other."""
+    words = _words(needle)
+    if len(words) < 2:
+        return fts_phrase(words[0])
+    return f"NEAR({' '.join(map(fts_phrase, words))}, {len(needle) + WIDEST_GAP})"
+
+
+def words_pattern(needle: str) -> str:
+    """LIKE pattern: the words of ``needle`` in this order, whatever stands between them."""
+    return f"%{'%'.join(map(escape_like_pattern, filter(None, _BETWEEN_WORDS.split(needle))))}%"
 
 
 class SearchPlan:
@@ -115,10 +131,7 @@ class SearchPlan:
     @staticmethod
     def _split(needles: Iterable[str]) -> Tuple[List[str], List[str]]:
         unique = list(dict.fromkeys(needles))
-        return (
-            [n for n in unique if len(n) >= MIN_TRIGRAM_CHARS],
-            [n for n in unique if len(n) < MIN_TRIGRAM_CHARS],
-        )
+        return [n for n in unique if _words(n)], [n for n in unique if not _words(n)]
 
     def text_prefilter(
         self, doc_needles: Iterable[str], token_needles: Iterable[str] = ()
@@ -127,17 +140,13 @@ class SearchPlan:
 
         ``doc_needles`` are looked up in the picture text (file name, checkpoint,
         prompt, sidecar caption, character text); ``token_needles`` in the prompt
-        token index. Returns None when the index is missing or a needle cannot
-        be looked up safely, meaning the caller keeps its plain condition.
+        token index. Returns None when the index is missing or a needle is empty,
+        meaning the caller keeps its plain condition.
         """
         long_docs, short_docs = self._split(doc_needles)
         long_tokens, short_tokens = self._split(token_needles)
         everything = long_docs + short_docs + long_tokens + short_tokens
-        if (
-            not everything
-            or not self.has_text_index
-            or not all(usable(n) for n in everything)
-        ):
+        if not everything or not all(everything) or not self.has_text_index:
             return None
 
         parts: List[str] = []
@@ -146,24 +155,24 @@ class SearchPlan:
         doc_params: List[str] = []
         if long_docs:
             doc_lookup = f"SELECT rowid FROM {TEXT_FTS} WHERE {TEXT_FTS} MATCH ?"
-            doc_params = [" OR ".join(fts_phrase(n) for n in long_docs)]
+            doc_params = [" OR ".join(map(_fts_words, long_docs))]
             parts.append(doc_lookup)
             params.extend(doc_params)
         if short_docs:
             likes = " OR ".join(f"body {_LIKE}" for _ in short_docs)
             parts.append(f"SELECT rowid FROM {TEXT_FTS} WHERE {likes}")
-            params.extend(_like_pattern(n) for n in short_docs)
+            params.extend(map(words_pattern, short_docs))
         token_words: List[str] = []
         if long_tokens:
             token_words.append(
                 f"SELECT v.token FROM {VOCAB} v WHERE v.id IN "
                 f"(SELECT rowid FROM {VOCAB_FTS} WHERE {VOCAB_FTS} MATCH ?)"
             )
-            params.append(" OR ".join(fts_phrase(n) for n in long_tokens))
+            params.append(" OR ".join(map(_fts_words, long_tokens)))
         if short_tokens:
             likes = " OR ".join(f"v.token {_LIKE}" for _ in short_tokens)
             token_words.append(f"SELECT v.token FROM {VOCAB} v WHERE {likes}")
-            params.extend(_like_pattern(n) for n in short_tokens)
+            params.extend(map(words_pattern, short_tokens))
         if token_words:
             parts.append(
                 "SELECT ipt.image_id FROM image_prompt_tokens ipt WHERE ipt.token IN ("

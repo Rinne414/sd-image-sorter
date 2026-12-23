@@ -13,13 +13,15 @@ Merges up to three sources per query:
    ~140k tags sorted by post count, with danbooru category codes and
    alias lists. Aliases participate in matching (typing "boobs" suggests
    "breasts").
-3. **Chinese / Japanese aliases** — bundled MIT table derived from
-   StoryAura/Danbooru-Dataset-csv (``backend/assets/danbooru_zh.csv``).
-   A user drop-in at ``<DATA_DIR>/danbooru_zh.csv`` still wins, so
-   upgrades never overwrite a personal translation file. Accepted shape:
-   CSV where column 1 is the tag and column 2 a comma-joined list of CJK
-   aliases (header auto-detected). CJK queries fuzzy-match those aliases
-   and suggestions carry a ``zh`` display string.
+3. **Chinese / Japanese names** — the everyday words for the most used
+   tags (``services/everyday_names.py``), then the bundled MIT table derived
+   from StoryAura/Danbooru-Dataset-csv (``backend/assets/danbooru_zh.csv``).
+   A user drop-in at ``<DATA_DIR>/danbooru_zh.csv`` replaces that table and
+   wins over the everyday words, so upgrades never overwrite a personal
+   translation file. Accepted shape: CSV where column 1 is the tag and
+   column 2 a comma-joined list of CJK names (header auto-detected). CJK
+   queries match any part of those names, whole names first, and
+   suggestions carry a ``zh`` display string.
 
 The vocabulary loads lazily on first use (~0.5 s for 140k rows) and is
 cached for the process lifetime. Matching is a linear scan over the
@@ -36,6 +38,8 @@ import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from services import everyday_names
+
 logger = logging.getLogger(__name__)
 
 # Rows: (tag, count, category_code, match_blob) — match_blob is the
@@ -46,11 +50,16 @@ _VocabRow = Tuple[str, int, int, str]
 
 _LOCK = threading.Lock()
 _VOCAB: Optional[List[_VocabRow]] = None
-_ZH_DISPLAY: Optional[Dict[str, str]] = None  # tag -> first zh alias
+_ZH_DISPLAY: Optional[Dict[str, str]] = None  # tag -> the name to show
+# Behind the names the big table was translated with, always full width.
+_IN_A_BRACKET = re.compile("\uff08([^\uff08\uff09]+)\uff09$")
 _ZH_BLOBS: Optional[List[Tuple[str, str, int, int]]] = None  # zh_lower, tag, count, code
+_ZH_IS_OWN = False  # the names come from the user's own file
+_ZH_FOLDED: Tuple[Optional[list], List[str]] = (None, [])  # see folded_names()
 _VOCAB_INDEX: Optional[Dict[str, int]] = None  # tag -> vocab list index
 
 _CJK_RE = re.compile(r"[぀-ヿ㐀-䶿一-鿿豈-﫿]")
+_KANA_RE = re.compile(r"[ぁ-ゖァ-ヺ]")
 
 # Mirrors the mapping categorize_tag() applies to booru category names.
 _BOORU_CODE_TO_APP_CATEGORY = {
@@ -65,8 +74,12 @@ MAX_LIMIT = 50
 DEFAULT_LIMIT = 20
 
 
+def _bundled_assets() -> Path:
+    return Path(__file__).resolve().parent.parent / "assets"
+
+
 def _danbooru_csv_path() -> Path:
-    return Path(__file__).resolve().parent.parent / "assets" / "danbooru_tags.csv"
+    return _bundled_assets() / "danbooru_tags.csv"
 
 
 def _zh_csv_paths() -> List[Path]:
@@ -77,17 +90,18 @@ def _zh_csv_paths() -> List[Path]:
         paths.append(Path(config.DATA_DIR) / "danbooru_zh.csv")
     except Exception:  # pragma: no cover - config always importable in app
         pass
-    paths.append(Path(__file__).resolve().parent.parent / "assets" / "danbooru_zh.csv")
+    paths.append(_bundled_assets() / "danbooru_zh.csv")
     return paths
 
 
 def reset_cache() -> None:
     """Testing hook: drop the loaded vocabulary so paths can be re-resolved."""
-    global _VOCAB, _ZH_DISPLAY, _ZH_BLOBS, _VOCAB_INDEX
+    global _VOCAB, _ZH_DISPLAY, _ZH_BLOBS, _ZH_IS_OWN, _VOCAB_INDEX
     with _LOCK:
         _VOCAB = None
         _ZH_DISPLAY = None
         _ZH_BLOBS = None
+        _ZH_IS_OWN = False
         _VOCAB_INDEX = None
 
 
@@ -133,54 +147,94 @@ def _zh_count_and_code(tag: str, vocab: List[_VocabRow], vocab_index: Dict[str, 
         _name, count, code, _blob = vocab[idx]
         return int(count), int(code)
     try:
-        from danbooru_catalog import get_character
+        from danbooru_catalog import get_character, is_series
 
         character = get_character(tag)
-    except Exception:
-        character = None
-    if character:
-        return int(character.get("post_count") or 0), 4
+        if character:
+            return int(character.get("post_count") or 0), 4
+        if is_series(tag):
+            return 0, 3
+    except Exception as exc:
+        logger.debug("character catalog unavailable for %s: %s", tag, exc)
     return 0, 0
+
+
+def _read_zh_names(path: Path) -> Dict[str, List[str]]:
+    """``{tag: its Chinese and Japanese names}`` of one table file."""
+    names: Dict[str, List[str]] = {}
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.reader(f)
+        header = next(reader, None)
+        # Header-less two-column files are fine too: treat a first
+        # row whose second cell contains CJK as data, not header.
+        if header and len(header) >= 2 and _CJK_RE.search(header[1] or ""):
+            f.seek(0)
+            reader = csv.reader(f)
+        for parts in reader:
+            if len(parts) < 2:
+                continue
+            tag = _normalize_tag(parts[0])
+            listed = [name.strip() for name in (parts[1] or "").split(",") if name.strip()]
+            if tag and listed:
+                names[tag] = _without_the_bracket(listed) if "_(" in tag else listed
+    return names
+
+
+def _without_the_bracket(names: List[str]) -> List[str]:
+    """asuna（蔚蓝档案）,蔚蓝档案: the table also lists what stands in the bracket, which is
+    the name of the series and none of hers."""
+    inside = {found.group(1) for name in names if (found := _IN_A_BRACKET.search(name))}
+    return [name for name in names if name not in inside] or names
 
 
 def _load_zh_translations(
     vocab: List[_VocabRow], vocab_index: Dict[str, int]
-) -> Tuple[Dict[str, str], List[Tuple[str, str, int, int]]]:
-    display: Dict[str, str] = {}
-    blobs: List[Tuple[str, str, int, int]] = []
+) -> Tuple[Dict[str, str], List[Tuple[str, str, int, int]], bool]:
+    """The names to show, every name to search, and whether the user's own file gave them."""
+    table: Dict[str, List[str]] = {}
+    is_own = False
     for path in _zh_csv_paths():
         if not path.is_file():
             continue
         try:
-            with path.open("r", encoding="utf-8-sig", newline="") as f:
-                reader = csv.reader(f)
-                header = next(reader, None)
-                # Header-less two-column files are fine too: treat a first
-                # row whose second cell contains CJK as data, not header.
-                if header and len(header) >= 2 and _CJK_RE.search(header[1] or ""):
-                    f.seek(0)
-                    reader = csv.reader(f)
-                for parts in reader:
-                    if len(parts) < 2:
-                        continue
-                    tag = _normalize_tag(parts[0])
-                    zh_all = (parts[1] or "").strip()
-                    if not tag or not zh_all:
-                        continue
-                    display[tag] = zh_all.split(",")[0].strip() or zh_all
-                    count, code = _zh_count_and_code(tag, vocab, vocab_index)
-                    blobs.append((zh_all.lower(), tag, count, code))
+            table = _read_zh_names(path)
         except Exception as exc:
             logger.warning("Failed to load zh tag translations from %s: %s", path, exc)
             continue
-        blobs.sort(key=lambda item: item[2], reverse=True)
-        logger.info("Loaded %d zh tag translations from %s", len(display), path)
+        is_own = path.parent != _bundled_assets()
+        logger.info("Loaded %d zh tag translations from %s", len(table), path)
         break
-    return display, blobs
+
+    display: Dict[str, str] = {}
+    blobs: List[Tuple[str, str, int, int]] = []
+    everyday = everyday_names.rows()
+    for tag in dict.fromkeys([*table, *everyday]):
+        listed = table.get(tag, [])
+        spoken = everyday[tag].cjk if tag in everyday else ()
+        if is_own and listed:
+            names = [*listed, *spoken]
+            display[tag] = names[0]
+        else:
+            names = [*spoken, *listed]
+            # A Japanese name only when the table has no Chinese one.
+            display[tag] = next((n for n in names if not _KANA_RE.search(n)), names[0])
+        count, code = _zh_count_and_code(tag, vocab, vocab_index)
+        blobs.append((",".join(dict.fromkeys(names)).lower(), tag, count, code))
+    blobs.sort(key=lambda item: item[2], reverse=True)
+    return display, blobs, is_own
+
+
+def folded_names() -> List[str]:
+    """The names of ``_ZH_BLOBS``, row by row, in the spelling words are compared in."""
+    global _ZH_FOLDED
+    blobs = _ZH_BLOBS or []
+    if _ZH_FOLDED[0] is not blobs:
+        _ZH_FOLDED = (blobs, [everyday_names.fold(row[0]) for row in blobs])
+    return _ZH_FOLDED[1]
 
 
 def _ensure_loaded() -> None:
-    global _VOCAB, _ZH_DISPLAY, _ZH_BLOBS, _VOCAB_INDEX
+    global _VOCAB, _ZH_DISPLAY, _ZH_BLOBS, _ZH_IS_OWN, _VOCAB_INDEX
     if _VOCAB is not None:
         return
     with _LOCK:
@@ -203,11 +257,12 @@ def _ensure_loaded() -> None:
             vocab.sort(key=lambda row: row[1], reverse=True)
             index = {row[0]: i for i, row in enumerate(vocab)}
             logger.info("Merged %d extra StoryAura character tags into vocabulary", len(extras))
-        display, blobs = _load_zh_translations(vocab, index)
+        display, blobs, is_own = _load_zh_translations(vocab, index)
         # Publish fully-built structures last so readers never see partials.
         _VOCAB_INDEX = index
         _ZH_DISPLAY = display
         _ZH_BLOBS = blobs
+        _ZH_IS_OWN = is_own
         _VOCAB = vocab
 
 
@@ -324,17 +379,58 @@ def _scan_danbooru(q_norm: str, limit: int, seen: set) -> List[Dict[str, Any]]:
     return exact + prefix + contains
 
 
-def _scan_zh(q_lower: str, limit: int, seen: set) -> List[Dict[str, Any]]:
-    out: List[Dict[str, Any]] = []
-    for zh_blob, tag, count, code in _ZH_BLOBS or []:
-        if q_lower in zh_blob:
-            if tag in seen:
-                continue
-            seen.add(tag)
-            out.append(_entry(tag, count, "danbooru", code))
-            if len(out) >= limit:
-                break
-    return out
+def _named(typed: str) -> List[Tuple[str, int, int, bool]]:
+    """``(tag, count, code, is it called exactly that)`` for every tag with ``typed`` in a name."""
+    wanted = everyday_names.fold(typed)
+    return [
+        (tag, count, code, wanted in names.split(","))
+        for (_names, tag, count, code), names in zip(_ZH_BLOBS or [], folded_names())
+        if wanted in names
+    ]
+
+
+def library_tags_named(typed: str) -> List[Dict[str, Any]]:
+    """The library's tags with the Chinese or Japanese ``typed`` in their name.
+
+    ``{"tag", "count", "exact"}``, those called exactly that first, then the
+    ones with more pictures. Nothing for a word in Latin letters.
+    """
+    typed = typed.strip()
+    if not _CJK_RE.search(typed):
+        return []
+    import database
+
+    _ensure_loaded()
+    try:
+        rows = database.get_all_tags()
+    except sqlite3.Error as exc:
+        logger.warning("Library tags could not be read for a name search: %s", exc)
+        return []
+    exact: Dict[str, bool] = {}
+    for tag, _count, _code, is_exact in _named(typed):
+        exact[tag] = is_exact or exact.get(tag, False)
+    found = [
+        {"tag": row["tag"], "count": row["count"], "exact": exact[_normalize_tag(row["tag"])]}
+        for row in rows
+        if _normalize_tag(row["tag"]) in exact
+    ]
+    return sorted(found, key=lambda row: (not row["exact"], -row["count"], row["tag"]))
+
+
+def _scan_zh(typed: str, limit: int, seen: set) -> List[Dict[str, Any]]:
+    """Tags with a name containing ``typed``, those called exactly that first."""
+    exact: List[Dict[str, Any]] = []
+    contains: List[Dict[str, Any]] = []
+    for tag, count, code, is_exact in _named(typed):
+        if tag in seen:
+            continue
+        if is_exact:
+            exact.append(_entry(tag, count, "danbooru", code))
+        elif len(contains) < limit:
+            contains.append(_entry(tag, count, "danbooru", code))
+    found = (exact + contains)[:limit]
+    seen.update(item["tag"] for item in found)
+    return found
 
 
 def get_tag_info(tag: str) -> Dict[str, Any]:
@@ -378,13 +474,19 @@ def get_tag_info(tag: str) -> Dict[str, Any]:
     canonical = q_norm
     code = 0
     if idx is None:
-        q_lower = q_norm.lower()
-        padded = f",{q_lower},"
-        for zh_blob, zh_tag, _count, _code in _ZH_BLOBS or []:
-            if padded in f",{zh_blob},":
-                idx = index.get(zh_tag)
-                canonical = zh_tag
-                break
+        wanted = everyday_names.fold(q_norm)
+        named = [
+            row[1]
+            for row, names in zip(_ZH_BLOBS or [], folded_names())
+            if wanted in names and wanted in names.split(",")
+        ]
+        if named:
+            # The tag shown under this word, before one that only also uses it.
+            canonical = next(
+                (t for t in named if everyday_names.fold((_ZH_DISPLAY or {})[t]) == wanted),
+                named[0],
+            )
+            idx = index.get(canonical)
     if idx is not None:
         canonical, count, code, blob = vocab[idx]
         info["canonical"] = canonical
@@ -476,11 +578,17 @@ def suggest(q: str = "", limit: int = DEFAULT_LIMIT) -> Dict[str, Any]:
             lib_prefix.append(item)
         else:
             lib_contains.append(item)
+    for row in library_tags_named(raw)[:limit]:
+        tag_norm = _normalize_tag(row["tag"])
+        if tag_norm not in seen:
+            seen.add(tag_norm)
+            item = _entry(tag_norm, row["count"], "library")
+            (lib_exact if row["exact"] else lib_contains).append(item)
 
     dan: List[Dict[str, Any]] = []
     if q_norm:
         if _CJK_RE.search(raw):
-            dan = _scan_zh(raw.lower(), limit, seen)
+            dan = _scan_zh(raw, limit, seen)
         else:
             dan = _scan_danbooru(q_norm, limit, seen)
 

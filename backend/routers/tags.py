@@ -226,7 +226,9 @@ def read_words_as_tags(
     """Whole-name lookup of each word in the bundled tag-name table.
 
     Returns ``{"words": {word: {"tag", "pictures"}}}`` for the words it knows;
-    ``pictures`` is how many pictures of this library carry the tag.
+    ``pictures`` is how many pictures of this library carry the tag. Without
+    ``q`` the tables are loaded and nothing is looked up, so that the first
+    search does not wait for them.
     """
     from services import tag_word_lookup
 

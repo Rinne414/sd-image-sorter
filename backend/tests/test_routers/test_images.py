@@ -520,6 +520,19 @@ class TestSelectionIds:
             "total": 1,
         }
 
+    def test_selection_check_keeps_the_given_ids_the_filters_find(self, test_client, test_db_with_images):
+        """Only what the filters find comes back, in the order given, whatever the sort."""
+        comfyui_id, nai_id, *_rest = test_db_with_images["image_ids"]
+        body = {"image_ids": [999_999, nai_id, comfyui_id]}
+
+        everything = test_client.post("/api/images/selection-check", json=body)
+        only_comfyui = test_client.post("/api/images/selection-check", json={
+            **body, "filters": {"generators": ["comfyui"], "sortBy": "random"},
+        })
+
+        assert everything.json() == {"image_ids": [nai_id, comfyui_id]}
+        assert only_comfyui.json() == {"image_ids": [comfyui_id]}
+
     def test_selection_ids_rejects_invalid_sort(self, test_client, test_db_with_images):
         """Filtered selection should reject invalid sort values instead of silently guessing."""
         response = test_client.post("/api/images/selection-ids", json={

@@ -11,7 +11,7 @@ import csv
 import logging
 import threading
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +19,7 @@ _LOCK = threading.Lock()
 # tag -> (copyright, parent_tag, post_count)
 _CHARACTERS: Optional[Dict[str, Tuple[str, str, int]]] = None
 _CHARACTER_NAMES: Optional[Set[str]] = None
+_SERIES: Optional[FrozenSet[str]] = None  # every copyright of _CHARACTERS
 
 EXTRA_VOCAB_MIN_POSTS = 50
 
@@ -37,10 +38,11 @@ def _character_names_path() -> Path:
 
 def reset_catalog_for_tests() -> None:
     """Testing hook: drop loaded character tables so paths can be re-resolved."""
-    global _CHARACTERS, _CHARACTER_NAMES
+    global _CHARACTERS, _CHARACTER_NAMES, _SERIES
     with _LOCK:
         _CHARACTERS = None
         _CHARACTER_NAMES = None
+        _SERIES = None
 
 
 def _normalize_tag(raw: str) -> str:
@@ -121,6 +123,16 @@ def get_character(tag: str) -> Optional[Dict[str, object]]:
         "parent_tag": parent or "",
         "post_count": int(count),
     }
+
+
+def is_series(tag: str) -> bool:
+    """Whether some character of the catalog belongs to ``tag``."""
+    global _SERIES
+    _ensure_loaded()
+    series = _SERIES
+    if series is None:
+        series = _SERIES = frozenset(copyright_ for copyright_, _parent, _count in (_CHARACTERS or {}).values() if copyright_)
+    return _normalize_tag(tag) in series
 
 
 def get_character_tag_set() -> Set[str]:
