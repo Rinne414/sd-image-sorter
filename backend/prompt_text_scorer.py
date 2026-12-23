@@ -41,6 +41,8 @@ _FILE_EXT_RE = re.compile(
     re.IGNORECASE,
 )
 _URL_RE = re.compile(r"^[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+# One entry of a list of search patterns: ^logo$ or .*text.* (the face ^_^ is a tag).
+_SEARCH_PATTERN_RE = re.compile(r"^\^[a-z(.\\\[]|[\w)]\$$|^\.\*|\.\*$", re.IGNORECASE)
 
 # Input keys whose values are configuration, not prose — skipped at harvest.
 NON_PROMPT_KEYS = frozenset({
@@ -211,8 +213,14 @@ def _structure_score(text: str, tokens: Sequence[str]) -> float:
     return min(0.55, base + min(0.05, max(token_count, word_count // 4) * 0.005))
 
 
+def looks_like_search_patterns(text: str) -> bool:
+    """The rules of a prompt cleaner: a list of search patterns (``^logo$``, ``.*text.*``)."""
+    entries = [entry.strip() for entry in re.split(r"[\n,]", str(text or "")) if entry.strip()]
+    return bool(entries) and sum(1 for entry in entries if _SEARCH_PATTERN_RE.search(entry)) * 2 >= len(entries)
+
+
 def looks_like_non_prompt_value(text: str) -> bool:
-    """Values that are clearly configuration: paths, URLs, model files, JSON."""
+    """Values that are clearly configuration: paths, URLs, model files, JSON, search patterns."""
     stripped = str(text or "").strip().lstrip("\x00").strip()
     if stripped.startswith("ASCII") or stripped.startswith("UNICODE"):
         stripped = stripped.split("\x00", 1)[-1] if "\x00" in stripped else stripped[6:].lstrip()
@@ -228,7 +236,7 @@ def looks_like_non_prompt_value(text: str) -> bool:
     first = stripped.lstrip()[:1]
     if first in ("{", "["):
         return True
-    if re.fullmatch(r"[\d\s.,:x×-]+", stripped):
+    if re.fullmatch(r"[\d\s.,:x×-]+", stripped) or looks_like_search_patterns(stripped):
         return True
     # kjnodes Set/Get bus titles and other UI labels, not generation text.
     if "【" in stripped and "】" in stripped and not re.search(r"[,，、]", stripped):

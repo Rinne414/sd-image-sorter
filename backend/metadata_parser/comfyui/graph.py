@@ -407,11 +407,15 @@ class ComfyUIGraphMixin:
         self._consumer_map_cache.entry = (nodes, len(nodes), consumers)
         return consumers
 
-    def _comfyui_output_reaches_text_input(self, nodes: Dict[str, dict], node_id: str) -> bool:
+    def _comfyui_output_reaches_text_input(
+        self, nodes: Dict[str, dict], node_id: str, as_picture: bool = True
+    ) -> bool:
         """Walk consumers downstream: does this node's output land on a text input?
 
         Stops at generation roots; passes through anything else (PreviewAny,
         switches), so an LLM -> preview -> primitive.value chain is text.
+        ``as_picture=False`` does not follow an output that is taken in as a
+        picture: what a tagger later writes about it is not this node's text.
         """
         consumers = self._comfyui_consumer_map(nodes)
         seen: Set[str] = {node_id}
@@ -419,6 +423,8 @@ class ComfyUIGraphMixin:
         while queue:
             current = queue.pop()
             for consumer_id, key in consumers.get(current, []):
+                if not as_picture and key in self.COMFYUI_IMAGE_BRIDGE_KEYS:
+                    continue
                 if key in self._TEXT_SINK_INPUT_NAMES or self._is_numbered_text_key(key):
                     return True
                 if consumer_id in seen:
@@ -453,6 +459,22 @@ class ComfyUIGraphMixin:
         if nodes is None or node_id is None:
             return True
         return self._comfyui_output_reaches_text_input(nodes, str(node_id))
+
+    def _answers_about_a_picture(self, node: Dict[str, Any], nodes: Dict[str, dict], node_id: str) -> bool:
+        """True for a model that looks at a picture and writes text about it.
+
+        What is typed on it or wired to its text input is the question asked,
+        not the prompt. Decided by structure: a picture is wired in and the
+        output lands on a text input (an edit encoder's goes to a sampler).
+        """
+        inputs = node.get("inputs") if isinstance(node, dict) else None
+        if not isinstance(inputs, dict) or not any(
+            isinstance(inputs.get(key), (list, tuple)) for key in self.COMFYUI_IMAGE_BRIDGE_KEYS
+        ):
+            return False
+        return not self._is_comfyui_generation_root(node) and self._comfyui_output_reaches_text_input(
+            nodes, str(node_id), as_picture=False
+        )
 
     def _is_comfyui_generation_root(self, node: Dict[str, Any]) -> bool:
         """True for a node that turns conditioning into pixels.
@@ -551,7 +573,9 @@ class ComfyUIGraphMixin:
            ``_is_text_bearing_model_patch``), plus nodes consuming an upstream
            value (ShowText displays of the executed prompt). An instruct node
            is a barrier: kept as an anchor for its displays, it contributes
-           no text and nothing behind its instruction inputs is reached.
+           no text and nothing behind its instruction inputs is reached. A
+           model asked about a picture contributes no text either; only its
+           picture is followed.
         2. Without a root, text encoders play that role.
         3. Without either, this graph has no generation step: only standalone
            text holders (no links in or out) are kept, because such a graph
@@ -582,6 +606,17 @@ class ComfyUIGraphMixin:
             node_id for node_id, node in nodes.items()
             if self._is_comfyui_instruct_node(node, nodes, node_id)
         }
+        asked = {
+            node_id for node_id, node in nodes.items()
+            if node_id not in instruct and self._answers_about_a_picture(node, nodes, node_id)
+        }
+        for node_id in asked:
+            walk_refs[node_id] = [
+                ref
+                for key in self.COMFYUI_IMAGE_BRIDGE_KEYS
+                for ref in self._iter_comfyui_input_refs(nodes[node_id]["inputs"].get(key))
+                if ref in nodes and ref != node_id
+            ]
         image_consumed: Set[str] = set()
         for node in nodes.values():
             inputs = node.get("inputs") if isinstance(node, dict) and isinstance(node.get("inputs"), dict) else {}
@@ -628,7 +663,7 @@ class ComfyUIGraphMixin:
                 continue
             if node.get("_ui_mode") in (2, 4) or node.get("_ui_no_outputs"):
                 eligible.discard(node_id)
-        return eligible, instruct
+        return eligible, instruct | asked
 
     def _first_prompt_like_widget(self, string_widgets: List[str]) -> Optional[str]:
         """Pick the first widget string that reads as a prompt, any node class."""

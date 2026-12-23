@@ -1,0 +1,110 @@
+{
+  "name": "one-encoder-with-its-own-negative",
+  "description": "The same kind of encoder with a written negative_prompt: each side gets the text its input is named for.",
+  "prompt_data": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "9": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "5": {
+      "class_type": "TextEncodeQwenImage21",
+      "inputs": {
+        "clip": [
+          "2",
+          0
+        ],
+        "prompt": "a small lighthouse on a cliff, morning fog",
+        "negative_prompt": "people, boats, text",
+        "resolution": 1024
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen_2.5_vl_7b.safetensors",
+        "type": "qwen_image"
+      }
+    },
+    "10": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 42,
+        "steps": 12,
+        "cfg": 4.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "5",
+          0
+        ],
+        "negative": [
+          "5",
+          1
+        ],
+        "latent_image": [
+          "9",
+          0
+        ]
+      }
+    },
+    "20": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "10",
+          0
+        ],
+        "vae": [
+          "19",
+          0
+        ]
+      }
+    },
+    "19": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_vae.safetensors"
+      }
+    },
+    "21": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "ComfyUI",
+        "images": [
+          "20",
+          0
+        ]
+      }
+    }
+  },
+  "expect": {
+    "positive_contains": [
+      "small lighthouse"
+    ],
+    "positive_not_contains": [
+      "boats"
+    ],
+    "negative_contains": [
+      "people, boats, text"
+    ],
+    "negative_not_contains": [
+      "lighthouse"
+    ]
+  }
+}

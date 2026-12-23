@@ -1,0 +1,160 @@
+{
+  "name": "tag-generator-reads-the-negative-prompt",
+  "description": "A tag generator in the prompt's chain reads the negative prompt through an input of that name (Raffle: negative_prompt). The list of faults stood in the middle of the prompt.",
+  "prompt_data": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "anima_preview.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "clip_l.safetensors",
+        "type": "stable_diffusion"
+      }
+    },
+    "3": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "10": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "masterpiece, best quality, a red bicycle"
+      }
+    },
+    "11": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "worst quality, low quality, lowres, blurry"
+      }
+    },
+    "12": {
+      "class_type": "Raffle",
+      "inputs": {
+        "seed": 7,
+        "filter_out_tags": "monochrome, comic",
+        "negative_prompt": [
+          "11",
+          0
+        ]
+      }
+    },
+    "13": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": [
+          "12",
+          0
+        ]
+      }
+    },
+    "14": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": [
+          "10",
+          0
+        ],
+        "string_b": [
+          "13",
+          0
+        ],
+        "delimiter": "\n"
+      }
+    },
+    "15": {
+      "class_type": "PrimitiveStringMultiline",
+      "inputs": {
+        "value": "leaning on a white wall, summer"
+      }
+    },
+    "16": {
+      "class_type": "StringConcatenate",
+      "inputs": {
+        "string_a": [
+          "14",
+          0
+        ],
+        "string_b": [
+          "15",
+          0
+        ],
+        "delimiter": "\n"
+      }
+    },
+    "20": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": [
+          "16",
+          0
+        ],
+        "clip": [
+          "2",
+          0
+        ]
+      }
+    },
+    "21": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": [
+          "11",
+          0
+        ],
+        "clip": [
+          "2",
+          0
+        ]
+      }
+    },
+    "30": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 42,
+        "steps": 20,
+        "cfg": 4.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "20",
+          0
+        ],
+        "negative": [
+          "21",
+          0
+        ],
+        "latent_image": [
+          "3",
+          0
+        ]
+      }
+    }
+  },
+  "expect": {
+    "positive_contains": [
+      "a red bicycle",
+      "leaning on a white wall"
+    ],
+    "positive_not_contains": [
+      "lowres",
+      "monochrome"
+    ],
+    "negative_contains": [
+      "worst quality, low quality, lowres, blurry"
+    ]
+  }
+}

@@ -55,6 +55,7 @@ from .constants import ParserVocabularyMixin
 from .exif_xmp import ExifXmpMixin
 from .model_assets import ModelAssetsMixin
 from .novelai import NovelAIMixin
+from .prompt_sides import PromptSidesMixin
 from .webui import WebUIMixin
 
 logger = logging.getLogger(__name__)
@@ -305,6 +306,7 @@ class MetadataParser(
     ComfyUIGraphMixin,
     ComfyUITextTraceMixin,
     ComfyUITraceMemoMixin,
+    PromptSidesMixin,
 ):
     """Parse metadata from SD-generated images to detect source and extract prompts."""
 
@@ -718,6 +720,12 @@ class MetadataParser(
         return None
 
     def _detect_and_parse(self, metadata: dict, image_path: Optional[str] = None, file_size: int = 0) -> Dict[str, Any]:
+        """What the metadata says, with the same text on both prompt sides counted once."""
+        parsed = self._detect_and_parse_sources(metadata, image_path=image_path, file_size=file_size)
+        prompt, negative = self._count_once(parsed.get("prompt"), parsed.get("negative_prompt"))
+        return {**parsed, "prompt": prompt, "negative_prompt": negative}
+
+    def _detect_and_parse_sources(self, metadata: dict, image_path: Optional[str] = None, file_size: int = 0) -> Dict[str, Any]:
         """
         Detect generator type and extract prompts, checkpoint, loras, and extended info.
         Returns a dict with keys: generator, prompt, negative_prompt, checkpoint, loras,

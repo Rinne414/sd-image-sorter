@@ -98,7 +98,7 @@ class ComfyUITraceMemoMixin:
         """
         if not isinstance(node, dict):
             return False
-        if self._is_comfyui_instruct_node(node, nodes, node_id):
+        if self._is_comfyui_instruct_node(node, nodes, node_id) or self._answers_about_a_picture(node, nodes, node_id):
             return True
         words = [word.lower() for word in self._CLASS_WORD_RE.findall(str(node.get("class_type") or ""))]
         return bool(self._RUNTIME_SOURCE_WORDS.intersection(words)) or "promptexpand" in "".join(words)

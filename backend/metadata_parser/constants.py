@@ -9,7 +9,7 @@
 # __init__.py (stage 3); see tests/test_metadata_parser_pins.py.
 from typing import Optional, Dict, Tuple, Set
 
-PARSED_METADATA_VERSION = 12
+PARSED_METADATA_VERSION = 13
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _MAX_PNG_CHUNK_BYTES = 64 * 1024 * 1024       # 64 MB – generous cap for any single PNG chunk
 _MAX_DECOMPRESSED_BYTES = 64 * 1024 * 1024    # 64 MB – cap for zlib-decompressed text data
@@ -198,6 +198,9 @@ class ParserVocabularyMixin:
         },
         # Two pipes out: the base pipe and the refiner pipe.
         "DetailerPipeToBasicPipe": {0: "basic_pipe", 1: "refiner_basic_pipe"},
+        # ComfyUI-Easy-Use
+        "easy pipeOut": {0: "basic_pipe", 2: "positive", 3: "negative"},
+        "easy pipeEdit": {0: "basic_pipe", 2: "positive", 3: "negative"},
     }
     # Nodes that BUILD or EDIT a pipe: their positive/negative inputs (when
     # wired) are the channel's source; otherwise the channel comes from the
@@ -212,6 +215,9 @@ class ParserVocabularyMixin:
         "BasicPipeToDetailerPipe": ("basic_pipe",),
         "BasicPipeToDetailerPipeSDXL": ("base_basic_pipe", "refiner_basic_pipe_opt"),
         "AnyPipeToBasic": ("any_pipe",),
+        "easy pipeIn": ("pipe",),
+        "easy pipeEditPrompt": ("pipe",),
+        "easy pipeToBasicPipe": ("pipe",),
     }
 
     COMFYUI_MODEL_FILE_EXTENSIONS = (

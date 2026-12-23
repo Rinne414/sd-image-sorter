@@ -9,6 +9,7 @@
 # __init__.py (stage 3); see tests/test_metadata_parser_pins.py.
 import json
 import logging
+import re
 from typing import Optional, Dict, Any, Tuple, List, Set
 
 logger = logging.getLogger(__name__)
@@ -37,8 +38,8 @@ class ComfyUITextTraceMixin:
         2. If 1 CLIPTextEncode node → positive only
         3. If 3+ CLIPTextEncode nodes → all as positive
         """
-        positive_texts = []
-        negative_texts = []
+        positive_texts: List[str] = []
+        negative_texts: List[str] = []
 
         # Find sampler nodes (KSampler family + custom *Sampler with pos/neg)
         sampler_nodes = []
@@ -69,16 +70,19 @@ class ComfyUITextTraceMixin:
                         # some custom guiders spell it ``cond``.
                         pos_ref = guider_inputs.get("conditioning", guider_inputs.get("cond"))
 
-            # Trace positive conditioning. A hires or refiner pass reuses the
-            # same conditioning, so a text already collected is not repeated.
-            if pos_ref:
-                texts = self._trace_texts(pos_ref, nodes, side="positive")
-                positive_texts.extend(t for t in texts if t not in positive_texts)
-
-            # Trace negative conditioning
-            if neg_ref:
-                texts = self._trace_texts(neg_ref, nodes, side="negative")
-                negative_texts.extend(t for t in texts if t not in negative_texts)
+            # One node may make both conditionings, so the two sides are read
+            # together and told apart (metadata_parser/prompt_sides.py).
+            positive, negative = self._separate_prompt_sides(
+                self._trace_texts_with_source(pos_ref, nodes, side="positive") if pos_ref else [],
+                self._trace_texts_with_source(neg_ref, nodes, side="negative") if neg_ref else [],
+                nodes,
+            )
+            # A hires or refiner pass reuses the same conditioning, so a text
+            # already collected is not repeated.
+            for found, collected in ((positive, positive_texts), (negative, negative_texts)):
+                for item in found:
+                    if item.get("text") and item["text"] not in collected:
+                        collected.append(item["text"])
 
         pos_result = "\n".join(positive_texts) if positive_texts else None
         neg_result = "\n".join(negative_texts) if negative_texts else None
@@ -224,7 +228,11 @@ class ComfyUITextTraceMixin:
             return []
         node = nodes.get(node_id) or {}
         inputs = node.get("inputs", {}) if isinstance(node.get("inputs"), dict) else {}
-        pipe_ref = next((val for val in inputs.values() if isinstance(val, (list, tuple)) and len(val) >= 2), None)
+        pipe_ref = inputs.get("pipe") or next(
+            (val for val in inputs.values() if isinstance(val, (list, tuple)) and len(val) >= 2), None
+        )
+        if self._channel_input(inputs, channel):
+            pipe_ref = [node_id, 0]  # an editor with outputs: what is wired here comes first
         return self._trace_pipe_channel(pipe_ref, channel, nodes, visited, depth + 1, side)
 
     def _trace_pipe_channel(self, pipe_ref: Any, channel: str, nodes: Dict[str, dict], visited: Set[str],
@@ -252,6 +260,20 @@ class ComfyUITextTraceMixin:
             if class_type in ("Reroute", "ReroutePrimitive"):
                 ref = next((val for val in inputs.values() if isinstance(val, (list, tuple))), None)
                 continue
+            # A node that wires or writes the channel is its source, also the
+            # loaders and editors we have no entry for.
+            wired = self._channel_input(inputs, channel)
+            if isinstance(wired, (list, tuple)) and len(wired) >= 2:
+                nested = set(visited)
+                nested.add(node_id)
+                return self._trace_to_text_with_source(list(wired), nodes, nested, depth, side=side or channel_side)
+            if isinstance(wired, str) and wired.strip():
+                return [{
+                    "text": wired.strip(),
+                    "source_node_id": node_id,
+                    "source_class_type": class_type,
+                    "source_key": channel,
+                }]
             slots = self.COMFYUI_FROM_PIPE_OUTPUTS.get(class_type)
             if slots is not None:
                 # A pipe passthrough slot (FromBasicPipe_v2 slot 0, DetailerPipeToBasicPipe).
@@ -275,18 +297,6 @@ class ComfyUITextTraceMixin:
                     if traced:
                         return traced
                 return []
-            wired = inputs.get(channel)
-            if isinstance(wired, (list, tuple)) and len(wired) >= 2:
-                nested = set(visited)
-                nested.add(node_id)
-                return self._trace_to_text_with_source(wired, nodes, nested, depth, side=side or channel_side)
-            if isinstance(wired, str) and wired.strip():
-                return [{
-                    "text": wired.strip(),
-                    "source_node_id": node_id,
-                    "source_class_type": class_type,
-                    "source_key": channel,
-                }]
             if channel.startswith("refiner_"):
                 refiner_key = next((key for key in pipe_keys if "refiner" in key), None)
                 if refiner_key is not None:
@@ -348,7 +358,7 @@ class ComfyUITextTraceMixin:
         # A text-writing instruct model's inputs are instructions, not the
         # prompt (see _is_comfyui_instruct_node); only its image links may
         # lead back to a queue-time literal such as a DanbooruGallery selection.
-        if self._is_comfyui_instruct_node(node, nodes, node_id):
+        if self._is_comfyui_instruct_node(node, nodes, node_id) or self._answers_about_a_picture(node, nodes, node_id):
             for key in self.COMFYUI_IMAGE_BRIDGE_KEYS:
                 val = inputs.get(key)
                 if isinstance(val, (list, tuple)) and len(val) >= 2:
@@ -569,7 +579,7 @@ class ComfyUITextTraceMixin:
         # inputs are instructions and its output is generated at run time.
         # Only the image bridge may continue; the conditioning bridge must
         # not walk into its instruction links.
-        if self._is_comfyui_instruct_node(node, nodes, node_id):
+        if self._is_comfyui_instruct_node(node, nodes, node_id) or self._answers_about_a_picture(node, nodes, node_id):
             bridge_visited = set(visited)
             bridge_visited.add(node_id)
             for key in self.COMFYUI_IMAGE_BRIDGE_KEYS:
@@ -704,11 +714,11 @@ class ComfyUITextTraceMixin:
         # excluded: tracing KSampler.negative through ControlNetApply must
         # ride its "negative" input, never resolve via "positive" (corpus
         # case controlnet-apply-chain caught exactly that).
-        side_channel = "negative" if side == "negative" else "positive"
+        side_channel, side_short = ("negative", "neg") if side == "negative" else ("positive", "pos")
         for key in ["populated_text", "text_0", "result",
                     "text", "t5xxl", "text_g", "text_l", "clip_l", "clip_g",
                     "prompt", "base_prompt", "user_prompt",
-                    side_channel, "string", "String", "STRING", "value",
+                    side_channel, side_short, "string", "String", "STRING", "value",
                     "conditioning"]:
             value = inputs.get(key)
             if isinstance(value, str) and value.strip():
@@ -743,8 +753,8 @@ class ComfyUITextTraceMixin:
         # text key missed, follow the remaining links except known non-text
         # plumbing — the first chain that yields text wins. Only reached when
         # the node would otherwise dead-end, so already-parsing workflows are
-        # unaffected. The opposite side's channel stays off-limits here too.
-        opposite_channel = "positive" if side == "negative" else "negative"
+        # unaffected. The opposite side's channel stays off-limits here too: a
+        # tag generator in the prompt's chain may read the negative prompt.
         for key, val in inputs.items():
             if not isinstance(val, (list, tuple)) or len(val) < 2:
                 continue
@@ -753,7 +763,7 @@ class ComfyUITextTraceMixin:
                 continue
             if lowered in self.COMFYUI_IMAGE_BRIDGE_KEYS:
                 continue
-            if lowered == opposite_channel:
+            if self._names_other_side(lowered, side):
                 continue
             traced = self._trace_to_text_with_source(val, nodes, bridge_visited, depth + 1, side=side)
             if traced:
@@ -806,13 +816,14 @@ class ComfyUITextTraceMixin:
             return False
         if cur in cand:
             return True
-        # Concat/Get-Set fragments: every comma token of current must appear
-        # as an exact substring of candidate. Do NOT use fuzzy token-in-string
+        # Concat/Get-Set fragments: every token of current must appear as an
+        # exact substring of candidate (joined parts stand on lines of their
+        # own, so a line ends a token too). Do NOT use fuzzy token-in-string
         # matching ("day" vs "daylight") — that lets a longer stale ShowText
         # cache beat a live Danbooru/VLM prompt that shares generic tags.
         fragments = [
             token.strip()
-            for token in cur.split(",")
+            for token in re.split(r"[,\n]", cur)
             if token.strip() and len(token.strip()) > 2
         ]
         if len(fragments) < 2:
@@ -950,17 +961,14 @@ class ComfyUITextTraceMixin:
         """
         converted = self._workflow_ui_to_prompt_data(workflow)
         if converted:
-            pos, neg = self._trace_sampler_prompts(converted)
-            if not pos or not neg:
-                harvest_pos, harvest_neg = self._collect_text_from_nodes(converted)
-                if not pos:
-                    pos = harvest_pos
-                elif harvest_pos and self._is_completed_prompt_form(harvest_pos, pos):
-                    pos = harvest_pos
-                if not neg:
-                    neg = harvest_neg
-                elif harvest_neg and self._is_completed_prompt_form(harvest_neg, neg):
-                    neg = harvest_neg
+            # A display node may keep the whole executed prompt of which the
+            # trace could only put together the parts.
+            pos, neg = (
+                harvested if not traced or self._is_completed_prompt_form(harvested, traced) else traced
+                for traced, harvested in zip(
+                    self._trace_sampler_prompts(converted), self._collect_text_from_nodes(converted)
+                )
+            )
             if pos or neg:
                 return (pos, neg)
 

@@ -14,6 +14,8 @@ Fixture format (see also scripts/extract_workflow_fixture.py):
         "positive_contains":     ["substr", ...],   # all must appear
         "positive_not_contains": ["substr", ...],   # none may appear
         "negative_contains":     ["substr", ...],
+        "negative_not_contains": ["substr", ...],
+        "negative_is_empty":     true,              # the file has no negative prompt
         "checkpoint_contains":   "substr" | null,
         "loras_contain":         ["substr", ...]
       }
@@ -70,6 +72,13 @@ def test_workflow_shape_parses_as_expected(case):
         assert fragment.lower() in neg.lower(), (
             f"{case['name']}: negative missing {fragment!r}\ngot: {neg!r}"
         )
+    for fragment in expect.get("negative_not_contains", []):
+        if neg is not None:
+            assert fragment.lower() not in neg.lower(), (
+                f"{case['name']}: negative must NOT contain {fragment!r}\ngot: {neg!r}"
+            )
+    if expect.get("negative_is_empty"):
+        assert not neg, f"{case['name']}: there is no negative prompt\ngot: {neg!r}"
     checkpoint_fragment = expect.get("checkpoint_contains")
     if checkpoint_fragment:
         assert checkpoint is not None, f"{case['name']}: checkpoint is None"

@@ -1,0 +1,167 @@
+{
+  "name": "easy-pipe-pos-and-neg",
+  "description": "ComfyUI-Easy-Use pipes name their channels pos and neg (easy pipeIn / easy pipeOut slots 2 and 3). The first link that led to any text answered for both sides, so the list of faults became the prompt.",
+  "prompt_data": {
+    "1": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "qwen_image_2.1.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "9": {
+      "class_type": "EmptyLatentImage",
+      "inputs": {
+        "width": 1024,
+        "height": 1024,
+        "batch_size": 1
+      }
+    },
+    "76": {
+      "class_type": "WeiLinPromptToString",
+      "inputs": {
+        "positive": "two foxes on a stone bridge, autumn leaves",
+        "negative": "worst quality, bad anatomy, watermark"
+      }
+    },
+    "75": {
+      "class_type": "WeiLinComfyUIPromptToLoras",
+      "inputs": {
+        "positive": [
+          "76",
+          0
+        ],
+        "negative": [
+          "76",
+          1
+        ],
+        "opt_clip": [
+          "2",
+          0
+        ],
+        "opt_model": [
+          "1",
+          0
+        ]
+      }
+    },
+    "2": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "clip_l.safetensors",
+        "type": "stable_diffusion"
+      }
+    },
+    "43": {
+      "class_type": "ConditioningSetTimestepRange",
+      "inputs": {
+        "start": 0.0,
+        "end": 0.7,
+        "conditioning": [
+          "75",
+          2
+        ]
+      }
+    },
+    "122": {
+      "class_type": "easy pipeIn",
+      "inputs": {
+        "model": [
+          "75",
+          0
+        ],
+        "pos": [
+          "75",
+          1
+        ],
+        "neg": [
+          "43",
+          0
+        ],
+        "latent": [
+          "9",
+          0
+        ]
+      }
+    },
+    "125": {
+      "class_type": "easy pipeOut",
+      "inputs": {
+        "pipe": [
+          "122",
+          0
+        ]
+      }
+    },
+    "10": {
+      "class_type": "KSampler",
+      "inputs": {
+        "seed": 42,
+        "steps": 12,
+        "cfg": 5.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "model": [
+          "1",
+          0
+        ],
+        "positive": [
+          "125",
+          2
+        ],
+        "negative": [
+          "125",
+          3
+        ],
+        "latent_image": [
+          "9",
+          0
+        ]
+      }
+    },
+    "20": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "10",
+          0
+        ],
+        "vae": [
+          "19",
+          0
+        ]
+      }
+    },
+    "19": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "qwen_image_vae.safetensors"
+      }
+    },
+    "21": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "filename_prefix": "ComfyUI",
+        "images": [
+          "20",
+          0
+        ]
+      }
+    }
+  },
+  "expect": {
+    "positive_contains": [
+      "two foxes"
+    ],
+    "positive_not_contains": [
+      "bad anatomy"
+    ],
+    "negative_contains": [
+      "bad anatomy"
+    ],
+    "negative_not_contains": [
+      "foxes"
+    ]
+  }
+}

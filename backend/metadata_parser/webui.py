@@ -218,6 +218,7 @@ class WebUIMixin:
                 merged.append(normalized)
             loras = merged
 
+        prompt, negative = self._without_placeholders(prompt, negative)
         return (prompt, negative, checkpoint, loras, gen_params if gen_params else None)
 
     def _extract_webui_loras_from_metadata(self, params: str, gen_params: Optional[Dict[str, Any]]) -> List[str]:
