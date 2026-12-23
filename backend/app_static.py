@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import logging
 import os
 import re
@@ -85,6 +87,25 @@ def inject_static_cache_busters(html: str, *, frontend_path: str, app_version: s
     return _STATIC_CACHE_BUST_RE.sub(replace, html)
 
 
+_INLINE_SCRIPT_RE = re.compile(r"<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>", re.DOTALL)
+
+
+def page_security_policy(html: str) -> str:
+    """The page may run the program's own script files, and nothing else.
+
+    It shows words out of other people's pictures (prompts, model names, file
+    names). If one of them ever reached the markup as code, the browser would
+    refuse to run it. A script written into the page itself is allowed by the
+    digest of its text; handlers in attributes (``onclick="..."``) never are.
+    """
+    digests = {
+        base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii")
+        for text in _INLINE_SCRIPT_RE.findall(html)
+    }
+    allowed = " ".join(["'self'", *(f"'sha256-{digest}'" for digest in sorted(digests))])
+    return f"script-src {allowed}; object-src 'none'; base-uri 'none'"
+
+
 def mount_frontend_static(app: FastAPI, *, frontend_path: str) -> None:
     """Mount the frontend static directory when present."""
     if os.path.exists(frontend_path):
@@ -108,7 +129,10 @@ def serve_frontend_index(*, frontend_path: str, app_version: str):
         return HTMLResponse(
             content=html,
             status_code=200,
-            headers={"Cache-Control": "no-cache"},
+            headers={
+                "Cache-Control": "no-cache",
+                "Content-Security-Policy": page_security_policy(html),
+            },
         )
     except OSError as exc:
         logger.warning("Falling back to FileResponse for index.html: %s", exc)

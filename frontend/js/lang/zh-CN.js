@@ -819,6 +819,7 @@ window.I18nLang_zhCN = {
     'color.openAnalysisTab': '打开色彩分析',
     'color.openAnalysisTabWithCount': '打开色彩分析（{count}）',
     'color.bannerDismiss': '隐藏',
+    'color.copyCode': '复制 {code}',
     'color.toastTitle': '色彩分析',
     'color.pause': '暂停',
     'color.runHidden': '后台运行',

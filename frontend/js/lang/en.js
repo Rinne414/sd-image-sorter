@@ -817,6 +817,7 @@ window.I18nLang_en = {
     'color.openAnalysisTab': 'Open Color Analysis',
     'color.openAnalysisTabWithCount': 'Open Color Analysis ({count})',
     'color.bannerDismiss': 'Hide',
+    'color.copyCode': 'Copy {code}',
     'color.toastTitle': 'Color analysis',
     'color.pause': 'Pause',
     'color.runHidden': 'Run hidden',

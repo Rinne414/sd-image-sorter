@@ -649,8 +649,12 @@ a.reader-lora-tag:hover { opacity: 0.8; text-decoration: underline; }
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(var(--accent-rgb), 0.05);
     color: var(--text-secondary);
+    font-family: inherit;
     font-size: var(--fs-label);
+    cursor: pointer;
 }
+
+.reader-color-swatch:hover { background: rgba(255, 255, 255, 0.08); }
 
 .reader-color-swatch .swatch-dot {
     width: 12px;

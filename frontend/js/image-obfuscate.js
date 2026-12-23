@@ -718,10 +718,8 @@
             this._renderQueue();
         },
 
-        _escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = String(text || '');
-            return div.innerHTML;
+        _escapeHtml(value) {
+            return window.escapeHtml(value);
         },
 
         // ── Preview Modal ─────────────────────────────────────────

@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **A picture can no longer run code in the program**: names in a picture's data (LoRA, model, sampler) were put into the Read Image page in a way that let a quote in the name end the text and add code after it. A picture made for that could have run its code when the mouse passed over the name. Names are only ever text now, and the browser is told to run the program's own files and nothing else, so such code would not run even if a page got it wrong again.
+  - **图片再也不能在程序里运行代码**：图片数据里的名称（LoRA、模型、采样器）放进“读图”页时，名称里的引号可以让后面的文字变成代码；别人特意做的图片，鼠标划过那个名称就可能运行它。现在名称永远只是文字，浏览器也只允许运行程序自己的文件，就算以后哪个页面又出错，这样的代码也不会运行。
 - **Automatic censoring uses the graphics card**: the bundled detector ran almost entirely on the processor on Windows, about 2 seconds a picture. It now runs on an NVIDIA card, about seven times faster. Every picture is checked twice there, and when the two answers differ the processor decides, so a graphics card error cannot leave a picture uncovered.
   - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快约七倍。每张图会在显卡上检测两次，两次结果不一致时改由处理器重算，显卡出错也不会让图片漏掉打码。
 - **No usage reports from the libraries either**: the library that runs `.pt` detection models told Google Analytics each time it was used (an id made from this computer's network card, the processor name and version numbers; no pictures, names or settings), and the official Windows build of ONNX Runtime reports usage events to Microsoft through Windows. The README said there was no telemetry, so both are switched off now, together with the same switch of the Hugging Face library.

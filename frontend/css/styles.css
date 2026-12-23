@@ -163,6 +163,7 @@
     margin-top: 8px;
 }
 .modal-color-swatch {
+    font-family: inherit;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -179,6 +180,7 @@
 .modal-color-swatch:hover {
     background: rgba(255,255,255,0.08);
 }
+.modal-color-share { opacity: 0.5; }
 .modal-color-swatch .swatch-dot {
     width: 14px;
     height: 14px;

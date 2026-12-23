@@ -826,6 +826,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `server-watch.js`: Server watch: says so when the program's own server has stopped.
 - `settings-tabs.js`: Settings & Models modal — section tabs (v3.5.0 audit, design rule 6).
 - `smart-folders.js`: Smart Folders v1 — pinned filter presets as live sidebar entries.
+- `sorting-sub.js`: The two halves of the Organize page: Auto-Separate and Manual Sort.
 - `subject-fixes.js`: Subject-count fixes in the Dataset Maker health check.
 - `target-model.js`: Target base-model profiles for LoRA dataset prep (standing optimize
 - `trait-pruner.js`: TraitPruner (P1-17) — reviewable character-trait pruning checklist.
@@ -864,6 +865,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `a11y.js`: SD Image Sorter - Accessibility Utilities
 - `click-guard.js`: Global button click guard — prevents double-click / rapid-fire issues.
+- `color-swatches.js`: A picture's main colours as small buttons; pressing one copies its code.
 - `dom.js`: @fileoverview DOM utilities for element selection and manipulation
 - `errors.js`: @fileoverview User-friendly error message utilities
 - `filters.js`: SD Image Sorter - Filter Summary Utilities
@@ -1024,9 +1026,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 544 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 545 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 240 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 241 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

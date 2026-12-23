@@ -59,6 +59,8 @@ function initAutoSeparate() {
     if (previewBtn) {
         previewBtn.addEventListener('click', updateAutoSepPreview);
     }
+    // The page's first step, in the empty preview (an emptied one builds its own).
+    $('#btn-preview-autosep-start')?.addEventListener('click', () => previewBtn?.click());
 
     $('#btn-autosep-use-gallery-scope')?.addEventListener('click', () => {
         syncAutoSepFiltersFromGallery({ toastKey: 'scope.copiedToast' });

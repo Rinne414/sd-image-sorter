@@ -202,12 +202,7 @@
 
             // Palette
             if (paletteEl) {
-                paletteEl.innerHTML = window.hsvPalette(data, 6).map(({ hex }) => (
-                    `<div class="modal-color-swatch" onclick="navigator.clipboard.writeText('${hex}')" title="${hex}">
-                        <span class="swatch-dot" style="background:${hex}"></span>
-                        <span>${hex}</span>
-                    </div>`
-                )).join('');
+                window.showColorSwatches(paletteEl, window.hsvPalette(data, 6));
             }
 
             previewEl.style.display = '';

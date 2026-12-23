@@ -97,13 +97,7 @@ Object.assign(window.Gallery, {
                 }
 
                 // === Color Palette ===
-                paletteEl.innerHTML = window.hsvPalette(data, 9).map(({ hex, pct }) => (
-                    `<div class="modal-color-swatch" onclick="navigator.clipboard.writeText('${hex}')" title="Click to copy ${hex}">
-                        <span class="swatch-dot" style="background:${hex}"></span>
-                        <span>${hex}</span>
-                        <span style="opacity:0.5">${pct.toFixed(1)}%</span>
-                    </div>`
-                )).join('');
+                window.showColorSwatches(paletteEl, window.hsvPalette(data, 9), { shareClass: 'modal-color-share' });
 
                 container.style.display = '';
             } catch (e) {

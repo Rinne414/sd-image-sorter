@@ -101,13 +101,9 @@ Object.assign(window.ImageReader, {
                     drawChannel(rHist, 'rgba(239,68,68,0.35)');
                 }
 
-                paletteEl.innerHTML = window.hsvPalette(data, 9).map(({ hex, pct }) => (
-                    `<div class="reader-color-swatch" onclick="navigator.clipboard.writeText('${hex}')" title="Copy ${hex}">
-                        <span class="swatch-dot" style="background:${hex}"></span>
-                        <span>${this._escapeHtml(hex)}</span>
-                        <span class="reader-color-share">${this._escapeHtml(pct.toFixed(1))}%</span>
-                    </div>`
-                )).join('');
+                window.showColorSwatches(paletteEl, window.hsvPalette(data, 9), {
+                    className: 'reader-color-swatch', shareClass: 'reader-color-share',
+                });
 
                 section.style.display = '';
             } catch (_) {

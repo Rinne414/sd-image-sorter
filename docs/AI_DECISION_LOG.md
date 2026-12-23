@@ -3369,3 +3369,15 @@ A new "🎌 Apply Anime LoRA defaults" button in Step B re-applies these in one 
 - Do not regress:
   Do not put Krea 2 back at 512, and do not count another model with a tokenizer whose identity was not checked.
 
+### ADR-AI-20261224-121: The page runs the program's own script files and nothing else
+
+- Status: accepted
+- Area: frontend security
+- Context:
+  The program shows names and prompts out of other people's pictures all day. Two scripts escaped texts by writing them to a node and reading `innerHTML` back, which leaves quotes as they are; in an attribute (`title="${name}"`) a LoRA named `x" onmouseover="..."` became a handler and ran inside the program, which may move and delete pictures.
+- Decision:
+  Every script uses the shared `escapeHtml` (quotes included). `GET /` carries a `Content-Security-Policy` with `script-src 'self'` plus the digests of the scripts written into the page itself (today only the import map), `object-src 'none'` and `base-uri 'none'`. Handlers are attached with `addEventListener`, never written into markup. `/docs` keeps no such header, because its page comes from FastAPI and loads its viewer from a CDN.
+- Do not regress:
+  Do not add `unsafe-inline`, `unsafe-eval` or another host to make something work, and do not write `onclick="..."` into HTML or a template: the browser refuses it without a word to the user.
+- Evidence:
+  `backend/tests/test_page_runs_own_scripts.py`, `tests/e2e/specs/page-runs-own-scripts.spec.ts` (a real PNG with planted names; every page opened without a refusal).

@@ -327,10 +327,10 @@
             if (el) el.textContent = text;
         },
 
-        _escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+        // Names in here come out of other people's pictures and stand in
+        // attributes too: the shared helper also escapes quotes.
+        _escapeHtml(value) {
+            return window.escapeHtml(value);
         },
 
         _formatSize(bytes) {
