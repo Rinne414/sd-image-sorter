@@ -240,7 +240,7 @@ def _missing_sam3_runtime_packages() -> List[str]:
 
 
 def _parse_cuda_version(text: str) -> Optional[Tuple[int, int]]:
-    match = re.search(r"(\d+)\.(\d+)", text or "")
+    match = re.search(r"(?<!\d)(\d+)\.(\d+)", text or "")
     if not match:
         return None
     return int(match.group(1)), int(match.group(2))

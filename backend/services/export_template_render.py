@@ -18,7 +18,7 @@ from typing import Dict, List, Optional
 
 # Heuristic character tag patterns (anime character names usually contain underscores
 # or are multi-word names with parentheses indicating series)
-_CHARACTER_TAG_HINTS = re.compile(r"\([^)]+\)$")  # tags ending in (series_name)
+_CHARACTER_TAG_HINTS = re.compile(r"\([^()]+\)$")  # tags ending in (series_name)
 # P3-14: danbooru also uses the open-ended forms ``6+girls`` / ``6+boys``.
 _COUNT_TAG_PATTERN = re.compile(r"^\d+\+?(girl|boy|girls|boys|other|others|female|male)s?$", re.IGNORECASE)
 

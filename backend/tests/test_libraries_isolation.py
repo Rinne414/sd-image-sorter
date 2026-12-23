@@ -6,6 +6,7 @@ import queue
 import threading
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 import database as db
@@ -413,6 +414,27 @@ def test_generator_and_tag_caches_are_per_library(test_db):
         assert db.get_all_tags() == []
     finally:
         reset_current_library_id(token)
+
+
+@pytest.mark.parametrize("change", ["clear", "move", "claim"])
+def test_filter_counts_are_new_after_pictures_leave_a_library(test_db, change):
+    """The counts in the filters live in a 60s cache; pictures that left are not counted from it."""
+    libdb.ensure_default_library()
+    other_id = libdb.create_library("Where they go")["id"]
+    path = f"/tmp/lib-left-{change}.png"
+    image_id = _insert_image(path, MAIN_LIBRARY_ID)
+    db.add_tags(image_id, [{"tag": "left_tag", "confidence": 0.9}])
+    assert db.get_all_generators() and db.get_all_tags()
+
+    if change == "clear":
+        libdb.clear_library_images(MAIN_LIBRARY_ID)
+    elif change == "move":
+        libdb.move_images_to_library([image_id], other_id)
+    else:
+        libdb.claim_paths_to_library([path], other_id)
+
+    assert db.get_all_generators() == []
+    assert db.get_all_tags() == []
 
 
 def test_mass_tag_iterators_stay_inside_current_library(test_db):

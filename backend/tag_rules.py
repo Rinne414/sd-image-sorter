@@ -332,9 +332,8 @@ def _fallback_known_booru_general_category(
 
 
 _EMPHASIS_CLOSERS = {"(": ")", "[": "]", "{": "}"}
-_EMPHASIS_WEIGHT = re.compile(r"^(?P<body>.+?)\s*:\s*-?(?:\d+(?:\.\d+)?|\.\d+)$")
+_EMPHASIS_WEIGHT = re.compile(r"\s*-?(?:\d+(?:\.\d+)?|\.\d+)")
 _NAI_WEIGHT_PREFIX = re.compile(r"^-?(?:\d+(?:\.\d+)?|\.\d+)::")
-_NAI_WEIGHT_SUFFIX = re.compile(r"\s*::$")
 
 
 def _brackets_wrap_whole(text: str) -> bool:
@@ -364,12 +363,12 @@ def strip_prompt_emphasis(tag: str) -> str:
     the literal ones booru tags use.
     """
     text = str(tag).strip()
-    text = _NAI_WEIGHT_SUFFIX.sub("", _NAI_WEIGHT_PREFIX.sub("", text)).strip()
+    text = _NAI_WEIGHT_PREFIX.sub("", text).removesuffix("::").strip()
     while len(text) >= 2 and text[0] in _EMPHASIS_CLOSERS and _brackets_wrap_whole(text):
         text = text[1:-1].strip()
-        weighted = _EMPHASIS_WEIGHT.match(text)
-        if weighted:
-            text = weighted.group("body").strip()
+        body, _, weight = text.rpartition(":")
+        if body.strip() and _EMPHASIS_WEIGHT.fullmatch(weight):
+            text = body.strip()
     # A1111 escapes come in pairs; a lone backslash belongs to the tag
     # (Danbooru's "\\(^o^)/").
     if "\\(" in text and "\\)" in text:
@@ -466,7 +465,7 @@ def categorize_tag(tag: str) -> str:
     if _FRANCHISE_PATTERN.match(clean_tag):
         return "character"
 
-    paren_match = re.search(r"\(([^)]+)\)$", tag_lower)
+    paren_match = re.search(r"\(([^()]+)\)$", tag_lower)
     if paren_match:
         franchise = paren_match.group(1).replace(" ", "_")
         if franchise in _FRANCHISE_SUFFIXES:

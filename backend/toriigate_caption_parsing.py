@@ -397,7 +397,7 @@ class _CaptionParsingMixin:
             from vlm_providers.cut_off import without_fragment
 
             nl_text = without_fragment(VLMResult(caption=nl_text, raw_text=text)).caption
-            whole = re.sub(r"[^,.!?\n]*$", "", text)
+            whole = text[: max(map(text.rfind, ",.!?\n")) + 1]
         tags = cls._extract_tags(whole)
         rating = cls._derive_rating(tags)
         normalized_tags = [tag for tag in tags if tag not in RATING_TAGS]
@@ -405,7 +405,7 @@ class _CaptionParsingMixin:
         character_tags = []
 
         for tag in normalized_tags:
-            target = character_tags if re.search(r"_\([^)]*\)$", tag) else general_tags
+            target = character_tags if re.search(r"_\([^()]*\)$", tag) else general_tags
             target.append({"tag": tag, "confidence": 1.0})
 
         all_tags = [{"tag": rating, "confidence": 1.0}]

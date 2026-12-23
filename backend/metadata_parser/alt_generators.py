@@ -14,6 +14,23 @@ from typing import Optional, Dict, Any, List
 _SIDECAR_FIELD_SOURCE_KEYS = "_sidecar_field_source_keys"
 
 
+def _dream_prompt(text: str) -> str:
+    """The prompt of a legacy Dream string, ``"<prompt>" -s 50 -S 12345 -W 512``.
+
+    The options are taken off from the end, two words at a time, so that a text
+    of any length is read once.
+    """
+    words = list(re.finditer(r"\S+", text))
+    end = len(words)
+    while end > 2 and re.fullmatch(r"-[A-Za-z]", words[end - 2].group()):
+        end -= 2
+    if end < len(words):
+        prompt = text[:words[end].start()].strip().removeprefix('"').removesuffix('"')
+        if '"' not in prompt:
+            return prompt.strip()
+    return text.split(" -", 1)[0].strip()
+
+
 def _with_sidecar_field_source_keys(
     parsed: Dict[str, Any],
     source_keys: Dict[str, str],
@@ -431,12 +448,7 @@ class AltGeneratorsMixin:
 
         if not prompt and legacy:
             # Legacy Dream string: "<prompt> -s 50 -S 12345 -W 512 -H 512 -C 7.0"
-            text = str(legacy)
-            match = re.match(r'^"?([^"]*?)"?\s+(?:-[A-Za-z]\s+\S+(?:\s+|$))*$', text.strip())
-            if match:
-                prompt = match.group(1).strip() or None
-            else:
-                prompt = text.strip().split(" -", 1)[0].strip() or None
+            prompt = _dream_prompt(str(legacy).strip()) or None
             if prompt:
                 prompt_source_key = "Dream"
 

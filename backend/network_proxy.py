@@ -128,7 +128,7 @@ def is_local_address(url: Any) -> bool:
 
 def masked(proxy: str) -> str:
     """The address without its password, for logs."""
-    return re.sub(r"(\w+://)[^/@\s]+@", r"\1***@", proxy)
+    return re.sub(r"(\b\w+://)[^/@\s]+@", r"\1***@", proxy)
 
 
 def _remember_launch_env() -> None:

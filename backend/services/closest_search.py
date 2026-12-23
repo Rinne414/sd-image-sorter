@@ -86,7 +86,7 @@ TAGS_IN_PROMPTS = 8
 PARTLY = 500
 _SQL_CHUNK = 400
 
-_ANGLED = re.compile(r"<[^>]*>")
+_ANGLED = re.compile(r"<[^<>]*>")
 _Key = TypeVar("_Key")
 
 

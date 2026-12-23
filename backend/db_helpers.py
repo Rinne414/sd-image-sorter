@@ -488,9 +488,9 @@ def prompt_pieces(prompt: Optional[str]) -> List[Tuple[str, str]]:
         return []
 
     # Remove XML-like tags and lora tags
-    clean_prompt = re.sub(r'<[^>]+>[^<]*</[^>]+>', '', prompt)
-    clean_prompt = re.sub(r'<lora:[^>]+>', '', clean_prompt)
-    clean_prompt = re.sub(r'<[^>]+>', '', clean_prompt)
+    clean_prompt = re.sub(r'<[^<>]+>[^<]*</[^<>]+>', '', prompt)
+    clean_prompt = re.sub(r'<lora:[^<>]+>', '', clean_prompt)
+    clean_prompt = re.sub(r'<[^<>]+>', '', clean_prompt)
 
     pieces: List[Tuple[str, str]] = []
     for token in clean_prompt.split(','):
@@ -498,8 +498,8 @@ def prompt_pieces(prompt: Optional[str]) -> List[Tuple[str, str]]:
         if not token:
             continue
         # Remove leading/trailing parentheses and weight suffixes
-        clean_token = re.sub(r'^\(+|\)+$', '', token)
-        clean_token = re.sub(r':\d+\.?\d*\)?$', '', clean_token)
+        clean_token = token.lstrip('(').rstrip(')')
+        clean_token = re.sub(r':\d+(?:\.\d*)?\)?$', '', clean_token)
         clean_token = clean_token.strip()
 
         if clean_token and len(clean_token) > 1:
@@ -531,7 +531,7 @@ def extract_lora_names(loras_json: str, prompt: str) -> set:
 
     # Extract from prompt (format: <lora:name:weight>)
     if prompt:
-        lora_matches = re.findall(r'<lora:([^:>]+)(?::[^>]+)?>', prompt, re.IGNORECASE)
+        lora_matches = re.findall(r'<lora:([^:<>]+)(?::[^<>]+)?>', prompt, re.IGNORECASE)
         for lora_name in lora_matches:
             if lora_name and len(lora_name) > 2:
                 normalized = normalize_lora_name(lora_name)

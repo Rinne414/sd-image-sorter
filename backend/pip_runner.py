@@ -27,7 +27,7 @@ _DOWNLOADING_RE = re.compile(
 )
 _PROGRESS_RE = re.compile(r"^Progress (\d+) of (\d+)\s*$")
 _INSTALLING_RE = re.compile(r"^Installing collected packages:\s*(.+)$")
-_CREDENTIALS_RE = re.compile(r"(\w+://)[^/@\s]+@")
+_CREDENTIALS_RE = re.compile(r"(\b\w+://)[^/@\s]+@")
 
 PERMISSION_MARKERS = (
     "WinError 5",

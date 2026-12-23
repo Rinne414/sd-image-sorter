@@ -17,8 +17,9 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 _PRIVATE = (
-    r"(https?://[^\s\"'<>?]+\?)(?!\*\*\*)[^\s\"'<>]+",
-    r"(\b[a-z][a-z0-9+.\-]*://)(?!\*\*\*@)[^\s\"'<>/@]+(?=@)",
+    # A line of any length is read once: an address inside an address begins anew.
+    r"(https?://(?:(?!https?://)[^\s\"'<>?])*\?)(?!\*\*\*)[^\s\"'<>]+",
+    r"(://)(?!\*\*\*@)[^\s\"'<>/@]+(?=@)",
 )
 _IN_TEXT = [re.compile(pattern, re.IGNORECASE) for pattern in _PRIVATE]
 _IN_BYTES = [re.compile(pattern.encode(), re.IGNORECASE) for pattern in _PRIVATE]

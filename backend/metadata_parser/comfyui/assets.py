@@ -755,7 +755,7 @@ class ComfyUIAssetsMixin:
 
     def _extract_inline_lora_tags(self, text: str) -> List[str]:
         """Extract <lora:name:weight> tags from prompt-like strings."""
-        matches = re.findall(r"<lora:([^:>,\r\n]+)(?::[^>\r\n]*)?>", text, flags=re.IGNORECASE)
+        matches = re.findall(r"<lora:([^:<>,\r\n]+)(?::[^<>\r\n]*)?>", text, flags=re.IGNORECASE)
         names: List[str] = []
         seen = set()
         for match in matches:

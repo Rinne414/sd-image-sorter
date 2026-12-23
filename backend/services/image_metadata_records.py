@@ -33,8 +33,9 @@ NAI_UNSAVED_FIELDS_WARNING = (
 )
 
 # A1111's own infotext pattern (modules/infotext_utils.py ``re_param``): a
-# ``Label: value`` pair whose value may be a quoted string holding commas.
-_A1111_SETTING = re.compile(r'\s*(\w[\w \-/]+):\s*("(?:\\.|[^\\"])+"|[^,]*)(?:,|$)')
+# ``Label: value`` pair whose value may be a quoted string holding commas. A label
+# is looked for once, where its characters begin, not again at each of them.
+_A1111_SETTING = re.compile(r'(?<![\w \-/])[ \-/]*(\w[\w \-/]+):\s*("(?:\\.|[^\\"])+"|[^,]*)(?:,|$)')
 
 # Settings lines the Reader shows as fields. A shown setting missing from the
 # rebuilt block was cleared by the user, so the original is not brought back.

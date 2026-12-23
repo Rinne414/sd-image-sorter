@@ -12,7 +12,7 @@ _MODEL_FILE_EXTENSIONS = (
     ".bin",
     ".onnx",
 )
-_CHECKPOINT_HASH_SUFFIX_RE = re.compile(r"\s+\[[0-9a-fA-F]{4,}\]\s*$")
+_CHECKPOINT_HASH_SUFFIX_RE = re.compile(r"(?<!\s)\s+\[[0-9a-fA-F]{4,}\]\s*$")
 
 
 def normalize_checkpoint_name(value: Optional[str]) -> Optional[str]:

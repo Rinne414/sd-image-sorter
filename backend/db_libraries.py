@@ -7,7 +7,7 @@ import re
 import uuid
 from typing import Any, Dict, List, Optional
 
-from db_core import get_db
+from db_core import _invalidate_facet_caches, _invalidate_tags_cache, get_db
 from db_helpers import _path_query_match_clause
 from library_context import MAIN_LIBRARY_ID, get_current_library_id, normalize_library_id
 
@@ -157,18 +157,8 @@ def clear_library_images(library_id: Optional[str] = None) -> int:
         )
         removed = int(cursor.rowcount or 0)
     if removed:
-        try:
-            from db_tags import _invalidate_tags_cache  # type: ignore
-
-            _invalidate_tags_cache()
-        except Exception:
-            pass
-        try:
-            from db_facets import _invalidate_facet_caches  # type: ignore
-
-            _invalidate_facet_caches()
-        except Exception:
-            pass
+        _invalidate_tags_cache()
+        _invalidate_facet_caches()
         # Best-effort: free thumbnail cache for removed library paths.
         try:
             from thumbnail_cache import delete_thumbnails_for_paths
@@ -289,18 +279,8 @@ def move_images_to_library(
         )
         moved = int(cursor.rowcount or 0)
     if moved:
-        try:
-            from db_tags import _invalidate_tags_cache  # type: ignore
-
-            _invalidate_tags_cache()
-        except Exception:
-            pass
-        try:
-            from db_facets import _invalidate_facet_caches  # type: ignore
-
-            _invalidate_facet_caches()
-        except Exception:
-            pass
+        _invalidate_tags_cache()
+        _invalidate_facet_caches()
     return {"moved": moved, "target_library_id": target, "image_ids": ids}
 
 
@@ -346,18 +326,8 @@ def claim_paths_to_library(
             )
             moved += int(cursor.rowcount or 0)
     if moved:
-        try:
-            from db_tags import _invalidate_tags_cache  # type: ignore
-
-            _invalidate_tags_cache()
-        except Exception:
-            pass
-        try:
-            from db_facets import _invalidate_facet_caches  # type: ignore
-
-            _invalidate_facet_caches()
-        except Exception:
-            pass
+        _invalidate_tags_cache()
+        _invalidate_facet_caches()
     return {"moved": moved, "target_library_id": target, "paths": normalized}
 
 

@@ -181,7 +181,7 @@ def output_suffix() -> str:
 
 # ---- reading facts from ffmpeg ----
 
-_FPS = re.compile(r"(\d+(?:\.\d+)?) fps")
+_FPS = re.compile(r"(?<!\d)(\d+(?:\.\d+)?) fps")
 _DURATION = re.compile(r"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)")
 
 

@@ -38,7 +38,8 @@ class WebUIMixin:
                     push(value)
 
         for match in re.finditer(
-            r"(?:ADetailer|Detector|YOLO)[^:\n]*:\s*([^,\n]+)",
+            # The last of these words before the colon: a line full of them is read once.
+            r"(?:ADetailer|Detector|YOLO)(?:(?!ADetailer|Detector|YOLO)[^:\n])*:\s*([^,\n]+)",
             params or "",
             flags=re.IGNORECASE,
         ):
@@ -288,7 +289,7 @@ class WebUIMixin:
             pairs.append(trailing)
 
         for pair in pairs:
-            match = re.match(r'^\s*([^:]+):\s*(.+)$', pair.strip())
+            match = re.match(r'^([^:]+):\s*(.+)$', pair.strip())
             if not match:
                 continue
             key = match.group(1).strip()

@@ -10,7 +10,7 @@
 import json
 import logging
 import re
-from typing import Dict, Any
+from typing import Any, Dict, Iterator
 from PIL import Image
 from .constants import _MAX_XMP_CHUNK_BYTES
 
@@ -223,31 +223,31 @@ class ExifXmpMixin:
             logger.debug("Error extracting JPEG SD metadata: %s", e)
         return metadata
 
+    @staticmethod
+    def _xmp_values(xmp_text: str, elements: str, attribute: str) -> Iterator[str]:
+        """The text of the first element with such a name, then the value of the first such attribute."""
+        for tag in re.finditer(r"<([^<>]*)>", xmp_text):
+            if re.search(elements, tag.group(1), re.IGNORECASE):
+                close = re.compile(r"</[^<>]+>").search(xmp_text, tag.end())
+                if close:
+                    yield xmp_text[tag.end():close.start()]
+                break
+        written = re.search(rf"(?:sd:)?{attribute}=[\"'](.*?)[\"']", xmp_text, re.DOTALL | re.IGNORECASE)
+        if written:
+            yield written.group(1)
+
     def _extract_xmp_sd_metadata(self, xmp_text: str) -> dict:
         """Extract SD prompt metadata from a decoded XMP packet."""
         metadata: Dict[str, Any] = {"xmp": xmp_text}
 
-        parameter_patterns = (
-            r"<[^>]*(?:parameters|Parameter|UserComment)[^>]*>(.*?)</[^>]+>",
-            r"(?:sd:)?parameters=[\"'](.*?)[\"']",
-        )
-        for pattern in parameter_patterns:
-            match = re.search(pattern, xmp_text, re.DOTALL | re.IGNORECASE)
-            if match:
-                metadata["parameters"] = self._decode_xmp_text_value(match.group(1))
-                break
+        for value in self._xmp_values(xmp_text, r"parameters|Parameter|UserComment", "parameters"):
+            metadata["parameters"] = self._decode_xmp_text_value(value)
+            break
         if "parameters" not in metadata and "Steps:" in xmp_text and "Sampler:" in xmp_text:
             metadata["parameters"] = self._decode_xmp_text_value(xmp_text)
 
-        prompt_patterns = (
-            r"<[^>]*(?:prompt|Prompt)[^>]*>(.*?)</[^>]+>",
-            r"(?:sd:)?prompt=[\"'](.*?)[\"']",
-        )
-        for pattern in prompt_patterns:
-            match = re.search(pattern, xmp_text, re.DOTALL | re.IGNORECASE)
-            if not match:
-                continue
-            prompt_value = self._decode_xmp_text_value(match.group(1))
+        for value in self._xmp_values(xmp_text, "prompt", "prompt"):
+            prompt_value = self._decode_xmp_text_value(value)
             if prompt_value.strip().startswith("{"):
                 metadata["prompt"] = prompt_value
                 break

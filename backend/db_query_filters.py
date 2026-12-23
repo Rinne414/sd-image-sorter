@@ -244,7 +244,7 @@ class _SearchPiece(NamedTuple):
     caption: str
 
 
-_TAG = re.compile(r"<[^>]+>")
+_TAG = re.compile(r"<[^<>]+>")
 
 
 def _search_pieces(search: str) -> List[_SearchPiece]:

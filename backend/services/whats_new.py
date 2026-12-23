@@ -27,7 +27,7 @@ def _summary(text: str, version: str) -> dict[str, str] | None:
     # The notes belong to this version, or they say nothing about it.
     if not re.match(rf"^##\s+v{re.escape(version)}(\s|$)", head):
         return None
-    title = re.split(r"\s+[—-]\s+", head, maxsplit=1)
+    title = re.split(r"(?<!\s)\s+[—-]\s+", head, maxsplit=1)
     body: list[str] = []
     for line in lines[1:]:
         if line.strip() == "---":

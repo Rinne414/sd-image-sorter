@@ -50,7 +50,7 @@ _HAVING = ("with", "has", "have", "having")
 _ONLY_FORWARD = ("without", "w/o", "except", "lack", "lacking", "lacks")
 
 _PARTS = re.compile("[^\\s,\uff0c\u3001]+")
-_WEIGHTED = re.compile(r"[(\[{]+(.+?)(?::\d+(?:\.\d+)?)?[)\]}]+")
+_WEIGHT = re.compile(r":\d+(?:\.\d+)?$")
 # Unicode leaves these characters without a meaning.
 _FIRST_MARK = 0xE000
 _CLAUSES = re.compile(
@@ -59,7 +59,7 @@ _CLAUSES = re.compile(
 # 、 joins the things of a Chinese or Japanese list; elsewhere it is a comma.
 _LONE_LIST_COMMA = re.compile("(?<![\u3040-\u9fff])\u3001|\u3001(?![\u3040-\u9fff])")
 # LoRA names, weights, and the word that parts a prompt for the image generator.
-_NOISE = re.compile(r"<[^>]*>|(?<=:)\d+(?:\.\d+)?(?=\))|\bBREAK\b")
+_NOISE = re.compile(r"<[^<>]*>|(?<=:)\d+(?:\.\d+)?(?=\))|\bBREAK\b")
 # Behind the prompt in a text copied from WebUI.
 _BEHIND_THE_PROMPT = re.compile(
     r"(?:Negative prompt:|\bSteps: \d+, (?:Sampler|Schedule|CFG|Seed|Size)\b).*",
@@ -114,7 +114,7 @@ _NOT_ONE = re.compile(r"\bnot (?:(?:even|a|an|one|single|any) )+", re.IGNORECASE
 _FREE_OF = re.compile(r"\b([^\W\d_]{3,})-free\b", re.IGNORECASE)
 # "hat: no" and 眼镜：无 in a list of answers.
 _ANSWERED_NO = re.compile(
-    r"\s*(?:[:\uff1a]\s*(?:no|none|没有|沒有|不要|无|無|なし|無し)"
+    r"(?<!\s)\s*(?:[:\uff1a]\s*(?:no|none|没有|沒有|不要|无|無|なし|無し)"
     # "glasses? no thanks" and 眼镜？不要
     r"|[?\uff1f]\s*(?:no(?: thanks| thank you| way| need|pe)?|nah"
     r"|(?:没有|沒有|不要|不用|不需要|免了|唔要|唔使|いらない|要らない|いりません|いらん|不要です|なし|無し)))"
@@ -123,8 +123,8 @@ _ANSWERED_NO = re.compile(
 )
 # "helmet off", not "taking off".
 _TAKEN_OFF = re.compile(
-    r"(?!(?:\w+ing|take|takes|took|taken|show|shows|cut|far|way|turn|turned|day|light|lights) )"
-    r"\b([^\W\d_]{3,}) off(?=\s*(?:[,.;!?]|$))",
+    r"\b(?!(?:\w+ing|take|takes|took|taken|show|shows|cut|far|way|turn|turned|day|light|lights) )"
+    r"([^\W\d_]{3,}) off(?=\s*(?:[,.;!?]|$))",
     re.IGNORECASE,
 )
 _SUCH_AS = re.compile(r"\bsuch as\b", re.IGNORECASE)
@@ -234,13 +234,20 @@ def _as_one(first: str, second: str, is_phrase: IsPhrase) -> str:
     return f"{first} {second}" if stems and is_phrase(stems) else ""
 
 
+def _without_weight(part: str) -> str:
+    """``hat`` of (hat:1.2), [[hat]] and {hat}; nothing when it is not in brackets."""
+    if part[0] not in "([{" or part[-1] not in ")]}":
+        return ""
+    inside = part.lstrip("([{").rstrip(")]}")
+    return _WEIGHT.sub("", inside) or inside
+
+
 def _signs_aside(query: str) -> Tuple[str, Dict[str, str]]:
     """The text with a mark in place of >_< and :3, whose signs mean other things elsewhere."""
     signs: Dict[str, str] = {}
 
     def mark(match: re.Match[str]) -> str:
-        weighted = _WEIGHTED.fullmatch(match.group())
-        for text in (match.group(), weighted.group(1) if weighted else ""):
+        for text in (match.group(), _without_weight(match.group())):
             if word_meanings.is_sign(text):
                 at = chr(_FIRST_MARK + len(signs))
                 signs[at] = text

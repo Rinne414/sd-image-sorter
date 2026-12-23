@@ -26,9 +26,8 @@ _SETTINGS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("clip_skip", ("clip_skip",)),
     ("size", ()),  # filled from width x height
 )
-_WEIGHT_WRAPPERS = re.compile(r"^[\(\[\{]+|[\)\]\}]+$")
 _WEIGHT_SUFFIX = re.compile(r":\s*-?\d+(?:\.\d+)?\s*$")
-_LORA_TAG = re.compile(r"<lora:[^>]+>", re.IGNORECASE)
+_LORA_TAG = re.compile(r"<lora:[^<>]+>", re.IGNORECASE)
 
 
 def _parsed(image: Dict[str, Any]) -> Dict[str, Any]:
@@ -41,14 +40,16 @@ def _parsed(image: Dict[str, Any]) -> Dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _without_brackets(piece: str) -> str:
+    return piece.strip().lstrip("([{").rstrip(")]}").strip()
+
+
 def _words(prompt: Optional[str]) -> List[str]:
     """A prompt as its comma-separated words, in order, without weight marks or LoRA tags."""
     text = _LORA_TAG.sub("", str(prompt or "")).replace("\n", ",")
     words: List[str] = []
     for piece in text.split(","):
-        word = _WEIGHT_WRAPPERS.sub("", piece.strip())
-        word = _WEIGHT_SUFFIX.sub("", word).strip()
-        word = _WEIGHT_WRAPPERS.sub("", word).strip()
+        word = _without_brackets(_WEIGHT_SUFFIX.sub("", _without_brackets(piece)))
         if word and word not in words:
             words.append(word)
     return words
