@@ -41,22 +41,6 @@ from pathlib import Path
 # Curate this list before flipping the audit to blocking in run_ci.py: any newly
 # firing advisory that is NOT listed here will (correctly) fail the build.
 IGNORED_VULN_IDS: tuple[str, ...] = (
-    # starlette 0.52.1 (pinned transitively by fastapi==0.136.1). Fix is 1.0.1,
-    # which is a breaking upgrade for the pinned FastAPI. Advisory is Host-header
-    # path injection; mitigated by the loopback-only middleware in backend/main.py.
-    "PYSEC-2026-161",
-    # starlette 0.52.1 — same situation as PYSEC-2026-161: every fix version is
-    # on the starlette 1.x line (1.1.0 / 1.3.0 / 1.3.1), while requirements.in
-    # deliberately pins starlette<1.0 because fastapi==0.136.x requires it.
-    # Reviewed 2026-07-03: all four are request-parsing / header-handling
-    # hardening issues that presume an untrusted network peer; this tool binds
-    # 127.0.0.1, rejects non-loopback clients in middleware, and rate-limits.
-    # Residual risk for the localhost-only deployment: baseline. Remove these
-    # four ids together when FastAPI supports starlette>=1.3 and the pin moves.
-    "CVE-2026-48817",
-    "CVE-2026-48818",
-    "PYSEC-2026-248",
-    "PYSEC-2026-249",
     # torch 2.11.0 (AI runtime pin). CVE-2025-3000: memory corruption in
     # torch.jit.script with a LOCAL attack vector (CVSS4 AV:L, low C/I/A) and
     # NO fixed release published (pip-audit Fix Versions is empty). Reviewed
@@ -67,6 +51,15 @@ IGNORED_VULN_IDS: tuple[str, ...] = (
     # user. Residual risk for this localhost-only tool: none beyond baseline.
     # Remove when a fixed torch version compatible with the CUDA runtime ships.
     "CVE-2025-3000",
+    # pillow 13.0.0: ImageMath's integer division can be made to crash the
+    # process. Reviewed 2026-12-23: this codebase never uses ImageMath (grep:
+    # zero matches) and no fixed release exists. Remove when Pillow ships one.
+    "CVE-2026-137940",
+    # transformers 5.10.4: `transformers serve` loads models that a client on
+    # the network names. Reviewed 2026-12-23: the program never starts that
+    # server, it only loads models in its own process. Remove when the pin
+    # moves to 5.25.0 or later.
+    "CVE-2026-145808",
 )
 
 # Working-tree only. 20+ chars after the prefix ignores documented fixtures

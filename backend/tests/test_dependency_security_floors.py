@@ -21,6 +21,10 @@ SECURITY_FLOORS = {
     # CVE-2026-104851 / GHSA-27vj-qcqg-25rc: ReferenceFileSystem renders a
     # reference document through un-sandboxed jinja2 (code execution).
     "fsspec": "2026.6.0",
+    # CVE-2026-144333 and thirty more of the same report.
+    "filelock": "4.3.0",
+    # PYSEC-2026-161, CVE-2026-48817, CVE-2026-48818, PYSEC-2026-248 and -249.
+    "starlette": "1.3.1",
 }
 
 
