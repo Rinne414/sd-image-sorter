@@ -1,8 +1,9 @@
 """What the three description services share: asking, and what to do with the answer.
 
 A service returns ``{"caption", "tokens"}`` and, when it applies, ``"truncated"``
-(it stopped at the token limit) and ``"refused"`` (its own word for having
-declined). Everything after that is the same for all of them and lives here.
+(it stopped at the token limit), ``"refused"`` (its code word for having
+declined) and ``"said"`` (what it declined with, when that comes apart from the
+text). Everything after that is the same for all of them and lives here.
 """
 
 from __future__ import annotations
@@ -16,14 +17,13 @@ import httpx
 from vlm_providers import turned_down
 from vlm_providers.base import ProviderError, VLMProvider, VLMResult, encode_image_base64, request_problem
 from vlm_providers.cut_off import without_fragment
-from vlm_providers.refusals import is_refusal
+from vlm_providers.refusals import did_not_describe, is_refusal
 
 logger = logging.getLogger(__name__)
 
 REFUSED = "nsfw_refused"
 RAN_OUT = "truncated_empty_response"
 EMPTY = "empty_response"
-_QUOTED_CHARS = 160
 
 
 def _raise_for_status(resp: httpx.Response) -> None:
@@ -162,13 +162,12 @@ class ChatService(VLMProvider):
         """The answer as a result: a description, or an error that says what happened."""
         text = str(answer.get("caption") or "").strip()
         truncated = bool(answer.get("truncated"))
-        reason = answer.get("refused")
+        reason, said = answer.get("refused"), str(answer.get("said") or "")
         result = self.parse_output(text)
-        if reason or is_refusal(result.caption or text):
-            said = " ".join(text.split())[:_QUOTED_CHARS]
+        if reason or said or is_refusal(result.caption or text):
+            code = f"The model refused to describe this picture ({reason})"
             result = VLMResult(
-                error=f"The model refused to describe this picture ({reason})" if reason
-                else f'The model did not describe this picture. It answered: "{said}"',
+                error=code if reason else did_not_describe(said or text),
                 error_type=REFUSED, retries_used=attempt + 1, raw_text=text,
             )
         elif text:
@@ -208,8 +207,8 @@ class ChatService(VLMProvider):
             model=self.model,
             truncated=bool(answer.get("truncated")),
         )
-        if answer.get("refused"):
-            result.error, result.error_type = f"The model refused this request ({answer['refused']})", "refused"
+        if refused := answer.get("refused") or answer.get("said"):
+            result.error, result.error_type = f"The model refused this request ({refused})", "refused"
         elif not text:
             result.error, result.error_type = "Provider returned an empty text response", EMPTY
         return result

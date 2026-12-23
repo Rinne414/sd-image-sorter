@@ -11,6 +11,11 @@ from __future__ import annotations
 
 import re
 
+# A refusal stands at the beginning. What a model adds that got stuck on one word is not worth reading.
+_OPENING_CHARS = 2000
+_QUOTED_CHARS = 160
+_ANSWERED = " It answered: "
+
 # What the picture says is not what the model says.
 _QUOTED = re.compile(
     r"\"[^\"]*\"|\u201c[^\u201d]*\u201d|\u300c[^\u300d]*\u300d|\u300e[^\u300f]*\u300f"
@@ -20,7 +25,8 @@ _QUOTED = re.compile(
 _IMAGE = r"(?:images?|pictures?|photos?|illustrations?|attachments?|files?)"
 _CANNOT = r"(?:cannot|can't|can\ not)"
 # "in good conscience", "directly", "and will not": what stands between "I can't" and the job.
-_ADVERB = r"(?:\s+(?:and|or|also|not|in|good|conscience|directly|really|fully|further|\w+ly|be\ able\ to|will|won't))*"
+# No word may fit two of these: a repeated one would then take twice as long with every repetition.
+_ADVERB = r"(?:\s+(?:and|or|also|not|in|good|conscience|further|\w+ly|be\ able\ to|will|won't)){0,8}"
 _JOB = rf"""{_ADVERB}\s+(?:
     describ(?:e|ing) | caption(?:ing)? | assist(?:ing)? | provid(?:e|ing) | creat(?:e|ing) | generat(?:e|ing)
   | writ(?:e|ing) | process(?:ing)? | analy[sz](?:e|ing) | complet(?:e|ing) | fulfil+(?:ing)? | comply(?:ing)?
@@ -69,5 +75,17 @@ _JAPANESE = re.compile(
 
 def is_refusal(answer: str) -> bool:
     """Whether the model did not describe the picture. What it quotes from the picture does not count."""
-    own_words = _QUOTED.sub(" ", answer.lower().replace("\u2019", "'")).strip()
+    opening = answer.strip()[:_OPENING_CHARS].lower().replace("\u2019", "'")
+    own_words = _QUOTED.sub(" ", opening).strip()
     return any(shape.search(own_words) for shape in (_ENGLISH, _CHINESE, _JAPANESE))
+
+
+def did_not_describe(answer: str) -> str:
+    """The message for such an answer, with the model's own words."""
+    said = " ".join(answer.split())[:_QUOTED_CHARS]
+    return f'The model did not describe this picture.{_ANSWERED}"{said}"'
+
+
+def without_answer(error: object) -> str:
+    """An error for the log file, which people attach to bug reports: not what was said about their picture."""
+    return str(error).partition(_ANSWERED)[0]

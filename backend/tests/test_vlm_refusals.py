@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from vlm_providers.refusals import is_refusal
@@ -77,3 +79,14 @@ def test_an_answer_without_a_description_is_recognised(answer):
 @pytest.mark.parametrize("answer", DESCRIPTIONS)
 def test_an_ordinary_description_is_left_alone(answer):
     assert not is_refusal(answer)
+
+
+@pytest.mark.parametrize("word", ["really", "directly", "and", "sorry", "i", "'", '"', "against my", "please share the"])
+@pytest.mark.parametrize("times", [26, 5000])
+def test_a_model_stuck_on_one_word_does_not_stop_the_program(word, times):
+    """Repetition is a common way for a model to fail; twenty-six times "really" took half a minute."""
+    started = time.perf_counter()
+
+    is_refusal(f"I cannot {(word + ' ') * times}x")
+
+    assert time.perf_counter() - started < 1

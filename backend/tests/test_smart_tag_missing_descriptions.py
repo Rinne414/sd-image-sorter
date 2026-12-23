@@ -15,6 +15,7 @@ from services.smart_tag.pipeline_stages import _finish_job
 from services.smart_tag.request import SmartTagRequest, vlm_captioner_problem
 from services.smart_tag.results import _booru_partial_from_tag_result
 from vlm_providers.base import VLMConfig, VLMResult
+from vlm_providers.refusals import did_not_describe
 
 REFUSED = VLMResult(caption="I can't describe this image.", error="The model did not describe it", error_type="nsfw_refused")
 
@@ -60,6 +61,15 @@ def test_a_refusal_is_not_stored_and_the_run_says_so(stored):
     assert (job.status, job.succeeded, job.failed) == ("warning", 2, 0)
     assert "1 image got no description" in job.message and REFUSED.error in job.message
     assert job.message_args["undescribed"] == 1 and job.message_args["undescribed_reason"] == REFUSED.error
+
+
+def test_the_log_file_does_not_hold_what_the_model_said_about_a_picture(stored, caplog):
+    error = did_not_describe("I can't describe this photo of a bedroom.")
+
+    job = _run(Describer(VLMResult(error=error, error_type="nsfw_refused")), with_tags=True)
+
+    assert "bedroom" in job.message_args["undescribed_reason"]
+    assert "Description failed for image 1" in caplog.text and "bedroom" not in caplog.text
 
 
 def test_without_a_tagger_a_picture_without_description_has_failed(stored):

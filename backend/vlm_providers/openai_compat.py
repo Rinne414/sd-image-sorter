@@ -93,7 +93,8 @@ class OpenAICompatProvider(ChatService):
             "caption": strip_reasoning(message.get("content") or ""),
             "tokens": usage.get("total_tokens") or usage.get("completion_tokens") or 0,
             "truncated": truncated,
-            "refused": message.get("refusal") or (finish_reason if finish_reason == "content_filter" else ""),
+            "refused": finish_reason if finish_reason == "content_filter" else "",
+            "said": message.get("refusal") or "",
         }
 
     async def test_connection(self) -> Dict[str, Any]:

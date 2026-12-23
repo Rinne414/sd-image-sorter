@@ -26,6 +26,7 @@ from services.tag_training_filters import (
     format_trait_suppression_block,
     normalize_training_purpose,
 )
+from vlm_providers.refusals import without_answer
 from vlm_providers.registry import PROMPT_PRESETS as VLM_PROMPT_PRESETS
 
 # Shared logger: keep the historical channel name so log capture, filtering,
@@ -207,7 +208,7 @@ def _goes_on_without_description(
     A booru run keeps its tags. Without a tagger, or with a caption profile,
     the description is what the run was for: the picture counts as failed.
     """
-    logger.warning("Description failed for image %s: %s", source_key, error)
+    logger.warning("Description failed for image %s: %s", source_key, without_answer(error))
     if req.caption_profile is not None or not req.enable_wd14:
         _record_required_caption_failure(job, source_key, error)
         return False

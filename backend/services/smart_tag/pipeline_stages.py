@@ -44,6 +44,7 @@ from services.smart_tag.tagging import (
     _toriigate_nl_text,
 )
 from text_counts import count_text
+from vlm_providers.refusals import without_answer
 
 # Shared logger: keep the historical channel name so log capture, filtering,
 # and support-log diagnostics behave exactly as before the decomposition.
@@ -252,7 +253,7 @@ def _process_one_image(
 
             nl_text = asyncio.run(_call())
         except Exception as exc:  # noqa: BLE001
-            logger.warning("VLM caption failed for image %s: %s", image_id, exc)
+            logger.warning("VLM caption failed for image %s: %s", image_id, without_answer(exc))
             nl_text = ""
 
     # ------- Stage 3: Caption assembly ---------------------------------
