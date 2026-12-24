@@ -156,7 +156,7 @@
 
 .mass-tag-result-summary {
     color: var(--text-primary);
-    font-size: 0.9rem;
+    font-size: 1rem;
     line-height: 1.5;
 }
 
@@ -169,17 +169,45 @@
     font-size: var(--fs-body);
 }
 
-.mass-tag-result-samples pre {
-    margin-top: 8px;
-    padding: 10px;
+.mass-tag-samples {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mass-tag-sample {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.mass-tag-sample-picture {
+    flex: none;
+    width: 44px;
+    height: 44px;
     border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.22);
+    object-fit: cover;
+}
+
+.mass-tag-sample-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    min-width: 0;
     color: var(--text-secondary);
-    font: 12px/1.5 var(--font-mono);
-    max-height: 220px;
-    overflow-y: auto;
-    white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.mass-tag-sample-word.is-new {
+    color: var(--success);
+    text-decoration: none;
+}
+
+.mass-tag-sample-word.is-gone {
+    color: var(--text-muted);
 }
 
 /* ---- Confirm dialog -------------------------------------------------- */
@@ -267,14 +295,5 @@
 
     .mass-tag-panel {
         padding: 12px;
-    }
-
-    .mass-tag-result {
-        max-height: 128px;
-        overflow-y: auto;
-    }
-
-    .mass-tag-result-samples pre {
-        max-height: 72px;
     }
 }

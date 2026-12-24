@@ -428,7 +428,7 @@ test('Apply cancels when its async scope resolution invalidates the preview', as
   })
   releaseScopeResolution()
 
-  await expect(page.locator('#mass-tag-status')).toContainText('run the dry-run preview again')
+  await expect(page.locator('#mass-tag-status')).toContainText('see what changes again')
   await expect(page.locator('#btn-mass-tag-apply')).toBeDisabled()
   expect(requests).toHaveLength(1)
 })
@@ -495,8 +495,7 @@ test(`Apply requires a current preview at ${viewport.width}x${viewport.height}`,
   expect(requests).toEqual([])
 
   await page.locator('#btn-mass-tag-dry-run').click()
-  await expect(page.locator('#mass-tag-status')).toContainText('Dry-run complete')
-  await expect(page.locator('#mass-tag-result-summary')).toContainText('Dry-run')
+  await expect(page.locator('#mass-tag-result-summary')).toContainText('would change')
   await expect(page.locator('#btn-mass-tag-apply')).toBeEnabled()
   expect(requests).toEqual([
     expect.objectContaining({
@@ -519,7 +518,7 @@ test(`Apply requires a current preview at ${viewport.width}x${viewport.height}`,
     ;(window as any).AppFilterAccess.getSelectedImageIds = () => [2]
   })
   await page.locator('#btn-mass-tag-apply').click()
-  await expect(page.locator('#mass-tag-status')).toContainText('run the dry-run preview again')
+  await expect(page.locator('#mass-tag-status')).toContainText('see what changes again')
   await expect(page.locator('#btn-mass-tag-apply')).toBeDisabled()
   expect(requests).toHaveLength(2)
 
@@ -596,11 +595,37 @@ test('large-scope confirmation rejects a selection changed during its countdown'
   await page.locator('#btn-mass-tag-confirm-apply').click()
 
   await expect(page.locator('#mass-tag-confirm-modal')).not.toHaveClass(/visible/)
-  await expect(page.locator('#mass-tag-status')).toContainText('run the dry-run preview again')
+  await expect(page.locator('#mass-tag-status')).toContainText('see what changes again')
   await expect(page.locator('#btn-mass-tag-apply')).toBeDisabled()
   expect(requests).toHaveLength(1)
   expect(requests[0]).toEqual(expect.objectContaining({
     tags: ['large_scope_tag'],
     dry_run: true,
   }))
+})
+
+test('the window names the whole library and shows which tags go and come', async ({ page }) => {
+  await page.route('**/api/images/count', (route) => route.fulfill({ json: { count: 41, exact: true } }))
+  await page.route('**/api/images/selection-token', (route) => route.fulfill({ json: { selection_token: 'all', total_estimate: 41, exact_total: true } }))
+  await page.route('**/api/tags/bulk/find-replace', (route) => route.fulfill({
+    json: {
+      operation: 'find_replace', dry_run: true, total_images_checked: 41, affected_images: 1, affected_tags: 1,
+      sample_changes: [{ image_id: 7, before: ['hat', '<b>umbrella</b>'], after: ['hat', 'parasol'] }],
+      op_id: null, undo_available: false, warnings: [],
+    },
+  }))
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#view-gallery')).toBeVisible()
+  await page.locator('#btn-mass-tag-editor').click()
+
+  await expect(page.locator('#mass-tag-scope-filter-name')).toHaveText('The whole library')
+  await expect(page.locator('#mass-tag-scope-filter-count')).toHaveText('41 images')
+  await expect(page.locator('#mass-tag-find')).toBeFocused()
+
+  await page.locator('#mass-tag-find').fill('umbrella')
+  await page.locator('#mass-tag-replace').fill('parasol')
+  await page.locator('#btn-mass-tag-dry-run').click()
+  await expect(page.locator('#mass-tag-result-summary')).toHaveText('1 of 41 images would change.')
+  await expect(page.locator('.mass-tag-sample-word')).toHaveText(['<b>umbrella</b>', 'parasol'])
+  await expect(page.locator('.mass-tag-sample').first()).toBeInViewport()
 })

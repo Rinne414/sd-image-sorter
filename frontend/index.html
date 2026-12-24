@@ -5172,33 +5172,33 @@
                                     <label class="form-label">
                                         <span data-i18n="dataset.translationExternalProvider">External API</span>
                                         <select id="dataset-translation-external-provider" class="form-input">
-                                            <option value="auto_cn" selected>Auto China-friendly free</option>
-                                            <option value="auto">Auto global free</option>
-                                            <option value="bing_free">[Free] Microsoft Bing web</option>
-                                            <option value="google_free">[Free] Google web</option>
-                                            <option value="itranslate_free">[Free] iTranslate web</option>
-                                            <option value="lingvanex_free">[Free] Lingvanex web</option>
-                                            <option value="modernmt_free">[Free] ModernMT / Translated web</option>
-                                            <option value="systran_free">[Free] SYSTRAN web</option>
-                                            <option value="translatecom_free">[Free] Translate.com web</option>
-                                            <option value="argos_free">[Free] Argos / Libre web</option>
-                                            <option value="papago_free">[Free] Papago / Naver web</option>
-                                            <option value="reverso_free">[Free] Reverso web</option>
-                                            <option value="translateme_free">[Free] TranslateMe / Neosus web</option>
-                                            <option value="elia_free">[Free] Elia / Elhuyar web</option>
-                                            <option value="judic_free">[Free] Judic / CrossLang web</option>
-                                            <option value="alibaba_free">[Free] Alibaba web</option>
-                                            <option value="baidu_free">[Free] Baidu web</option>
-                                            <option value="sogou_free">[Free] Sogou web</option>
-                                            <option value="qqtransmart_free">[Free] QQ TranSmart web</option>
-                                            <option value="youdao_free">[Free] Youdao web</option>
-                                            <option value="iciba_free">[Free] ICIBA web</option>
-                                            <option value="cloudyi_free">[Free] CloudTranslation web</option>
-                                            <option value="caiyun_free">[Free] Caiyun web</option>
-                                            <option value="mymemory_free">[Free] MyMemory no-key</option>
-                                            <option value="baidu">Baidu tag lookup fallback</option>
-                                            <option value="bing">Bing / Microsoft Translator key</option>
-                                            <option value="custom">Custom endpoint</option>
+                                            <option value="auto_cn" selected data-i18n="dataset.providerAutoCn">Automatic, free, reachable from China</option>
+                                            <option value="auto" data-i18n="dataset.providerAuto">Automatic, free</option>
+                                            <option value="bing_free" data-i18n="dataset.providerFree_bing">Microsoft Bing (free)</option>
+                                            <option value="google_free" data-i18n="dataset.providerFree_google">Google (free)</option>
+                                            <option value="itranslate_free" data-i18n="dataset.providerFree_itranslate">iTranslate (free)</option>
+                                            <option value="lingvanex_free" data-i18n="dataset.providerFree_lingvanex">Lingvanex (free)</option>
+                                            <option value="modernmt_free" data-i18n="dataset.providerFree_modernmt">ModernMT / Translated (free)</option>
+                                            <option value="systran_free" data-i18n="dataset.providerFree_systran">SYSTRAN (free)</option>
+                                            <option value="translatecom_free" data-i18n="dataset.providerFree_translatecom">Translate.com (free)</option>
+                                            <option value="argos_free" data-i18n="dataset.providerFree_argos">Argos / Libre (free)</option>
+                                            <option value="papago_free" data-i18n="dataset.providerFree_papago">Papago / Naver (free)</option>
+                                            <option value="reverso_free" data-i18n="dataset.providerFree_reverso">Reverso (free)</option>
+                                            <option value="translateme_free" data-i18n="dataset.providerFree_translateme">TranslateMe / Neosus (free)</option>
+                                            <option value="elia_free" data-i18n="dataset.providerFree_elia">Elia / Elhuyar (free)</option>
+                                            <option value="judic_free" data-i18n="dataset.providerFree_judic">Judic / CrossLang (free)</option>
+                                            <option value="alibaba_free" data-i18n="dataset.providerFree_alibaba">Alibaba (free)</option>
+                                            <option value="baidu_free" data-i18n="dataset.providerFree_baidu">Baidu (free)</option>
+                                            <option value="sogou_free" data-i18n="dataset.providerFree_sogou">Sogou (free)</option>
+                                            <option value="qqtransmart_free" data-i18n="dataset.providerFree_qqtransmart">QQ TranSmart (free)</option>
+                                            <option value="youdao_free" data-i18n="dataset.providerFree_youdao">Youdao (free)</option>
+                                            <option value="iciba_free" data-i18n="dataset.providerFree_iciba">ICIBA (free)</option>
+                                            <option value="cloudyi_free" data-i18n="dataset.providerFree_cloudyi">CloudTranslation (free)</option>
+                                            <option value="caiyun_free" data-i18n="dataset.providerFree_caiyun">Caiyun (free)</option>
+                                            <option value="mymemory_free" data-i18n="dataset.providerFree_mymemory">MyMemory no-key (free)</option>
+                                            <option value="baidu" data-i18n="dataset.providerBaiduTags">Baidu, tag by tag</option>
+                                            <option value="bing" data-i18n="dataset.providerBingKey">Microsoft Translator with your key</option>
+                                            <option value="custom" data-i18n="dataset.providerCustom">Your own address</option>
                                         </select>
                                     </label>
                                     <label class="form-label">
@@ -6180,7 +6180,7 @@
                     <div class="settings-row settings-background-row" id="settings-background-row">
                         <div class="settings-row-copy">
                             <strong data-i18n="settings.backgroundTitle">Background</strong>
-                            <span id="settings-background-status" aria-live="polite">No AI model is loaded right now.</span>
+                            <span id="settings-background-status" aria-live="polite" data-i18n="common.loading">Loading...</span>
                             <span id="settings-background-note" hidden></span>
                         </div>
                         <div class="settings-inline-control">
@@ -6723,7 +6723,7 @@
                     </div>
 
                     <div class="modal-section" id="modal-civitai-section" style="display:none">
-                        <h4 class="section-toggle" data-target="modal-civitai-list" data-collapse-key="civitai"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg> Civitai Resources <span class="collapse-icon">▼</span></h4>
+                        <h4 class="section-toggle" data-target="modal-civitai-list" data-collapse-key="civitai"><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg> <span data-i18n="modal.civitaiResources">Civitai resources</span> <span class="collapse-icon">▼</span></h4>
                         <ul id="modal-civitai-list" class="civitai-resources-list"></ul>
                     </div>
 
@@ -9319,6 +9319,7 @@
     <script src="/static/js/v321/boot.js"></script>
     <script src="/static/js/v321-ui.js"></script>
     <script src="/static/js/color-backfill.js"></script>
+    <script src="/static/js/mass-tag-result.js"></script>
     <script src="/static/js/mass-tag-editor.js"></script>
     <script src="/static/js/ui-refresh.js"></script>
     <script src="/static/js/modules/nav-rail.js"></script>
@@ -9908,7 +9909,7 @@
                     <label class="mass-tag-scope-card">
                         <input type="radio" name="mass-tag-scope" value="filter">
                         <span class="mass-tag-scope-card-body">
-                            <strong data-i18n="massTag.scopeFilter">Current filter</strong>
+                            <strong id="mass-tag-scope-filter-name">Current filter</strong>
                             <small id="mass-tag-scope-filter-count">—</small>
                         </span>
                     </label>
@@ -9988,15 +9989,15 @@
             <div class="mass-tag-result" id="mass-tag-result" hidden role="status" aria-live="polite">
                 <div class="mass-tag-result-summary" id="mass-tag-result-summary"></div>
                 <details class="mass-tag-result-samples" id="mass-tag-result-samples" hidden>
-                    <summary class="fold-row" data-i18n="massTag.sampleChanges">Sample changes (first 5)</summary>
-                    <pre id="mass-tag-result-samples-body"></pre>
+                    <summary class="fold-row" data-i18n="massTag.sampleChanges">The first five</summary>
+                    <ul class="mass-tag-samples" id="mass-tag-result-samples-body"></ul>
                 </details>
             </div>
 
             <div id="mass-tag-status" class="vlm-status" style="display:none"></div>
 
             <div class="modal-actions is-pinned">
-                <button type="button" class="btn btn-ghost" id="btn-mass-tag-dry-run" data-i18n="massTag.dryRun">Dry-run preview</button>
+                <button type="button" class="btn btn-secondary" id="btn-mass-tag-dry-run" data-i18n="massTag.dryRun">See what changes</button>
                 <div style="flex:1"></div>
                 <button type="button" class="btn btn-primary" id="btn-mass-tag-apply" data-i18n="massTag.apply" disabled>Apply</button>
             </div>

@@ -38,15 +38,15 @@
     };
 
     const TAB_TITLES_EN = {
-        find_replace: "Find & Replace",
-        add:          "Bulk Add",
-        remove:       "Bulk Remove",
-        cleanup:      "Cleanup",
+        find_replace: "Replace",
+        add:          "Add",
+        remove:       "Remove",
+        cleanup:      "Clean up",
     };
     const TAB_TITLES_ZH = {
-        find_replace: "查找替换",
-        add:          "批量添加",
-        remove:       "批量删除",
+        find_replace: "换标签",
+        add:          "加标签",
+        remove:       "删标签",
         cleanup:      "清理",
     };
 
@@ -192,6 +192,7 @@
                 this._resetResult();
                 this._setStatus("");
             });
+            document.addEventListener("languageChanged", () => this.refreshScopeLabels());
             document.addEventListener("selection-state-changed", () => this._invalidateOpenPreview());
             document.addEventListener("gallery-filters-changed", () => this._invalidateOpenPreview());
             document.getElementById("btn-mass-tag-dry-run")?.addEventListener("click", () => this.runDryRun());
@@ -223,7 +224,7 @@
                 || (selectionBoundary.tokenScoped || selectionToken || selectionIds.length ? "selection" : "filter");
             const scopeRadio = document.querySelector(`input[name="mass-tag-scope"][value="${scope}"]`);
             if (scopeRadio) scopeRadio.checked = true;
-            await this.refreshScopeLabels();
+            this.refreshScopeLabels();
             if (selectionBoundary.pending) {
                 this._setStatus(
                     this.t("Updating filtered selection...", "正在更新筛选选择范围..."),
@@ -235,7 +236,7 @@
             // every other modal in the app. Falls back to the manual
             // class toggle if the helper isn't loaded yet (defensive).
             if (typeof window.showModal === "function") {
-                window.showModal("mass-tag-modal");
+                window.showModal("mass-tag-modal", { initialFocus: document.getElementById("mass-tag-find") });
             } else {
                 document.getElementById("mass-tag-modal")?.classList.add("visible");
             }
@@ -284,21 +285,39 @@
             const selEl = document.getElementById("mass-tag-scope-selection-count");
             if (selEl) {
                 if (selectionBoundary.pending) {
-                    selEl.textContent = this.t(
-                        "— updating filtered selection...",
-                        "— 正在更新筛选选择范围...",
-                    );
+                    selEl.textContent = this.t("Updating filtered selection...", "正在更新筛选选择范围...");
                 } else {
-                    const suffix = selectionToken
-                        ? this.t(" filtered-token selection", " 个筛选 token 选择")
-                        : this.t(" images", " 张");
-                    selEl.textContent = `— ${selCount.toLocaleString()}${suffix}`;
+                    selEl.textContent = selCount ? this._imagesText(selCount) : this.t("None selected yet", "还没有选图");
                 }
             }
-            const filterEl = document.getElementById("mass-tag-scope-filter-count");
-            if (filterEl) {
-                // Don't pre-fetch — wait until user picks filter scope or hits dry-run.
-                filterEl.textContent = this.t("— resolved when previewed", "— 预览时计算");
+            await this._refreshFilterScope();
+        },
+
+        _imagesText(count) {
+            return I18n.format(this.t("{n} images", "{n} 张"), { n: Number(count).toLocaleString() });
+        },
+
+        /** The second choice by its real name: the whole library, or what the filter leaves. */
+        async _refreshFilterScope() {
+            const name = document.getElementById("mass-tag-scope-filter-name");
+            const amount = document.getElementById("mass-tag-scope-filter-count");
+            if (!name || !amount) return;
+            const asked = this.scopeEpoch = (this.scopeEpoch || 0) + 1;
+            const say = (text, count) => {
+                name.textContent = text;
+                amount.textContent = count;
+            };
+            try {
+                const [left, all] = await Promise.all([
+                    window.App.API.countImages(window.AppFilterStore?.getState?.() || {}),
+                    window.App.API.countImages({}),
+                ]);
+                if (asked !== this.scopeEpoch) return;
+                const isWhole = left.count === all.count;
+                say(isWhole ? this.t("The whole library", "整个图库") : this.t("Images the filter leaves", "现在筛出来的图"), this._imagesText(left.count));
+            } catch (_) {
+                // The number is only a help here: See what changes counts again and says what went wrong.
+                if (asked === this.scopeEpoch) say(this.t("Current filter", "当前筛选"), "");
             }
         },
 
@@ -532,8 +551,8 @@
             this._resetResult();
             this._setStatus(
                 this.t(
-                    "Operation or scope changed — run the dry-run preview again.",
-                    "操作或范围已改变 — 请重新试算预览。",
+                    "Something changed since: see what changes again.",
+                    "刚才有改动，请再看一次会改哪些。",
                 ),
                 "warning",
             );
@@ -574,21 +593,21 @@
             const hasFilters = body.filters && typeof body.filters === "object";
             if (!hasImageIds && !hasSelectionToken && !hasFilters) {
                 return this.t(
-                    "Scope is empty — select some images or pick a filter that matches at least one image.",
-                    "范围为空 — 请先选中图片或选一个能匹配的筛选条件。",
+                    "No images yet: select some in the gallery, or use a filter that leaves some.",
+                    "还没有图可以改：先在图库里选几张，或者换一个筛选条件。",
                 );
             }
             if (this.activeTab === "find_replace") {
-                if (!body.find?.trim()) return this.t("Enter a tag to find.", "请输入要查找的标签。");
+                if (!body.find?.trim()) return this.t("Type the tag to replace.", "先填要换掉的标签。");
             }
             if (this.activeTab === "add" && (!body.tags || body.tags.length === 0)) {
-                return this.t("Enter at least one tag to add.", "请输入至少一个要添加的标签。");
+                return this.t("Type at least one tag to add.", "先填要加的标签。");
             }
             if (this.activeTab === "add" && body.tags.length > 2000) {
                 return this.t("Too many tags: up to 2,000 per run.", "标签太多了：每次最多 2000 个。");
             }
             if (this.activeTab === "remove" && (!body.tags || body.tags.length === 0)) {
-                return this.t("Enter at least one tag to remove.", "请输入至少一个要删除的标签。");
+                return this.t("Type at least one tag to remove.", "先填要删的标签。");
             }
             if (this.activeTab === "remove" && body.tags.length > 2000) {
                 return this.t("Too many tags: up to 2,000 per run.", "标签太多了：每次最多 2000 个。");
@@ -602,14 +621,14 @@
             this._resetResult();
             const previewEpoch = this.previewEpoch;
             const operationTab = this.activeTab;
-            this._setStatus(this.t("Resolving scope…", "正在计算范围..."), "info");
+            this._setStatus(this.t("Counting the images…", "正在数有多少张图…"), "info");
             const scope = await this.resolveScopePayload();
             if (previewEpoch !== this.previewEpoch) return;
             if (!scope || scope.scopeSize === 0) {
                 this._setStatus(
                     this.t(
-                        "Scope is empty — select some images or pick a filter that matches at least one image.",
-                        "范围为空 — 请先选中图片或选一个能匹配的筛选条件。",
+                        "No images yet: select some in the gallery, or use a filter that leaves some.",
+                        "还没有图可以改：先在图库里选几张，或者换一个筛选条件。",
                     ),
                     "error",
                 );
@@ -624,7 +643,7 @@
                 return;
             }
 
-            this._setStatus(this.t("Running dry-run…", "正在试算..."), "info");
+            this._setStatus(this.t("Checking what would change…", "正在看会改哪些…"), "info");
             try {
                 const resp = await (window.apiFetch || fetch)(ENDPOINTS[operationTab], {
                     method: "POST",
@@ -652,8 +671,8 @@
                     _previewSignature: previewSignature,
                 };
                 this._renderResult(data);
-                this._setApplyEnabled(true);
-                this._setStatus(this.t("Dry-run complete — review the summary, then click Apply.", "试算完成 — 请检查摘要后再点 Apply。"), "success");
+                this._setApplyEnabled(data.affected_images > 0);
+                this._setStatus("");
             } catch (e) {
                 if (previewEpoch !== this.previewEpoch) return;
                 this._setStatus(String(e.message || e), "error");
@@ -673,7 +692,7 @@
             this._setApplyEnabled(false);
             // Always force a fresh resolve so we capture the *current* selection,
             // not whatever the user previewed five minutes ago.
-            this._setStatus(this.t("Resolving scope…", "正在计算范围..."), "info");
+            this._setStatus(this.t("Counting the images…", "正在数有多少张图…"), "info");
             const scope = await this.resolveScopePayload();
             if (
                 previewEpoch !== this.previewEpoch
@@ -686,8 +705,8 @@
             if (!scope || scope.scopeSize === 0) {
                 this._setStatus(
                     this.t(
-                        "Scope is empty — select some images or pick a filter that matches at least one image.",
-                        "范围为空 — 请先选中图片或选一个能匹配的筛选条件。",
+                        "No images yet: select some in the gallery, or use a filter that leaves some.",
+                        "还没有图可以改：先在图库里选几张，或者换一个筛选条件。",
                     ),
                     "error",
                 );
@@ -732,8 +751,8 @@
                     [this.t("Scope", "范围"), this.scopeLabel || I18n.format(this.t('{n} images', '{n} 张'), { n: scopeSize.toLocaleString() })],
                 ];
                 if (this.activeTab === "find_replace") {
-                    detailLines.push([this.t("Find", "查找"), body.find]);
-                    detailLines.push([this.t("Replace", "替换"), body.replace || this.t("(remove tag)", "（删除标签）")]);
+                    detailLines.push([this.t("Tag to replace", "要换掉的"), body.find]);
+                    detailLines.push([this.t("New tag", "换成"), body.replace || this.t("(remove tag)", "（删除标签）")]);
                 } else if (this.activeTab === "add") {
                     detailLines.push([this.t("Add tags", "添加"), body.tags.join(", ")]);
                     detailLines.push([this.t("Confidence", "置信度"), String(body.confidence)]);
@@ -745,7 +764,7 @@
                 }
                 if (this.lastDryRunResult && this.lastDryRunResult.affected_images != null) {
                     detailLines.push([
-                        this.t("Dry-run affected", "试算影响"),
+                        this.t("Images that change", "会改的图"),
                         I18n.format(this.t(
                             `{affected_images} images`,
                             `{affected_images} 张`,
@@ -854,7 +873,7 @@
                 if (warning) {
                     this._setStatus(warning, "warning");
                 } else {
-                    this._setStatus(this.t("Applied. Gallery will reflect changes on next load.", "已应用，下次加载图库时生效。"), "success");
+                    this._setStatus(this.t("Applied. The gallery shows it when it loads again.", "改好了，图库重新载入后就能看到。"), "success");
                 }
                 try { window.dispatchEvent(new CustomEvent("massTagOperationApplied", { detail: data })); } catch (_) {}
             } catch (e) {
@@ -863,96 +882,41 @@
             }
         },
 
-        // ---- Result rendering --------------------------------------------
+        // ---- Result (its words and Undo: mass-tag-result.js) -------------
 
         _renderResult(data, applied = false) {
-            const box = document.getElementById("mass-tag-result");
-            const summary = document.getElementById("mass-tag-result-summary");
-            const samples = document.getElementById("mass-tag-result-samples");
-            const samplesBody = document.getElementById("mass-tag-result-samples-body");
-            if (!box || !summary) return;
-
-            const prefix = applied
-                ? this.t("Applied", "已应用")
-                : this.t("Dry-run", "试算");
-            const lines = [
-                `${prefix} — ${data.operation || this.activeTab}`,
-                `${this.t("Checked:", "检查:")} ${data.total_images_checked?.toLocaleString?.() ?? "?"} ${this.t("images", "张")}`,
-                `${this.t("Affected:", "影响:")} ${data.affected_images?.toLocaleString?.() ?? 0} ${this.t("images", "张")}`,
-            ];
-            if (data.affected_tags != null) lines.push(`${this.t("Tag rows:", "标签行:")} ${data.affected_tags.toLocaleString()}`);
-            if (data.total_tags_added != null) lines.push(`${this.t("Tags added:", "新增标签:")} ${data.total_tags_added.toLocaleString()}`);
-            if (data.total_tags_removed != null) lines.push(`${this.t("Tags removed:", "删除标签:")} ${data.total_tags_removed.toLocaleString()}`);
-            if (data.total_low_conf_removed != null) lines.push(`${this.t("Low-confidence removed:", "低置信删除:")} ${data.total_low_conf_removed.toLocaleString()}`);
-            if (data.total_duplicates_removed != null) lines.push(`${this.t("Duplicates removed:", "去重删除:")} ${data.total_duplicates_removed.toLocaleString()}`);
-            summary.textContent = lines.join("  ·  ");
-
-            if (samples && samplesBody && Array.isArray(data.sample_changes) && data.sample_changes.length > 0) {
-                samplesBody.textContent = data.sample_changes
-                    .map(s => JSON.stringify(s, null, 2))
-                    .join("\n\n");
-                samples.hidden = false;
-                samples.open = false;
-            } else if (samples) {
-                samples.hidden = true;
-            }
-            this._renderUndoButton(box, applied ? data : null);
-            box.hidden = false;
-            box.classList.toggle("danger", (data.affected_images || 0) > MAX_NOCONFIRM);
+            window.MassTagResult.show(data, { isApplied: applied, onUndo: (opId) => this._undo(opId) });
         },
 
-        // FE-2s: applied ops are journaled server-side — offer one-click undo.
-        _renderUndoButton(box, data) {
-            let btn = document.getElementById("mass-tag-undo-op");
-            if (!data || !data.op_id || !data.undo_available) {
-                if (btn) btn.remove();
-                return;
-            }
-            if (!btn) {
-                btn = document.createElement("button");
-                btn.id = "mass-tag-undo-op";
-                btn.type = "button";
-                btn.className = "btn btn-ghost btn-small";
-                box.appendChild(btn);
-            }
-            btn.disabled = false;
-            btn.textContent = this.t("Undo this operation", "撤销这次操作");
-            btn.onclick = async () => {
-                btn.disabled = true;
-                try {
-                    const resp = await (window.apiFetch || fetch)(`/api/tags/bulk/undo/${encodeURIComponent(data.op_id)}`, {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({}),
-                    });
-                    const result = await resp.json().catch(() => ({}));
-                    if (!resp.ok) {
-                        this._setStatus(responseErrorMessage(result, resp), "error");
-                        btn.disabled = false;
-                        return;
-                    }
-                    const skipped = (result.skipped_conflicts || []).length;
-                    const msg = skipped > 0
-                        ? I18n.format(this.t(
-                            `Undone: {restored} images restored, {skipped} skipped (edited since).`,
-                            `已撤销：恢复 {restored} 张，跳过 {skipped} 张（此后被编辑过）。`,
-                        ), { restored: result.restored, skipped })
-                        : I18n.format(this.t(
-                            `Undone: {restored} images restored.`,
-                            `已撤销：恢复 {restored} 张。`,
-                        ), { restored: result.restored });
-                    const warning = responseWarningMessage(result);
-                    this._setStatus(
-                        warning ? `${msg} ${warning}` : msg,
-                        warning ? "warning" : "success",
-                    );
-                    btn.textContent = this.t("Undone", "已撤销");
-                    try { window.dispatchEvent(new CustomEvent("massTagOperationApplied", { detail: result })); } catch (_) {}
-                } catch (e) {
-                    this._setStatus(String(e.message || e), "error");
-                    btn.disabled = false;
+        /** Takes back an applied run. Returns whether it worked. */
+        async _undo(opId) {
+            try {
+                const resp = await (window.apiFetch || fetch)(`/api/tags/bulk/undo/${encodeURIComponent(opId)}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({}),
+                });
+                const result = await resp.json().catch(() => ({}));
+                if (!resp.ok) {
+                    this._setStatus(responseErrorMessage(result, resp), "error");
+                    return false;
                 }
-            };
+                const skipped = (result.skipped_conflicts || []).length;
+                const msg = I18n.format(skipped > 0
+                    ? this.t(
+                        "Undone: {restored} images restored, {skipped} skipped (edited since).",
+                        "已撤销：恢复 {restored} 张，跳过 {skipped} 张（之后又改过）。",
+                    )
+                    : this.t("Undone: {restored} images restored.", "已撤销：恢复 {restored} 张。"),
+                { restored: result.restored, skipped });
+                const warning = responseWarningMessage(result);
+                this._setStatus(warning ? `${msg} ${warning}` : msg, warning ? "warning" : "success");
+                try { window.dispatchEvent(new CustomEvent("massTagOperationApplied", { detail: result })); } catch (_) {}
+                return true;
+            } catch (e) {
+                this._setStatus(String(e.message || e), "error");
+                return false;
+            }
         },
 
         _resetResult() {

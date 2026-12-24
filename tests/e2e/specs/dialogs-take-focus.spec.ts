@@ -51,7 +51,7 @@ test('Escape on the Mass Tag confirmation cancels it and keeps the editor open',
     editor.activeTab = 'add'
     editor._openConfirm({ tags: ['blue_sky'], confidence: 1 }, 3, 'test-signature', 'add')
   })
-  const confirm = page.getByRole('alertdialog', { name: 'Confirm bulk edit' })
+  const confirm = page.getByRole('alertdialog', { name: 'Change the tags of all these images?' })
   await expect(confirm).toBeVisible()
   await expect(page.locator('#btn-mass-tag-confirm-cancel')).toBeFocused()
   await page.keyboard.press('Escape')
