@@ -90,6 +90,8 @@ from routers.images_parts.models import (
     RepairConfirmRequest,
     SaveEditedMetadataRequest,
     SaveEditedMetadataResponse,
+    UndoEditedMetadataRequest,
+    UndoEditedMetadataResponse,
     SelectionChunkResponse,
     SelectionCheckRequest,
     SelectionCheckResponse,

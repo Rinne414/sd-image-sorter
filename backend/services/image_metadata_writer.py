@@ -27,6 +27,9 @@ UNCARRIED_CHUNKS_WARNING = (
     "{label} cannot store these embedded metadata blocks, so they were not carried over: "
     "{keys}. Save as PNG to keep them."
 )
+OLD_PROMPT_STILL_READ_WARNING = (
+    "The saved file still tells the old prompt in a place this editor cannot change."
+)
 ANIMATION_FLATTENED_WARNING = (
     "{label} cannot store animation, so only the current frame was saved "
     "(the original has {frames} frames). Save as PNG or WebP to keep the animation."
@@ -297,6 +300,14 @@ def harvest_source_text_chunks(image: Image.Image) -> Dict[str, str]:
     return chunks
 
 
+def has_generation_record(source_chunks: Optional[Dict[str, str]]) -> bool:
+    """Whether the text of the picture tells how it was made."""
+    return any(
+        _is_irreplaceable_generation_record(key, value)
+        for key, value in (source_chunks or {}).items()
+    )
+
+
 def _is_irreplaceable_generation_record(key: str, value: str) -> bool:
     """Whether this chunk is a full generation record rather than a loose field.
 
@@ -367,7 +378,7 @@ def build_pnginfo(
     for key, value in preserved.items():
         _add(key, value)
 
-    if warnings is not None and parameters_text:
+    if warnings is not None:
         record_keys = sorted(
             key for key, value in preserved.items()
             if _is_irreplaceable_generation_record(key, value)
@@ -455,12 +466,56 @@ def uncarried_chunk_warning(
     )
 
 
-def build_exif_bytes(image: Image.Image, parameters_text: str) -> Optional[bytes]:
+_EXIF_IFD = 0x8769
+_EXIF_USER_COMMENT = 0x9286
+_EXIF_DESCRIPTION = 0x010E
+_EXIF_SOFTWARE = 0x0131
+_OWN_SOFTWARE_NAME = "SD Image Sorter"
+
+
+def exif_user_comment(image: Image.Image) -> str:
+    """The text of the EXIF comment, where WebUI and NovelAI put the prompt of a JPG or WebP."""
+    from obfuscation import _decode_exif_user_comment
+
     try:
         exif = image.getexif()
+        # Its place is the Exif part; some tools write it beside the description, and it is read there too.
+        comment = exif.get_ifd(_EXIF_IFD).get(_EXIF_USER_COMMENT) or exif.get(_EXIF_USER_COMMENT)
+        return _decode_exif_user_comment(comment or "")
+    except Exception:  # noqa: BLE001 - a broken EXIF block holds no comment
+        return ""
+
+
+def _encoded_user_comment(text: str) -> bytes:
+    """The way WebUI writes it, with a byte-order mark where the text could be read the wrong way round."""
+    encoded = text.encode("utf-16-be")
+    mark = b"\xfe\xff" if encoded[1:2] == b"\x00" else b""
+    return b"UNICODE\x00" + mark + encoded
+
+
+def build_exif_bytes(
+    image: Image.Image, parameters_text: str, user_comment: Optional[str] = None
+) -> Optional[bytes]:
+    """The EXIF block of the source with the edit in it.
+
+    ``user_comment`` is what the comment says from now on; None leaves it as
+    it is and an empty text takes it out.
+    """
+    try:
+        exif = image.getexif()
+        description = str(exif.get(_EXIF_DESCRIPTION) or "")
         if parameters_text:
-            exif[0x010E] = parameters_text
-        exif[0x0131] = "SD Image Sorter"
+            exif[_EXIF_DESCRIPTION] = parameters_text
+        elif "Steps:" in description or exif.get(_EXIF_SOFTWARE) == _OWN_SOFTWARE_NAME:
+            # The old settings, or what an earlier edit wrote; a camera's caption stays.
+            exif.pop(_EXIF_DESCRIPTION, None)
+        if user_comment is not None:
+            comments = exif.get_ifd(_EXIF_IFD)
+            comments.pop(_EXIF_USER_COMMENT, None)
+            exif.pop(_EXIF_USER_COMMENT, None)
+            if user_comment:
+                comments[_EXIF_USER_COMMENT] = _encoded_user_comment(user_comment)
+        exif[_EXIF_SOFTWARE] = _OWN_SOFTWARE_NAME
         return exif.tobytes()
     except Exception:
         return None
@@ -553,6 +608,7 @@ _FIXED_WARNING_CODES = (
     (JPEG_LIMITATION_WARNING, "jpeg_limited"),
     (WEBP_LIMITATION_WARNING, "webp_limited"),
     (JPEG_ALPHA_WARNING, "jpeg_alpha_flattened"),
+    (OLD_PROMPT_STILL_READ_WARNING, "old_prompt_still_read"),
 )
 _TEMPLATE_WARNING_CODES = (
     (PRESERVED_GENERATION_RECORD_WARNING, "record_preserved"),
@@ -782,7 +838,24 @@ def write_image_atomically(
     """
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
-    staging: Optional[Path] = _encode_to_sibling(image, target, pil_format, save_kwargs)
+    _publish_staging(_encode_to_sibling(image, target, pil_format, save_kwargs), target)
+
+
+def restore_file_atomically(copy: Path, target: Path) -> None:
+    """Put a kept copy back in the place of a picture, byte for byte and never half."""
+    staging, descriptor = _create_staging_file(target)
+    os.close(descriptor)
+    try:
+        _copy_file_contents(copy, staging)
+    except BaseException:
+        _discard_backup(staging)
+        raise
+    _publish_staging(staging, target)
+
+
+def _publish_staging(finished: Path, target: Path) -> None:
+    """Give a finished sibling the name of the picture."""
+    staging: Optional[Path] = finished
     try:
         if _destination_has_other_links(target):
             _publish_preserving_links(staging, target)

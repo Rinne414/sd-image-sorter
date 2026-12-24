@@ -298,6 +298,17 @@ class SaveEditedMetadataResponse(BaseModel):
     warnings: List[str] = Field(default_factory=list)
     # The same warnings, in the same order, as codes a client can translate.
     warning_codes: List[SaveEditedWarningCode] = Field(default_factory=list)
+    # Only when a file was replaced: brings that file back (POST /image-metadata/undo-edit).
+    undo_token: Optional[str] = None
+
+
+class UndoEditedMetadataRequest(BaseModel):
+    undo_token: str = Field(..., min_length=1, max_length=64)
+
+
+class UndoEditedMetadataResponse(BaseModel):
+    output_path: str
+    warnings: List[str] = Field(default_factory=list)
 
 
 class OpenFolderRequest(BaseModel):

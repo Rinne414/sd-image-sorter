@@ -86,6 +86,8 @@ def _set_v4_caption(record: Dict[str, Any], key: str, text: str) -> None:
     caption = block.get("caption") if isinstance(block, dict) else None
     if isinstance(caption, dict):
         caption["base_caption"] = text
+        if not text and caption.get("char_captions"):
+            caption["char_captions"] = []
 
 
 def _parse_size(value: Any) -> Optional[Tuple[int, int]]:
@@ -100,6 +102,8 @@ def apply_edit_to_nai_record(
 
     The Reader leaves out a field the user cleared: a cleared prompt becomes
     empty, a cleared number keeps the original (a NovelAI record needs one).
+    A cleared prompt clears the characters' prompts too: they are part of it,
+    and the picture would still be read as having them as its prompt.
     """
     edited = copy.deepcopy(record)
     for field, record_key, v4_key in _NAI_TEXT_FIELDS:
@@ -118,6 +122,27 @@ def apply_edit_to_nai_record(
     if size:
         edited["width"], edited["height"] = size
     return edited
+
+
+def edited_user_comment(
+    comment: str, metadata: Dict[str, Any], parameters_text: str
+) -> Tuple[Optional[str], bool]:
+    """What the EXIF comment of a JPG or WebP says after an edit, and whether it still has the old record.
+
+    The comment is read before anything else, so an edit that left it alone
+    had no effect. A ComfyUI graph cannot take the edit and stays (None).
+    """
+    if not comment:
+        return None, False
+    record = nai_comment_record({"Comment": comment})
+    if record is not None:
+        edited = apply_edit_to_nai_record(record, metadata)
+        return json.dumps(edited, ensure_ascii=False), False
+    if comment.lstrip().startswith("{"):
+        return None, True
+    if "Steps:" in comment or "Negative prompt:" in comment:
+        return parameters_text, False
+    return None, False
 
 
 def build_nai_pnginfo(

@@ -331,6 +331,17 @@ Object.assign(window.ImageReader, {
             return payload?.detail || payload?.error || payload?.message || fallback;
         },
 
+        async _undoReplacedFile(undoToken, savedPath, originalPath) {
+            try {
+                await window.App.API.undoEditedMetadata(undoToken);
+            } catch (error) {
+                window.App?.showToast?.(this._extractApiErrorMessage(error, this._t('modal.undoFailed', 'The image file could not be brought back')), 'error');
+                return;
+            }
+            this._markGalleryRefreshForIndexedOverwrite(savedPath, originalPath);
+            window.App?.showToast?.(this._t('modal.metadataRestored', 'The image file is back as it was'), 'info');
+        },
+
         async _saveEditedMetadata(allowOverwrite = false) {
             const format = document.getElementById('reader-edit-format')?.value || 'png';
             const outputInput = document.getElementById('reader-edit-output-path');
@@ -391,10 +402,17 @@ Object.assign(window.ImageReader, {
                 this._updateMetadataEditorOutputHint();
                 this._markGalleryRefreshForIndexedOverwrite(savedOutputPath, previousOriginalSourcePath);
 
-                window.App?.showToast?.(this._t('reader.editSaveSuccess', 'Saved edited image copy'), 'success');
-                if (Array.isArray(payload.warnings) && payload.warnings.length) {
-                    window.App?.showToast?.(payload.warnings.join(' '), 'warning');
-                }
+                window.App?.showToast?.(
+                    this._t('reader.editSaveSuccess', 'Saved edited image copy'),
+                    'success',
+                    payload.undo_token ? {
+                        duration: 10000,
+                        actionLabel: this._t('modal.undo', 'Undo'),
+                        onAction: () => this._undoReplacedFile(payload.undo_token, savedOutputPath, previousOriginalSourcePath),
+                    } : {},
+                );
+                const notes = window.App?.API?.editedInfoNotes?.(payload) || [];
+                if (notes.length) window.App?.showToast?.(notes.join(' '), 'warning', { duration: 12000 });
             } catch (error) {
                 window.App?.showToast?.(
                     this._extractApiErrorMessage(error, this._t('reader.editSaveFailed', 'Failed to save edited image.')),

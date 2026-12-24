@@ -24,6 +24,8 @@ from routers.images import (
     OpenFolderRequest,
     SaveEditedMetadataRequest,
     SaveEditedMetadataResponse,
+    UndoEditedMetadataRequest,
+    UndoEditedMetadataResponse,
     get_image_service,
     router,
 )
@@ -94,6 +96,30 @@ def save_edited_image_metadata(
             status_code=400,
             detail=f"Cannot write to output path: {exc}",
         ) from exc
+
+
+@router.post(
+    "/image-metadata/undo-edit",
+    response_model=UndoEditedMetadataResponse,
+    summary="Bring back a picture as it was before its info was edited",
+    responses={
+        404: {"description": "The copy is no longer kept"},
+        403: {"description": "The picture is open elsewhere or may not be written"},
+    },
+)
+def undo_edited_image_metadata(
+    request: UndoEditedMetadataRequest,
+    service: ImageService = Depends(get_image_service),
+):
+    """Put the kept original back in its place, byte for byte."""
+    try:
+        return service.undo_edited_metadata(request.undo_token)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get(

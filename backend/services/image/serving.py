@@ -34,20 +34,28 @@ from services.video_tools import VideoToolsMissing
 import database as db
 from services.image_metadata_writer import (
     JPEG_LIMITATION_WARNING,
+    OLD_PROMPT_STILL_READ_WARNING,
+    PRESERVED_GENERATION_RECORD_WARNING,
     WEBP_LIMITATION_WARNING,
     build_exif_bytes,
     build_pnginfo,
     build_sd_parameters_text,
     collect_frames_for_save,
     dropped_parameter_settings_warning,
+    exif_user_comment,
     harvest_source_text_chunks,
+    has_generation_record,
     normalize_edited_metadata,
+    restore_file_atomically,
     uncarried_chunk_warning,
     warning_codes_for,
     write_image_atomically,
 )
+from services import edited_originals
+from services.hidden_prompt import hidden_text_chunks, without_hidden_prompt
 from services.image_metadata_records import (
     build_nai_pnginfo,
+    edited_user_comment,
     keep_unshown_parameter_settings,
     nai_comment_record,
 )
@@ -134,6 +142,21 @@ def parse_image(*args, **kwargs):
 def get_thumbnail_async(*args, **kwargs):
     """Facade-seam proxy (latent seam; returns the facade coroutine, awaited at the call site)."""
     return _svc().get_thumbnail_async(*args, **kwargs)
+
+
+def _prompt_in(path: str) -> str:
+    """The prompt a file tells; a file that cannot be read tells none."""
+    try:
+        return str(parse_image(path).get("prompt") or "").strip()
+    except Exception:  # noqa: BLE001 - only a check: the save has its own errors
+        logger.debug("Could not read the prompt of the picture", exc_info=True)
+        return ""
+
+
+def _still_tells(old_prompt: str, path: str, edited_prompt: Any) -> bool:
+    """Whether the saved file is read with the old prompt although it was changed."""
+    wanted = str(edited_prompt or "").strip()
+    return bool(old_prompt) and old_prompt != wanted and _prompt_in(path) == old_prompt
 
 
 def _placeholder_response(size: int, label: str, reason: str) -> StreamingResponse:
@@ -262,6 +285,7 @@ class ServingMixin:
             raise ValueError("Quality must be between 1 and 100")
 
         normalized_metadata = normalize_edited_metadata(metadata)
+        old_prompt = _prompt_in(str(source))
         parameters_text = build_sd_parameters_text(normalized_metadata)
         warnings: List[str] = []
 
@@ -282,7 +306,14 @@ class ServingMixin:
             with Image.open(source) as image:
                 source_format = image.format
                 source_chunks = harvest_source_text_chunks(image)
+                if not has_generation_record(source_chunks):
+                    # The record is only in the pixels: from now on it is in the text.
+                    source_chunks = {**hidden_text_chunks(image), **source_chunks}
                 frames, save_kwargs = collect_frames_for_save(image, pil_format, warnings)
+                # A copy hidden in the pixels would go on telling the old prompt.
+                frames = [without_hidden_prompt(frame) for frame in frames]
+                if "append_images" in save_kwargs:
+                    save_kwargs["append_images"] = frames[1:]
                 icc_profile = image.info.get("icc_profile")
                 if icc_profile:
                     save_kwargs["icc_profile"] = icc_profile
@@ -308,7 +339,14 @@ class ServingMixin:
                         warnings=warnings,
                     )
                 else:
-                    exif_bytes = build_exif_bytes(image, record_text)
+                    user_comment, keeps_record = edited_user_comment(
+                        exif_user_comment(image), normalized_metadata, record_text
+                    )
+                    if keeps_record:
+                        warnings.append(
+                            PRESERVED_GENERATION_RECORD_WARNING.format(keys="UserComment")
+                        )
+                    exif_bytes = build_exif_bytes(image, record_text, user_comment)
                     if exif_bytes:
                         save_kwargs["exif"] = exif_bytes
                     save_kwargs["quality"] = int(quality if quality is not None else (92 if pil_format == "JPEG" else 95))
@@ -324,22 +362,60 @@ class ServingMixin:
                 for frame in frames:
                     frame.close()
 
-        write_result = save_and_reconcile_checked(
-            str(output.path),
-            _write_edited_image,
-            allow_overwrite=allow_overwrite,
-            source_path=str(source),
-            preserve_derived_state=(source == output.path),
-            backend_file=_svc()._BACKEND_FILE,
+        undo_token = (
+            edited_originals.keep(output.path)
+            if allow_overwrite and output.path.is_file()
+            else None
         )
+        try:
+            write_result = save_and_reconcile_checked(
+                str(output.path),
+                _write_edited_image,
+                allow_overwrite=allow_overwrite,
+                source_path=str(source),
+                preserve_derived_state=(source == output.path),
+                backend_file=_svc()._BACKEND_FILE,
+            )
+        except BaseException:
+            edited_originals.drop(undo_token)
+            raise
         warnings.extend(write_result.warnings)
+        if not any(code["code"] == "record_preserved" for code in warning_codes_for(warnings)):
+            if _still_tells(old_prompt, str(output.path), normalized_metadata.get("prompt")):
+                warnings.append(OLD_PROMPT_STILL_READ_WARNING)
 
         return {
             "output_path": str(output.path),
             "format": requested_format,
             "warnings": warnings,
             "warning_codes": warning_codes_for(warnings),
+            "undo_token": undo_token,
         }
+
+    def undo_edited_metadata(self, undo_token: str) -> Dict[str, Any]:
+        """Bring back the picture as it was before an edit in place, byte for byte.
+
+        Raises:
+            LookupError: the copy is gone (used already, too old, or the program was restarted)
+        """
+        kept = edited_originals.take(undo_token)
+        if kept is None:
+            raise LookupError("The picture before this edit is no longer kept")
+        picture, copy = kept
+        try:
+            result = save_and_reconcile_checked(
+                str(picture),
+                lambda path, _overwrite: restore_file_atomically(copy, Path(path)),
+                allow_overwrite=True,
+                source_path=str(picture),
+                preserve_derived_state=True,
+                backend_file=_svc()._BACKEND_FILE,
+            )
+        except BaseException:
+            edited_originals.put_back(undo_token, kept)
+            raise
+        copy.unlink(missing_ok=True)
+        return {"output_path": str(picture), "warnings": result.warnings}
 
     def open_image_folder(
         self,

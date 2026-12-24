@@ -374,6 +374,27 @@ const API = {
         });
     },
 
+    /** Brings back the very file an edit in place replaced; the token comes with that save. */
+    async undoEditedMetadata(undoToken) {
+        return this.post('/api/image-metadata/undo-edit', { undo_token: undoToken });
+    },
+
+    /**
+     * What a saved picture does not hold, or still holds, in the words of the page.
+     * The codes come from backend/services/image_metadata_writer.py; the two
+     * about JPG and WebP in general have no text here, the page says them
+     * beside the choice of the format.
+     */
+    editedInfoNotes(saved) {
+        return (saved?.warning_codes || [])
+            .filter(({ code }) => window.I18nLang_en?.[`savedInfo.${code}`])
+            .map(({ code, params }) => window.I18n.t(`savedInfo.${code}`, {
+                ...params,
+                keys: (params?.keys || []).join(', '),
+                publish: window.I18n.t('pub.title'),
+            }));
+    },
+
     async openFolder(imageId) {
         return this.post('/api/open-folder', { image_id: imageId });
     },
