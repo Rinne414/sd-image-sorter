@@ -1124,6 +1124,11 @@ button.censor-batch-outcome-badge:focus-visible {
     font-size: 12px;
 }
 
+/* Beside a label and a "?" a list gives way, so the row ends where the others do. */
+#view-censor .censor-side-row > .censor-detect-select {
+    min-width: 0;
+}
+
 /* A control and the "?" that opens its folded helper paragraph. */
 .censor-help-row {
     display: flex;
