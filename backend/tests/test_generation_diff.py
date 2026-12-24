@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 
 from services import generation_diff
 
@@ -36,6 +37,41 @@ def test_prompt_words_added_and_removed_ignore_weights_order_and_underscores():
         and change["same"] is False
         and change["comparable"] is True
     )
+
+
+def test_the_brackets_of_a_name_stay_and_only_the_ones_that_weigh_go():
+    prompt = (
+        "((masterpiece)), priestess (arknights), (doctor (arknights):1.2), hina \\(blue archive\\), "
+        "(mocha \\(cotton\\):1.1), 1.3::rei (sanbonzakura)::, (a, b:1.4), {best quality}, [[old]], (x) and (y)"
+    )
+
+    assert generation_diff.words(prompt) == [
+        "masterpiece",
+        "priestess (arknights)",
+        "doctor (arknights)",
+        "hina (blue archive)",
+        "mocha (cotton)",
+        "rei (sanbonzakura)",
+        "a",
+        "b",
+        "best quality",
+        "old",
+        "(x) and (y)",
+    ]
+
+
+def test_the_marks_of_a_prompt_written_in_parts_are_no_words():
+    prompt = "<danbooru_tags>1girl, rain</danbooru_tags> <caption> a quiet street </caption>, <3, <lora:x:1>"
+
+    assert generation_diff.words(prompt) == ["1girl", "rain", "a quiet street", "<3"]
+
+
+def test_a_prompt_of_nothing_but_brackets_is_read_in_a_moment():
+    started = time.perf_counter()
+
+    assert generation_diff.words("(" * 200_000) == []
+    assert generation_diff.words("(" * 100_000 + ")" * 100_000) == []
+    assert time.perf_counter() - started < 5
 
 
 def test_settings_are_listed_only_when_they_differ_and_7_equals_7_point_0():

@@ -78,6 +78,33 @@ test('the viewer lists what changed from the picture before and opens that pictu
   await expect(section).toBeHidden()
 })
 
+test('two quite different pictures are told by their first words, the rest with a press', async ({ page }) => {
+  const many = (word: string) => Array.from({ length: 40 }, (_none, at) => `${word} ${at}`)
+  await mockViewer(page, {
+    5001: {
+      before: { id: 5002, filename: 'try-5002.png' }, after: { id: 5001, filename: 'try-5001.png' }, comparable: true, same: false, picked: false,
+      seed: { before: 1, after: 2, same: false }, settings: [], loras: { added: [], removed: [], reweighted: [] },
+      prompt: { added: many('flower'), removed: many('chess piece') }, negative_prompt: { added: [], removed: [] },
+    },
+  })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await page.evaluate(() => (window as any).Gallery.openPreview(5001))
+
+  const words = page.locator('#modal-changes-section .modal-change-word')
+  await expect(words.first()).toHaveText('+ flower 0')
+  const shown = await words.count()
+  expect(shown).toBeLessThan(30)
+  await expect(page.locator('#modal-changes-section .is-removed').first()).toHaveText('- chess piece 0')
+  const more = page.locator('#modal-changes-section .modal-change-more')
+  await expect(more).toHaveText(`${80 - shown} more`)
+  await more.click()
+  await expect(words).toHaveCount(80)
+  await expect(more).toHaveCount(0)
+})
+
 test('two selected pictures are compared side by side from the selection bar', async ({ page }) => {
   const asked: string[] = []
   await mockViewer(page, {
@@ -93,6 +120,9 @@ test('two selected pictures are compared side by side from the selection bar', a
   })
   page.on('request', (request) => {
     if (request.url().includes('/changes')) asked.push(new URL(request.url()).pathname + new URL(request.url()).search)
+  })
+  await page.route('**/api/collections/favorites/*', async (route) => {
+    await route.fulfill({ json: { image_id: 5002, favorited: true } })
   })
   await page.route('**/api/similarity/compare**', async (route) => {
     await route.fulfill({ json: { id_a: 5001, id_b: 5002, similarity: 0.87 } })
@@ -124,7 +154,7 @@ test('two selected pictures are compared side by side from the selection bar', a
   await expect(dialog).toHaveClass(/visible/)
   // The earlier picture is the one compared against, whatever the click order.
   expect(asked).toEqual(['/api/images/5002/changes?against=5001'])
-  await expect(dialog.locator('.compare-two-picture')).toHaveText([/Before\s*try-5001\.png/, /After\s*try-5002\.png/])
+  await expect(dialog.locator('.compare-two-words')).toHaveText([/Before\s*try-5001\.png/, /After\s*try-5002\.png/])
   await expect(dialog.locator('.modal-change-word.is-added')).toHaveText('+ umbrella')
   await expect(dialog.locator('.modal-change-after')).toHaveText('DPM++ 2M')
   await expect(dialog).toContainText('The seed is the same.')
@@ -139,8 +169,63 @@ test('two selected pictures are compared side by side from the selection bar', a
   await expect(dialog).toHaveClass(/visible/)
   await expect(dialog.locator('.modal-change-word.is-added')).toHaveText('+ umbrella')
 
-  // Either picture opens in the viewer from here.
-  await dialog.locator('.compare-two-picture').last().click()
-  await expect(dialog).not.toHaveClass(/visible/)
+  // Enlarging one shows the same place of the other; dragging moves both, another click shows them whole.
+  const shown = () => dialog.locator('.compare-two-stage img').evaluateAll((images) => images.map((image) => (image as HTMLElement).style.transform))
+  const [first, second] = [dialog.locator('.compare-two-stage').first(), dialog.locator('.compare-two-stage').last()]
+  const frame = (await first.boundingBox())!
+  expect(frame.width).toBeGreaterThan(500)
+  await first.click({ position: { x: frame.width / 2, y: frame.height / 4 } })
+  await expect.poll(async () => (await shown())[0]).toContain('scale(3)')
+  expect(new Set(await shown()).size).toBe(1)
+  const before = await shown()
+  await second.hover()
+  await page.mouse.down()
+  await page.mouse.move(frame.x + frame.width * 1.2, frame.y + frame.height * 0.7, { steps: 4 })
+  await page.mouse.up()
+  const moved = await shown()
+  expect(moved[0]).toBe(moved[1])
+  expect(moved[0]).not.toBe(before[0])
+  // Dragged as far as it goes, the picture still fills its frame: its corner stops at the corner.
+  await second.hover()
+  await page.mouse.down()
+  await page.mouse.move(frame.x + frame.width * 3, frame.y + frame.height * 3, { steps: 6 })
+  await page.mouse.up()
+  const gaps = await dialog.locator('.compare-two-stage').evaluateAll((stages) => stages.map((stage) => {
+    const image = stage.firstElementChild as HTMLImageElement
+    const [around, all] = [stage.getBoundingClientRect(), image.getBoundingClientRect()]
+    const scale = Math.min(all.width / image.naturalWidth, all.height / image.naturalHeight)
+    const [width, height] = [image.naturalWidth * scale, image.naturalHeight * scale]
+    const [left, top] = [all.left + (all.width - width) / 2, all.top + (all.height - height) / 2]
+    return [width > around.width ? left - around.left : 0, height > around.height ? top - around.top : 0].map((gap) => Math.max(0, Math.round(gap)))
+  }))
+  // The frame has a line of one pixel.
+  gaps.flat().forEach((gap) => expect(gap).toBeLessThanOrEqual(2))
+  await second.click()
+  await expect.poll(async () => (await shown())[0]).toContain('scale(1)')
+
+  // The same with the keyboard.
+  await first.focus()
+  await page.keyboard.press('+')
+  await expect.poll(async () => (await shown())[0]).toContain('scale(1.5)')
+  const centred = await shown()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(async () => (await shown())[0]).not.toBe(centred[0])
+  await page.keyboard.press('0')
+  await expect.poll(async () => (await shown())[0]).toContain('scale(1)')
+
+  // A heart without leaving the comparison.
+  const heart = dialog.locator('.compare-two-keep').last()
+  await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  await heart.click()
+  await expect(heart).toHaveAttribute('aria-pressed', 'true')
+
+  // Either picture opens in the viewer from here, and closing it comes back to the comparison.
+  await dialog.locator('.compare-two-open').last().click()
   await expect(page.locator('#modal-filename')).toHaveText('try-5002.png')
+  await expect(page.locator('#modal-filename')).toBeInViewport()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#image-modal')).not.toHaveClass(/visible/)
+  await expect(dialog).toHaveClass(/visible/)
+  await page.keyboard.press('Escape')
+  await expect(dialog).not.toHaveClass(/visible/)
 })

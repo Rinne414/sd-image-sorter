@@ -26,6 +26,9 @@
         clip_skip: ['changes.key.clipSkip', 'Clip skip'],
         size: ['changes.key.size', 'Size'],
     };
+    // So many signs of added and removed words are shown at once; the rest comes with a press.
+    const ROOM = { side: 220, wide: 520 };
+    const WORD_FRAME = 4;
     let turn = 0;
 
     const el = (tag, className, text) => {
@@ -36,13 +39,40 @@
     };
     const shown = (value) => (value === null || value === undefined || value === '' ? tr('changes.none', 'none') : String(value));
 
-    function wordRow(label, change) {
+    /** How many words fit into the room; one at least. */
+    function fitting(words, room) {
+        let used = 0;
+        const beyond = words.findIndex((word) => (used += word.length + WORD_FRAME) > room);
+        return beyond === -1 ? words.length : Math.max(1, beyond);
+    }
+
+    /** The words of both kinds that are shown at once: half the room each, and what one leaves goes to the other. */
+    function firstOf({ added, removed }, room) {
+        const lengthOf = (words) => words.reduce((all, word) => all + word.length + WORD_FRAME, 0);
+        const half = room / 2;
+        const spare = (words) => Math.max(0, half - lengthOf(words));
+        return { added: fitting(added, half + spare(removed)), removed: fitting(removed, half + spare(added)) };
+    }
+
+    function wordRow(label, change, room) {
         if (!change.added.length && !change.removed.length) return null;
         const row = el('div', 'modal-change-row');
         row.appendChild(el('span', 'modal-change-label', label));
         const words = el('span', 'modal-change-words');
-        change.added.forEach((word) => words.appendChild(el('span', 'modal-change-word is-added', `+ ${word}`)));
-        change.removed.forEach((word) => words.appendChild(el('span', 'modal-change-word is-removed', `- ${word}`)));
+        const shownOf = firstOf(change, room);
+        const put = (list, sign, look) => list.map((word) => el('span', `modal-change-word ${look}`, `${sign} ${word}`));
+        words.append(...put(change.added.slice(0, shownOf.added), '+', 'is-added'), ...put(change.removed.slice(0, shownOf.removed), '-', 'is-removed'));
+        const rest = change.added.length + change.removed.length - shownOf.added - shownOf.removed;
+        if (rest > 0) {
+            const more = el('button', 'modal-change-more', tr('changes.more', '{count} more', { count: rest }));
+            more.type = 'button';
+            more.addEventListener('click', () => {
+                words.replaceChildren(...put(change.added, '+', 'is-added'), ...put(change.removed, '-', 'is-removed'));
+                words.tabIndex = -1;
+                words.focus({ preventScroll: true });
+            });
+            words.append(more);
+        }
         row.appendChild(words);
         return row;
     }
@@ -56,21 +86,21 @@
         return row;
     }
 
-    function loraRows(loras) {
+    function loraRows(loras, room) {
         const rows = [];
         const weight = (entry) => (entry.weight === null || entry.weight === undefined ? entry.name : `${entry.name} (${entry.weight})`);
         if (loras.added.length || loras.removed.length) {
-            rows.push(wordRow('LoRA', { added: loras.added.map(weight), removed: loras.removed.map(weight) }));
+            rows.push(wordRow('LoRA', { added: loras.added.map(weight), removed: loras.removed.map(weight) }, room));
         }
         loras.reweighted.forEach((entry) => rows.push(valueRow(`LoRA ${entry.name}`, entry.before, entry.after)));
         return rows;
     }
 
-    /** Draw the differences into `body`; `showHead: false` leaves out the "Compared with" line. */
+    /** Draw the differences into `body`; `showHead: false` leaves out the "Compared with" line, `isWide`: a window, not a column. */
     function draw(body, data, options = {}) {
         body.textContent = '';
         if (options.showHead === false) {
-            drawRows(body, data);
+            drawRows(body, data, options.isWide ? ROOM.wide : ROOM.side);
             return;
         }
         const head = el('p', 'modal-change-head');
@@ -81,10 +111,10 @@
         link.addEventListener('click', () => global.Gallery?.openPreview?.(data.before.id));
         head.appendChild(link);
         body.appendChild(head);
-        drawRows(body, data);
+        drawRows(body, data, ROOM.side);
     }
 
-    function drawRows(body, data) {
+    function drawRows(body, data, room) {
         if (data.same) {
             body.appendChild(el('p', 'modal-change-same', data.seed.same
                 ? tr('changes.identical', 'Same prompt, settings and seed.')
@@ -92,10 +122,10 @@
             return;
         }
         const rows = [
-            wordRow(tr('modal.prompt', 'Prompt'), data.prompt),
-            wordRow(tr('modal.negativePrompt', 'Negative Prompt'), data.negative_prompt),
+            wordRow(tr('modal.prompt', 'Prompt'), data.prompt, room),
+            wordRow(tr('modal.negativePrompt', 'Negative Prompt'), data.negative_prompt, room),
             ...data.settings.map((item) => valueRow(tr(...(KEY_LABELS[item.key] || ['', item.key])), item.before, item.after)),
-            ...loraRows(data.loras),
+            ...loraRows(data.loras, room),
         ].filter(Boolean);
         rows.forEach((row) => body.appendChild(row));
         body.appendChild(el('p', 'modal-change-seed', data.seed.same

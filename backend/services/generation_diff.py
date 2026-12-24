@@ -27,7 +27,12 @@ _SETTINGS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
     ("size", ()),  # filled from width x height
 )
 _WEIGHT_SUFFIX = re.compile(r":\s*-?\d+(?:\.\d+)?\s*$")
-_LORA_TAG = re.compile(r"<lora:[^<>]+>", re.IGNORECASE)
+# NovelAI writes the weight in front: 1.2::word::
+_WEIGHT_PREFIX = re.compile(r"\s*-?\d+(?:\.\d+)?\s*::")
+_OPENERS = frozenset("([{")
+_OPENER_OF = {")": "(", "]": "[", "}": "{"}
+# LoRA tags, and the marks of a prompt written in parts: <danbooru_tags> ... </danbooru_tags>
+_MARKUP = re.compile(r"<lora:[^<>]+>|</?[a-z_][\w.-]*>", re.IGNORECASE)
 
 
 def _parsed(image: Dict[str, Any]) -> Dict[str, Any]:
@@ -40,19 +45,62 @@ def _parsed(image: Dict[str, Any]) -> Dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
+def _pairs(text: str) -> Dict[int, int]:
+    """The place of each bracket that has a partner, and where that partner stands."""
+    pairs: Dict[int, int] = {}
+    waiting: Dict[str, List[int]] = {sign: [] for sign in _OPENERS}
+    for at, sign in enumerate(text):
+        if sign in _OPENERS:
+            waiting[sign].append(at)
+        elif sign in _OPENER_OF and waiting[_OPENER_OF[sign]]:
+            start = waiting[_OPENER_OF[sign]].pop()
+            pairs[start], pairs[at] = at, start
+    return pairs
+
+
 def _without_brackets(piece: str) -> str:
-    return piece.strip().lstrip("([{").rstrip(")]}").strip()
+    """``piece`` without the brackets that only weigh it; the ones of a name stay: hina (blue archive)."""
+    pairs = _pairs(piece)
+    first, last = 0, len(piece) - 1
+    while first <= last:
+        if piece[first].isspace():
+            first += 1
+        elif piece[last].isspace():
+            last -= 1
+        elif piece[first] in _OPENERS and pairs.get(first, last) == last:
+            if first in pairs:
+                last -= 1
+            first += 1
+        elif piece[last] in _OPENER_OF and pairs.get(last, -1) < first:
+            last -= 1
+        else:
+            break
+    return piece[first : last + 1]
 
 
-def _words(prompt: Optional[str]) -> List[str]:
-    """A prompt as its comma-separated words, in order, without weight marks or LoRA tags."""
-    text = _LORA_TAG.sub("", str(prompt or "")).replace("\n", ",")
-    words: List[str] = []
+def _plain(piece: str) -> str:
+    """One word of a prompt without weights. An escaped bracket belongs to a name and is written as it reads."""
+    kept = piece.replace("\\(", "\x01").replace("\\)", "\x02")
+    weight = _WEIGHT_PREFIX.match(kept)
+    kept = kept[weight.end() if weight else 0 :].strip().removesuffix("::")
+    kept = _without_brackets(_WEIGHT_SUFFIX.sub("", _without_brackets(kept)))
+    return kept.replace("\x01", "(").replace("\x02", ")")
+
+
+def pieces(prompt: Optional[str]) -> Dict[str, str]:
+    """The words of a prompt, in order, each with what is written for it: ``{"rei": "1.2::rei::"}``."""
+    text = _MARKUP.sub(",", str(prompt or "")).replace("\n", ",")
+    found: Dict[str, str] = {}
     for piece in text.split(","):
-        word = _without_brackets(_WEIGHT_SUFFIX.sub("", _without_brackets(piece)))
-        if word and word not in words:
-            words.append(word)
-    return words
+        word = _plain(piece)
+        if word:
+            found.setdefault(word, piece)
+    return found
+
+
+def words(prompt: Optional[str]) -> List[str]:
+    """A prompt as its comma-separated words, in order, without weight marks or LoRA tags."""
+    return list(pieces(prompt))
 
 
 def _word_key(word: str) -> str:
@@ -60,7 +108,7 @@ def _word_key(word: str) -> str:
 
 
 def _text_change(before: Optional[str], after: Optional[str]) -> Dict[str, List[str]]:
-    old, new = _words(before), _words(after)
+    old, new = words(before), words(after)
     old_keys = {_word_key(word) for word in old}
     new_keys = {_word_key(word) for word in new}
     return {
