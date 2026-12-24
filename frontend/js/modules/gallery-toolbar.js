@@ -47,6 +47,8 @@
     /** A box narrower than this shows too little of a sentence; then the field may grow to the second width. */
     const NARROW_SEARCH = 400;
     const WIDEST_SEARCH = 520;
+    // A search that has its answer within this time says nothing in between.
+    const LATE_AFTER_MS = 300;
     const SUGGEST_DEBOUNCE_MS = 200;
     const SUGGEST_LIMIT = 12;
     // Library facet endpoints. checkpoints/loras/prompts live at the ROOT
@@ -79,6 +81,7 @@
     let applied = { text: '', search: '' };
     // A search was entered and its words are being looked up; the filters follow.
     let isLookingUp = false;
+    let lateTimer = null;
     let suggestState = { items: [], active: -1, ctx: null };
 
     function t(key, fallback) {
@@ -127,6 +130,26 @@
         return result;
     }
 
+    /**
+     * The words of an entered search are being looked up, or no longer. Right after
+     * a start that takes seconds: then the page says so, and the pictures of before stand back.
+     */
+    function setLookingUp(isOn) {
+        isLookingUp = isOn;
+        clearTimeout(lateTimer);
+        if (isOn) lateTimer = setTimeout(() => sayLate(true), LATE_AFTER_MS);
+        else sayLate(false);
+    }
+
+    function sayLate(isLate) {
+        document.getElementById('gallery-grid')?.classList.toggle('is-looking-up', isLate);
+        const label = document.querySelector('#gallery-search-preview > .gsq-preview-label');
+        if (!label) return;
+        label.textContent = isLate ? t('searchPreview.searching', 'Searching…') : t('searchPreview.understood', 'Searched:');
+        if (isLate) label.setAttribute('role', 'status');
+        else label.removeAttribute('role');
+    }
+
     function applySearch(raw) {
         const a = app();
         if (!a || typeof a.updateFilters !== 'function') return;
@@ -135,7 +158,7 @@
         // (modules/gallery-search-words.js), then the same text is applied once.
         if (window.GallerySearchWords?.needsLookup(typed)) {
             const wordsTurn = ++applyTurn;
-            isLookingUp = true;
+            setLookingUp(true);
             window.GallerySearchWords.resolve(typed).then(() => {
                 if (wordsTurn === applyTurn) applySearch(raw);
             });
@@ -145,7 +168,7 @@
         // A typed part of a LoRA or checkpoint name is looked up first, then
         // the same text is applied once with the names it stands for.
         const turn = ++applyTurn;
-        isLookingUp = Boolean(window.GallerySearchPartial?.needsLookup(parsed));
+        setLookingUp(Boolean(window.GallerySearchPartial?.needsLookup(parsed)));
         if (isLookingUp) {
             // A newer search (or an emptied box) while the library answers wins.
             window.GallerySearchPartial.resolve(parsed).then(() => {
@@ -339,7 +362,7 @@
 
         const intro = document.createElement('span');
         intro.className = 'gsq-preview-label';
-        intro.textContent = t('searchPreview.understood', 'Understood as:');
+        intro.textContent = t('searchPreview.understood', 'Searched:');
         host.appendChild(intro);
 
         (parsed.parts || []).forEach((part) => {
@@ -351,7 +374,7 @@
 
         const free = (parsed.freeText || []).join(' ').trim();
         if (free) {
-            const chip = makeChip('gsq-chip gsq-chip-free', window.I18n.joinLabel(t('searchPreview.free', 'free text'), free));
+            const chip = makeChip('gsq-chip gsq-chip-free', window.I18n.joinLabel(t('searchPreview.free', 'words'), free));
             addChipRemove(chip, parsed, (parsed.parts || [])
                 .filter((part) => part.kind === 'free')
                 .map((part) => part.tokenIndex));
@@ -871,7 +894,7 @@
         boxOwnedScalars = new Set(list(saved?.scalars));
         boxOwnedNarrows = new Set(list(saved?.narrows));
         applyTurn += 1;
-        isLookingUp = false;
+        setLookingUp(false);
         const input = document.getElementById('gallery-search-input');
         if (input) fillSearchBox(input);
     }
@@ -881,7 +904,7 @@
         applied = { text: '', search: '' };
         // A search whose words are still being looked up is given up too.
         applyTurn += 1;
-        isLookingUp = false;
+        setLookingUp(false);
         boxOwnedScalars = new Set();
         boxOwnedNarrows = new Set();
         boxOwnedListValues = Object.create(null);

@@ -12719,6 +12719,12 @@ html.lang-zh #view-censor .queue-action-btn span {
     flex-shrink: 0;
 }
 
+/* An entered search is still being worked out: these are the pictures of before. */
+#gallery-grid.is-looking-up {
+    opacity: 0.35;
+    transition: opacity 0.15s ease;
+}
+
 /* The last Keep / Reject result on its setup page (modules/last-cull.js). */
 .sort-cull-last {
     align-items: center;

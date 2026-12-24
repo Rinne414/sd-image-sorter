@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **矮屏幕上，小窗口回到正中间**：在 768 或 720 像素高的笔记本上，简短的询问和表单以前贴在最上面，下面空着一大片。
 - **Esc after "Add to collection"**: the next press of Esc did nothing after that menu was closed with Esc. Now every press closes one thing, and the menu can be used with the keyboard as soon as it opens.
   - **“加入合集”之后的 Esc**：用 Esc 关掉这个菜单后，下一次按 Esc 没有反应。现在每按一次就关掉一层，菜单一打开也能直接用键盘操作。
+- **A search that takes a moment says so**: right after a start the first search needs a few seconds to load its word lists, and until then the old pictures stood there as if nothing had happened. They stand back now and the line under the box says "Searching…".
+  - **搜索要等一下时会说明**：程序刚启动后的第一次搜索要花几秒载入词表，这段时间画面还是原来的图片，像是没有反应。现在原来的图片会变淡，搜索框下面写着“正在搜索…”。
 - **"Search by meaning" asks before it downloads**: with words in Chinese the link started a model download at once. It says the size and asks first now, and the progress shows the file's name without internal endings.
   - **“改用含义搜索”会先问再下载**：用中文搜索时，这个链接以前一点就开始下载模型。现在先说明大小并询问，下载进度里也不再出现内部的文件名后缀。
 - **Pages fit big screens**: from 2,000 pixels up the program enlarges itself, but heights and widths were still worked out for the small size. Pages were taller than the screen with nothing at the end, some dialogs stuck out at the bottom, and the picture in the large view was cut. Every page now ends where the screen ends, on any size from 1280 up.

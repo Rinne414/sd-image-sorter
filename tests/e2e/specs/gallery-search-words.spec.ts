@@ -60,6 +60,25 @@ test('a tag typed by its Chinese name is that tag, also when it must not be ther
   await expect.poll(() => gallery.queries().at(-1)?.get('tags')).toBe('cat_ears,没有的')
 })
 
+test('while the words are still being looked up, the page says that it is searching', async ({ page }) => {
+  await mockGallery(page)
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/tags/words**', async (route) => { await held; await route.fallback() })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await page.locator('#gallery-search-input').fill('猫耳')
+  await page.locator('#gallery-search-input').press('Enter')
+  const said = page.locator('#gallery-search-preview [role="status"]')
+  await expect(said).toHaveText('Searching…')
+  // The pictures of before stand back: they are not the answer.
+  await expect(page.locator('#gallery-grid')).toHaveCSS('opacity', '0.35')
+  answer()
+  await expect(said).toHaveCount(0)
+  await expect(page.locator('#gallery-grid')).toHaveCSS('opacity', '1')
+})
+
 test('a Chinese tag name is searched as its tag, and the chip shows what it was read as', async ({ page }) => {
   const gallery = await mockGallery(page)
   await page.setViewportSize({ width: 1366, height: 768 })

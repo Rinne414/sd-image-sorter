@@ -42,7 +42,7 @@ test('sampler, steps and cfg are shown as chips and sent on inside the search te
 
   await input.fill('rain sampler:"Euler a" steps > 28 cfg:7..5')
   // One chip per term, and the free-text chip holds only the ordinary word.
-  await expect(chips).toHaveText([/sampler.*Euler a/, /steps ≥ 28/, /CFG = 5\.\.7/, /free text.*rain$/])
+  await expect(chips).toHaveText([/sampler.*Euler a/, /steps ≥ 28/, /CFG = 5\.\.7/, /words.*rain$/])
   await input.press('Enter')
   await expect.poll(() => gallery.searches().at(-1)).toBe('rain sampler:"Euler a" steps>=28 cfg:5..7')
   expect(await page.evaluate(() => (window as any).App.AppState.filters.search)).toBe('rain sampler:"Euler a" steps>=28 cfg:5..7')
