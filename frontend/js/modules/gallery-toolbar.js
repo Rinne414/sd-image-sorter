@@ -281,7 +281,8 @@
         const typed = parseQuery(applied.text);
         // A tag this box added for a word (猫耳 -> cat_ears) belongs to the words;
         // one typed as tag:... or set in the filter window stays a filter.
-        const fromWords = new Set([...(boxOwnedListValues.tags || [])].filter((tag) => !(typed.tags || []).includes(tag)));
+        const asFilter = (typed.tags || []).map((tag) => window.GallerySearchWords?.asTag(tag) ?? tag);
+        const fromWords = new Set([...(boxOwnedListValues.tags || [])].filter((tag) => !asFilter.includes(tag)));
         const isWhole = applied.search === searched && [...fromWords].every((tag) => (filters.tags || []).includes(tag));
         if (!isWhole) {
             // One of the words was taken out of the filters by hand: the rest is searched.
@@ -372,16 +373,14 @@
         (parsed.parts || []).forEach((part) => {
             if (part.kind === 'free') return; // merged into one chip below
             const chip = makeChip(part.kind === 'warn' ? 'gsq-chip gsq-chip-warn' : 'gsq-chip', partText(part));
-            addChipRemove(chip, parsed, [part.tokenIndex]);
+            addChipRemove(chip, parsed, [part]);
             host.appendChild(chip);
         });
 
         const free = (parsed.freeText || []).join(' ').trim();
         if (free) {
             const chip = makeChip('gsq-chip gsq-chip-free', window.I18n.joinLabel(t('searchPreview.free', 'words'), free));
-            addChipRemove(chip, parsed, (parsed.parts || [])
-                .filter((part) => part.kind === 'free')
-                .map((part) => part.tokenIndex));
+            addChipRemove(chip, parsed, (parsed.parts || []).filter((part) => part.kind === 'free'));
             host.appendChild(chip);
             addMeaningSearch(host, free);
         }
@@ -417,11 +416,18 @@
     /**
      * A small remove button on a "read as" chip: takes that term's typed
      * token(s) out of the box and searches again. The terms could only be
-     * removed by editing the text, or all at once.
+     * removed by editing the text, or all at once. Of a token that holds
+     * several words ("绿发，黄眼") only the chip's own words go.
      */
-    function addChipRemove(chip, parsed, tokenIndexes) {
-        const indexes = new Set(tokenIndexes.filter((index) => Number.isInteger(index)));
-        if (!indexes.size || !Array.isArray(parsed.tokens)) return;
+    function addChipRemove(chip, parsed, parts) {
+        const going = parts.filter((part) => Number.isInteger(part.tokenIndex));
+        if (!going.length || !Array.isArray(parsed.tokens)) return;
+        const leftOf = (token, index) => {
+            const here = going.filter((part) => part.tokenIndex === index);
+            if (!here.length) return token;
+            const names = here.flatMap((part) => part.names || []);
+            return names.length ? window.GallerySearchWords.without(token, names) : '';
+        };
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'gsq-chip-remove';
@@ -431,7 +437,7 @@
         remove.addEventListener('click', () => {
             const input = document.getElementById('gallery-search-input');
             if (!input) return;
-            const next = parsed.tokens.filter((_token, index) => !indexes.has(index)).join(' ');
+            const next = parsed.tokens.map(leftOf).filter(Boolean).join(' ');
             input.value = next;
             syncBox(input, document.getElementById('gallery-search-clear'));
             renderSearchPreview(next, parseQuery(next));

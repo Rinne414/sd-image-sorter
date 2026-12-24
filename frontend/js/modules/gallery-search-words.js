@@ -7,6 +7,8 @@
  * library has pictures with it; when it has none, the word is searched as the
  * tag's English words instead (the prompt may still say "cat ears"). The
  * "read as" chips show what happened, so nothing is swapped out of sight.
+ * A comma belongs to the list and not to the word: "绿发, 黄眼" and "绿发，黄眼"
+ * are the two words 绿发 and 黄眼.
  *
  * Same three steps as modules/gallery-search-partial.js: `needsLookup` says
  * whether a query has words not asked about yet, `resolve` asks, and `apply`
@@ -18,6 +20,7 @@
     const ENDPOINT = '/api/tags/words';
     // Hiragana, katakana and CJK ideographs: the scripts the name table is written in.
     const NAME_SCRIPT = /[぀-ヿ㐀-䶿一-鿿豈-﫿]/;
+    const BETWEEN = /[,，、;；]+/;
     // The library changes with every tagging run; an answer is trusted this long.
     const KNOWN_FOR_MS = 60000;
 
@@ -39,15 +42,40 @@
         return entry && Date.now() - entry.at < KNOWN_FOR_MS ? entry : null;
     }
 
+    /** The words of a typed piece without a space in it. */
+    function namesIn(piece) {
+        return /\s/.test(piece) ? [] : String(piece).split(BETWEEN).filter(Boolean);
+    }
+
     function candidateWords(parsed) {
         return ['freeText', 'tags', 'excludeTags'].flatMap((list) => parsed?.[list] || [])
-            .filter((word) => NAME_SCRIPT.test(word) && !/\s/.test(word));
+            .flatMap(namesIn).filter((word) => NAME_SCRIPT.test(word));
     }
 
     /** `tag:伞` and `-tag:伞`: the tag of that name, if the library has it. */
     function asTag(value) {
-        const entry = NAME_SCRIPT.test(value) ? fresh(value) : null;
+        const names = namesIn(value);
+        const entry = names.length === 1 && NAME_SCRIPT.test(names[0]) ? fresh(names[0]) : null;
         return entry?.tag && entry.pictures > 0 ? entry.tag : value;
+    }
+
+    /** One typed piece as [{ tag, name }] and [text]: the words that are tags here, and what is still looked for as text. */
+    function readPiece(piece) {
+        const names = namesIn(piece);
+        if (!names.some((name) => NAME_SCRIPT.test(name) && fresh(name)?.tag)) return { tags: [], texts: [piece] };
+        const read = names.map((name) => ({ name, entry: NAME_SCRIPT.test(name) ? fresh(name) : null }));
+        const isTag = ({ entry }) => Boolean(entry?.tag) && entry.pictures > 0;
+        const rest = read.filter((one) => !isTag(one));
+        return {
+            tags: read.filter(isTag).map(({ name, entry }) => ({ tag: entry.tag, name })),
+            texts: rest.map(({ name, entry }) => (entry?.tag ? entry.tag.replace(/_/g, ' ') : name)),
+            restNames: rest.map(({ name }) => name),
+        };
+    }
+
+    /** What is left of a typed piece when some of its words are taken out. */
+    function without(piece, taken) {
+        return namesIn(piece).filter((name) => !taken.includes(name)).join('，');
     }
 
     /** Whether the query has a Chinese or Japanese word the table was not asked about yet. */
@@ -82,26 +110,25 @@
         const tags = [...new Set((parsed.tags || []).map(asTag))];
         const excludeTags = [...new Set((parsed.excludeTags || []).map(asTag))];
         const freeText = [];
-        (parsed.freeText || []).forEach((word) => {
-            const entry = words.includes(word) ? fresh(word) : null;
-            if (!entry) freeText.push(word);
-            else if (entry.pictures > 0) {
-                if (!tags.includes(entry.tag)) tags.push(entry.tag);
-            } else freeText.push(entry.tag.replace(/_/g, ' '));
+        (parsed.freeText || []).forEach((piece) => {
+            const read = readPiece(piece);
+            read.tags.forEach(({ tag }) => { if (!tags.includes(tag)) tags.push(tag); });
+            if (read.texts.length) freeText.push(read.texts.join(', '));
         });
-        const parts = (parsed.parts || []).map((part) => {
+        const parts = (parsed.parts || []).flatMap((part) => {
             if (part.key === 'tag' || part.key === '-tag') {
                 const tag = asTag(part.value);
-                return tag === part.value ? part : { ...part, value: `${tag} (${part.value})` };
+                return tag === part.value ? [part] : [{ ...part, value: `${tag} (${namesIn(part.value)[0]})` }];
             }
-            const entry = part.kind === 'free' && words.includes(part.value) ? fresh(part.value) : null;
-            if (!entry) return part;
-            return entry.pictures > 0
-                ? { ...part, kind: 'filter', key: 'tag', op: '', value: `${entry.tag} (${part.value})` }
-                : { ...part, value: entry.tag.replace(/_/g, ' ') };
+            if (part.kind !== 'free') return [part];
+            const read = readPiece(part.value);
+            return [
+                ...read.tags.map(({ tag, name }) => ({ ...part, kind: 'filter', key: 'tag', op: '', value: `${tag} (${name})`, names: [name] })),
+                ...(read.texts.length ? [{ ...part, value: read.texts.join(', '), names: read.restNames }] : []),
+            ];
         });
         return { ...parsed, tags, excludeTags, freeText, parts };
     }
 
-    window.GallerySearchWords = Object.freeze({ apply, needsLookup, prepare, resolve });
+    window.GallerySearchWords = Object.freeze({ apply, asTag, needsLookup, prepare, resolve, without });
 })();

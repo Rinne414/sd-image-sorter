@@ -36,6 +36,7 @@ async function mockGallery(page: Page): Promise<{ queries: () => URLSearchParams
     const table: Record<string, { tag: string; pictures: number }> = {
       猫耳: { tag: 'cat_ears', pictures: 12 },
       泳装: { tag: 'swimsuit', pictures: 0 },
+      黄眼: { tag: 'yellow_eyes', pictures: 7 },
     }
     await route.fulfill({ json: { words: Object.fromEntries(words.filter((word) => table[word]).map((word) => [word, table[word]])) } })
   })
@@ -124,4 +125,64 @@ test('a Chinese tag name is searched as its tag, and the chip shows what it was 
   await input.fill('')
   await input.press('Enter')
   await expect.poll(() => page.evaluate(() => (window as any).App.AppState.filters.tags)).toEqual([])
+})
+
+for (const typed of ['猫耳, 黄眼', '猫耳，黄眼', '猫耳、黄眼,']) {
+  test(`a comma stands between two words, it is no part of them: ${typed}`, async ({ page }) => {
+    const gallery = await mockGallery(page)
+    await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+    await page.goto('/')
+    await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+    const input = page.locator('#gallery-search-input')
+    await input.fill(typed)
+    await input.press('Enter')
+    const filters = () => page.evaluate(() => {
+      const { tags, search } = (window as any).App.AppState.filters
+      return { tags, search }
+    })
+    await expect.poll(filters).toEqual({ tags: ['cat_ears', 'yellow_eyes'], search: '' })
+    await expect.poll(() => gallery.queries().at(-1)?.get('tags')).toBe('cat_ears,yellow_eyes')
+
+    // Each word has its own x, and the other one stays.
+    const chips = page.locator('#gallery-search-preview .gsq-chip')
+    await expect(chips).toHaveCount(2)
+    await chips.filter({ hasText: 'yellow_eyes' }).locator('.gsq-chip-remove').click()
+    await expect.poll(filters).toEqual({ tags: ['cat_ears'], search: '' })
+    await expect(input).toHaveValue(/^猫耳/)
+  })
+}
+
+test('a comma list with a word nobody knows keeps that word as text', async ({ page }) => {
+  await mockGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const input = page.locator('#gallery-search-input')
+  await input.fill('猫耳，不认识的词')
+  await input.press('Enter')
+  const filters = () => page.evaluate(() => {
+    const { tags, search } = (window as any).App.AppState.filters
+    return { tags, search }
+  })
+  await expect.poll(filters).toEqual({ tags: ['cat_ears'], search: '不认识的词' })
+  await input.fill('今天，下雨')
+  await input.press('Enter')
+  await expect.poll(filters).toEqual({ tags: [], search: '今天，下雨' })
+})
+
+test('beside a tag typed as tag:NAME the closest pictures are looked for among the pictures with that tag', async ({ page }) => {
+  await mockGallery(page)
+  const asked: any[] = []
+  await page.route('**/api/images/closest', async (route) => {
+    asked.push(route.request().postDataJSON())
+    await route.fulfill({ json: { images: [], complete: 0, words: [] } })
+  })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const input = page.locator('#gallery-search-input')
+  await input.fill('tag:猫耳 黄眼')
+  await input.press('Enter')
+  await expect.poll(() => asked.at(-1)?.words).toBe('黄眼')
+  expect(asked.at(-1).filters.tags).toEqual(['cat_ears'])
 })
