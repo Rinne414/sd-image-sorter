@@ -214,6 +214,7 @@ Object.assign(window.SimilarImages, {
             this.totalSearchCount = Number(result.total || this.searchResults.length);
             this.renderSearchResults();
             this._renderLanguageNote(result, value);
+            this._renderStillLooking(Number(result.waiting) || 0);
         } catch (e) {
             if (requestToken !== this.activeSearchToken) return;
             const message = String(e?.message || this._t('similar.textSearchFailed', 'Search by meaning failed'));

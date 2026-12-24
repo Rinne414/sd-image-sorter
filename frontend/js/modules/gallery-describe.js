@@ -5,11 +5,13 @@
  * A description such as "girl reading under a tree" often has no such words
  * in any prompt, and until now the way out was another page (Find Similar >
  * describe). The empty Gallery now offers it in place: the same words go to
- * the picture-meaning search (CLIP), and the closest pictures open in the
- * Gallery as one set, where they can be selected and acted on like any other.
+ * the picture-meaning search, and the closest pictures open in the Gallery as
+ * one set, where they can be selected and acted on like any other.
  *
- * POST /api/similarity/search-text does the ranking; it needs the similarity
- * index and its text model, and says so itself when either is missing.
+ * POST /api/similarity/search-text does the ranking. With the model that looks
+ * at the pictures it also says how many of them it has not seen yet
+ * (`waiting`) and goes on with those by itself; without it, it needs the
+ * similarity index and its text model, and says so when either is missing.
  */
 (function initGalleryDescribe(global) {
     'use strict';
@@ -69,6 +71,12 @@
         }
         if (!isStillWanted()) return false;
         const ids = (Array.isArray(result?.results) ? result.results : []).map((row) => Number(row.id)).filter(Boolean);
+        // Only the model that looks at the pictures says how many it still has to see.
+        const isLooking = result?.waiting !== undefined;
+        if (!ids.length && isLooking) {
+            api.showToast?.(tr('describe.noneYet', 'The program has only just begun to look at the pictures. Search again in a moment.'), 'info');
+            return false;
+        }
         if (!ids.length) {
             api.showToast?.(
                 tr('describe.none', 'The similarity index has no picture to compare with "{words}". Build it on the Similar page first.', { words: query }),
@@ -83,8 +91,10 @@
         }
         const shown = await global.GalleryPin.open(ids, { source: 'described', sortBy: 'set_order' });
         if (shown) {
-            const missing = await notIndexed(api);
-            if (missing > 0) {
+            const missing = isLooking ? Number(result.waiting) || 0 : await notIndexed(api);
+            if (missing > 0 && isLooking) {
+                api.showToast?.(tr('describe.shownWaiting', 'The {n} pictures closest in meaning to "{words}". {missing} pictures have not been looked at yet; the program goes on with them by itself.', { n: ids.length, words: query, missing }), 'info');
+            } else if (missing > 0) {
                 // The search only looked at pictures in the similarity index: say how many it did not see.
                 api.showToast?.(
                     tr('describe.shownPartly', 'The {n} pictures closest in meaning to "{words}". Not looked at: {missing} pictures that are not in the similarity index yet.', { n: ids.length, words: query, missing }),

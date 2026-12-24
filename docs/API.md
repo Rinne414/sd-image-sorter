@@ -1792,10 +1792,10 @@ The response also includes richer counters and recent issue details:
 Find similar images by image ID.
 
 #### POST /api/similarity/search-text
-Semantic text-to-image search (v3.5.x, competitive roadmap #1). Body: `{query (1-512 chars), limit?: 100, threshold?: 0.0, offset?: 0, collection_id?}`. Embeds the natural-language query with the CLIP TEXT tower paired with the image-embedding model (`Qdrant/clip-ViT-B-32-text`, the same ViT-B/32 checkpoint and 512-dim space as the stored embeddings; text ONNX ~243 MB, vision+text pair ~580 MB) and ranks embedded images by cosine. Cross-modal scores run far lower than image-image scores (matches ≈ 0.2-0.35), so the default threshold is 0.0 = pure top-k ranking. Requires images to be embedded (`POST /api/similarity/embed`). 503 while the text model is unavailable. Returns the upload-search shape plus `query`: `{query, results, count, total, has_more, offset, limit}`.
+Semantic text-to-image search (v3.5.x, competitive roadmap #1). Body: `{query (1-512 chars), limit?: 100, threshold?: 0.0, offset?: 0, collection_id?}`. Embeds the natural-language query with the CLIP TEXT tower paired with the image-embedding model (`Qdrant/clip-ViT-B-32-text`, the same ViT-B/32 checkpoint and 512-dim space as the stored embeddings; text ONNX ~243 MB, vision+text pair ~580 MB) and ranks embedded images by cosine. Cross-modal scores run far lower than image-image scores (matches ≈ 0.2-0.35), so the default threshold is 0.0 = pure top-k ranking. Requires images to be embedded (`POST /api/similarity/embed`). 503 while the text model is unavailable. Returns the upload-search shape plus `query`: `{query, results, count, total, has_more, offset, limit}`. With the optional `siglip2` model installed none of this is needed: that model reads the words (any language) and has looked at the pictures itself; it answers unless the CLIP index holds more of the library and the CLIP model is there. The answer then has `waiting`: pictures of the library it has not looked at yet (it goes on with them by itself).
 
 #### POST /api/similarity/search-upload
-Find similar images by uploaded file.
+Find similar images by uploaded file. Answered by the optional `siglip2` model in the same cases as `search-text`, then with `waiting`.
 
 #### GET /api/similarity/duplicates
 Find near-duplicate pairs.

@@ -3,14 +3,15 @@ Similarity service for SD Image Sorter.
 
 Handles business logic for image embedding, similarity search, and duplicate detection.
 """
-from typing import Optional, List
+import io
+from typing import Callable, List, Optional
 
 from fastapi import HTTPException, UploadFile, BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 
 import database as db
 import siglip2
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from services import sight
 from services.sight_index import get_sight_index
 from utils.source_paths import resolve_existing_indexed_image_path
@@ -195,6 +196,52 @@ class SimilarityService:
         found = sight.alike(image_id)
         if found is None:
             return None
+        return {
+            "query_image_id": image_id,
+            **self._looked_page(found, threshold, limit, offset, allowed_ids),
+            # Pictures it has not seen yet, which can therefore not be among the results.
+            "waiting": looking["waiting"],
+        }
+
+    def _from_outside(
+        self,
+        find: Callable[[], Optional[tuple]],
+        threshold: float,
+        limit: int,
+        offset: int,
+        allowed_ids: Optional[set],
+    ) -> Optional[dict]:
+        """The same for words or a picture that is not in the library; None when the index answers.
+
+        ``find`` asks ``services.sight``. Both searches of the program that go by
+        what a picture shows (this one and the closest pictures under the Gallery's
+        search) then know the same pictures.
+        """
+        if not siglip2.is_installed():
+            return None
+        if self._pictures_indexed() > sight.pictures_seen() and self._is_clip_there():
+            return None
+        looking = get_sight_index().status()
+        if looking["waiting"]:
+            get_sight_index().start()
+        found = find()
+        if found is None and sight.pictures_seen():
+            return None  # no words, or the model failed: the index may still know
+        page = (
+            self._empty_search_result(None, limit, offset)
+            if found is None
+            else self._looked_page(found, threshold, limit, offset, allowed_ids)
+        )
+        return {**page, "waiting": looking["waiting"]}
+
+    @staticmethod
+    def _is_clip_there() -> bool:
+        clip = get_model_health()["clip"]
+        return bool(clip.get("available") or clip.get("runtime_loaded"))
+
+    @staticmethod
+    def _looked_page(found: tuple, threshold: float, limit: int, offset: int, allowed_ids: Optional[set]) -> dict:
+        """One page of (picture ids, likeness), the best first, as the similarity index gives it."""
         likeness = {
             int(other): float(value)
             for other, value in zip(*found)
@@ -221,26 +268,22 @@ class SimilarityService:
             if other in rows
         ]
         return {
-            "query_image_id": image_id,
             "results": results,
             "count": len(results),
             "total": len(likeness),
             "has_more": page_offset + len(page) < len(likeness),
             "offset": page_offset,
             "limit": page_limit,
-            # Pictures it has not seen yet, which can therefore not be among the results.
-            "waiting": looking["waiting"],
         }
 
     @staticmethod
-    def _pictures_indexed(image_id: int) -> int:
-        """How many pictures of the open library the similarity index holds; 0 when this one is not among them."""
+    def _pictures_indexed(image_id: Optional[int] = None) -> int:
+        """How many pictures of the open library the similarity index holds; 0 when ``image_id`` is given and not among them."""
         lib_sql, lib_params = current_library_sql()
         with db.get_db() as conn:
-            own = conn.execute(
+            if image_id is not None and conn.execute(
                 "SELECT 1 FROM images WHERE id = ? AND embedding IS NOT NULL", (image_id,)
-            ).fetchone()
-            if own is None:
+            ).fetchone() is None:
                 return 0
             return conn.execute(
                 f"SELECT COUNT(*) FROM images WHERE embedding IS NOT NULL AND {lib_sql}", lib_params
@@ -374,8 +417,14 @@ class SimilarityService:
             await file.close()
             return self._empty_search_result(None, limit, offset)
 
+        def find():
+            return sight.alike_outside(self._open_upload(bytes(image_data)))
+
         index = get_similarity_index(db)
         try:
+            looked = await run_in_threadpool(self._from_outside, find, threshold, limit, offset, allowed_ids)
+            if looked is not None:
+                return looked
             result = await run_in_threadpool(
                 index.search_by_upload,
                 bytes(image_data),
@@ -399,6 +448,14 @@ class SimilarityService:
             "limit": result["limit"],
         }
 
+    @staticmethod
+    def _open_upload(image_data: bytes) -> Image.Image:
+        try:
+            with Image.open(io.BytesIO(image_data)) as picture:
+                return picture.convert("RGB")
+        except (UnidentifiedImageError, OSError) as exc:
+            raise SimilarityInvalidImageError() from exc
+
     async def search_by_text(
         self,
         query: str,
@@ -408,12 +465,32 @@ class SimilarityService:
         collection_id: Optional[int] = None,
         scope: Optional[str] = None,
     ) -> dict:
-        """Semantic text search over the stored CLIP embeddings (same scope
-        + pagination semantics as the upload search; RuntimeError from a
-        not-yet-downloaded text tower maps to 503 so the UI can explain)."""
+        """Pictures that show what ``query`` says (same scope and pages as the
+        upload search). The model that looks at the pictures answers when it can;
+        else the stored CLIP embeddings do, and RuntimeError from a text tower
+        that is not downloaded yet maps to 503 so the UI can explain."""
         allowed_ids = self._resolve_scope_ids(collection_id, scope)
         if allowed_ids is not None and not allowed_ids:
             return self._empty_search_result(None, limit, offset)
+
+        # No threshold: every picture, however little it fits (its likeness to words can be below 0).
+        looked = await run_in_threadpool(
+            self._from_outside,
+            lambda: sight.fitting(query),
+            threshold if threshold > 0 else -1.0,
+            limit,
+            offset,
+            allowed_ids,
+        )
+        if looked is not None:
+            return {
+                "query": query,
+                **looked,
+                # It reads every language.
+                "text_model": "siglip2",
+                "needs_multilingual": False,
+                "multilingual_download_mb": 0,
+            }
 
         index = get_similarity_index(db)
         try:

@@ -217,7 +217,9 @@ Object.assign(window.SimilarImages, {
             <button class="btn btn-secondary btn-small similar-action-btn" data-action="build" data-id="${result.id}" title="${this._t('similar.build', 'Build')}" aria-label="${this._t('similar.build', 'Build')}"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg> <span class="similar-action-label">${this._t('similar.build', 'Build')}</span></button>
         `;
 
-        info.append(score, name, actions);
+        // Words and a picture have little in common in numbers: 12% can be exactly what was asked for.
+        if (this.currentSearchMode !== 'text') info.append(score);
+        info.append(name, actions);
         card.append(thumb, info);
         return card;
     },

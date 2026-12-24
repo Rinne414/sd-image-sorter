@@ -177,8 +177,8 @@ Object.assign(window.SimilarImages, {
         cta.disabled = false;
         cta.textContent = this._t('similar.startIndexing', 'Start Indexing');
 
-        // Pictures like a given one are found without the index too, by the model that looks at them.
-        const findsByLooking = !running && embedded === 0 && this._findsByLooking();
+        // Pictures are found without the index too, by the model that looks at them.
+        const findsByLooking = !running && (embedded === 0 || !modelReady) && this._findsByLooking();
         const isOnlyAsking = this.isCheckingEmbeddingStatus && !this.isEmbedding && !progress.running;
         if (isOnlyAsking) {
             // Whether an index is being built is not known yet: do not say that one is.
@@ -189,8 +189,8 @@ Object.assign(window.SimilarImages, {
         } else if (findsByLooking) {
             // One button for the index: the row below has it, unless the index model is missing.
             cta.hidden = modelReady;
-            badge.textContent = this._t('similar.statusByLooking', 'Pictures like one of yours can be found already');
-            detail.textContent = this._t('similar.statusByLookingDetail', 'Duplicates, a dropped picture and a description still need the similarity index.');
+            badge.textContent = this._t('similar.statusByLooking', 'Pictures can be searched already');
+            detail.textContent = this._t('similar.statusByLookingDetail', 'Only finding duplicates still needs the similarity index.');
         } else if (!modelReady && embedded > 0 && !running) {
             badge.textContent = this._t('similar.statusModelGone', 'Works for the {embedded} indexed pictures', { embedded });
             detail.textContent = this._t('similar.statusModelGoneDetail', 'New pictures, a dropped picture and a description need the CLIP model again, about 580 MB.');
@@ -249,13 +249,13 @@ Object.assign(window.SimilarImages, {
         // stayed on screen over a complete index (written while the numbers
         // were still loading).
         if (this.searchResults.length === 0 && !this.currentSearchMode) {
-            if (findsByLooking || (!modelReady && embedded > 0)) {
+            if (!findsByLooking && !modelReady && embedded > 0) {
                 this.renderSearchMessage(this._t('similar.searchEmptyByLooking', 'Enter an image ID, or right-click a picture in the Gallery and choose "Find Similar".'));
                 this._searchBlockedShown = true;
-            } else if (!modelReady) {
+            } else if (!findsByLooking && !modelReady) {
                 this.renderSearchMessage(setupNeedsDetail);
                 this._searchBlockedShown = true;
-            } else if (embedded === 0) {
+            } else if (!findsByLooking && embedded === 0) {
                 this.renderSearchMessage(this._t('similar.searchBlockedNeedsIndex', 'Similarity search is waiting for indexing. Start indexing first.'));
                 this._searchBlockedShown = true;
             } else if (this._searchBlockedShown) {
@@ -293,10 +293,11 @@ Object.assign(window.SimilarImages, {
         const indexRunning = this.isSimilarityIndexRunning();
         // Indexing more images does not stop the ones already indexed from
         // being searched; the status card says the results are partial.
-        const disableSearchActions = embedded === 0 || !modelReady;
+        const findsByLooking = this._findsByLooking();
+        const disableSearchActions = (embedded === 0 || !modelReady) && !findsByLooking;
         // Both compare what the index holds: the model is only for a picture or words it has not seen.
         const disableDuplicateActions = embedded < 2;
-        const disableById = embedded === 0 && !this._findsByLooking();
+        const disableById = embedded === 0 && !findsByLooking;
         const searchInput = document.getElementById('similar-search-id');
         const btnSearch = document.getElementById('btn-similar-search');
         const btnUpload = document.getElementById('btn-similar-upload');

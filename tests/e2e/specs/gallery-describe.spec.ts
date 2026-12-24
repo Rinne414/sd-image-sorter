@@ -105,6 +105,20 @@ test('words that match no prompt can be searched by meaning, and the closest pic
   expect(gallery.sorts().at(-1)).toBe('-:newest')
 })
 
+test('the model that looks at the pictures says how many it has not seen yet, and nothing has to be started', async ({ page }) => {
+  const gallery = await mockGallery(page, {
+    body: { query: 'girl reading', results: [{ id: 62, filename: 'described-62.png', similarity: 0.21 }], count: 1, total: 1, has_more: false, waiting: 7 },
+  }, 30)
+  await searchFor(page, 'girl reading')
+  await page.locator('#empty-state-describe-btn').click()
+
+  const told = page.locator('.toast').filter({ hasText: 'closest in meaning to "girl reading"' })
+  // Its own number, not the 30 pictures the similarity index does not hold.
+  await expect(told).toContainText('7 pictures have not been looked at yet')
+  await expect(told.locator('button', { hasText: 'Index them now' })).toHaveCount(0)
+  expect(gallery.indexing()).toEqual([])
+})
+
 test('a filter-only miss does not offer it, and a missing model is reported as the server says it', async ({ page }) => {
   await mockGallery(page, { status: 503, body: { error: 'CLIP text model is not ready yet — it downloads on first use (~65 MB).' } })
   await searchFor(page, 'sunset over a quiet harbour')

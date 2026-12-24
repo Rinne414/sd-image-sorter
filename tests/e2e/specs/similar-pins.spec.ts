@@ -354,7 +354,9 @@ test('searchByText posts the trimmed query with explicit scope and optional coll
     return S.searchByText('  red dress  ')
   })
   expect(capturedBody).toEqual({ query: 'red dress', limit: 100, offset: 0, threshold: 0, scope: 'library' })
-  await expect(page.locator('#similar-results .similar-result[data-id="601"] .similar-score')).toHaveText('30.0%')
+  // 30% would read as a poor hit, and for words it is a very good one: the order says it all.
+  await expect(page.locator('#similar-results .similar-result[data-id="601"] .similar-name')).toHaveText('sem.png')
+  await expect(page.locator('#similar-results .similar-result[data-id="601"] .similar-score')).toHaveCount(0)
 
   // Scoped: collection_id is added.
   await page.evaluate(() => {
@@ -606,7 +608,8 @@ test('without an index, pictures like one of yours are found by the model that l
     await S.searchByImage(1)
     return { buttons, text: document.getElementById('similar-results')?.textContent ?? '', note: document.getElementById('similar-looking-note')?.textContent ?? '' }
   })
-  expect(seen.buttons).toEqual({ byPicture: false, byText: true, duplicates: true })
+  // Words are read by the same model; only doubles need the index.
+  expect(seen.buttons).toEqual({ byPicture: false, byText: false, duplicates: true })
   expect(seen.text).toContain('94.0%')
   // Seven pictures were not looked at yet: said, not hidden.
   expect(seen.note).toContain('7')

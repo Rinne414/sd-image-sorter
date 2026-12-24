@@ -44,6 +44,17 @@ def look(text: str) -> Optional[Dict[int, float]]:
     vectors, a text that is no words, or a model that failed (the search then
     answers from tags and prompts alone).
     """
+    found = _fit(text)
+    return None if found is None else dict(zip(found[0].tolist(), above_average(found[1]).tolist()))
+
+
+def fitting(text: str) -> Optional[_Vectors]:
+    """The library's pictures and how well each fits ``text``, the best first; None as with ``look``."""
+    found = _fit(text)
+    return None if found is None else _best_first(*found)
+
+
+def _fit(text: str) -> Optional[_Vectors]:
     if not text.strip() or not siglip2.is_installed():
         return None
     try:
@@ -52,9 +63,7 @@ def look(text: str) -> Optional[Dict[int, float]]:
     except Exception:  # noqa: BLE001 - the words alone are an answer too
         logger.warning("Could not look at the pictures for a search", exc_info=True)
         return None
-    if wanted is None:
-        return None
-    return dict(zip(ids.tolist(), above_average(vectors @ wanted).tolist()))
+    return None if wanted is None else (ids, vectors @ wanted)
 
 
 def alike(image_id: int) -> Optional[_Vectors]:
@@ -73,17 +82,34 @@ def alike(image_id: int) -> Optional[_Vectors]:
     own = vectors[~others][0] if not others.all() else _look_at(image_id)
     if own is None:
         return None
-    likeness = 1 - _STEEPER * (1 - vectors[others] @ own)
+    return _best_first(ids[others], _on_index_scale(vectors[others] @ own))
+
+
+def alike_outside(picture: Image.Image) -> Optional[_Vectors]:
+    """The library's pictures and how alike each is to one that is not in it, as ``alike`` gives them."""
+    if not siglip2.is_installed():
+        return None
+    ids, vectors = _library_vectors()
+    if not len(ids):
+        return None
+    return _best_first(ids, _on_index_scale(vectors @ _vector_of(picture)))
+
+
+def _on_index_scale(likeness: np.ndarray) -> np.ndarray:
+    return np.minimum(1 - _STEEPER * (1 - likeness), 1.0)
+
+
+def _best_first(ids: np.ndarray, likeness: np.ndarray) -> _Vectors:
     order = np.argsort(-likeness, kind="stable")
-    return ids[others][order], np.minimum(likeness[order], 1.0)
+    return ids[order], likeness[order]
 
 
-def pictures_seen(image_id: int) -> int:
-    """How many pictures of the open library the model has seen; 0 when this one is not among them."""
+def pictures_seen(image_id: Optional[int] = None) -> int:
+    """How many pictures of the open library the model has seen; 0 when ``image_id`` is given and not among them."""
     if not siglip2.is_installed():
         return 0
     ids, _vectors = _library_vectors()
-    return len(ids) if image_id in ids else 0
+    return len(ids) if image_id is None or image_id in ids else 0
 
 
 def _look_at(image_id: int) -> Optional[np.ndarray]:
@@ -98,14 +124,18 @@ def _look_at(image_id: int) -> Optional[np.ndarray]:
     if not path:
         return None
     try:
-        with Image.open(path) as picture:
-            prepared = siglip2.picture_input(picture.convert("RGB"))
+        with Image.open(path) as opened:
+            picture = opened.convert("RGB")
     except OSError:
         logger.warning("Could not open picture %s to look at it", image_id)
         return None
+    return _vector_of(picture)
+
+
+def _vector_of(picture: Image.Image) -> np.ndarray:
     ((vector, _artist),) = (
         siglip2.picture_encoder.extract_style_vectors_and_identifications(
-            [(path, prepared)], priority=PRIORITY_INTERACTIVE
+            [("", siglip2.picture_input(picture.convert("RGB")))], priority=PRIORITY_INTERACTIVE
         )
     )
     return vector
