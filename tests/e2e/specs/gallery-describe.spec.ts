@@ -142,8 +142,8 @@ test('a Chinese description is not answered by the English-only model: the multi
 
   // Accepted: the search runs again with the model that reads it.
   await page.evaluate(() => {
-    ;(window as any).ensureFeatureModel = async (id: string, spec: { sizeHint: string }) => {
-      ;(window as any).__asked = [id, spec.sizeHint]
+    ;(window as any).ensureFeatureModel = async (id: string, spec: { sizeHint: string; confirmBytes: number }) => {
+      ;(window as any).__asked = [id, spec.sizeHint, spec.confirmBytes]
       return { ok: true }
     }
   })
@@ -158,7 +158,7 @@ test('a Chinese description is not answered by the English-only model: the multi
   })
   await page.locator('#empty-state-describe-btn').click()
   await expect.poll(() => gallery.pinned()).toEqual([[63]])
-  expect(await page.evaluate(() => (window as any).__asked)).toEqual(['clip-multilingual', '490 MB'])
+  expect(await page.evaluate(() => (window as any).__asked)).toEqual(['clip-multilingual', '490 MB', 490 * 1024 * 1024])
 })
 
 test('the link beside the read-as chips searches by meaning even when the words found pictures, and an empty index leads to the Similar page', async ({ page }) => {

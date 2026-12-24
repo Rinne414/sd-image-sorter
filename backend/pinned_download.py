@@ -20,6 +20,8 @@ from model_download_sources import get_hf_endpoint_order
 logger = logging.getLogger(__name__)
 
 DOWNLOAD_TIMEOUT_SECONDS = 600
+# A file has this after its name until it is whole and verified.
+STAGING_SUFFIX = ".download"
 
 
 @dataclass(frozen=True)
@@ -57,7 +59,7 @@ def fetch(
     if is_present(target) and sha256_of(target) == pinned.sha256:
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    staging = target.with_name(target.name + ".download")
+    staging = target.with_name(target.name + STAGING_SUFFIX)
     failures: List[str] = []
     for endpoint in get_hf_endpoint_order(model_name=model_name):
         url = f"{endpoint.rstrip('/')}/{pinned.repo}/resolve/{pinned.revision}/{pinned.remote_path}"

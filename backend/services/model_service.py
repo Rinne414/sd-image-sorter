@@ -44,6 +44,7 @@ from model_health import (
     get_torch_onnx_runtime_health,
 )
 import install_progress
+import pinned_download
 from optional_dependencies import DependencyInstallResult, ensure_group, ensure_group_with_soft_deps
 
 # ---------------------------------------------------------------------------
@@ -291,7 +292,7 @@ def _direct_download_file(url: str, dest: Path, *, timeout: int = 300) -> Path:
     _model_logger.info("Downloading %s → %s", url, dest)
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     delay_ms = max(0, int(os.environ.get("SD_IMAGE_SORTER_DOWNLOAD_CHUNK_DELAY_MS", "0") or "0"))
-    _set_download_progress(active=True, url=url, downloaded=0, total=0, filename=dest.name)
+    _set_download_progress(active=True, url=url, downloaded=0, total=0, filename=dest.name.removesuffix(pinned_download.STAGING_SUFFIX))
     try:
         with urlopen_with_ua(url, timeout=timeout) as src, open(tmp, "wb") as dst:
             total = int(src.headers.get("Content-Length") or 0)

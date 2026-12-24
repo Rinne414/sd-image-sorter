@@ -56,6 +56,8 @@
             const outcome = await global.ensureFeatureModel?.('clip-multilingual', {
                 label: tr('similar.languageModelName', 'Multilingual text search'),
                 sizeHint: `${megabytes} MB`,
+                // The link says "search by meaning", not "download": say the size and ask first.
+                confirmBytes: megabytes * 1024 * 1024,
             });
             if (outcome?.ok) return run(query);
             api.showToast?.(tr('describe.needsMultilingual', 'The installed text model reads English only, so it cannot search for "{words}". Describe it in English, or get the multilingual model on the Similar page.', { words: query }), 'info');

@@ -239,6 +239,16 @@ def test_direct_download_file_writes_content_and_resets_active(monkeypatch, tmp_
     assert progress["url"] == "https://cdn.test/weights.bin"
 
 
+def test_a_file_still_being_fetched_is_shown_by_its_own_name(monkeypatch, tmp_path):
+    """The staging copy of a pinned model is called "model.onnx.download"; nobody should read that."""
+    monkeypatch.setattr(model_service, "urlopen_with_ua", lambda _url, timeout=30: _FakeResponse(b"AB"))
+
+    model_service._direct_download_file("https://cdn.test/model.onnx", tmp_path / "model.onnx.download")
+
+    assert model_service.get_download_progress()["filename"] == "model.onnx"
+    assert (tmp_path / "model.onnx.download").read_bytes() == b"AB"
+
+
 def test_direct_download_file_cleans_tmp_and_resets_on_error(monkeypatch, tmp_path):
     dest = tmp_path / "weights.bin"
 
