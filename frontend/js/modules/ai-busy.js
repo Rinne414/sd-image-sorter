@@ -22,8 +22,11 @@
  *     restart is.
  *
  * Nothing here reports a capability or a queue position it cannot see: with no
- * blocker in the payload it says another process holds the runtime and names
- * nobody.
+ * blocker in the payload it says another job is running and names nobody.
+ *
+ * The server's names for its jobs ("clip-text-inference") are for the log; the
+ * screen says what is being done. Upkeep of a moment (looking whether a model
+ * file is intact, giving memory back) is not shown as work at all.
  */
 (function () {
     'use strict';
@@ -33,6 +36,38 @@
     // the elapsed counter is the point, so it ticks.
     const IDLE_POLL_MS = 6000;
     const BUSY_POLL_MS = 1500;
+
+    // What a job is called on the screen, by how the server's name for it begins; the first line that fits counts.
+    // backend/tests/test_ai_job_names.py: every job of the server has a line here.
+    const NAMES = [
+        ['model-health-', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['model-idle-release:', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['gpu-residency:', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['tagger-release:', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['csd-switch-device', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['siglip2-release', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['lucida-cleanup', 'aiBusy.jobUpkeep', 'Checking the models'],
+        ['tagger-load:', 'aiBusy.jobTags', 'Tagging pictures'],
+        ['wd14-tagger', 'aiBusy.jobTags', 'Tagging pictures'],
+        ['cl-tagger', 'aiBusy.jobTags', 'Tagging pictures'],
+        ['oppai-oracle', 'aiBusy.jobTags', 'Tagging pictures'],
+        ['florence2', 'aiBusy.jobWords', 'Describing pictures'],
+        ['toriigate', 'aiBusy.jobWords', 'Describing pictures'],
+        ['aesthetic', 'aiBusy.jobScore', 'Scoring pictures'],
+        ['anime-aesthetic', 'aiBusy.jobScore', 'Scoring pictures'],
+        ['artist-', 'aiBusy.jobStyle', 'Recognizing the style'],
+        ['csd', 'aiBusy.jobStyle', 'Recognizing the style'],
+        ['censor-', 'aiBusy.jobCover', 'Finding what to cover'],
+        ['nudenet-', 'aiBusy.jobCover', 'Finding what to cover'],
+        ['sam3-', 'aiBusy.jobCover', 'Finding what to cover'],
+        ['lucida-', 'aiBusy.jobCutout', 'Removing a background'],
+        ['clip-text', 'aiBusy.jobSearch', 'Searching by words'],
+        ['siglip2-text', 'aiBusy.jobSearch', 'Searching by words'],
+        ['clip-similarity', 'aiBusy.jobLook', 'Looking at pictures for the search'],
+        ['siglip2', 'aiBusy.jobLook', 'Looking at pictures for the search'],
+        ['ccip', 'aiBusy.jobCharacter', 'Finding the same character'],
+    ];
+    const UPKEEP = 'aiBusy.jobUpkeep';
 
     const STATE = {
         timer: null,
@@ -53,6 +88,18 @@
         return t('aiBusy.minutes', '{n}m', { n: Math.round(n / 60) });
     }
 
+    const nameOf = (label) => NAMES.find(([start]) => String(label || '').startsWith(start));
+
+    /** What the job does, never the server's own name for it. */
+    function jobName(label) {
+        const [, key, fallback] = nameOf(label) || ['', 'aiBusy.jobOther', 'An AI job'];
+        return t(key, fallback, {});
+    }
+
+    /** The jobs somebody waits for. Upkeep counts only when it hangs. */
+    const shown = (snapshot) => (Array.isArray(snapshot?.jobs) ? snapshot.jobs : [])
+        .filter((job) => job.stuck === true || nameOf(job.label)?.[1] !== UPKEEP);
+
     function chip() {
         return document.getElementById('nav-ai-busy');
     }
@@ -60,7 +107,7 @@
     function render(snapshot) {
         const element = chip();
         if (!element) return;
-        const jobs = Array.isArray(snapshot?.jobs) ? snapshot.jobs : [];
+        const jobs = shown(snapshot);
         if (jobs.length === 0) {
             element.hidden = true;
             element.classList.remove('is-stuck');
@@ -81,12 +128,12 @@
         const lines = jobs.map((job) => {
             const each = seconds(job.elapsed_seconds);
             return each
-                ? t('aiBusy.tooltipJob', '{label} · running {elapsed}', { label: job.label, elapsed: each })
-                : String(job.label || '');
+                ? t('aiBusy.tooltipJob', '{label} · {elapsed} so far', { label: jobName(job.label), elapsed: each })
+                : jobName(job.label);
         });
         lines.unshift(t(
             'aiBusy.tooltipHead',
-            'Using the AI runtime right now:',
+            'The AI is busy:',
             {}
         ));
         if (stuck) {
@@ -133,9 +180,9 @@
     }
 
     function showDetails() {
-        const jobs = Array.isArray(STATE.snapshot?.jobs) ? STATE.snapshot.jobs : [];
+        const jobs = shown(STATE.snapshot);
         if (jobs.length === 0) {
-            window.App?.showToast?.(t('aiBusy.toastIdle', 'The AI runtime is free.', {}), 'info');
+            window.App?.showToast?.(t('aiBusy.toastIdle', 'No AI job is running.', {}), 'info');
             return;
         }
         const element = chip();
@@ -152,24 +199,24 @@
         return !!(data && data.type === 'AiRuntimeBusyError');
     }
 
-    /** One or two sentences: who holds the runtime, then the only thing that is
+    /** One or two sentences: what the AI is busy with, then the only thing that is
      *  true about reaching it. */
     function explain(data) {
         const payload = data || {};
         const blocker = payload.blocker || null;
-        const label = blocker?.label || null;
+        const label = blocker?.label ? jobName(blocker.label) : null;
         const elapsed = seconds(blocker?.elapsed_seconds);
 
         if (payload.reason === 'stale_lock_holder_gone') {
             return label
                 ? t(
                     'aiBusy.staleNamed',
-                    'The AI runtime is still locked, but {label}, which claimed it, is no longer running. Restart the app to clear the lock.',
+                    'The AI is still locked by a job that has already ended ({label}). Restart the app to free it.',
                     { label }
                 )
                 : t(
                     'aiBusy.stale',
-                    'The AI runtime is still locked by a job that is no longer running. Restart the app to clear the lock.',
+                    'The AI is still locked by a job that has already ended. Restart the app to free it.',
                     {}
                 );
         }
@@ -177,24 +224,24 @@
         if (!label) {
             return t(
                 'aiBusy.busyUnnamed',
-                'Another process is using the AI runtime, and it did not say what it is. Only one AI job can run at a time, so try again once it finishes.',
+                'Another AI job is running. Only one can run at a time, so try again when it is done.',
                 {}
             );
         }
 
         const fact = elapsed
-            ? t('aiBusy.busyFact', '{label} is using the AI runtime (running {elapsed}).', { label, elapsed })
-            : t('aiBusy.busyFactNoTime', '{label} is using the AI runtime.', { label });
+            ? t('aiBusy.busyFact', 'The AI is busy: {label} ({elapsed} so far).', { label, elapsed })
+            : t('aiBusy.busyFactNoTime', 'The AI is busy: {label}.', { label });
 
         const remedy = blocker.scope === 'process'
             ? t(
                 'aiBusy.busyProcess',
-                'It runs as a separate process, so stop it from the tagging bar in the Gallery, or wait for it.',
+                'Stop it from the tagging bar in the Gallery, or wait for it.',
                 {}
             )
             : t(
                 'aiBusy.busyThread',
-                'It runs inside the app and releases the runtime when it finishes; you can also cancel it where you started it.',
+                'Wait until it finishes, or cancel it where you started it.',
                 {}
             );
         return `${fact} ${remedy}`;

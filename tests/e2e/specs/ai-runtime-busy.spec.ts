@@ -47,8 +47,9 @@ function busy(jobs: Array<Record<string, unknown>>) {
   }
 }
 
+// The names are the server's own ones (backend/tests/test_ai_job_names.py); the screen never shows them.
 const WD14_JOB = {
-  label: 'WD14 tagging', tier: 'vram', priority: 20,
+  label: 'wd14-tagger', tier: 'vram', priority: 20,
   estimated_vram_mb: 1400, elapsed_seconds: 12.4, stuck: false,
 }
 
@@ -90,8 +91,9 @@ test('a running job names itself and how long it has been going', async ({ page 
   const label = await page.locator('#nav-ai-busy-label').innerText()
   expect(label, 'the chip shows the elapsed time').toMatch(/12s/)
   const title = await page.locator(badge).getAttribute('title')
-  expect(title, 'the tooltip names the job and its elapsed time').toMatch(/WD14 tagging.*12s/)
-  await expect(page.locator(badge)).toHaveAttribute('aria-label', /WD14 tagging/)
+  expect(title, 'the tooltip names the job and its elapsed time').toMatch(/Tagging pictures.*12s/)
+  await expect(page.locator(badge)).toHaveAttribute('aria-label', /Tagging pictures/)
+  expect(title, 'the name of the log stays in the log').not.toContain('wd14')
 
   // And it leaves again once the runtime frees up, rather than sticking.
   await setSnapshot(page, IDLE)
@@ -101,15 +103,15 @@ test('a running job names itself and how long it has been going', async ({ page 
 test('two jobs report the longest-running one and say how many there are', async ({ page }) => {
   await openWith(page, busy([
     WD14_JOB,
-    { label: 'Aesthetic scoring', tier: 'cpu', priority: 30, estimated_vram_mb: null, elapsed_seconds: 3.1, stuck: false },
+    { label: 'aesthetic', tier: 'cpu', priority: 30, estimated_vram_mb: null, elapsed_seconds: 3.1, stuck: false },
   ]))
   await expect(page.locator(badge)).toBeVisible()
   const label = await page.locator('#nav-ai-busy-label').innerText()
   expect(label, 'the chip times the longest-running job').toMatch(/12s/)
 
   const title = await page.locator(badge).getAttribute('title')
-  expect(title, 'the tooltip leads with the longest-running job').toMatch(/WD14 tagging[\s\S]*Aesthetic scoring/)
-  expect(title, 'the second job is listed, not hidden').toContain('Aesthetic scoring')
+  expect(title, 'the tooltip leads with the longest-running job').toMatch(/Tagging pictures[\s\S]*Scoring pictures/)
+  expect(title, 'the second job is listed, not hidden').toContain('Scoring pictures')
 })
 
 test('a lease the app itself calls abnormal is not reported as ordinary work', async ({ page }) => {
@@ -149,10 +151,11 @@ test('a child-process holder is explained as one, and points where it can be sto
   await openWith(page, IDLE)
   const text = await refusalText(page, {
     ...REFUSAL,
-    blocker: { scope: 'process', pid: 4242, label: 'WD14 tagging', elapsed_seconds: 42.0, stuck: false },
+    blocker: { scope: 'process', pid: 4242, label: 'tagger-load:wd-swinv2-tagger-v3', elapsed_seconds: 42.0, stuck: false },
   })
 
-  expect(text, 'the holder is named').toContain('WD14 tagging')
+  expect(text, 'the holder is named').toContain('Tagging pictures')
+  expect(text, 'in words, not by the name of the log').not.toContain('tagger-load')
   expect(text, 'and how long it has held the runtime').toMatch(/42s/)
   expect(text, 'the Gallery tag job is where a separate process is cancelled')
     .toMatch(/Gallery/i)
@@ -164,10 +167,10 @@ test('an in-server job is explained as one, and does not send the user hunting',
   const text = await refusalText(page, {
     ...REFUSAL,
     error: 'Artist identification is using the AI runtime (running 8s). Waited 30s. Try again when it finishes, or cancel it.',
-    blocker: { scope: 'thread', label: 'Artist identification', priority: 20, elapsed_seconds: 8.0, stuck: false },
+    blocker: { scope: 'thread', label: 'artist-kaloscope-inference', priority: 20, elapsed_seconds: 8.0, stuck: false },
   })
 
-  expect(text).toContain('Artist identification')
+  expect(text).toContain('Recognizing the style')
   expect(text, 'an in-app job is not the Gallery tag process').not.toMatch(/Gallery/i)
   expect(text, 'it frees itself, which is the honest thing to say').toMatch(/finish/i)
 })
@@ -178,7 +181,7 @@ test('a lock whose owner is gone asks for the one thing that helps', async ({ pa
     ...REFUSAL,
     error: 'The AI runtime is locked, but the job that claimed it (WD14 tagging) is no longer running. Restart the app to clear the lock.',
     reason: 'stale_lock_holder_gone',
-    blocker: { scope: 'process', pid: 4242, label: 'WD14 tagging', elapsed_seconds: 900.0, stuck: true },
+    blocker: { scope: 'process', pid: 4242, label: 'wd14-tagger', elapsed_seconds: 900.0, stuck: true },
   })
 
   expect(text, 'the only remedy is a restart').toMatch(/restart/i)
@@ -194,7 +197,7 @@ test('an unnamed holder is described without inventing a name', async ({ page })
   })
 
   expect(text).toMatch(/another/i)
-  expect(text, 'no job name may be conjured').not.toMatch(/WD14|Artist identification/)
+  expect(text, 'no job name may be conjured').not.toMatch(/Tagging pictures|Recognizing/)
 })
 
 test('hitting the wall refreshes the badge, so the two agree', async ({ page }) => {
@@ -209,7 +212,18 @@ test('hitting the wall refreshes the badge, so the two agree', async ({ page }) 
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(busy([WD14_JOB])) }))
   await refusalText(page, {
     ...REFUSAL,
-    blocker: { scope: 'process', pid: 4242, label: 'WD14 tagging', elapsed_seconds: 42.0, stuck: false },
+    blocker: { scope: 'process', pid: 4242, label: 'wd14-tagger', elapsed_seconds: 42.0, stuck: false },
   })
   await expect(page.locator(badge)).toBeVisible()
+})
+
+test('looking whether the model files are intact is not shown as work, unless it hangs', async ({ page }) => {
+  const check = { label: 'model-health-onnx-metadata', tier: 'vram', priority: 50, estimated_vram_mb: null, elapsed_seconds: 0.1, stuck: false }
+  await openWith(page, busy([check]))
+  await page.evaluate(() => (window as AiRuntimeWindow).AiBusy.refresh())
+  await expect(page.locator(badge)).toBeHidden()
+
+  await setSnapshot(page, busy([{ ...check, elapsed_seconds: 1200, stuck: true }]))
+  await expect(page.locator(badge)).toBeVisible()
+  await expect(page.locator(badge)).toHaveAttribute('title', /Checking the models/)
 })
