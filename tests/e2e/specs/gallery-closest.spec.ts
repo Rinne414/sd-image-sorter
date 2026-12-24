@@ -92,9 +92,9 @@ test('a search nothing comes close to says which word is not there', async ({ pa
   await expect(section(page)).toBeHidden()
   await expect(inCard).toHaveText('看不懂：饕餮')
   await search(page, 'zxqwv')
-  await expect(inCard).toHaveText('图库里没有：zxqwv')
+  await expect(inCard).toHaveText('标签和提示词里都没有：zxqwv')
   await page.evaluate(() => (window as any).I18n.setLang('en'))
-  await expect(inCard).toHaveText('Not in your library: zxqwv')
+  await expect(inCard).toHaveText('In no tag or prompt: zxqwv')
   await expect(card.locator('h3').first()).toHaveText('No images match your filters')
 
   // Another reason for an empty page has nothing to do with the words of before.
@@ -127,7 +127,7 @@ test('a word the library only has something close to is not called a match', asy
   // No picture has a red one; three have an umbrella.
   await search(page, '红色雨伞')
   await expect(title(page)).toHaveText('没有图片符合“红色雨伞”，这些最接近')
-  await expect(reading(page)).toHaveText('图库里没有：红色雨伞（最接近的是 umbrella）')
+  await expect(reading(page)).toHaveText('标签和提示词里都没有：红色雨伞（最接近的是 umbrella）')
   expect((await closest(page)).sort()).toEqual([file(0), file(1), file(2)])
   await expect(page.locator('#image-count')).toContainText('0')
 
@@ -135,7 +135,7 @@ test('a word the library only has something close to is not called a match', asy
   await page.evaluate(() => (window as any).I18n.setLang('en'))
   await search(page, 'rain umbrela')
   await expect(title(page)).toHaveText('No picture matches every word. These come closest')
-  await expect(reading(page)).toHaveText('Read as: rainNot in your library: umbrela (closest: umbrella)')
+  await expect(reading(page)).toHaveText('Read as: rainIn no tag or prompt: umbrela (closest: umbrella)')
   expect((await closest(page)).slice(0, 3).sort()).toEqual([file(0), file(1), file(2)])
 
   // What must not be there is taken away all the same, and the line says what that was.
@@ -154,7 +154,7 @@ test('what must not be there is not there, and a word no picture has is named', 
   // Two words that are one name stay together, and one read as itself is not said twice.
   await search(page, 'girl holding umbrella carousel')
   await expect(title(page)).toHaveText('3 pictures match all the other words')
-  await expect(reading(page)).toHaveText('Read as: girl = 1girl, holding umbrellaNot in your library: carousel')
+  await expect(reading(page)).toHaveText('Read as: girl = 1girl, holding umbrellaIn no tag or prompt: carousel')
 })
 
 test('pictures that match every word count as results: the numbers, the source tabs and select all', async ({ page }) => {
@@ -283,7 +283,7 @@ test('a sentence can be read while it is typed, and a very long word does not pu
   await expect.poll(width).toBe(narrow)
 
   await search(page, `girl ${'qwertzuiop'.repeat(14)}`)
-  await expect(reading(page)).toContainText('Not in your library: qwertz')
+  await expect(reading(page)).toContainText('In no tag or prompt: qwertz')
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   const right = async (selector: string) => {
     const box = await page.locator(selector).boundingBox()

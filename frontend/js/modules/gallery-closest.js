@@ -418,7 +418,7 @@
             ...(looking?.took_part ? [
                 readingPart('closest.notWritten', 'In no tag or prompt: {words}', [...missing, ...unknown]),
             ] : [
-                readingPart('closest.notHere', 'Not in your library: {words}', missing),
+                readingPart('closest.notWritten', 'In no tag or prompt: {words}', missing),
                 readingPart('closest.unknown', 'Not understood: {words}', unknown),
             ]),
             readingPart('closest.leftOut', 'Not looked at: the last {words} words', leftOut ? [count(leftOut)] : []),

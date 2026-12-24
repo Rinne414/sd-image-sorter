@@ -6000,7 +6000,6 @@ window.I18nLang_en = {
     'closest.sightResume': 'Go on',
     'closest.readAs': 'Read as: {words}',
     'closest.without': 'Without: {words}',
-    'closest.notHere': 'Not in your library: {words}',
     'closest.nearest': '{word} (closest: {tags})',
     'closest.unknown': 'Not understood: {words}',
     'closest.leftOut': 'Not looked at: the last {words} words',

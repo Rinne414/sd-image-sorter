@@ -5997,7 +5997,6 @@ window.I18nLang_zhCN = {
     'closest.sightResume': '继续',
     'closest.readAs': '读成：{words}',
     'closest.without': '不要：{words}',
-    'closest.notHere': '图库里没有：{words}',
     'closest.nearest': '{word}（最接近的是 {tags}）',
     'closest.unknown': '看不懂：{words}',
     'closest.leftOut': '太长，最后 {words} 个词没有看',
