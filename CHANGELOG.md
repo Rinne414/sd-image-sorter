@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **The busy sign speaks plainly**: while the AI worked, the sign at the top and the message of a refused job named it like the log does ("clip-text-inference is using the AI runtime"). It says what is being done now ("The AI is busy: Searching by words"). The short check of the model files at the start no longer looks like work.
+  - **忙碌提示说人话**：AI 在忙时，顶部的提示和“现在不能跑”的消息以前写的是日志里的代号（“clip-text-inference 正在占用 AI 运行时”），现在写清楚在做什么（“AI 正忙：按文字找图”）。刚打开程序时检查模型文件的那一下，不再显示成有任务在跑。
 - **Batch tag editor shows what will change**: the preview was raw data. It is a sentence now ("10 of 613 images would change") with the first five pictures beside it, the old tag struck out and the new one in green. The window says whether it works on the whole library, on what is filtered now or on the selected pictures, with their number, and a run that would change nothing cannot be applied.
   - **批量改标签先看得到会改什么**：以前预览是一段原始数据。现在是一句话（“613 张图里会改 10 张”），下面列出前五张图，旧标签划掉、新标签用绿色显示。窗口会写明是对整个图库、现在筛出来的图还是选中的图，以及一共几张；没有东西要改时不能按应用。
 - **Comparing two pictures, large**: "Compare these two" shows both as large as the window allows. A click or the wheel enlarges both at the same place, also with the keyboard, and each picture can be kept or opened from there. Long lists of differences are cut to the first ones, with a button for the rest.
