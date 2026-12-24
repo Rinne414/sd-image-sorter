@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **提示里不再有程序内部的话**：模型和 LoRA 是在哪里找到的、打标时自动调整了什么、模型为什么用不了，以前像日志（“活动子图回退”“自适应运行时”），现在都写成普通的话。中文里程序自己也只有一个叫法。
 - **Recent folders are folders again**: while a target folder was typed in Auto-Separate, the list of recent ones filled with every piece of the path (D:\\s, D:\\so, D:\\sor). A folder is remembered when it was picked or used, and pieces already in the list go away.
   - **“最近使用”里只有真正的文件夹**：在自动分类里输入目标文件夹时，打到一半的路径（D:\\s、D:\\so、D:\\sor）以前会一个个塞进“最近使用”。现在选过或用过的文件夹才会记下来，已经混进去的半截路径也会清掉。
+- **Manual Sort offers the collections of the library that is open**: after switching to another library it went on listing those of the last one, and choosing one ended in an error.
+  - **手动排序只列出当前图库的合集**：切换图库后，以前还会列着上一个图库的合集，选了就报错。
 - **A double click on a thumbnail opens the picture**: it opened it and closed it again, because the second click landed beside the window that had just appeared.
   - **双击缩略图能打开大图了**：以前会打开又马上关掉，因为第二下正好点在刚出现的窗口旁边。
 - **The page of the favorites counts right**: after a heart was taken back, the number over the pictures, the source tabs and the sidebar said three different things, and the daily line counted one more favorite. Every number follows now, and the picture stays there faded until the page is read again, so one more click brings it back. A favorite has a full heart on the thumbnail too.

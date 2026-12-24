@@ -61,6 +61,8 @@ async function initManualSort() {
     // Populate the collection <select>s from the API (best-effort; folder slots
     // keep working even if this fails).
     loadManualSortCollections();
+    // Every library has collections and favorites of its own: the ids of the last one mean nothing in the next.
+    window.addEventListener('library-workspace-changed', loadManualSortCollections);
 
     // Folder path inputs
     $$('.folder-path-input').forEach(input => {

@@ -122,6 +122,36 @@ test('a saved sort of the open library resumes without an extra question', async
   await expect(page.locator('#confirm-modal.visible')).toHaveCount(0)
 })
 
+test('another library offers its own collections as destinations, not those of the last one', async ({ page }) => {
+  const added = await page.request.post('/api/libraries', { data: { name: 'Second shelf' } })
+  expect(added.ok()).toBe(true)
+  const secondId: string = (await added.json()).library.id
+  const collect = async (name: string, library: string) => {
+    const made = await page.request.post('/api/collections', { data: { name }, headers: { 'X-SD-Library-Id': library } })
+    expect(made.ok()).toBe(true)
+    return String((await made.json()).id)
+  }
+  const first = await collect('Only in the first', 'main')
+  try {
+    await collect('Only in the second', secondId)
+    await page.addInitScript((id) => localStorage.setItem('manual_sort_bracket_winner_v1', id), first)
+    await openManualWithSession(page, savedSession('main'))
+    const winner = page.locator('#bracket-winner-collection')
+    await expect(winner.locator('option', { hasText: 'Only in the first' })).toHaveCount(1)
+    await expect(winner).toHaveValue(first)
+
+    await page.evaluate((id) => (window as any).LibraryWorkspace.setCurrentLibraryId(id, { reloadGallery: false }), secondId)
+    await expect(winner.locator('option', { hasText: 'Only in the second' })).toHaveCount(1)
+    await expect(winner.locator('option', { hasText: 'Only in the first' })).toHaveCount(0)
+    // What was remembered for the first library is no destination here: nothing is collected, and no error comes.
+    await expect(winner).toHaveValue('')
+    expect(await page.evaluate(() => (window as any).getBracketWinnerDest())).toBe('')
+  } finally {
+    await page.request.delete(`/api/collections/${first}`, { headers: { 'X-SD-Library-Id': 'main' } })
+    await page.request.delete(`/api/libraries/${encodeURIComponent(secondId)}`)
+  }
+})
+
 test('starting another mode over a sort of another library names whose progress it discards', async ({ page }) => {
   const created = await page.request.post('/api/libraries', { data: { name: 'Discard elsewhere' } })
   expect(created.ok()).toBe(true)

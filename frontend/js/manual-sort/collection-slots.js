@@ -67,12 +67,18 @@ function populateManualSortCollectionSelects() {
     });
 }
 
+/** Whether a remembered destination is there in the open library: a collection of another one is not. */
+function isCollectionDestination(value) {
+    return value === '' || value === 'fav'
+        || (ManualSortState.collectionsCache || []).some((c) => String(c.id) === String(value));
+}
+
 // v3.3.2 WB-S6: A/B Showdown winner destination selector. '' = don't save,
 // 'fav' = Favorites, otherwise a collection id. Persisted across reloads.
 function getBracketWinnerDest() {
     try {
         const stored = localStorage.getItem(MANUAL_SORT_BRACKET_WINNER_KEY);
-        if (stored != null) return stored;
+        if (stored != null && isCollectionDestination(stored)) return stored;
     } catch (_) { /* ignore */ }
     return '';
 }
@@ -91,11 +97,7 @@ function populateBracketWinnerSelect() {
     const select = document.getElementById('bracket-winner-collection');
     if (!select) return;
     select.innerHTML = collectionDestinationOptions();
-    // Restore the saved choice if it still exists.
-    const saved = getBracketWinnerDest();
-    const valid = saved === '' || saved === 'fav'
-        || (ManualSortState.collectionsCache || []).some((c) => String(c.id) === String(saved));
-    select.value = valid ? saved : '';
+    select.value = getBracketWinnerDest();
 }
 
 // v3.3.2 FF-1: 留/汰 cull keep/reject destination selectors. Same value space
@@ -105,7 +107,7 @@ function getCullDest(which) {
     const key = which === 'reject' ? MANUAL_SORT_CULL_REJECT_KEY : MANUAL_SORT_CULL_KEEP_KEY;
     try {
         const stored = localStorage.getItem(key);
-        if (stored != null) return stored;
+        if (stored != null && isCollectionDestination(stored)) return stored;
     } catch (_) { /* ignore */ }
     return which === 'keep' ? 'fav' : '';
 }
@@ -114,10 +116,7 @@ function populateCullDestSelect(which) {
     const select = document.getElementById(which === 'reject' ? 'cull-reject-collection' : 'cull-keep-collection');
     if (!select) return;
     select.innerHTML = collectionDestinationOptions();
-    const saved = getCullDest(which);
-    const valid = saved === '' || saved === 'fav'
-        || (ManualSortState.collectionsCache || []).some((c) => String(c.id) === String(saved));
-    select.value = valid ? saved : (which === 'keep' ? 'fav' : '');
+    select.value = getCullDest(which);
 }
 
 function populateCullDestSelects() {
