@@ -26,13 +26,14 @@ Object.assign(window.VLMCaption, {
                     this._showStatus('vlm-status', this._t('vlmSettings.connectedUnchecked', 'The service answers, but it has no list of models, so the API key was not checked.'), 'info');
                     return;
                 }
-                this._showStatus('vlm-status', `${this._t('vlmSettings.connected', 'Connected ✓')} ${modelCount ? `(${modelCount} models)` : ''}`, 'success');
+                this._showStatus('vlm-status', modelCount
+                    ? I18n.format(this._t('vlmSettings.connectedModels', 'Connected ({count} models)'), { count: modelCount })
+                    : this._t('vlmSettings.connected', 'Connected ✓'), 'success');
             } else {
-                const reason = data.error || data.detail || resp.statusText || 'Unknown';
-                this._showStatus('vlm-status', `Failed: ${reason} ${data.error_type ? `[${data.error_type}]` : ''}`, 'error');
+                this._showStatus('vlm-status', this._because('vlmSettings.connectFailed', 'No connection: {reason}', data, resp), 'error');
             }
         } catch (e) {
-            this._showStatus('vlm-status', `Connection error: ${e.message}`, 'error');
+            this._showStatus('vlm-status', this._because('vlmSettings.connectFailed', 'No connection: {reason}', e), 'error');
         }
     },
 
@@ -57,8 +58,7 @@ Object.assign(window.VLMCaption, {
             });
             const data = await resp.json().catch(() => ({}));
             if (!resp.ok) {
-                const reason = data.detail || data.error || data.message || resp.statusText || 'Unknown';
-                this._showStatus('vlm-status', `Probe failed: ${reason}`, 'error');
+                this._showStatus('vlm-status', this._because('vlmSettings.probeError', 'The test did not work: {reason}', data, resp), 'error');
                 return;
             }
             const recommended = Number(data.recommended) || 0;
@@ -76,7 +76,7 @@ Object.assign(window.VLMCaption, {
                 : (data.message || this._t('vlmSettings.probeFailed', 'Probe did not find a stable level'));
             this._showStatus('vlm-status', msg, data.status === 'ok' ? 'success' : 'error');
         } catch (e) {
-            this._showStatus('vlm-status', `Probe error: ${e.message}`, 'error');
+            this._showStatus('vlm-status', this._because('vlmSettings.probeError', 'The test did not work: {reason}', e), 'error');
         }
     },
 
@@ -88,9 +88,8 @@ Object.assign(window.VLMCaption, {
             const list = document.getElementById('vlm-model-list');
             if (!list) return;
             if (!resp.ok) {
-                const reason = data.error || data.detail || resp.statusText || 'Unknown';
-                list.innerHTML = `<span class="helper-text">${escapeHtml(reason)}</span>`;
-                this._showStatus('vlm-model-list-status', `Failed: ${reason}`, 'error');
+                list.replaceChildren();
+                this._showStatus('vlm-model-list-status', this._because('vlmSettings.modelsFailed', 'The list of models could not be read: {reason}', data, resp), 'error');
             } else if (data.models?.length) {
                 list.innerHTML = data.models.map(m =>
                     `<button class="vlm-model-item" data-model="${escapeHtml(m)}">${escapeHtml(m)}</button>`
@@ -103,11 +102,11 @@ Object.assign(window.VLMCaption, {
                 });
                 this._showStatus('vlm-model-list-status', I18n.format(this._t('vlmSettings.modelsFound', '{count} models found'), { count: data.models.length }), 'success');
             } else {
-                list.innerHTML = '<span class="helper-text">No models found. Type model name manually above.</span>';
-                this._showStatus('vlm-model-list-status', 'No models returned', 'info');
+                list.replaceChildren();
+                this._showStatus('vlm-model-list-status', this._t('vlmSettings.noModels', 'The service names no models. Type the name of the model above.'), 'info');
             }
         } catch (e) {
-            this._showStatus('vlm-model-list-status', `Error: ${e.message}`, 'error');
+            this._showStatus('vlm-model-list-status', this._because('vlmSettings.modelsFailed', 'The list of models could not be read: {reason}', e), 'error');
         }
     },
 
@@ -287,7 +286,7 @@ Object.assign(window.VLMCaption, {
     async pullModel(modelName) {
         if (!modelName) modelName = this._getVal('vlm-model');
         if (!modelName) {
-            this._showStatus('vlm-status', 'Enter a model name first', 'error');
+            this._showStatus('vlm-status', this._t('vlmSettings.modelNameFirst', 'Type the name of a model first.'), 'error');
             return;
         }
 
@@ -299,13 +298,13 @@ Object.assign(window.VLMCaption, {
             });
             if (!resp.ok) {
                 const err = await resp.json().catch(() => ({}));
-                this._showStatus('vlm-status', `Pull failed: ${err.error || err.detail || resp.statusText}`, 'error');
+                this._showStatus('vlm-status', this._because('vlmSettings.downloadFailed', 'The download did not work: {reason}', err, resp), 'error');
                 return;
             }
-            this._showStatus('vlm-status', `Downloading ${modelName}...`, 'info');
+            this._showStatus('vlm-status', I18n.format(this._t('vlmSettings.downloadStarted', 'Downloading {model}...'), { model: modelName }), 'info');
             this._startPullPolling();
         } catch (e) {
-            this._showStatus('vlm-status', `Error: ${e.message}`, 'error');
+            this._showStatus('vlm-status', this._because('vlmSettings.downloadFailed', 'The download did not work: {reason}', e), 'error');
         }
     },
 
@@ -317,14 +316,14 @@ Object.assign(window.VLMCaption, {
                 const resp = await fetch('/api/vlm/local-models/pull/progress');
                 const data = await resp.json();
                 if (data.pulling) {
-                    this._showStatus('vlm-status', `Downloading: ${data.percent}% — ${data.status}`, 'info');
+                    this._showStatus('vlm-status', I18n.format(this._t('vlmSettings.downloadPercent', 'Downloading: {percent}%'), { percent: data.percent }), 'info');
                 } else {
                     clearInterval(this._pullPollInterval);
                     this._pullPollInterval = null;
                     if (data.status?.startsWith('error')) {
-                        this._showStatus('vlm-status', `Download failed: ${data.status}`, 'error');
+                        this._showStatus('vlm-status', this._because('vlmSettings.downloadFailed', 'The download did not work: {reason}', new Error(data.status.replace(/^error:?\s*/i, ''))), 'error');
                     } else {
-                        this._showStatus('vlm-status', `Download complete ✓`, 'success');
+                        this._showStatus('vlm-status', this._t('vlmSettings.downloadDone', 'Downloaded'), 'success');
                         this.loadRecommendedModels();
                     }
                 }
@@ -339,14 +338,14 @@ Object.assign(window.VLMCaption, {
         try {
             const resp = await fetch('/api/vlm/local-models/start-ollama', { method: 'POST' });
             if (resp.ok) {
-                this._showStatus('vlm-status', 'Ollama started ✓', 'success');
+                this._showStatus('vlm-status', this._t('vlmSettings.ollamaStarted', 'Ollama is running'), 'success');
                 setTimeout(() => this.loadRecommendedModels(), 2000);
             } else {
                 const err = await resp.json().catch(() => ({}));
-                this._showStatus('vlm-status', `Cannot start Ollama: ${err.error || err.detail || ''}`, 'error');
+                this._showStatus('vlm-status', this._because('vlmSettings.ollamaNotStarted', 'Ollama could not be started: {reason}', err, resp), 'error');
             }
         } catch (e) {
-            this._showStatus('vlm-status', `Error: ${e.message}`, 'error');
+            this._showStatus('vlm-status', this._because('vlmSettings.ollamaNotStarted', 'Ollama could not be started: {reason}', e), 'error');
         }
     },
 

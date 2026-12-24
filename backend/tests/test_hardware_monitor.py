@@ -212,6 +212,7 @@ def test_custom_model_gpu_recommendation_stays_conservative_on_large_gpus():
 
     assert rec["recommended_batch_size"] == 8
     assert "Custom ONNX models stay on a conservative starting chunk" in rec["message"]
+    assert rec["message_parts"][-1] == {"code": "customModel", "params": {}}
 
 
 def _fake_powershell_dual_nvidia_capped(*_args, **_kwargs):

@@ -379,6 +379,21 @@ def test_metadata_workers_start_below_normal(monkeypatch):
 # API ----------------------------------------------------------------------------------
 
 
+def test_the_settings_have_a_name_for_every_model_they_can_free():
+    from pathlib import Path
+
+    residency, _ = _residency(FakeClock())
+    model_residency_slots.register_default_slots(residency)
+    page = Path(__file__).resolve().parents[2] / "frontend/js/background-models-ui.js"
+    names = page.read_text(encoding="utf-8").split("MODEL_NAMES = {")[1].split("};")[0]
+    nameless = [
+        key
+        for key in residency._slots
+        if f"        {key}: [" not in names and f"'{key}': [" not in names
+    ]
+    assert not nameless
+
+
 def test_background_models_api(test_client, monkeypatch):
     import model_residency
 

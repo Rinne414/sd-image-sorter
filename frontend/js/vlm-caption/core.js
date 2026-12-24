@@ -38,6 +38,14 @@ const VLMCaption = {
         return window.I18n?.getLang?.() === 'zh-CN' ? zh : en;
     },
 
+    /** A sentence with the reason in it; the server's own words are the reason. */
+    _because(key, fallback, body, response) {
+        const said = body instanceof Error ? body.message : window.apiErrorText(body, response?.statusText);
+        const isGone = /Failed to fetch|NetworkError/i.test(said);
+        const reason = isGone ? this._t('vlmSettings.noAnswer', 'the program is not answering') : said;
+        return I18n.format(this._t(key, fallback), { reason: reason || this._t('vlmSettings.noReason', 'no reason was given') });
+    },
+
     _showStatus(elId, message, type) {
         const el = document.getElementById(elId);
         if (!el) return;

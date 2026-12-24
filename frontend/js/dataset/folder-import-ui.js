@@ -199,7 +199,7 @@
             e.stopPropagation();
             dropzone.classList.remove('drag-over');
             handleDrop(e.dataTransfer).catch((err) => {
-                DM._toast(err?.message || 'Drop import failed', 'error', 5000);
+                DM._toast(DM._t('dataset.uploadFailed', 'The files could not be added: {reason}', { reason: err?.message || '' }), 'error', 5000);
             });
         });
 
@@ -341,7 +341,7 @@
                 });
                 if (!r.ok) {
                     const body = await r.json().catch(() => ({}));
-                    DM._toast(body.error || body.detail || `Upload failed: ${r.status}`, 'error', 5000);
+                    DM._toast(DM._t('dataset.uploadFailed', 'The files could not be added: {reason}', { reason: window.apiErrorText(body, String(r.status)) }), 'error', 5000);
                     return;
                 }
                 const data = await r.json();
@@ -373,8 +373,9 @@
                     { count: skippedUnreadable }), 'warning', 5000);
             }
         } catch (e) {
-            if (status) status.textContent = e.message || 'Upload failed';
-            DM._toast(e.message || 'Upload failed', 'error', 5000);
+            const text = DM._t('dataset.uploadFailed', 'The files could not be added: {reason}', { reason: e.message });
+            if (status) status.textContent = text;
+            DM._toast(text, 'error', 5000);
         } finally {
             DM._setFolderImportBusy?.(false);
         }

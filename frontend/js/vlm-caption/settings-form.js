@@ -207,11 +207,10 @@ Object.assign(window.VLMCaption, {
                 return true;
             }
             const err = await resp.json().catch(() => ({}));
-            const message = err.detail || err.error || resp.statusText || this._t('vlmSettings.saveFailed', 'Save failed');
-            if (!silent) this._showStatus(statusEl, message, 'error');
+            if (!silent) this._showStatus(statusEl, this._because('vlmSettings.notSaved', 'Not saved: {reason}', err, resp), 'error');
             return false;
         } catch (e) {
-            if (!silent) this._showStatus(statusEl, `Error: ${e.message}`, 'error');
+            if (!silent) this._showStatus(statusEl, this._because('vlmSettings.notSaved', 'Not saved: {reason}', e), 'error');
             return false;
         }
     },

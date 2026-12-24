@@ -29,6 +29,9 @@
         nudenet: ['settings.bgModelNudenet', 'NudeNet'],
         toriigate: ['settings.bgModelToriigate', 'ToriiGate captions'],
         florence2: ['settings.bgModelFlorence', 'Florence-2 captions'],
+        // One model in two halves: the words of the search, and the pictures.
+        'sight-words': ['settings.bgModelSight', 'Search by what pictures show'],
+        'sight-pictures': ['settings.bgModelSight', 'Search by what pictures show'],
     };
 
     function t(key, fallback, params) {
@@ -47,6 +50,11 @@
     function modelName(key) {
         const entry = MODEL_NAMES[key];
         return entry ? t(entry[0], entry[1]) : key;
+    }
+
+    /** "A, B" or "A、B", each name once. */
+    function listed(names) {
+        return [...new Set(names)].join(window.I18n?.getLang?.() === 'zh-CN' ? '、' : ', ');
     }
 
     function clockTime(epochSeconds) {
@@ -73,7 +81,7 @@
         if (!last) return '';
         return t('settings.backgroundLastRelease', 'Freed at {time}: {list}', {
             time: clockTime(last.at),
-            list: last.keys.map(modelName).join(', '),
+            list: listed(last.keys.map(modelName)),
         });
     }
 
@@ -134,7 +142,7 @@
             this.syncSelect(data.idle_unload_minutes);
             const models = data.models || [];
             const text = models.length
-                ? t('settings.backgroundLoaded', 'Loaded now: {list}', { list: models.map(describeModel).join(', ') })
+                ? t('settings.backgroundLoaded', 'Loaded now: {list}', { list: listed(models.map(describeModel)) })
                 : t('settings.backgroundNone', 'No AI model is loaded right now.');
             this.setStatus(text, describeNote(data));
             const unload = document.getElementById('btn-settings-background-unload');
@@ -188,10 +196,10 @@
             const released = (result.released || []).map(modelName);
             const busy = (result.busy || []).map(modelName);
             if (released.length) {
-                toast(t('settings.backgroundUnloaded', 'Freed: {list}', { list: released.join(', ') }), 'success');
+                toast(t('settings.backgroundUnloaded', 'Freed: {list}', { list: listed(released) }), 'success');
             }
             if (busy.length) {
-                toast(t('settings.backgroundBusyKept', 'Kept {list}: a running job is using it.', { list: busy.join(', ') }), 'info');
+                toast(t('settings.backgroundBusyKept', 'Kept {list}: a running job is using it.', { list: listed(busy) }), 'info');
             }
             if (!released.length && !busy.length) {
                 toast(t('settings.backgroundNothing', 'Nothing to free: no model is loaded.'), 'info');

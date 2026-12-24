@@ -1003,12 +1003,11 @@
                 method: 'POST',
             });
             if (!response.ok) {
-                const body = await response.text();
-                throw new Error(body.slice(0, 300) || `Cancel failed: ${response.status}`);
+                throw new Error(window.apiErrorText(await response.json().catch(() => ({})), String(response.status)));
             }
             this._renderExportProgress(parseExportJobResponse(await response.json(), jobId));
         } catch (e) {
-            this._toast(`Cancel failed: ${e.message}`, 'error', 4000);
+            this._toast(this._t('dataset.exportStopFailed', 'The export could not be stopped: {reason}', { reason: e.message }), 'error', 4000);
             this._exportCancelRequested = false;
             this._setExportBusy(true, { keepProgressVisible: true });
         }
@@ -1039,7 +1038,7 @@
             invalidateReadinessAfterExport(this, finalProgress, result);
             this._showResultModal(result.status || 'failed', result);
         } catch (e) {
-            this._toast(`Could not resume export progress: ${e.message}`, 'warning', 5000);
+            this._toast(this._t('dataset.exportResumeFailed', 'How far the last export got could not be read: {reason}', { reason: e.message }), 'warning', 5000);
         } finally {
             this._activeExportJobId = null;
             this._exportCancelRequested = false;

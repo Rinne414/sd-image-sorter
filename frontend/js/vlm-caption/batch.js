@@ -36,7 +36,7 @@ Object.assign(window.VLMCaption, {
             }
             if (!batchTarget || !batchTarget.count) {
                 this._showBatchUI(false, { keepPanel: true });
-                this._showStatus('vlm-batch-status', 'No images to caption. Select images or use current view.', 'error');
+                this._showStatus('vlm-batch-status', this._t('vlm.noPictures', 'There are no pictures to describe. Pick some, or let the gallery show some.'), 'error');
                 return;
             }
             if (batchTarget.payload?.filters && !(await this._confirmWholeViewCaption(batchTarget.payload.filters))) {
@@ -51,13 +51,13 @@ Object.assign(window.VLMCaption, {
             });
             if (resp.status === 409) {
                 this._showBatchUI(false, { keepPanel: true });
-                this._showStatus('vlm-batch-status', 'Already running — wait or cancel first', 'error');
+                this._showStatus('vlm-batch-status', this._t('vlm.alreadyRunning', 'Descriptions are being written already. Wait for them or stop them first.'), 'error');
                 return;
             }
             if (!resp.ok) {
                 const err = await resp.json().catch(() => ({}));
                 this._showBatchUI(false, { keepPanel: true });
-                this._showStatus('vlm-batch-status', `Failed: ${err.error || err.detail || resp.statusText}`, 'error');
+                this._showStatus('vlm-batch-status', this._because('vlm.startFailed', 'It did not start: {reason}', err, resp), 'error');
                 return;
             }
             const startData = await resp.json().catch(() => ({}));
@@ -83,7 +83,7 @@ Object.assign(window.VLMCaption, {
             this.startPolling();
         } catch (e) {
             this._showBatchUI(false, { keepPanel: true });
-            this._showStatus('vlm-batch-status', `Error: ${e.message}`, 'error');
+            this._showStatus('vlm-batch-status', this._because('vlm.startFailed', 'It did not start: {reason}', e), 'error');
         } finally {
             this._startInFlight = false;
         }
@@ -92,7 +92,7 @@ Object.assign(window.VLMCaption, {
     async cancelBatch() {
         try {
             await fetch('/api/vlm/caption-batch/cancel', { method: 'POST' });
-            this._showStatus('vlm-batch-status', 'Cancelling...', 'info');
+            this._showStatus('vlm-batch-status', this._t('vlm.cancelling', 'Cancelling...'), 'info');
             this._syncTaggerActionState(true, { cancelling: true });
         } catch (e) { /* ignore */ }
     },

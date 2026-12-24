@@ -1691,7 +1691,7 @@ test.describe('Smoke Tests', () => {
     await expect(page.locator('#tag-runtime-provider-chip')).toBeVisible()
     await expect(page.locator('#tag-runtime-chunk-chip')).toBeVisible()
     await expect(page.locator('#tag-batch-recommendation')).toContainText(/Recommended (chunk|batch) size|chunkHelp/i)
-    await expect(page.locator('#tag-runtime-summary')).toContainText(/Recommended (chunk|batch)|CPU mode|adaptive GPU mode|fast path|tagger\.runtime|tagger\.chunkHelp/i)
+    await expect(page.locator('#tag-runtime-summary')).toContainText(/On the graphics card|On the CPU|adjusts by itself|tagger\.runtime|tagger\.chunkHelp/i)
   })
 
   test('should keep adaptive-throughput tagger models in adaptive runtime mode by default', async ({ page }) => {
@@ -1738,7 +1738,7 @@ test.describe('Smoke Tests', () => {
     await page.locator('#btn-tag').click()
     await expect(page.locator('#tag-modal.visible')).toBeVisible()
 
-    await expect(page.locator('#tag-runtime-summary')).toContainText(/Recommended chunk|Adaptive GPU mode|recommended fast path|tagger\.runtime|tagger\.chunkHelp/i)
+    await expect(page.locator('#tag-runtime-summary')).toContainText(/On the graphics card|On the CPU|adjusts by itself|tagger\.runtime|tagger\.chunkHelp/i)
 
     await page.locator('#tag-model-select').selectOption('wd-eva02-large-tagger-v3')
 
@@ -1746,7 +1746,7 @@ test.describe('Smoke Tests', () => {
     await expect(page.locator('#tag-use-gpu')).toBeEnabled()
     await expect(page.locator('#tag-provider-chip')).toContainText(/CUDA|Provider unknown|providerUnknown/i)
     await expect(page.locator('#tag-runtime-provider-chip')).toContainText(/CUDA|TensorRT|Provider unknown|providerUnknown/i)
-    await expect(page.locator('#tag-runtime-summary')).toContainText(/Adaptive GPU mode|recommended fast path|Recommended chunk|tagger\.runtime|tagger\.chunkHelp/i)
+    await expect(page.locator('#tag-runtime-summary')).toContainText(/On the graphics card|On the CPU|adjusts by itself|tagger\.runtime|tagger\.chunkHelp/i)
     await expect(page.locator('#tag-model-help')).toContainText(/adaptive runtime limits|tagger\.|Quality \d\/5/i)
     await expect(page.locator('#tag-runtime-mode-chip')).toContainText(/GPU Target/i)
 
@@ -3924,7 +3924,7 @@ test.describe('Smoke Tests', () => {
       actionToken: null,
       actionIds: [],
       massTagScope: 'selection',
-      vlmStatus: 'No images to caption. Select images or use current view.',
+      vlmStatus: 'There are no pictures to describe. Pick some, or let the gallery show some.',
     })
     expect(vlmBatchRequests).toBe(0)
     await expect(firstCard).toHaveAttribute('aria-selected', 'false')

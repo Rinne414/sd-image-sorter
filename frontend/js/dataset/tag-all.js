@@ -38,8 +38,8 @@
                 body: JSON.stringify({ image_ids: galleryIds, retag_all: retagAll }),
             });
             if (!r.ok) {
-                const body = await r.text();
-                this._toast(`Tagging failed: ${body.slice(0, 120)}`, 'error');
+                const reason = window.apiErrorText(await r.json().catch(() => ({})), String(r.status));
+                this._toast(this._t('dataset.tagAllFailed', 'Tagging did not start: {reason}', { reason }), 'error');
                 return;
             }
             const startData = await r.json().catch(() => ({}));
@@ -69,7 +69,7 @@
                 window.App.beginTaggingProgress();
             }
         } catch (e) {
-            this._toast(`Tagging failed: ${e.message}`, 'error');
+            this._toast(this._t('dataset.tagAllFailed', 'Tagging did not start: {reason}', { reason: e.message }), 'error');
         }
     };
 })();

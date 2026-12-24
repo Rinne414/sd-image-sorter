@@ -312,7 +312,10 @@ async function loadSystemInfo() {
 
         if (recEl) {
             recEl.removeAttribute('data-i18n');
-            recEl.textContent = rec.message || 'The app will use the recommended runtime for your hardware.';
+            const say = ({ code, params }) => (code === 'gpu' && !params.memory
+                ? I18n.format(fbT('tagger.computer.gpuOnly', 'Runs on the graphics card: {gpu}.'), params)
+                : I18n.format(fbT(`tagger.computer.${code}`, ''), params));
+            recEl.textContent = (rec.message_parts || []).map(say).filter(Boolean).join(I18n.getLang() === 'zh-CN' ? '' : ' ') || rec.message || '';
         }
 
         if (batchEl) {

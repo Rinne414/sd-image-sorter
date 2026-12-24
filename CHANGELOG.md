@@ -48,6 +48,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Messages in your language**: the messages of the AI description settings, of starting to tag, of adding files to a training set and of stopping an export were always English, and so was what the program says about your graphics card. They follow the language now and give the reason in words instead of a raw answer.
+  - **提示跟着语言走**：AI 描述设置、开始打标、往训练集加文件、停止导出时的提示，以及程序对你的显卡的说明，以前一直是英文。现在会跟着界面语言，也会用文字说明原因，不再显示一串原始回应。
+
 - **Editing a picture's info really changes the file**: emptying the prompt of a JPG or WebP left the old one inside, where every other program still read it, and NovelAI and WebUI pictures kept a hidden copy in their pixels. Both are changed now. After saving, the program reads the file again and says when something is left, such as the workflow of a ComfyUI picture. The change can be undone, and the file is then the same as before to the last byte.
   - **改图片信息会真的改到文件**：以前清空 JPG 或 WebP 的提示词，旧的仍留在文件里，别的程序照样读得到；NovelAI 和 WebUI 的图还在像素里藏了一份。现在两处都会改。保存后程序会重新读一次文件，还有东西留下时会说明，例如 ComfyUI 图里的工作流。改完可以撤销，文件会恢复到和原来完全相同。
 - **Find similar and duplicates without the model file**: with a finished index, a missing CLIP model shut the whole page, although comparing indexed pictures does not need it. Both work now; only new pictures, a dropped picture and a description still need the model.

@@ -466,6 +466,7 @@ def recommend_tagger_config(
     - recommended_session_refresh_interval: int (0: no periodic rebuild; errors still rebuild)
     - risk_level: "low" / "medium" / "high"
     - message: human-readable recommendation string
+    - message_parts: the same sentences as {code, params}; the page says them as `tagger.computer.<code>`
     """
     vram_mb = system_info.get("gpu_vram_total_mb")
     gpu_name = system_info.get("gpu_name")
@@ -624,8 +625,12 @@ def recommend_tagger_config(
     else:
         risk_level = "low"
 
-    # Build message
-    parts = []
+    # Build message: every sentence with a name, so that the page can say it in its own language.
+    parts: List[Dict[str, Any]] = []
+
+    def say(code: str, text: str, **params: Any) -> None:
+        parts.append({"code": code, "text": text, "params": params})
+
     if use_gpu:
         if has_cuda_provider:
             runtime_label = "CUDA"
@@ -636,34 +641,38 @@ def recommend_tagger_config(
         else:
             runtime_label = "GPU"
         vram_fragment = f" ({int(vram_mb)}MB VRAM)" if vram_mb is not None else ""
-        parts.append(f"{runtime_label} GPU detected: {gpu_name}{vram_fragment}.")
+        say("gpu", f"{runtime_label} GPU detected: {gpu_name}{vram_fragment}.", gpu=gpu_name, memory=round(vram_mb / 1024) if vram_mb else None)
         if risk_level == "high":
-            parts.append("VRAM headroom is tight right now. Auto runtime lowered the true batch size.")
+            say("memoryTight", "VRAM headroom is tight right now. Auto runtime lowered the true batch size.")
         elif risk_level == "medium":
-            parts.append("Moderate VRAM headroom. Auto runtime is using a balanced true batch size.")
+            say("memoryModerate", "Moderate VRAM headroom. Auto runtime is using a balanced true batch size.")
         else:
-            parts.append("Sufficient VRAM for aggressive batched GPU inference.")
+            say("memoryPlenty", "Sufficient VRAM for aggressive batched GPU inference.")
         if gpu_input_area_scale(model_config) < 1.0:
-            parts.append(
+            say(
+                "largeInput",
                 f"This model reads {int(model_config['image_size'])} px images, "
-                "so its GPU batch is scaled down to match."
+                "so its GPU batch is scaled down to match.",
+                size=int(model_config["image_size"]),
             )
     else:
         if system_info.get("onnxruntime_conflict"):
-            parts.append(
+            say(
+                "twoRuntimes",
                 "Both onnxruntime and onnxruntime-gpu are installed. "
                 "On Windows the launcher should keep only onnxruntime-gpu (NVIDIA) "
-                "or onnxruntime-directml (Intel / AMD)."
+                "or onnxruntime-directml (Intel / AMD). "
+                "Running on CPU until the package state is repaired.",
             )
-            parts.append("Running on CPU until the package state is repaired.")
         elif has_gpu and not (has_cuda_provider or has_dml_provider):
-            parts.append(
+            say(
+                "gpuUnused",
                 f"GPU detected ({gpu_name}) but no GPU execution provider is available in ONNX Runtime. "
-                "Install onnxruntime-gpu for NVIDIA or onnxruntime-directml for Intel / AMD."
+                "Install onnxruntime-gpu for NVIDIA or onnxruntime-directml for Intel / AMD. Running on CPU.",
+                gpu=gpu_name,
             )
-            parts.append("Running on CPU.")
         else:
-            parts.append("No GPU detected. Running on CPU.")
+            say("noGpu", "No GPU detected. Running on CPU.")
 
     extra_devices = [
         device.get("name")
@@ -671,12 +680,13 @@ def recommend_tagger_config(
         if device.get("name") and device.get("name") != gpu_name
     ]
     if extra_devices:
-        parts.append("Also detected: " + ", ".join(extra_devices[:3]) + ".")
+        say("alsoFound", "Also detected: " + ", ".join(extra_devices[:3]) + ".", names=", ".join(extra_devices[:3]))
     if is_custom_model:
-        parts.append(
-            "Custom ONNX models stay on a conservative starting chunk until the model proves stable on this machine."
+        say(
+            "customModel",
+            "Custom ONNX models stay on a conservative starting chunk until the model proves stable on this machine.",
         )
-    message = " ".join(parts)
+    message = " ".join(part["text"] for part in parts)
 
     return {
         "recommended_batch_size": batch_size,
@@ -685,6 +695,7 @@ def recommend_tagger_config(
         "recommended_session_refresh_interval": session_refresh_interval,
         "risk_level": risk_level,
         "message": message,
+        "message_parts": [{"code": part["code"], "params": part["params"]} for part in parts],
         "runtime_safety_tier": safety_tier,
     }
 
