@@ -121,7 +121,7 @@ test('two selected pictures are compared side by side from the selection bar', a
   page.on('request', (request) => {
     if (request.url().includes('/changes')) asked.push(new URL(request.url()).pathname + new URL(request.url()).search)
   })
-  await page.route('**/api/collections/favorites/*', async (route) => {
+  await page.route('**/api/collections/favorites', async (route) => {
     await route.fulfill({ json: { image_id: 5002, favorited: true } })
   })
   await page.route('**/api/similarity/compare**', async (route) => {
