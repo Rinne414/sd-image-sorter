@@ -42,7 +42,8 @@ from typing import Any, Callable, Dict, List, Optional, TypeAlias
 
 import numpy as np
 
-from db_query_columns import _LIBRARY_ORDER_SQL_UNQUALIFIED
+from db_generation_search import _param
+from db_query_columns import _LIBRARY_ORDER_SQL
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +63,8 @@ _GROUP_CANCEL_CHECK_INTERVAL = 256
 # to any library, so its "remove the rest" suggestions are not trusted.
 # v5: groups of one picture (same_groups) next to the groups of what is alike.
 # v6: between equal files the older picture stays; before, the one imported first.
-_RESULT_VERSION = 6
+# v7: of one picture the best file of each seed stays; before, only the best one.
+_RESULT_VERSION = 7
 KIND_SAME = "same"
 KIND_ALIKE = "alike"
 # Files of one picture are looked for among everything this alike, whatever is asked for the groups.
@@ -320,6 +322,10 @@ def _older_first(member: Dict[str, Any]) -> tuple:
     return (-int(moment.ljust(14, "0")) if moment else -(10**14), -(member.get("id") or 0))
 
 
+# As text: a seed can be larger than what the page counts exactly.
+_SEED_SQL = f"CAST({_param('seed', 'noise_seed')} AS TEXT)"
+
+
 def _rank_key(member: Dict[str, Any]) -> tuple:
     return (
         member.get("user_rating") or 0,
@@ -362,9 +368,9 @@ def _load_metadata(
             placeholders = ",".join("?" * len(batch))
             for row in conn.execute(
                 f"""
-                SELECT id, path, filename, width, height, file_size,
-                       aesthetic_score, user_rating, {_LIBRARY_ORDER_SQL_UNQUALIFIED}
-                FROM images WHERE id IN ({placeholders})
+                SELECT i.id, i.path, i.filename, i.width, i.height, i.file_size,
+                       i.aesthetic_score, i.user_rating, {_LIBRARY_ORDER_SQL}, {_SEED_SQL}
+                FROM images i WHERE i.id IN ({placeholders})
                 """,
                 batch,
             ).fetchall():
@@ -378,6 +384,7 @@ def _load_metadata(
                     "aesthetic_score": row[6],
                     "user_rating": row[7],
                     "made": str(row[8] or "")[:19],
+                    "seed": row[9],
                     "named_as_copy": _is_named_as_copy(row[2]),
                 }
     return metadata
@@ -684,7 +691,7 @@ def _groups_of_one_picture(metadata: Dict[int, Dict[str, Any]], handle, keep: st
         {
             "group_id": index,
             "similarity": 1.0,
-            "members": [{**member, "suggested_keep": place == 0} for place, member in enumerate(members)],
+            "members": _one_of_each_seed_stays(members),
         }
         for index, members in enumerate(sorted(found, key=len, reverse=True))
     ]
@@ -861,7 +868,7 @@ def load_result() -> Optional[Dict[str, Any]]:
         return None
 
 
-def _without_gone(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _without_gone(groups: List[Dict[str, Any]], with_keepers: Callable[[List[Dict[str, Any]]], List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     """The groups as they are now: a picture deleted or put into the bin since the scan is in none."""
     import database as db
     from library_context import current_library_sql
@@ -875,7 +882,7 @@ def _without_gone(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         ).fetchall()
     here = {int(row[0]) for row in rows}
     left = [
-        {**group, "members": _first_stays([member for member in group.get("members") or [] if member["id"] in here])}
+        {**group, "members": with_keepers([member for member in group.get("members") or [] if member["id"] in here])}
         for group in groups
     ]
     return [group for group in left if len(group["members"]) > 1]
@@ -886,9 +893,22 @@ def _first_stays(members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [{**member, "suggested_keep": place == 0} for place, member in enumerate(members)]
 
 
+def _one_of_each_seed_stays(members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Files of one picture, best first. Another seed means it was made on its own, so the best file of each seed stays;
+    a file that does not say its seed goes with the best one."""
+    seeds: set = set()
+    kept: List[Dict[str, Any]] = []
+    for place, member in enumerate(members):
+        seed = member.get("seed")
+        kept.append({**member, "suggested_keep": place == 0 or bool(seed and seeds and seed not in seeds)})
+        if seed:
+            seeds.add(seed)
+    return kept
+
+
 def _only_alike(groups: List[Dict[str, Any]], same_groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The groups without the second files of a picture: what is left are different pictures."""
-    second = {member["id"] for group in same_groups for member in group["members"] if not member["suggested_keep"]}
+    second = {member["id"] for group in same_groups for member in group["members"][1:]}
     left = [{**group, "members": [member for member in group["members"] if member["id"] not in second]} for group in groups]
     return [group for group in left if len(group["members"]) > 1]
 
@@ -896,10 +916,10 @@ def _only_alike(groups: List[Dict[str, Any]], same_groups: List[Dict[str, Any]])
 def _of_kind(data: Dict[str, Any], kind: Optional[str]) -> List[Dict[str, Any]]:
     """One picture in several files, different pictures that are alike, or (kind None) both in one as in the scan."""
     if kind == KIND_SAME:
-        return _without_gone(data["same_groups"])
+        return _without_gone(data["same_groups"], _one_of_each_seed_stays)
     if kind == KIND_ALIKE:
-        return _without_gone(_only_alike(data["groups"], data["same_groups"]))
-    return _without_gone(data["groups"])
+        return _without_gone(_only_alike(data["groups"], data["same_groups"]), _first_stays)
+    return _without_gone(data["groups"], _first_stays)
 
 
 def get_groups_page(offset: int = 0, limit: int = 50, kind: Optional[str] = None) -> Dict[str, Any]:

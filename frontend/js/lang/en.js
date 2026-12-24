@@ -47,6 +47,7 @@ window.I18nLang_en = {
     'dup.keepBest': 'Keep best, trash rest',
     'dup.deleteChecked': 'Trash checked…',
     'dup.keeperBadge': 'Keep',
+    'dup.keeperOtherSeed': 'Keep: other seed',
     'dup.openFull': 'Open full image in a new tab',
     'dup.nothingChecked': 'Nothing is checked in this group',
     'dup.confirmDelete': 'Move {count} images to the trash?',

@@ -145,6 +145,28 @@ def test_what_a_copy_is_named(name, is_copy):
     assert doubles._is_named_as_copy(name) is is_copy
 
 
+def test_files_of_one_picture_made_with_other_seeds_all_stay(scanned):
+    # What looks the same but was made on its own is no copy: the program lets none of them go by itself.
+    with scanned.get_db() as conn:
+        conn.execute("UPDATE images SET metadata_json = '{\"_parsed\":{\"generation_params\":{\"seed\":18446744073709551615}}}' WHERE id = 1")
+        conn.execute("UPDATE images SET metadata_json = '{\"_parsed\":{\"generation_params\":{\"seed\":7}}}' WHERE id = 2")
+        conn.execute("UPDATE images SET metadata_json = '{\"_parsed\":{\"generation_params\":{\"seed\":7}}}' WHERE id = 3")
+        conn.execute("UPDATE images SET metadata_json = 'damaged' WHERE id = 4")
+    doubles.run_duplicate_scan(Job(), threshold=0.98, keep="largest")
+
+    assert sorted(shown("same")) == [[(1, True), (2, True)], [(3, True), (4, False)]]
+    assert shown("alike") == [[(1, True), (3, False)]], "a picture is in one of the two lists only"
+    assert doubles.get_groups_page(kind="same")["summary"]["redundant_count"] == 1
+
+
+@pytest.mark.parametrize("seeds, staying", [
+    (["1", "1", "1"], [0]), (["1", "2", "2", "1"], [0, 1]), ([None, "1", "1", "2"], [0, 3]), (["1", None, "2"], [0, 2]), ([None, None], [0]),
+])
+def test_one_file_of_each_seed_stays(seeds, staying):
+    kept = doubles._one_of_each_seed_stays([{"seed": seed} for seed in seeds])
+    assert [place for place, one in enumerate(kept) if one["suggested_keep"]] == staying
+
+
 def test_when_the_one_that_stays_is_gone_the_next_one_stays(scanned):
     with scanned.get_db() as conn:
         conn.execute("DELETE FROM images WHERE id = 1")

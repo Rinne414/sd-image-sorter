@@ -49,6 +49,7 @@ window.I18nLang_zhCN = {
     'dup.keepBest': '保留最佳，清理其余',
     'dup.deleteChecked': '移入回收站…',
     'dup.keeperBadge': '保留',
+    'dup.keeperOtherSeed': '保留：种子不同',
     'dup.openFull': '在新标签页查看原图',
     'dup.nothingChecked': '本组没有勾选任何图片',
     'dup.confirmDelete': '把 {count} 张图片移入回收站？',

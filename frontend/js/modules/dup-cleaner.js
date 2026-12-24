@@ -230,7 +230,7 @@
         writeSummaryText(s);
         writeKinds(s);
         const applyAll = $('btn-dup-apply-all');
-        if (applyAll) applyAll.hidden = !(s.group_count > 0);
+        if (applyAll) applyAll.hidden = !(s.redundant_count > 0);
     }
 
     function writeKinds(summary) {
@@ -285,18 +285,20 @@
         deleteBtn.className = 'btn btn-ghost btn-small danger';
         deleteBtn.textContent = t('dup.deleteChecked', 'Trash checked…');
         deleteBtn.addEventListener('click', () => deleteChecked(card, group));
+        // Pictures made with different seeds all stay: then there is no rest to move.
+        keepBest.hidden = group.members.every((member) => member.suggested_keep);
         actions.append(keepBest, deleteBtn);
         header.appendChild(actions);
         card.appendChild(header);
 
         const strip = document.createElement('div');
         strip.className = 'dup-member-strip';
-        group.members.forEach((member) => strip.appendChild(buildMemberCard(member)));
+        group.members.forEach((member, place) => strip.appendChild(buildMemberCard(member, place)));
         card.appendChild(strip);
         return card;
     }
 
-    function buildMemberCard(member) {
+    function buildMemberCard(member, place) {
         const box = document.createElement('label');
         box.className = 'dup-member' + (member.suggested_keep ? ' is-keeper' : '');
 
@@ -325,7 +327,8 @@
         if (member.suggested_keep) {
             const badge = document.createElement('span');
             badge.className = 'dup-keeper-badge';
-            badge.textContent = t('dup.keeperBadge','Keep');
+            // The first one is the best of its group; any other that stays was made with a seed of its own.
+            badge.textContent = place === 0 ? t('dup.keeperBadge', 'Keep') : t('dup.keeperOtherSeed', 'Keep: other seed');
             box.appendChild(badge);
         }
 
