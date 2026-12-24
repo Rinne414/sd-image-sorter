@@ -176,21 +176,25 @@
             const status = el('div', 'stg-status');
             status.setAttribute('aria-live', 'polite');
             this._status = status;
-            panel.replaceChildren(head, ...this._copyRows(recipe, image), ...this._comfyRows(recipe), status);
+            const copies = this._copyRows(recipe, image);
+            const comfy = this._comfyRows(recipe);
+            // The generator that made the picture stands first.
+            panel.replaceChildren(head, ...(recipe.comfyui?.has_api_prompt ? [...comfy, ...copies] : [...copies, ...comfy]), status);
             this._position();
         },
 
+        // What cannot be done here is said in a line, not by a grey button.
         _copyRows(recipe, image) {
-            const noPrompt = t('sendGen.noPrompt', 'This picture has no prompt to copy');
+            if (!recipe.has_prompt) {
+                return [row('WebUI / NovelAI', el('span', 'stg-note', t('sendGen.noPrompt', 'This picture has no prompt to copy')))];
+            }
             const webui = button(t('sendGen.copyWebui', 'Copy parameters'), () => this._copy(webuiText(recipe, image), t('sendGen.webuiCopied', 'WebUI parameters copied. Paste into the prompt box, then press the arrow under Generate (Read generation parameters).')), {
                 id: 'stg-copy-webui',
-                disabled: !recipe.has_prompt,
-                title: recipe.has_prompt ? t('sendGen.copyWebuiTip', 'Prompt, negative prompt and settings in the text WebUI and Forge read back') : noPrompt,
+                title: t('sendGen.copyWebuiTip', 'Prompt, negative prompt and settings in the text WebUI and Forge read back'),
             });
             const nai = button(t('sendGen.copyNai', 'Copy prompt + undesired'), () => this._copy(naiText(recipe, image), t('sendGen.naiCopied', 'NovelAI prompt and undesired content copied')), {
                 id: 'stg-copy-nai',
-                disabled: !recipe.has_prompt,
-                title: recipe.has_prompt ? t('sendGen.copyNaiTip', 'NovelAI weights ({ } and n::), with the undesired content labelled') : noPrompt,
+                title: t('sendGen.copyNaiTip', 'NovelAI weights ({ } and n::), with the undesired content labelled'),
             });
             return [row('WebUI / Forge', webui), row('NovelAI', nai)];
         },
@@ -202,16 +206,15 @@
             }
             const copy = button(t('sendGen.copyWorkflow', 'Copy workflow'), () => this._copy(JSON.stringify(comfy.workflow), t('sendGen.workflowCopied', 'Workflow copied. Click the ComfyUI canvas and press Ctrl+V.')), {
                 id: 'stg-copy-workflow',
-                disabled: !comfy.has_workflow,
-                title: comfy.has_workflow ? t('sendGen.copyWorkflowTip', 'Paste onto the ComfyUI canvas with Ctrl+V') : t('sendGen.onlyApi', 'This picture keeps only the run recipe. Save it as .json and drop the file on ComfyUI.'),
+                title: t('sendGen.copyWorkflowTip', 'Paste onto the ComfyUI canvas with Ctrl+V'),
             });
             const save = button(t('sendGen.saveWorkflow', 'Save .json'), (event) => this._saveWorkflow(event.currentTarget), {
                 id: 'stg-save-workflow',
                 title: t('sendGen.saveWorkflowTip', 'Save into the workflows output folder; drop the file on ComfyUI to load it'),
             });
-            const rows = [row('ComfyUI', copy, save)];
-            if (comfy.has_api_prompt) rows.push(this._runRow(recipe));
-            return rows;
+            const files = comfy.has_workflow ? row('ComfyUI', copy, save) : row('ComfyUI', save);
+            if (!comfy.has_workflow) files.append(el('span', 'stg-note', t('sendGen.onlyApi', 'This picture keeps only the run recipe. Save it as .json and drop the file on ComfyUI.')));
+            return comfy.has_api_prompt ? [this._runRow(recipe), files] : [files];
         },
 
         _runRow(recipe) {

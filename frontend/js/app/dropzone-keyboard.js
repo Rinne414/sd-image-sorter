@@ -271,6 +271,7 @@ const GALLERY_KEYS_YIELD_TO = [
     '.gallery-context-menu',
     '#nav-tools-menu:not([hidden])',
     '#gallery-action-more-menu:not([hidden])',
+    '#send-to-generator-panel',
 ].join(', ');
 
 function initGlobalKeyboardShortcuts() {

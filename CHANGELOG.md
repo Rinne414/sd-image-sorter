@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **Send to generator puts the picture's own generator first**: for a picture made in ComfyUI, "Run again" stands at the top. What cannot be done is said in a line instead of a grey button, and letters typed over the window no longer change the Gallery behind it.
+  - **送回生成器先显示图片自己的生成器**：ComfyUI 出的图，“再跑一次”排在最上面。做不到的事写成一句说明，不再是一个灰色按钮；窗口开着时按字母键，也不会再改动后面的图库。
 - **AI on a PC without a usable NVIDIA card is faster**: the full Windows version always brings the graphics card support, and when no card starts (none in the PC, a driver that does not fit), the models went on with the processor but kept the two threads meant for a card. Finding what to cover now takes about half as long, and same character, anime grading and tagging use the processor as intended.
   - **没有可用的 NVIDIA 显卡时，AI 更快**：Windows 完整版一律带显卡支持；显卡用不了（没装显卡，或驱动对不上）时，模型会改用处理器，但一直只用给显卡准备的两个线程。现在找要打码的地方只要大约一半的时间，同角色、动漫评分和打标也会正常使用处理器。
 - **The busy sign speaks plainly**: while the AI worked, the sign at the top and the message of a refused job named it like the log does ("clip-text-inference is using the AI runtime"). It says what is being done now ("The AI is busy: Searching by words"). The short check of the model files at the start no longer looks like work.

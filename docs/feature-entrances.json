@@ -1462,6 +1462,8 @@
       "classic": [
         "#btn-similar-open-dup-cleaner",
         "#btn-dup-scan",
+        "#btn-dup-kind-same",
+        "#btn-dup-kind-alike",
         "#btn-dup-cancel-scan",
         "#btn-dup-apply-all",
         "#btn-dup-load-more"
