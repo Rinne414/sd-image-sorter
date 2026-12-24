@@ -412,7 +412,7 @@
             } else {
                 gallerySub.classList.remove('is-cta');
                 gallerySub.textContent = missing > 0
-                    ? t('entry.tileGalleryMissing', { count: missing }, '{count} more cannot be opened: their files were moved or deleted. Find them in the gallery')
+                    ? t('entry.tileGalleryMissing', { count: missing }, '{count} more cannot be opened (moved or deleted). The gallery helps find what is missing')
                     : (added > 0 || unviewed > 0)
                     ? typeof unviewed === 'number'
                         ? t('entry.tileGallerySub', { added, unviewed }, '{added} new today · {unviewed} not seen yet')

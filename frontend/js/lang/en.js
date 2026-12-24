@@ -5766,7 +5766,7 @@ window.I18nLang_en = {
     'entry.tileGallerySub': '{added} new today · {unviewed} not seen yet',
     'entry.tileGallerySubAdded': '{added} new today',
     'entry.tileGallerySubQuiet': 'Browse, filter, and pick images',
-    'entry.tileGalleryMissing': '{count} more cannot be opened: their files were moved or deleted. Find them in the gallery',
+    'entry.tileGalleryMissing': '{count} more cannot be opened (moved or deleted). The gallery helps find what is missing',
     'entry.tileGalleryEmpty': 'The library is empty: import a folder of pictures first.',
     'entry.tileSort': 'Manual Sort',
     'entry.tileSortSub': 'Left from last time · pick it back up',
