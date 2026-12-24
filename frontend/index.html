@@ -5899,7 +5899,7 @@
                                         <small>px</small>
                                     </label>
                                     <label class="dataset-audit-threshold">
-                                        <input type="checkbox" id="dataset-audit-check-phash">
+                                        <input type="checkbox" id="dataset-audit-check-phash" checked>
                                         <span data-i18n="dataset.auditCheckPhash">Near duplicates</span>
                                         <input type="number" id="dataset-audit-phash-max" step="1" value="5" placeholder="5">
                                     </label>
@@ -6049,6 +6049,18 @@
                 <section class="settings-home-panel" aria-labelledby="settings-home-title">
                     <div class="settings-home-header">
                         <h3 id="settings-home-title" data-i18n="settings.homePanelTitle">General</h3>
+                    </div>
+                    <!-- Both names stand in both languages: this row is for somebody who cannot read the one that is on. -->
+                    <div class="settings-row">
+                        <div class="settings-row-copy">
+                            <strong data-i18n="settings.languageTitle">Language / 语言</strong>
+                        </div>
+                        <label class="settings-inline-control">
+                            <select id="settings-language" class="input-field" aria-label="Language / 语言" data-i18n-aria="settings.languageTitle">
+                                <option value="zh-CN">简体中文</option>
+                                <option value="en">English</option>
+                            </select>
+                        </label>
                     </div>
                     <div class="settings-row">
                         <div class="settings-row-copy">
@@ -7447,7 +7459,7 @@
                                 <div class="tag-runtime-chip-row">
                                     <span class="tag-runtime-chip" id="tag-runtime-mode-chip" data-i18n="tag.autoRuntime">Automatic</span>
                                     <span class="tag-runtime-chip" id="tag-runtime-provider-chip" data-i18n="tag.providerUnknown">Provider Unknown</span>
-                                    <span class="tag-runtime-chip" id="tag-runtime-chunk-chip" data-i18n="tag.chunkUnknown">Chunk --</span>
+                                    <span class="tag-runtime-chip" id="tag-runtime-chunk-chip" data-i18n="tag.chunkUnknown">-- at a time</span>
                                 </div>
                                 <p class="tag-runtime-summary" id="tag-runtime-summary">The recommended runtime mode will be used automatically.</p>
                                 <p class="tag-runtime-detail" id="tag-runtime-detail">Batch size is auto-limited by free VRAM/RAM.</p>

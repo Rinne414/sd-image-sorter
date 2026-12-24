@@ -67,6 +67,7 @@ the frontend can use to highlight individual queue items::
 from __future__ import annotations
 
 import logging
+import os
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
@@ -79,6 +80,8 @@ logger = logging.getLogger(__name__)
 PHASH_NEAR_DUPLICATE_LIMIT = 5_000
 AUDIT_RESPONSE_ITEM_LIMIT = 5_000
 _PHASH_DCT_BASIS = None
+_KNOWN_HASHES: Dict[tuple[str, int, int], str] = {}
+_MOST_KNOWN_HASHES = 50_000
 
 
 def _fallback_phash_hex(image_path: str) -> Optional[str]:
@@ -138,6 +141,23 @@ def _safe_aesthetic_score(image_path: str) -> Optional[float]:
     except Exception as exc:  # noqa: BLE001
         logger.debug("audit: aesthetic skipped for %s: %s", image_path, exc)
         return None
+
+
+def _phash_hex_once(image_path: str) -> Optional[str]:
+    """The hash of a file is worked out once: a set is checked again after every change, and most of it is the same."""
+    try:
+        stat = os.stat(image_path)
+    except OSError:
+        return _safe_phash_hex(image_path)
+    key = (image_path, stat.st_mtime_ns, stat.st_size)
+    if key not in _KNOWN_HASHES:
+        value = _safe_phash_hex(image_path)
+        if value is None:
+            return None
+        if len(_KNOWN_HASHES) >= _MOST_KNOWN_HASHES:
+            _KNOWN_HASHES.clear()
+        _KNOWN_HASHES[key] = value
+    return _KNOWN_HASHES[key]
 
 
 def _safe_phash_hex(image_path: str) -> Optional[str]:
@@ -485,7 +505,7 @@ def audit_dataset(
                 if phash_backend_error:
                     phash_unavailable_count += 1
                 else:
-                    row["phash_hex"] = _safe_phash_hex(path)
+                    row["phash_hex"] = _phash_hex_once(path)
                     if row.get("phash_hex"):
                         phash_success_count += 1
                     else:

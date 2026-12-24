@@ -105,3 +105,39 @@ test('cancel stops the rounds', async ({ page }) => {
 
   expect(backend.analyzeTotals).toEqual([50000])
 })
+
+test('the colour window opened from the filter window stands over it, counts along, and does not stay the first page of Tag', async ({ page }) => {
+  await fakeColorBackend(page, 1294)
+  await openApp(page)
+  await page.evaluate(() => {
+    const { App } = window as any
+    App.showModal('filter-modal')
+    App.openColorAnalysis()
+  })
+  await expect(page.locator('#tag-modal')).toHaveClass(/visible/)
+  const onTop = () => page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('.modal')?.id)
+  await expect.poll(onTop).toBe('tag-modal')
+  await expect(page.locator('#tagger-color-status-counts')).toContainText('1,294')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#tag-modal')).not.toHaveClass(/visible/)
+  await expect.poll(onTop).toBe('filter-modal')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#filter-modal')).not.toHaveClass(/visible/)
+
+  await page.evaluate(() => document.getElementById('btn-tag')!.click())
+  await expect(page.locator('#tag-modal')).toHaveClass(/visible/)
+  await expect(page.locator('#tag-modal [role="tab"][aria-selected="true"]')).not.toContainText('色彩')
+})
+
+test('a filter by colour is named in the language of the program', async ({ page }) => {
+  await fakeColorBackend(page, 0)
+  await openApp(page)
+  const words = await page.evaluate(() => {
+    const w = window as any
+    w.setAppFilters({ ...w.createDefaultFilterState(), colorHues: ['red', 'blue'], minWidth: 512 })
+    w.updateFilterSummary()
+    return document.getElementById('filter-summary')?.textContent ?? ''
+  })
+  expect(words).toContain('红')
+  expect(words).not.toMatch(/red|blue|W:/)
+})

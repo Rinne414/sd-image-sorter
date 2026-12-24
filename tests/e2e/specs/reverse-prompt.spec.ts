@@ -282,7 +282,7 @@ test('a refused lease on the shared runtime is explained, not reported as a brok
         status_code: 409,
         reason: 'busy',
         waited_seconds: 30.0,
-        blocker: { scope: 'process', pid: 4242, label: 'WD14 tagging', elapsed_seconds: 42.0, stuck: false },
+        blocker: { scope: 'process', pid: 4242, label: 'wd14-tagger', elapsed_seconds: 42.0, stuck: false },
       },
     })
   })
@@ -299,7 +299,7 @@ test('a refused lease on the shared runtime is explained, not reported as a brok
   await expect(status).toHaveClass(/is-error/)
   await expect(status).toBeVisible()
   const text = await status.innerText()
-  expect(text, 'the holder is named').toContain('WD14 tagging')
+  expect(text, 'what the holder does is said').toContain('Tagging pictures')
   expect(text, 'and how long it has held it').toMatch(/42s/)
   expect(text, 'a child process is stopped from the Gallery tagging bar').toMatch(/Gallery/i)
   expect(text, 'a busy runtime is not a missing model').not.toMatch(/not ready|Model setup/i)

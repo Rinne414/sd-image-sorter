@@ -1260,6 +1260,11 @@ textarea:focus,
     list-style: none;
 }
 
+/* The panel cuts off what stands over its edge: outside, only one side of the ring was left, a line through the text. */
+.guided-advanced-panel > .guided-advanced-summary:focus-visible {
+    outline-offset: -2px;
+}
+
 .tag-runtime-advanced-summary::-webkit-details-marker,
 .guided-advanced-summary::-webkit-details-marker {
     display: none;

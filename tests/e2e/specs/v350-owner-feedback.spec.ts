@@ -241,7 +241,10 @@ test('visible Aesthetic controls follow the active task across start, cancel, an
       && url.pathname === '/api/aesthetic/progress'
       && response.status() === 200
   })
+  // The button for tags opens on the tags; the score that is on its way stands where it was.
   await page.locator('#btn-tag').click()
+  await expect(page.locator('#tag-modal .tagger-tab[data-tagger-tab="local"]')).toHaveClass(/active/)
+  await page.locator('#tag-modal .tagger-tab[data-tagger-tab="aesthetic"]').click()
   await pendingReopenProgressResponse
   await expect(page.locator('#tag-modal.visible')).toBeVisible()
   const pendingAfterReopen = await page.evaluate(() => {
@@ -502,6 +505,7 @@ test('visible Aesthetic controls follow the active task across start, cancel, an
       && response.status() === 200
   })
   await page.locator('#btn-tag').click()
+  await page.locator('#tag-modal .tagger-tab[data-tagger-tab="aesthetic"]').click()
   await reopenProgressResponse
   await expect(page.locator('#tag-modal.visible')).toBeVisible()
   await expect(visibleStart).toBeDisabled()

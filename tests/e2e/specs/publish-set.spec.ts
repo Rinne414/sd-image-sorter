@@ -348,6 +348,8 @@ test('workbench renders pairs, drag reorders, and exports through the UI', async
   const hint = await page.locator('#pub-folder').getAttribute('title')
   expect(hint).toMatch(/^Empty = .*output.publish$/)
   const builtinPublish = String(hint).replace(/^Empty = /, '')
+  // Nothing of an earlier run lies there: files that are already there are not written again.
+  for (const number of ['01', '02', '03']) fsSync.rmSync(path.join(builtinPublish, `blank_${number}.png`), { force: true })
   await page.locator('#pub-prefix').fill('blank_')
   await page.locator('#btn-pub-export').click()
   await page.locator('#btn-pub-uncensored-include').click()

@@ -812,7 +812,8 @@ def test_dataset_maker_guards_session_preview_and_heavy_audit_ux():
         encoding="utf-8"
     )
 
-    assert 'id="dataset-audit-check-phash" checked' not in html
+    # Looked for by default: about 0.02 s a picture, once. Unticked, a set full of the same picture passed the check.
+    assert 'id="dataset-audit-check-phash" checked' in html
     assert ".dataset-audit-modal-card" in css
     assert "dataset-export-action-bar" in html
     assert "#view-dataset .dataset-export-action-bar" in maker_css

@@ -200,6 +200,11 @@ Object.assign(window.V321Integration, {
         }
     },
 
+    /** "Tag" asks for tags: scores and colors keep their own entrances and are not what is left open from last time. */
+    openForTags() {
+        if (['aesthetic', 'color'].includes(this.activeTaggerTab)) this.setTaggerTab('local');
+    },
+
     /** Switch the active tab. Updates dropdown filter, panel visibility, status text. */
     setTaggerTab(tab) {
         if (!['smart', 'local', 'nl', 'aesthetic', 'color'].includes(tab)) {

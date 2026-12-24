@@ -21,16 +21,27 @@ function moveUndoToastOptions(finalProgress) {
     };
 }
 
-async function _pollMoveUndoUntilDone(runToken) {
+/** Follows an undo on the small bar a move uses, without its stop button: that one stops moves of the gallery. */
+async function _pollMoveUndoUntilDone(runToken, onProgress) {
     const TERMINAL = new Set(['done', 'cancelled', 'error', 'idle']);
-    // eslint-disable-next-line no-constant-condition
-    while (true) {
-        const progress = await API.get('/api/batch-move/progress');
-        // Another run took the slot (or the program restarted): nothing more to wait for.
-        if (progress?.run_token !== runToken || TERMINAL.has(progress?.status)) {
-            return progress;
+    const stop = document.getElementById('bg-move-cancel');
+    if (stop) stop.style.display = 'none';
+    _showBgMoveProgress();
+    try {
+        // eslint-disable-next-line no-constant-condition
+        while (true) {
+            const progress = await API.get('/api/batch-move/progress');
+            // Another run took the slot (or the program restarted): nothing more to wait for.
+            if (progress?.run_token !== runToken || TERMINAL.has(progress?.status)) {
+                return progress;
+            }
+            _updateBgMoveProgress(progress);
+            onProgress?.(progress);
+            await new Promise((resolve) => setTimeout(resolve, MOVE_UNDO_POLL_MS));
         }
-        await new Promise((resolve) => setTimeout(resolve, MOVE_UNDO_POLL_MS));
+    } finally {
+        _hideBgMoveProgress();
+        if (stop) stop.style.display = '';
     }
 }
 
@@ -70,12 +81,24 @@ function _reportMoveUndo(progress, runToken, wasCopy) {
     );
 }
 
-async function undoGalleryMove(runToken, wasCopy) {
+async function _followMoveUndo(runToken, wasCopy, onProgress) {
+    const progress = await _pollMoveUndoUntilDone(runToken, onProgress);
+    await _refreshAfterMoveUndo();
+    _reportMoveUndo(progress, runToken, wasCopy);
+}
+
+/** The page was loaded again while an undo was going on: it is followed to its end and reported. */
+async function resumeMoveUndo(runToken) {
+    const { runs } = await API.get('/api/batch-move/runs?limit=100');
+    const run = runs.find((one) => one.run_token === runToken);
+    await _followMoveUndo(runToken, run?.operation === 'copy');
+}
+
+/** onProgress({ current, total }) while the files go back. */
+async function undoGalleryMove(runToken, wasCopy, onProgress) {
     try {
         await API.post('/api/batch-move/undo', { run_token: runToken });
-        const progress = await _pollMoveUndoUntilDone(runToken);
-        await _refreshAfterMoveUndo();
-        _reportMoveUndo(progress, runToken, wasCopy);
+        await _followMoveUndo(runToken, wasCopy, onProgress);
     } catch (error) {
         showToast(formatUserError(error, appT('selection.moveUndoFailed', 'Could not undo the move')), 'error');
     }

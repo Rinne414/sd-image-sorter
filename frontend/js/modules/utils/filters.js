@@ -47,6 +47,11 @@ function formatFilterSummary(filters) {
         edge_heavy: t ? t('filter.edgeHeavy') : 'Edge-heavy',
         balanced: t ? t('filter.balanced') : 'Balanced',
     };
+    const formatHue = (hue) => {
+        const key = `filter.hue${String(hue).charAt(0).toUpperCase()}${String(hue).slice(1)}`;
+        const translated = t ? t(key) : null;
+        return translated && translated !== key ? translated : String(hue);
+    };
     const formatGenerator = (generator) => {
         const normalized = String(generator || 'unknown').trim().toLowerCase();
         const key = `generator.${normalized}`;
@@ -108,11 +113,19 @@ function formatFilterSummary(filters) {
             !f.search || !String(f.search).trim() ? noneLabel :
                 String(f.search).trim().length > 40 ? `${String(f.search).trim().slice(0, 37)}...` : String(f.search).trim(),
 
-        dimensions: formatDimensionsSummary(f, { anyLabel, infinityLabel, customLabel }),
+        dimensions: formatDimensionsSummary(f, {
+            anyLabel,
+            infinityLabel,
+            customLabel,
+            widthLabel: t ? t('searchKey.width') : 'width',
+            heightLabel: t ? t('searchKey.height') : 'height',
+        }),
 
         colors: formatColorSummary(f, {
             anyLabel,
-            infinityLabel,
+            brightnessLabel: t ? t('searchKey.brightness') : 'Brightness',
+            saturationLabel: t ? t('searchKey.saturation') : 'Saturation',
+            formatHue,
             warmLabel,
             neutralLabel,
             coolLabel,
@@ -139,10 +152,10 @@ function formatDimensionsSummary(filters, labels = {}) {
 
     const parts = [];
     if (f.minWidth || f.maxWidth) {
-        parts.push(`W: ${f.minWidth || 0}-${f.maxWidth || labels.infinityLabel || 'infinity'}`);
+        parts.push(`${labels.widthLabel || 'width'} ${f.minWidth || 0}-${f.maxWidth || labels.infinityLabel || 'infinity'}`);
     }
     if (f.minHeight || f.maxHeight) {
-        parts.push(`H: ${f.minHeight || 0}-${f.maxHeight || labels.infinityLabel || 'infinity'}`);
+        parts.push(`${labels.heightLabel || 'height'} ${f.minHeight || 0}-${f.maxHeight || labels.infinityLabel || 'infinity'}`);
     }
     if (f.aspectRatio) {
         parts.push(f.aspectRatio);
@@ -154,15 +167,20 @@ function formatDimensionsSummary(filters, labels = {}) {
 function formatColorSummary(filters, labels = {}) {
     const f = filters || {};
     const hasHues = (f.colorHues || []).length > 0 || (f.excludeColorHues || []).length > 0;
-    const hasColorFilter = f.brightnessMin || f.brightnessMax || f.colorTemperature || f.brightnessDistribution || hasHues;
+    const hasSaturation = f.minSaturation != null || f.maxSaturation != null;
+    const hasColorFilter = f.brightnessMin || f.brightnessMax || hasSaturation || f.colorTemperature || f.brightnessDistribution || hasHues;
     if (!hasColorFilter) {
         return labels.anyLabel || 'Any';
     }
 
     const parts = [];
     if (f.brightnessMin || f.brightnessMax) {
-        parts.push(`B: ${f.brightnessMin || 0}-${f.brightnessMax || labels.infinityLabel || '255'}`);
+        parts.push(`${labels.brightnessLabel || 'Brightness'} ${f.brightnessMin || 0}-${f.brightnessMax || 255}`);
     }
+    if (hasSaturation) {
+        parts.push(`${labels.saturationLabel || 'Saturation'} ${f.minSaturation ?? 0}-${f.maxSaturation ?? 255}`);
+    }
+    const formatHue = labels.formatHue || String;
     const temperatureLabels = {
         warm: labels.warmLabel || 'Warm',
         neutral: labels.neutralLabel || 'Neutral',
@@ -172,10 +190,10 @@ function formatColorSummary(filters, labels = {}) {
         parts.push(temperatureLabels[f.colorTemperature] || f.colorTemperature);
     }
     if ((f.colorHues || []).length) {
-        parts.push(f.colorHues.join('/'));
+        parts.push(f.colorHues.map((hue) => formatHue(hue)).join('/'));
     }
     if ((f.excludeColorHues || []).length) {
-        parts.push(f.excludeColorHues.map((h) => `-${h}`).join('/'));
+        parts.push(f.excludeColorHues.map((hue) => `-${formatHue(hue)}`).join('/'));
     }
     if (f.brightnessDistribution) {
         parts.push(labels.distributionLabels?.[f.brightnessDistribution] || f.brightnessDistribution);

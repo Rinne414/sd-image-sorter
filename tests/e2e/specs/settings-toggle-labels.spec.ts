@@ -33,6 +33,17 @@ test('the entry page toggle reads Off when the entry page is off, after translat
   await expect(page.locator('#settings-entry-label')).toHaveText('关')
 })
 
+test('the language is chosen in the settings, and the whole page follows at once', async ({ page }) => {
+  await openSettings(page, true)
+  const language = page.locator('#settings-language')
+  await expect(language).toHaveValue('zh-CN')
+  await language.selectOption('en')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.locator('#settings-entry-label')).toHaveText('Off')
+  await expect(language).toHaveValue('en')
+  expect(await page.evaluate(() => localStorage.getItem('sd-image-sorter-lang'))).toBe('en')
+})
+
 test('turning the ★5 cover and zen mode on or off keeps the label in step', async ({ page }) => {
   await openSettings(page, true)
 

@@ -589,6 +589,8 @@
                 button.title = this._t('lang.switchTooltip') || this._t('lang.switchTitle');
                 button.setAttribute('aria-label', this._t('lang.switchLabel'));
             }
+            var select = document.getElementById('settings-language');
+            if (select && window.I18n) select.value = window.I18n.getLang();
         },
 
         initLanguageButtons: function () {
@@ -607,6 +609,11 @@
 
             bind(document.getElementById('btn-language-toggle'));
             bind(document.getElementById('mobile-btn-language'));
+            var select = document.getElementById('settings-language');
+            if (select && select.dataset.langBound !== 'true') {
+                select.dataset.langBound = 'true';
+                select.addEventListener('change', function () { window.I18n.setLang(select.value); });
+            }
             self.updateLanguageButtons();
         },
 

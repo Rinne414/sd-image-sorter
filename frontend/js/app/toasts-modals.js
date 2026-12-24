@@ -260,6 +260,21 @@ function claimEscape(event) {
     return true;
 }
 
+/**
+ * A dialog opened from another one stands over it, wherever the two are in the
+ * page: the later one in the file used to cover the one just asked for.
+ */
+function standOverOpenModals(modal) {
+    modal.style.zIndex = '';
+    const layerOf = (node) => Number.parseInt(getComputedStyle(node).zIndex, 10) || 0;
+    const covers = _openModalStack
+        .map((entry) => entry.modal)
+        .filter((other) => other !== modal && other.classList.contains('visible')
+            && (layerOf(other) > layerOf(modal) || (layerOf(other) === layerOf(modal)
+                && other.compareDocumentPosition(modal) & Node.DOCUMENT_POSITION_PRECEDING)));
+    if (covers.length) modal.style.zIndex = String(Math.max(...covers.map(layerOf)) + 1);
+}
+
 /** True when this dialog is open and nothing sits on top of it. */
 function isTopModal(modalId) {
     return _topOpenModal()?.modal.id === modalId;
@@ -354,6 +369,7 @@ function showModal(modalId, options = {}) {
             _openModalStack.push({ modal, returnFocus: document.activeElement });
             modal._previousWindowScrollPosition = readWindowScrollPosition();
         }
+        if (!isAlreadyOpen) standOverOpenModals(modal);
         modal.classList.add('visible');
         const isTopmost = _topOpenModal()?.modal === modal;
 

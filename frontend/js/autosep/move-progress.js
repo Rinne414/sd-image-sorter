@@ -485,6 +485,11 @@ async function resumeAutosepMoveProgress() {
         if (progress?.status !== 'running') {
             return;
         }
+        // Not a move of its own: files on their way back.
+        if (progress.run_kind === 'undo') {
+            await resumeMoveUndo(progress.run_token);
+            return;
+        }
 
         const expectedTotal = Number(progress.total || 0);
         showAutosepMoveProgress(expectedTotal);

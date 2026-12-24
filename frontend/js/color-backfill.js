@@ -302,6 +302,7 @@
 
             this._renderChip(data);
             this._renderToast(data);
+            this._renderTagWindow();
 
             // Stale-toast guard: idle with nothing processed reads as a stuck
             // "0/0 0%" job — close it (v3.5.0 audit).
@@ -314,6 +315,13 @@
             } else {
                 this.stopPolling();
             }
+        },
+
+        /** The color page of the tag window counts along while it is open. */
+        _renderTagWindow() {
+            const integration = window.V321Integration;
+            const isShown = document.getElementById("tag-modal")?.classList.contains("visible");
+            if (isShown && integration?.activeTaggerTab === "color") integration._refreshColorTab();
         },
 
         _showDoneBanner(data) {

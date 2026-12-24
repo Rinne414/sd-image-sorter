@@ -509,10 +509,11 @@
         const box = $('pub-result');
         box.replaceChildren();
         box.hidden = false;
-        const summary = makeEl('div', 'pub-result-line pub-result-ok',
+        const isOut = result.exported.length > 0;
+        const summary = makeEl('div', 'pub-result-line pub-result-summary ' + (isOut ? 'pub-result-ok' : 'pub-result-warn'),
             t('pub.exportedSummary', 'Exported {count} files to {folder}', {
                 count: result.exported.length, folder: result.output_folder,
-            }) + ' · ' + metadataSummary(result.metadata_option));
+            }) + (isOut ? ' · ' + metadataSummary(result.metadata_option) : ''));
         box.appendChild(summary);
         if (result.reveal_path) {
             const reveal = makeEl('button', 'btn btn-ghost btn-small pub-result-open', t('pub.openFolder', 'Open folder'));
@@ -552,6 +553,7 @@
             const name = item ? item.filename : (entry.image_id !== null ? '#' + entry.image_id : 'caption.txt');
             box.appendChild(makeEl('div', 'pub-result-line pub-result-error', '✗ ' + name + ' — ' + entry.error));
         });
+        box.scrollIntoView({ block: 'nearest' });
     }
 
     function uncensoredReason(item) {

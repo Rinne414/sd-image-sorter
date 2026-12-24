@@ -96,7 +96,9 @@
             undo.type = 'button';
             undo.addEventListener('click', async () => {
                 undo.disabled = true;
-                await global.undoGalleryMove?.(run.run_token, copy);
+                await global.undoGalleryMove?.(run.run_token, copy, ({ current, total }) => {
+                    undo.textContent = tr('recentMoves.undoing', 'Undoing {done} of {total}', { done: Number(current || 0).toLocaleString(), total: Number(total || 0).toLocaleString() });
+                });
                 load(true);
             });
             item.appendChild(undo);

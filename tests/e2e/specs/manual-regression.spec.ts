@@ -3010,7 +3010,7 @@ test('tagger custom ONNX copy should stay coherent and localized on the real bac
   await expect.poll(async () => {
     initialRuntimeSummary = (await page.locator('#tag-runtime-summary').textContent()) || ''
     return initialRuntimeSummary
-  }, { timeout: 15000 }).toMatch(/GPU|CPU/)
+  }, { timeout: 15000 }).toMatch(/显卡|CPU/)
 
   await expect(page.locator('#tag-model-help')).not.toContainText(/GPU Preferred|provider/i)
   await expect(page.locator('#tag-gpu-help')).not.toContainText(/GPU Preferred|provider/i)
@@ -3054,12 +3054,12 @@ test('tagger custom ONNX copy should stay coherent and localized on the real bac
   await expect.poll(async () => {
     reenabledRuntimeSummary = (await page.locator('#tag-runtime-summary').textContent()) || ''
     return reenabledRuntimeSummary
-  }, { timeout: 15000 }).toMatch(/GPU|CPU/)
-  if (/CPU/.test(reenabledRuntimeSummary) && !/GPU/.test(reenabledRuntimeSummary)) {
+  }, { timeout: 15000 }).toMatch(/显卡|CPU/)
+  if (/CPU/.test(reenabledRuntimeSummary)) {
     await expect(page.locator('#tag-runtime-detail')).toContainText(/CPU|CUDAExecutionProvider|ONNX/i)
     await expect(page.locator('#tag-gpu-help')).toContainText(/CPU/i)
   } else {
-    await expect(page.locator('#tag-runtime-summary')).toContainText(/GPU/)
+    await expect(page.locator('#tag-runtime-summary')).toContainText(/显卡/)
   }
 })
 

@@ -299,8 +299,10 @@
     cursor: pointer;
 }
 
+/* flex: none - on a low screen the column scrolls; without it this box is squeezed to a slit. */
 .pub-result {
     display: flex;
+    flex: none;
     flex-direction: column;
     gap: 4px;
     padding: 10px 12px;
@@ -315,6 +317,19 @@
 /* display:flex above would defeat the hidden attribute — keep empty results gone */
 .pub-result[hidden] {
     display: none;
+}
+
+/* Each line keeps its height; the box scrolls instead of laying them over each other. */
+.pub-result-line {
+    flex: none;
+    overflow-wrap: anywhere;
+}
+
+.pub-result-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
 }
 
 .pub-result-ok {

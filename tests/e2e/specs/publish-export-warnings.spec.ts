@@ -62,3 +62,58 @@ test('an export the program refuses says why', async ({ page }) => {
   await page.locator('#btn-pub-export').click()
   await expect(page.locator('#toast-container .toast.error').last()).toContainText('Export failed: The output folder cannot be written.')
 })
+
+test('the result stays readable in a low window: no line over another, and the box keeps its height', async ({ page }) => {
+  await openSet(page, {
+    status: 200,
+    json: {
+      success: true,
+      exported: Array.from({ length: 12 }, (_, at) => ({ index: at + 1, output_name: `${String(at + 1).padStart(2, '0')}.png`, image_id: 7101, used_censored: true, source_path: 'L:/library/pose_censored.png', metadata: 'strip', warnings: [] })),
+      skipped_existing: [],
+      errors: [],
+      caption_file: null,
+      output_folder: 'L:/a folder with a rather long name/and another one inside it/publish-out',
+      reveal_path: 'L:/publish-out/01.png',
+      metadata_option: 'strip',
+    },
+  })
+  await page.locator('#btn-pub-export').click()
+  const box = page.locator('#pub-result')
+  await expect(box.locator('.pub-result-file')).toHaveCount(12)
+  await expect(box).toBeInViewport({ ratio: 0.9 })
+  const places = await box.evaluate((node) => ({
+    height: node.clientHeight,
+    lines: [...node.querySelectorAll('.pub-result-line')].map((line) => {
+      const { top, bottom } = line.getBoundingClientRect()
+      return { top, bottom, inner: line.scrollHeight - line.clientHeight }
+    }),
+    // The button stands beside the words or under them, never on them.
+    isOver: (() => {
+      const range = document.createRange()
+      range.selectNodeContents(node.querySelector('.pub-result-summary')!.firstChild!)
+      const button = node.querySelector('.pub-result-open')!.getBoundingClientRect()
+      return [...range.getClientRects()].some((line) => line.right > button.left + 1 && line.left < button.right - 1 && line.bottom > button.top + 1 && line.top < button.bottom - 1)
+    })(),
+  }))
+  expect(places.height).toBeGreaterThan(100)
+  expect(places.isOver).toBe(false)
+  places.lines.forEach((line, at) => {
+    expect(line.inner).toBeLessThanOrEqual(1)
+    if (at) expect(line.top).toBeGreaterThanOrEqual(places.lines[at - 1].bottom)
+  })
+})
+
+test('when every file was there already, the result does not look like a success', async ({ page }) => {
+  await openSet(page, {
+    status: 200,
+    json: {
+      success: true, exported: [], skipped_existing: ['01.png'], errors: [], caption_file: null,
+      output_folder: 'L:/publish-out', reveal_path: 'L:/publish-out/01.png', metadata_option: 'strip',
+    },
+  })
+  await page.locator('#btn-pub-export').click()
+  const summary = page.locator('#pub-result .pub-result-summary')
+  await expect(summary).toContainText('Exported 0 files')
+  await expect(summary).toHaveClass(/pub-result-warn/)
+  await expect(summary).not.toContainText('generation info')
+})

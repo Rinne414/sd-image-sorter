@@ -588,6 +588,10 @@ function _updateBgMoveProgress(progress) {
             textEl.textContent = appT('move.cancelling', 'Stopping...');
             return;
         }
+        if (progress?.operation === 'undo') {
+            textEl.textContent = `${appT('move.undoingVerb', 'Putting back')} ${current}/${total}`;
+            return;
+        }
         const verb = isCopy
             ? appT('move.copyingVerb', 'Copying')
             : appT('move.movingVerb', 'Moving');

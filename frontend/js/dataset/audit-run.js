@@ -29,6 +29,24 @@
         if (el) el.textContent = text || '';
     }
 
+    /** What was looked at and how much was found; a check nobody asked for is not reported as "0". */
+    function doneStatus(report, { checkAesthetic, checkPhash, checkCaptions, checkDim }) {
+        const counts = report.summary || {};
+        const parts = [
+            checkAesthetic && DM._t('dataset.auditFoundLow', '{n} low-quality', { n: counts.low_quality_count || 0 }),
+            checkPhash && !counts.near_duplicate_error && DM._t('dataset.auditFoundDuplicates', '{n} duplicate groups', { n: (report.duplicate_groups || []).length }),
+            checkCaptions && DM._t('dataset.auditFoundUntagged', '{n} untagged', { n: counts.untagged_count || 0 }),
+            checkDim && DM._t('dataset.auditFoundSmall', '{n} small', { n: counts.small_count || 0 }),
+            DM._t('dataset.auditFoundMissing', '{n} missing/unreadable', { n: counts.missing_count || 0 }),
+        ].filter(Boolean).join(DM._t('dataset.auditSeparator', ', '));
+        const near = !checkPhash
+            ? DM._t('dataset.auditNearNotAsked', 'Near-duplicates were not looked for.')
+            : counts.near_duplicate_error
+                ? DM._t('dataset.auditPhashUnavailableShort', 'Near-duplicate unavailable.')
+                : DM._t('dataset.auditPhashCheckedShort', 'Near-duplicate checked {count}.', { count: counts.near_duplicate_hashes || 0 });
+        return `${DM._t('dataset.auditDoneStatus', 'Audit complete: {parts}.', { parts })} ${near}`;
+    }
+
     // ``fullNearDuplicate`` compares every pair for near duplicates even on
     // large sets (slower); the capped-audit badge offers it.
     async function runAudit({ fullNearDuplicate = false } = {}) {
@@ -114,31 +132,16 @@
                 }),
             });
             if (!r.ok) {
-                const body = await r.text();
-                setStatus(`HTTP ${r.status}: ${body.slice(0, 200)}`);
+                setStatus(window.apiErrorText(await r.json().catch(() => ({})), String(r.status)));
                 return;
             }
             const data = await r.json();
             renderResults(data);
-            const counts = data.summary || {};
-            const baseStatus = DM._t('dataset.auditDoneStatus',
-                'Audit complete: {low} low-quality, {dupes} duplicate groups, {untagged} untagged, {small} small, {missing} missing/unreadable.',
-                {
-                    low: counts.low_quality_count || 0,
-                    dupes: (data.duplicate_groups || []).length,
-                    untagged: counts.untagged_count || 0,
-                    small: counts.small_count || 0,
-                    missing: counts.missing_count || 0,
-                });
-            const phashStatus = counts.near_duplicate_checked
-                ? (counts.near_duplicate_error
-                    ? ` ${DM._t('dataset.auditPhashUnavailableShort', 'Near-duplicate unavailable.')}`
-                    : ` ${DM._t('dataset.auditPhashCheckedShort', 'Near-duplicate checked {count}.', { count: counts.near_duplicate_hashes || 0 })}`)
-                : '';
-            setStatus(baseStatus + phashStatus);
+            const done = doneStatus(data, { checkAesthetic, checkPhash, checkCaptions, checkDim });
+            setStatus(done);
             // Blur / flat and long-caption hints (audit-hints.js) add their own badges to this report.
             const hintNotes = await DM._runAuditHints?.({ imageIds, imagePaths, scanSources: datasetScanTokens, report: data }) || [];
-            if (hintNotes.length) setStatus([baseStatus + phashStatus, ...hintNotes].join(' '));
+            if (hintNotes.length) setStatus([done, ...hintNotes].join(' '));
         } catch (e) {
             setStatus(e.message || String(e));
         } finally {

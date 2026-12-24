@@ -38,6 +38,8 @@
         return node;
     };
     const shown = (value) => (value === null || value === undefined || value === '' ? tr('changes.none', 'none') : String(value));
+    /** A model by its name, as in the settings above it. */
+    const modelName = (value) => (typeof value === 'string' ? value.replace(/\.(?:safetensors|sft|gguf|ckpt|pth?|bin)$/iu, '') : value);
 
     /** How many words fit into the room; one at least. */
     function fitting(words, room) {
@@ -127,7 +129,10 @@
         const rows = [
             wordRow(tr('modal.prompt', 'Prompt'), data.prompt, room),
             wordRow(tr('modal.negativePrompt', 'Negative Prompt'), data.negative_prompt, room),
-            ...data.settings.map((item) => valueRow(tr(...(KEY_LABELS[item.key] || ['', item.key])), item.before, item.after)),
+            ...data.settings.map((item) => {
+                const say = item.key === 'model' ? modelName : (value) => value;
+                return valueRow(tr(...(KEY_LABELS[item.key] || ['', item.key])), say(item.before), say(item.after));
+            }),
             ...loraRows(data.loras, room),
         ].filter(Boolean);
         rows.forEach((row) => body.appendChild(row));

@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **The language is in the Settings too**: it could only be changed with the globe at the top. It is now the first row of Settings, General, written in both languages.
+  - **设置里也能换语言**：以前只能点顶部的地球图标。现在是“设置 › 常规”的第一行，用两种语言写着。
 - **What changed since the last try**: the large view compared a picture with the one just before it, even when that had nothing to do with it, and listed two whole prompts as a change. It now takes the nearest earlier picture with a similar prompt, and "Side by side" shows both pictures at once. The buttons over the color chart say Separate and Brightness.
   - **比上一次改了什么**：大图里以前拿紧挨着的前一张来比，哪怕两张毫不相干，结果列出两整段提示词。现在找最近一张提示词相近的图来比，点“并排看”可以同时看两张。颜色分布上方的按钮改成“分开”和“明暗”。
 - **Send to generator puts the picture's own generator first**: for a picture made in ComfyUI, "Run again" stands at the top. What cannot be done is said in a line instead of a grey button, and letters typed over the window no longer change the Gallery behind it.
@@ -60,6 +62,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Favorites stay with a file that moves**: a favorite belonged to the place of the file. Moving, sorting or renaming a picture, or renaming its folder, silently took its heart away. It goes along now.
+  - **移动文件后收藏还在**：收藏以前记的是文件的位置，移动、分类、改名，或改了文件夹的名字，爱心就会不声不响地消失。现在会跟着文件走。
+- **The desktop window asks before unsaved work is lost**: Quit, or ten minutes in the tray, closed the page without a word, and a cover that was painted but not saved was gone. Quit asks now, and a window in the tray keeps such a page open.
+  - **桌面窗口关掉前会先问**：点“退出”，或收在托盘十分钟后，页面会直接关掉，画好还没保存的打码就没了。现在退出前会问一句；收在托盘时，有没保存的内容就不关。
+- **Undoing a move says how far it is**: undoing a thousand files takes a minute, with nothing but a grey button to look at. The button and the bar count along now. After a reload in the middle the program said that the files had been moved; it follows the undo to its end now.
+  - **撤销移动时看得到进度**：撤销一千个文件要一分钟左右，以前只有一个灰掉的按钮。现在按钮和进度条都会显示做到第几个。撤销到一半重新载入页面时，以前会说成“已移动”，现在会接着显示撤销，直到做完。
+- **The check of a training set finds nearly equal pictures without being asked**: the box for it was off, and the result said only that the check was done. It is on now, and the result says how many were found of each kind, or that this was not looked for. A second check is quicker, because the pictures are read once.
+  - **检查训练集时会直接找几乎一样的图**：这一项以前默认不勾，结果也只写“检查完成”。现在默认会找，结果写明每一种问题各有几张，没找的也会说明。图片只读一次，再查时更快。
+- **Color analysis opened from the filter window stands in front of it**: it opened behind, and nothing seemed to happen. The tag window no longer opens on the color page afterwards, and a filter by color is named in your language.
+  - **从筛选窗口打开的色彩分析会显示在前面**：以前开在筛选窗口后面，看起来像没反应。之后再打开“打标”，也不会停在色彩那一页；按颜色筛选时，条件写的是中文颜色名。
+- **The result of Publish Set can be read**: the button to open the folder lay over the text, and in a low window the box was a thin line. When every file was there already it no longer looks like a success.
+  - **“成套发布”的结果看得清了**：“打开文件夹”的按钮以前会压在文字上，窗口矮时整个结果框只剩一条缝。文件全都已经存在、一张也没导出时，不再显示成绿色的成功。
+- **Plainer words around tagging**: “chunk”, “CUDA ready” and the like now say what they mean (“8 at a time”, “GPU speed-up ready”).
+  - **打标窗口的字更好懂**：“chunk”“CUDA 就绪”这类词改成大白话（“每次 8 张”“显卡加速可用”）。
 - **The color chart belongs to the picture you see**: going on to the next picture, the chart was often still drawn from the one before.
   - **颜色分布就是眼前这张图的**：翻到下一张时，画出来的常常还是上一张的颜色分布。
 - **A comma between Chinese words in the search**: “绿发, 黄眼” took the comma for a part of the first word and found nothing; every word of such a list is read as its tag now, and each can be taken out alone. Beside a tag typed as tag:NAME the closest pictures are only looked for among the pictures with that tag.

@@ -314,11 +314,11 @@ function getTaggerProviderState() {
     const hasTensorRt = providers.includes('TensorrtExecutionProvider');
     const hasTorchCuda = Boolean(systemInfo.torch_cuda_available);
     const label = hasTensorRt
-        ? appT('tagger.tensorrtReady', 'TensorRT + CUDA ready')
+        ? appT('tagger.tensorrtReady', 'GPU speed-up ready (TensorRT)')
         : hasCuda
-            ? appT('tagger.cudaReady', 'CUDA ready')
+            ? appT('tagger.cudaReady', 'GPU speed-up ready (CUDA)')
             : hasDml
-                ? appT('tagger.directmlReady', 'DirectML ready')
+                ? appT('tagger.directmlReady', 'GPU speed-up ready (DirectML)')
                 : hasTorchCuda
                     ? appT('tagger.pytorchCudaOnly', 'PyTorch CUDA only')
                     : appT('tagger.cpuRuntime', 'CPU runtime');
@@ -614,10 +614,10 @@ function syncTaggerRuntimeChunkUi(options = {}) {
         delete batchSelect.dataset.userChosen;
 
         if (batchRecommendation) {
-            batchRecommendation.textContent = appT('tagger.chunkHelpToriiGateFixed', 'ToriiGate uses a fixed chunk size of 1.');
+            batchRecommendation.textContent = appT('tagger.chunkHelpToriiGateFixed', 'ToriiGate looks at one picture at a time.');
         }
         if (chunkChip) {
-            setTaggerStatusChip(chunkChip, 'Chunk 1', 'is-safe');
+            setTaggerStatusChip(chunkChip, I18n.format(appT('tagger.chunkChip', '{n} at a time'), { n: 1 }), 'is-safe');
         }
         batchHelp.textContent = gpuEnabled
             ? appT('tagger.chunkHelpToriiGateGpu', 'ToriiGate uses the multimodal PyTorch backend. Chunk size is fixed to 1 for this backend.')
@@ -654,7 +654,7 @@ function syncTaggerRuntimeChunkUi(options = {}) {
     if (chunkChip) {
         setTaggerStatusChip(
             chunkChip,
-            `Chunk ${selectedChunk}`,
+            I18n.format(appT('tagger.chunkChip', '{n} at a time'), { n: selectedChunk }),
             selectedChunk > recommendedChunk ? 'is-warning' : 'is-safe'
         );
     }

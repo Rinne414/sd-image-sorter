@@ -293,13 +293,13 @@ async function loadSystemInfo() {
         if (providerChip) {
             providerChip.removeAttribute('data-i18n');
             if (hasTensorRt) {
-                providerChip.textContent = fbT('tagger.tensorrtReady', 'TensorRT + CUDA ready');
+                providerChip.textContent = fbT('tagger.tensorrtReady', 'GPU speed-up ready (TensorRT)');
                 providerChip.className = 'system-info-chip is-safe';
             } else if (hasCuda) {
-                providerChip.textContent = fbT('tagger.cudaReady', 'CUDA ready');
+                providerChip.textContent = fbT('tagger.cudaReady', 'GPU speed-up ready (CUDA)');
                 providerChip.className = 'system-info-chip is-safe';
             } else if (hasDml) {
-                providerChip.textContent = fbT('tagger.directmlReady', 'DirectML ready');
+                providerChip.textContent = fbT('tagger.directmlReady', 'GPU speed-up ready (DirectML)');
                 providerChip.className = 'system-info-chip is-warning';
             } else if (hasTorchCuda) {
                 providerChip.textContent = fbT('tagger.pytorchCudaOnly', 'PyTorch CUDA only');
