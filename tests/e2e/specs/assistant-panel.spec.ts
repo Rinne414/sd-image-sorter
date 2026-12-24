@@ -128,6 +128,14 @@ test('with no model set up the panel opens on the setup and says what is sent', 
   expect(box!.x + box!.width).toBeLessThanOrEqual(1366)
 })
 
+test('before anything is set up Escape closes the panel, not only its setup', async ({ page }) => {
+  await mockProgram(page, newAssistant(false))
+  await open(page)
+  await expect(page.locator('#assistant-endpoint')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#assistant-panel')).toBeHidden()
+})
+
 test('a result is put in the Gallery and a change waits for its confirmation card', async ({ page }) => {
   const assistant = newAssistant(true)
   assistant.script = [

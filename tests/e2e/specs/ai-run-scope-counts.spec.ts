@@ -47,6 +47,51 @@ test('AI Tag Images with nothing selected says how many library images it will t
   await expect(note).toContainText('1,500')
 })
 
+test('with every picture tagged Start does nothing, and the note says how to tag them again', async ({ page }) => {
+  await page.route('**/api/tag/scope-count**', async (route) => {
+    const retagAll = new URL(route.request().url()).searchParams.get('retag_all') === 'true'
+    await route.fulfill({ json: { count: retagAll ? 1500 : 0, retag_all: retagAll } })
+  })
+  let runs = 0
+  await page.route('**/api/tag/start', (route) => { runs += 1; return route.fulfill({ json: { status: 'started' } }) })
+  await openApp(page)
+  await page.locator('#btn-tag').click()
+  await page.locator('#tag-modal .tagger-tab[data-tagger-tab="local"]').click()
+
+  const note = page.locator('#tag-scope-note-text')
+  const start = page.locator('#btn-start-tag')
+  await expect(note).toHaveText('Every image in this library has AI tags already. To tag them again, tick "Re-tag images that already have tags" under "Advanced settings".')
+  await expect(start).toHaveAttribute('aria-disabled', 'true')
+  await start.dispatchEvent('click')
+  await expect(page.locator('#tag-modal')).toHaveClass(/visible/)
+  expect(runs).toBe(0)
+
+  await page.locator('#tag-advanced-options > summary').click()
+  await page.locator('#tag-modal label', { has: page.locator('#tag-retag-all') }).click()
+  await expect(note).toContainText('1,500')
+  await expect(start).not.toHaveAttribute('aria-disabled', 'true')
+})
+
+test('tagging right after an import is for the library, not for the pictures the window was opened for before', async ({ page }) => {
+  await page.route('**/api/tag/scope-count**', (route) => route.fulfill({ json: { count: 0, retag_all: false } }))
+  await page.route('**/api/scan/acknowledge', (route) => route.fulfill({ json: { status: 'acknowledged', run_id: 7, source: 'manual' } }))
+  await openApp(page)
+  await page.evaluate(() => {
+    const app = (window as any).App
+    app.AppState.selectedIds = new Set([9301])
+    app.AppState.selectionMode = true
+    document.getElementById('btn-tag-selected')!.click()
+  })
+  await expect(page.locator('#tag-scope-note-text')).toHaveText(/only the 1 selected image/)
+  await page.evaluate(() => {
+    ;(window as any).hideModal('tag-modal')
+    ;(document.getElementById('scan-auto-tag') as HTMLInputElement).checked = true
+    return (window as any).handleManualScanProgress({ status: 'done', new: 2, current: 2, total: 2, processed: 2, run_id: 7, source: 'manual' }, 0, () => {}, { runId: 7, source: 'manual' })
+  })
+  await expect(page.locator('#tag-modal')).toHaveClass(/visible/)
+  expect(await page.evaluate(() => (window as any).GalleryToolbar.consumeTagSelectionIds())).toBeNull()
+})
+
 test('VLM captioning with nothing selected asks first, with the count and the cost', async ({ page }) => {
   // "Nothing selected" means the images the Gallery shows, so it must show one (the test's own:
   // a fresh test library is empty).

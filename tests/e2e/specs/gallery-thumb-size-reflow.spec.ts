@@ -252,20 +252,39 @@ test('FB-3: toolbar thumbnail-size control drives grid density and persists', as
   await slider.fill('400')
   await expect.poll(() => countColumns(page), { timeout: 5000 }).toBeLessThan(columnsAtDefault)
 
-  // +/- buttons step by 20 on the same value.
+  // Pictures fill their row, so 20 px more or less often change nothing: every press of a
+  // button goes on until the pictures change, on the same value as the slider.
+  const columnsAtLargest = await countColumns(page)
   await page.locator('#grid-size-decrease').click()
-  await expect(slider).toHaveValue('380')
+  await expect.poll(() => countColumns(page), { timeout: 5000 }).toBe(columnsAtLargest + 1)
+  expect(Number(await slider.inputValue())).toBeLessThan(400)
   await page.locator('#grid-size-increase').click()
-  await expect(slider).toHaveValue('400')
+  await expect.poll(() => countColumns(page), { timeout: 5000 }).toBe(columnsAtLargest)
 
   // [ / ] shortcuts step the SAME state (they were dead before the control
   // existed: the whole handler block was gated on #grid-size-slider). Blur
   // first: the shortcut ignores keystrokes while an input has focus.
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
   await page.keyboard.press('[')
-  await expect(slider).toHaveValue('380')
+  await expect.poll(() => countColumns(page), { timeout: 5000 }).toBe(columnsAtLargest + 1)
   await page.keyboard.press(']')
-  await expect(slider).toHaveValue('400')
+  await expect.poll(() => countColumns(page), { timeout: 5000 }).toBe(columnsAtLargest)
+  // Nothing larger is left: said, not "increased".
+  await page.keyboard.press(']')
+  await expect(page.locator('#toast-container .toast', { hasText: 'as large as they get' })).toBeVisible()
+  expect(await countColumns(page)).toBe(columnsAtLargest)
+})
+
+test('the picture under the keys keeps the focus when the view or the size changes', async ({ page }) => {
+  await openGalleryWithFixture(page)
+  const first = page.locator('#gallery-grid .gallery-item').first()
+  await first.focus()
+  const id = await first.getAttribute('data-id')
+  const focused = () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('.gallery-item')?.dataset.id ?? null)
+  for (const key of ['w', 'l', 'g', '[', ']']) {
+    await page.keyboard.press(key)
+    await expect.poll(focused, { message: `after ${key}`, timeout: 5000 }).toBe(id)
+  }
 })
 
 test('FB-3: thumbnail size also drives the waterfall layout', async ({ page }) => {

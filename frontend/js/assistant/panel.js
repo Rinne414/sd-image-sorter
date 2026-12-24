@@ -521,7 +521,8 @@
             // Nothing typed here reaches the page's own shortcuts.
             event.stopPropagation();
             if (event.key !== 'Escape') return;
-            if (showingSetup) closeSetup();
+            // From the settings back to the talk; before anything is set up there is no talk to go back to.
+            if (showingSetup && settings?.ready) closeSetup();
             else toggle(false);
         });
     }

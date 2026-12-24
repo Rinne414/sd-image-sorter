@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **The size of the pictures changes with every press**: `[`, `]`, - and + often changed nothing, because the pictures fill their row and 20 pixels more or less did not move them. A press now goes on until they really change, and says so when they are as large or as small as they get. After W, L or G the keys stay on the same picture.
+  - **每按一次，图片大小都会真的变**：图片会自动填满一行，差 20 像素常常看不出变化，按 `[`、`]`、- 和 + 就像没反应。现在每按一次都会调到看得出变化为止；已经最大或最小时会说明。按 W、L、G 换排列方式后，按键仍停在同一张图上。
+- **Tagging says when there is nothing to do**: with every picture tagged, "Start tagging" ran, did nothing and said it was done. The window now says that all of them have tags and which box tags them again. Tagging right after an import takes the whole library, not the pictures the window was last opened for.
+  - **没有图要打标时会直接说明**：全部图片都有标签时，以前按“开始打标”会空跑一次再说完成。现在窗口里会写明都打过了，也写出勾哪一项可以重新打。导入后自动打标处理的是整个图库，不再沿用上一次选中的那几张。
 - **The language is in the Settings too**: it could only be changed with the globe at the top. It is now the first row of Settings, General, written in both languages.
   - **设置里也能换语言**：以前只能点顶部的地球图标。现在是“设置 › 常规”的第一行，用两种语言写着。
 - **What changed since the last try**: the large view compared a picture with the one just before it, even when that had nothing to do with it, and listed two whole prompts as a change. It now takes the nearest earlier picture with a similar prompt, and "Side by side" shows both pictures at once. The buttons over the color chart say Separate and Brightness.
@@ -113,12 +117,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **矮屏幕上，小窗口回到正中间**：在 768 或 720 像素高的笔记本上，简短的询问和表单以前贴在最上面，下面空着一大片。
 - **Esc after "Add to collection"**: the next press of Esc did nothing after that menu was closed with Esc. Now every press closes one thing, and the menu can be used with the keyboard as soon as it opens.
   - **“加入合集”之后的 Esc**：用 Esc 关掉这个菜单后，下一次按 Esc 没有反应。现在每按一次就关掉一层，菜单一打开也能直接用键盘操作。
+- **One model for every search by picture content**: with the optional "search by what pictures show" model, the search by a description and by a picture from outside the library (Find Similar, and "Search by meaning instead" in the Gallery) used the older model and needed its own index. They now use the same one as the search box, in Chinese as well, and say how many pictures it has not looked at yet. Results of a description have no percentage any more: 12% looked like a poor hit and could be exactly the right picture.
+  - **按画面找图都用同一个模型**：装了“按画面内容找”的可选模型后，按描述搜索和拖进来一张图搜索（“相似”页，以及图库里的“改用含义搜索”）以前仍用旧模型，还要另外建索引。现在和搜索框用同一个模型，中文也可以，还会写明有几张图还没看过。按描述搜到的图不再显示百分比：12% 看起来像没找对，其实可能正是要找的那张。
 - **Find similar pictures without building an index**: with the optional "search by what pictures show" model installed, "Find Similar" and "Find near-duplicates" work at once, also for a picture that was only just added. In a comparison on 881 real pictures its matches shared more tags with the picture than those of the index (0.094 against 0.081 for the first twelve). Finding duplicates, a dropped picture and a description still use the index.
   - **不用先建索引也能找相似图片**：装了“按画面内容找”的可选模型后，“找相似图片”和“近似/重复图”马上就能用，刚加进来的图也可以。在 881 张真实图片上比较，它找到的图和原图共同的标签更多（前 12 张 0.094，对比索引的 0.081）。查重、拖图进来找、按描述找仍然使用索引。
 - **A search that takes a moment says so**: right after a start the first search needs a few seconds to load its word lists, and until then the old pictures stood there as if nothing had happened. They stand back now and the line under the box says "Searching…".
   - **搜索要等一下时会说明**：程序刚启动后的第一次搜索要花几秒载入词表，这段时间画面还是原来的图片，像是没有反应。现在原来的图片会变淡，搜索框下面写着“正在搜索…”。
-- **One model for every search by picture content**: with the optional "search by what pictures show" model, the search by a description and by a picture from outside the library (Find Similar, and "Search by meaning instead" in the Gallery) used the older model and needed its own index. They now use the same one as the search box, in Chinese as well, and say how many pictures it has not looked at yet. Results of a description have no percentage any more: 12% looked like a poor hit and could be exactly the right picture.
-  - **按画面找图都用同一个模型**：装了“按画面内容找”的可选模型后，按描述搜索和拖进来一张图搜索（“相似”页，以及图库里的“改用含义搜索”）以前仍用旧模型，还要另外建索引。现在和搜索框用同一个模型，中文也可以，还会写明有几张图还没看过。按描述搜到的图不再显示百分比：12% 看起来像没找对，其实可能正是要找的那张。
 - **"Search by meaning" asks before it downloads**: with words in Chinese the link started a model download at once. It says the size and asks first now, and the progress shows the file's name without internal endings.
   - **“改用含义搜索”会先问再下载**：用中文搜索时，这个链接以前一点就开始下载模型。现在先说明大小并询问，下载进度里也不再出现内部的文件名后缀。
 - **Pages fit big screens**: from 2,000 pixels up the program enlarges itself, but heights and widths were still worked out for the small size. Pages were taller than the screen with nothing at the end, some dialogs stuck out at the bottom, and the picture in the large view was cut. Every page now ends where the screen ends, on any size from 1280 up.

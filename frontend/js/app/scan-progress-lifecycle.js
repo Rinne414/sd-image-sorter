@@ -486,6 +486,8 @@ async function handleManualScanProgress(progress, retryCount, scheduleNext, iden
         const autoTagCheckbox = document.getElementById('scan-auto-tag');
         if (autoTagCheckbox && autoTagCheckbox.checked) {
             setTimeout(() => {
+                // The whole library, not the pictures the window was last opened for.
+                window.GalleryToolbar?.disarmTagSelection?.();
                 showModal('tag-modal');
                 // Small delay to let modal render, then trigger start
                 setTimeout(() => {

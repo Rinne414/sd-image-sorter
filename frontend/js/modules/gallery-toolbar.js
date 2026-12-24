@@ -1086,6 +1086,8 @@
     // tab) the whole library, untagged only unless "re-tag" is ticked. Other
     // tabs show their own scope.
     function refreshScopeNote() {
+        setNothingToTag(false);
+        scopeCountRequest += 1; // a count that is still on its way was for another tab or choice
         const note = document.getElementById('tag-scope-note');
         const text = document.getElementById('tag-scope-note-text');
         const clearBtn = document.getElementById('btn-tag-scope-clear');
@@ -1112,19 +1114,42 @@
         void fillLibraryScopeCount(text, retagAll);
     }
 
+    // Not `disabled`: that one says that a run is going on (app/tagging-flow.js).
+    let isNothingToTag = false;
+    function setNothingToTag(isNothing) {
+        isNothingToTag = isNothing;
+        const start = document.getElementById('btn-start-tag');
+        if (isNothing) start?.setAttribute('aria-disabled', 'true');
+        else start?.removeAttribute('aria-disabled');
+    }
+
+    async function scopeCount(retagAll) {
+        const response = await fetch(`/api/tag/scope-count?retag_all=${retagAll ? 'true' : 'false'}`, { cache: 'no-store' });
+        return response.ok ? Number((await response.json())?.count) : NaN;
+    }
+
     // A whole-library run says how many images it will process before Start.
     let scopeCountRequest = 0;
     async function fillLibraryScopeCount(text, retagAll) {
         const request = ++scopeCountRequest;
         let count;
+        let all;
         try {
-            const response = await fetch(`/api/tag/scope-count?retag_all=${retagAll ? 'true' : 'false'}`, { cache: 'no-store' });
-            if (!response.ok) return;
-            count = Number((await response.json())?.count);
+            count = await scopeCount(retagAll);
+            all = count === 0 && !retagAll ? await scopeCount(true) : count;
         } catch (_e) {
             return; // the sentence without a number is still true
         }
         if (request !== scopeCountRequest || !Number.isFinite(count) || Array.isArray(armedTagIds)) return;
+        if (count === 0) {
+            text.textContent = all
+                ? I18n.format(t('tagModal.scopeLibraryDone', 'Every image in this library has AI tags already. To tag them again, tick "{option}" under "{place}".'), {
+                    option: t('modal.tagRetagAll', 'Re-tag images that already have tags'), place: t('tagger.advancedSummary', 'Advanced settings'),
+                })
+                : t('tagModal.scopeLibraryEmpty', 'There are no images in this library yet.');
+            setNothingToTag(true);
+            return;
+        }
         const shown = count.toLocaleString();
         text.textContent = retagAll
             ? I18n.format(t('tagModal.scopeLibraryAllCount', 'This run re-tags every image in this library, {count} in all; AI tags are replaced, tags you added by hand stay.'), { count: shown })
@@ -1165,6 +1190,10 @@
         const clearBtn = document.getElementById('btn-tag-scope-clear');
         if (clearBtn) clearBtn.addEventListener('click', disarmTagSelection);
         document.getElementById('tag-retag-all')?.addEventListener('change', refreshScopeNote);
+        // Before the button's own listener (app/boot-listeners-shell.js): the keyboard reaches it too.
+        document.getElementById('btn-start-tag')?.addEventListener('click', (event) => {
+            if (isNothingToTag) event.stopImmediatePropagation();
+        }, true);
         document.addEventListener('click', (event) => {
             if (event.target?.closest?.('#tag-modal .tagger-tab')) window.setTimeout(refreshScopeNote, 0);
         });

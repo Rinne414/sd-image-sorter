@@ -26,6 +26,23 @@ new MutationObserver(followLookDefaultViewMode).observe(document.documentElement
     attributes: true, attributeFilter: ['data-look', 'data-look-variant'],
 });
 
+const TILE_FOCUS_FRAMES = 10;
+
+/** Draws the grid anew without taking the focus from the picture the keys are on. */
+function keepTileFocus(redraw) {
+    const id = document.activeElement?.closest?.('#gallery-grid .gallery-item')?.dataset.id;
+    redraw();
+    if (!id) return;
+    // The reading place is restored a little later, which may draw the picture once more.
+    const giveBack = (framesLeft) => {
+        if (document.activeElement === document.body) {
+            document.querySelector(`#gallery-grid .gallery-item[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+        }
+        if (framesLeft > 0) requestAnimationFrame(() => giveBack(framesLeft - 1));
+    };
+    requestAnimationFrame(() => giveBack(TILE_FOCUS_FRAMES));
+}
+
 /**
  * @param {string} mode 'grid', 'large' or 'waterfall'
  * @param {{remember?: boolean}} [options] remember: false applies the layout
@@ -57,7 +74,7 @@ function setGalleryViewMode(mode, options = {}) {
     }
 
     if (window.Gallery) {
-        Gallery.setViewMode(nextMode, anchor);
+        keepTileFocus(() => Gallery.setViewMode(nextMode, anchor));
     }
 
     requestAnimationFrame(() => {

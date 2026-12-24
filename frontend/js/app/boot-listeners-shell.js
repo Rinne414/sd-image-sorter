@@ -427,8 +427,9 @@ function initBootListenersShell() {
         }
 
         // Update grid size function
+        const [SMALLEST_TILE, LARGEST_TILE, TILE_STEP] = [120, 400, 20];
         function updateGridSize(size) {
-            const clampedSize = Math.max(120, Math.min(400, size));
+            const clampedSize = Math.max(SMALLEST_TILE, Math.min(LARGEST_TILE, size));
             gridSizeSlider.value = clampedSize;
             galleryGrid.style.setProperty('--grid-item-size', `${clampedSize}px`);
             galleryGrid.style.setProperty('--waterfall-column-width', `${clampedSize}px`);
@@ -436,6 +437,26 @@ function initBootListenersShell() {
             // CSS vars only drive the small-gallery (non-virtual) grid; the
             // virtual list needs the same value pushed into its layout config.
             window.Gallery?.setThumbnailSize?.(clampedSize);
+        }
+
+        const tileWidth = () => galleryGrid.querySelector('.gallery-item')?.offsetWidth;
+
+        /**
+         * One press is one change to be seen: the pictures fill the row, so a few
+         * pixels more often leave them as they are. False at the end of the scale.
+         */
+        function stepGridSize(direction) {
+            const before = tileWidth();
+            let size = parseInt(gridSizeSlider.value, 10) || 200;
+            const isAtEnd = () => (direction > 0 ? size >= LARGEST_TILE : size <= SMALLEST_TILE);
+            keepTileFocus(() => {
+                while (!isAtEnd()) {
+                    size += direction * TILE_STEP;
+                    updateGridSize(size);
+                    if (!before || tileWidth() !== before) break;
+                }
+            });
+            return !before || tileWidth() !== before;
         }
 
         // Slider input event
@@ -446,16 +467,14 @@ function initBootListenersShell() {
         // Decrease button
         if (gridSizeDecrease) {
             gridSizeDecrease.addEventListener('click', () => {
-                const currentSize = parseInt(gridSizeSlider.value, 10);
-                updateGridSize(currentSize - 20);
+                stepGridSize(-1);
             });
         }
 
         // Increase button
         if (gridSizeIncrease) {
             gridSizeIncrease.addEventListener('click', () => {
-                const currentSize = parseInt(gridSizeSlider.value, 10);
-                updateGridSize(currentSize + 20);
+                stepGridSize(1);
             });
         }
 
@@ -478,14 +497,16 @@ function initBootListenersShell() {
             if (modalOpen) return;
 
             e.preventDefault();
-            const currentSize = parseInt(gridSizeSlider.value, 10) || 200;
-            updateGridSize(e.key === '[' ? currentSize - 20 : currentSize + 20);
-            showToast(
-                e.key === '['
-                    ? appT('gallery.thumbnailSizeDecreased', 'Thumbnail size decreased')
-                    : appT('gallery.thumbnailSizeIncreased', 'Thumbnail size increased'),
-                'info'
-            );
+            const isSmaller = e.key === '[';
+            if (!stepGridSize(isSmaller ? -1 : 1)) {
+                showToast(isSmaller
+                    ? appT('gallery.thumbnailSizeSmallest', 'The pictures are as small as they get')
+                    : appT('gallery.thumbnailSizeLargest', 'The pictures are as large as they get'), 'info');
+                return;
+            }
+            showToast(isSmaller
+                ? appT('gallery.thumbnailSizeDecreased', 'Thumbnail size decreased')
+                : appT('gallery.thumbnailSizeIncreased', 'Thumbnail size increased'), 'info');
         });
     }
 
