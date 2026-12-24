@@ -17,7 +17,10 @@ This service runs as a bulk background job (progress + cancel via
 4. Enrich members with metadata and rank each group: highest
    (user_rating, aesthetic_score, resolution, file_size) first — that
    member becomes the suggested keeper.
-5. Persist the full result to ``<state>/duplicate-groups.json`` (main
+5. Among all candidates, find the files that are one picture (same_picture.py
+   compares pixels): the groups of kind "same". What is left of a group of
+   step 3 without those second files is of kind "alike".
+6. Persist the full result to ``<state>/duplicate-groups.json`` (main
    library) or ``duplicate-groups-<library id>.json`` so the review UI can
    page through it and survive restarts. Each library keeps its own result.
 
@@ -40,6 +43,8 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 DEFAULT_THRESHOLD = 0.95
+KEEP_BEST = "best"
+KEEP_LARGEST = "largest"
 MIN_THRESHOLD = 0.80
 MAX_THRESHOLD = 0.999
 _ANN_NEIGHBOR_K = 24          # neighbors fetched per item on the ANN path
@@ -51,7 +56,12 @@ _GROUP_CANCEL_CHECK_INTERVAL = 256
 # than shown as a "0 duplicates" answer nobody can vouch for.
 # v4: the result records the library it was scanned in. A v3 result may belong
 # to any library, so its "remove the rest" suggestions are not trusted.
-_RESULT_VERSION = 4
+# v5: groups of one picture (same_groups) next to the groups of what is alike.
+_RESULT_VERSION = 5
+KIND_SAME = "same"
+KIND_ALIKE = "alike"
+# Files of one picture are looked for among everything this alike, whatever is asked for the groups.
+_SAME_FROM = 0.95
 _STATE_FILENAME = "duplicate-groups.json"
 
 _SCAN_LOCK = threading.Lock()
@@ -61,6 +71,7 @@ SimilarityPair: TypeAlias = tuple[int, int, float]
 NeighborMap: TypeAlias = Dict[int, Dict[int, float]]
 DirectNeighborGroup: TypeAlias = tuple[List[int], float]
 ExactDirectMatches: TypeAlias = tuple[List[int], Optional[float]]
+Found: TypeAlias = tuple[List[Dict[str, Any]], Dict[int, Dict[str, Any]]]  # the groups, and every picture with a near one
 CancellationCheck: TypeAlias = Callable[[], bool]
 FingerprintFunction: TypeAlias = Callable[[np.ndarray], bytes]
 
@@ -300,6 +311,21 @@ def _rank_key(member: Dict[str, Any]) -> tuple:
     )
 
 
+def _size_key(member: Dict[str, Any]) -> tuple:
+    """For who wants the largest file of a picture to stay, whatever the scores say."""
+    return (
+        (member.get("width") or 0) * (member.get("height") or 0),
+        member.get("file_size") or 0,
+        member.get("user_rating") or 0,
+        member.get("aesthetic_score") or 0.0,
+        -(member.get("id") or 0),
+    )
+
+
+def _rank_of(keep: str) -> Callable[[Dict[str, Any]], tuple]:
+    return _size_key if keep == KEEP_LARGEST else _rank_key
+
+
 def _load_metadata(
     member_ids: List[int],
     handle,
@@ -351,8 +377,10 @@ def _partition_direct_neighbor_groups(
     neighbors: NeighborMap,
     metadata: Dict[int, Dict[str, Any]],
     is_cancelled: CancellationCheck,
+    keep: str = KEEP_BEST,
 ) -> Optional[List[DirectNeighborGroup]]:
     """Return disjoint keeper-first groups backed by direct similarity edges."""
+    rank = _rank_of(keep)
     remaining = {
         index
         for index in neighbors
@@ -360,7 +388,7 @@ def _partition_direct_neighbor_groups(
     }
     ranked = sorted(
         remaining,
-        key=lambda index: _rank_key(metadata[ids[index]]),
+        key=lambda index: rank(metadata[ids[index]]),
         reverse=True,
     )
     rank_positions = {index: position for position, index in enumerate(ranked)}
@@ -437,8 +465,10 @@ def _partition_ann_direct_neighbor_groups(
     metadata: Dict[int, Dict[str, Any]],
     threshold: float,
     handle,
+    keep: str = KEEP_BEST,
 ) -> Optional[List[DirectNeighborGroup]]:
     """Build keeper-first groups from exact scores without dense pair state."""
+    rank = _rank_of(keep)
     remaining = {
         index
         for index in candidate_indices
@@ -446,7 +476,7 @@ def _partition_ann_direct_neighbor_groups(
     }
     ranked = sorted(
         remaining,
-        key=lambda index: _rank_key(metadata[ids[index]]),
+        key=lambda index: rank(metadata[ids[index]]),
         reverse=True,
     )
     groups: List[DirectNeighborGroup] = []
@@ -526,7 +556,8 @@ def _groups_via_ann(
     matrix: np.ndarray,
     threshold: float,
     handle,
-) -> Optional[List[Dict[str, Any]]]:
+    keep: str = KEEP_BEST,
+) -> Optional[Found]:
     """Group ANN candidates using collision-safe dense-cluster recovery."""
     import similarity_ann
 
@@ -555,7 +586,7 @@ def _groups_via_ann(
         return None
     ann_candidate_indices = _find_ann_candidate_indices(
         matrix,
-        threshold,
+        min(threshold, _SAME_FROM),
         ann,
         handle,
     )
@@ -565,7 +596,7 @@ def _groups_via_ann(
         identical_candidate_indices.union(ann_candidate_indices)
     )
     if not candidate_indices:
-        return []
+        return [], {}
     member_ids = [ids[index] for index in candidate_indices]
     metadata = _load_metadata(member_ids, handle)
     if metadata is None:
@@ -577,26 +608,23 @@ def _groups_via_ann(
         metadata,
         threshold,
         handle,
+        keep,
     )
     if partitioned is None:
         return None
-    return _format_groups(ids, partitioned, metadata, handle)
+    groups = _format_groups(ids, partitioned, metadata, handle)
+    return None if groups is None else (groups, metadata)
 
 
 def _build_groups(
-    ids: List[int], pairs: List[SimilarityPair], handle
-) -> Optional[List[Dict[str, Any]]]:
+    ids: List[int], pairs: List[SimilarityPair], handle, keep: str = KEEP_BEST, threshold: float = 0.0
+) -> Optional[Found]:
     handle.set_progress(processed=85, total=100, message="Clustering groups")
     if handle.cancelled:
         return None
-    neighbors = _build_neighbor_map(pairs)
-    member_ids = [
-        ids[index]
-        for index in neighbors
-        if 0 <= index < len(ids)
-    ]
+    member_ids = sorted({ids[index] for first, second, _alike in pairs for index in (first, second)})
     if not member_ids:
-        return []
+        return [], {}
     metadata = _load_metadata(member_ids, handle)
     if metadata is None:
         return None
@@ -606,36 +634,68 @@ def _build_groups(
 
     partitioned = _partition_direct_neighbor_groups(
         ids,
-        neighbors,
+        _build_neighbor_map([pair for pair in pairs if pair[2] >= threshold]),
         metadata,
         is_cancelled,
+        keep,
     )
     if partitioned is None:
         return None
-    return _format_groups(ids, partitioned, metadata, handle)
+    groups = _format_groups(ids, partitioned, metadata, handle)
+    return None if groups is None else (groups, metadata)
 
 
-def run_duplicate_scan(handle, threshold: float = DEFAULT_THRESHOLD) -> None:
-    """Bulk-job worker: scan the whole library into duplicate groups."""
+def _groups_of_one_picture(metadata: Dict[int, Dict[str, Any]], handle, keep: str) -> Optional[List[Dict[str, Any]]]:
+    """The files that are one picture, among all that is alike; the one that stays comes first."""
+    from services.same_picture import groups_of_one_picture
+
+    def tell(done: int, total: int) -> None:
+        handle.set_progress(processed=86 + int(13 * done / max(1, total)), total=100, message=f"Comparing pictures {done}/{total}")
+
+    found = groups_of_one_picture(
+        sorted(metadata.values(), key=_rank_of(keep), reverse=True), lambda: bool(handle.cancelled), tell
+    )
+    if found is None:
+        return None
+    return [
+        {
+            "group_id": index,
+            "similarity": 1.0,
+            "members": [{**member, "suggested_keep": place == 0} for place, member in enumerate(members)],
+        }
+        for index, members in enumerate(sorted(found, key=len, reverse=True))
+    ]
+
+
+def run_duplicate_scan(handle, threshold: float = DEFAULT_THRESHOLD, keep: str = KEEP_BEST) -> None:
+    """Bulk-job worker: scan the whole library into duplicate groups.
+
+    ``keep`` says which one of a group is suggested to stay: the best one by
+    rating and score, or the largest one.
+    """
     threshold = max(MIN_THRESHOLD, min(MAX_THRESHOLD, float(threshold)))
     ids, matrix = _load_embeddings(handle)
     if matrix is None:
         if handle.cancelled:
             return
-        result = _empty_result(threshold, embedded_count=len(ids))
+        result = {**_empty_result(threshold, embedded_count=len(ids)), "keep": keep}
         _commit_result(handle, result)
         return
     if handle.cancelled:
         return
 
-    groups = _groups_via_ann(ids, matrix, threshold, handle)
-    if groups is None and not handle.cancelled:
+    found = _groups_via_ann(ids, matrix, threshold, handle, keep)
+    if found is None and not handle.cancelled:
         handle.set_progress(processed=20, total=100, message="Searching neighbors")
-        pairs = _pairs_exact(matrix, threshold, handle)
+        pairs = _pairs_exact(matrix, min(threshold, _SAME_FROM), handle)
         if handle.cancelled:
             return
-        groups = _build_groups(ids, pairs, handle)
-    if groups is None or handle.cancelled:
+        found = _build_groups(ids, pairs, handle, keep, threshold)
+    if found is None or handle.cancelled:
+        return
+    groups, metadata = found
+    same_groups = _groups_of_one_picture(metadata, handle, keep)
+    if same_groups is None or handle.cancelled:
         return
     redundant = sum(len(g["members"]) - 1 for g in groups)
     reclaimable = sum(
@@ -647,6 +707,7 @@ def run_duplicate_scan(handle, threshold: float = DEFAULT_THRESHOLD) -> None:
         "library_id": _current_library_id(),
         "scanned_at": time.time(),
         "threshold": threshold,
+        "keep": keep,
         "summary": {
             "embedded_count": len(ids),
             "group_count": len(groups),
@@ -656,6 +717,7 @@ def run_duplicate_scan(handle, threshold: float = DEFAULT_THRESHOLD) -> None:
             **_coverage_summary(len(ids)),
         },
         "groups": groups,
+        "same_groups": same_groups,
     }
     if handle.cancelled:
         return
@@ -677,6 +739,7 @@ def _empty_result(threshold: float, embedded_count: int) -> Dict[str, Any]:
             **_coverage_summary(embedded_count),
         },
         "groups": [],
+        "same_groups": [],
     }
 
 
@@ -766,6 +829,7 @@ def load_result() -> Optional[Dict[str, Any]]:
             or data.get("version") != _RESULT_VERSION
             or data.get("library_id") != _current_library_id()
             or not isinstance(data.get("groups"), list)
+            or not isinstance(data.get("same_groups"), list)
         ):
             return None
         return data
@@ -774,7 +838,48 @@ def load_result() -> Optional[Dict[str, Any]]:
         return None
 
 
-def get_groups_page(offset: int = 0, limit: int = 50) -> Dict[str, Any]:
+def _without_gone(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The groups as they are now: a picture deleted or put into the bin since the scan is in none."""
+    import database as db
+    from library_context import current_library_sql
+
+    lib_sql, lib_params = current_library_sql()
+    asked = json.dumps([member["id"] for group in groups for member in group.get("members") or []])
+    with db.get_db() as conn:
+        rows = conn.execute(
+            f"SELECT id FROM images WHERE {lib_sql} AND id IN (SELECT value FROM json_each(?))",
+            [*lib_params, asked],
+        ).fetchall()
+    here = {int(row[0]) for row in rows}
+    left = [
+        {**group, "members": _first_stays([member for member in group.get("members") or [] if member["id"] in here])}
+        for group in groups
+    ]
+    return [group for group in left if len(group["members"]) > 1]
+
+
+def _first_stays(members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Members come best first: when the one that was to stay is gone, the next one is to stay, never none."""
+    return [{**member, "suggested_keep": place == 0} for place, member in enumerate(members)]
+
+
+def _only_alike(groups: List[Dict[str, Any]], same_groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The groups without the second files of a picture: what is left are different pictures."""
+    second = {member["id"] for group in same_groups for member in group["members"] if not member["suggested_keep"]}
+    left = [{**group, "members": [member for member in group["members"] if member["id"] not in second]} for group in groups]
+    return [group for group in left if len(group["members"]) > 1]
+
+
+def _of_kind(data: Dict[str, Any], kind: Optional[str]) -> List[Dict[str, Any]]:
+    """One picture in several files, different pictures that are alike, or (kind None) both in one as in the scan."""
+    if kind == KIND_SAME:
+        return _without_gone(data["same_groups"])
+    if kind == KIND_ALIKE:
+        return _without_gone(_only_alike(data["groups"], data["same_groups"]))
+    return _without_gone(data["groups"])
+
+
+def get_groups_page(offset: int = 0, limit: int = 50, kind: Optional[str] = None) -> Dict[str, Any]:
     """Page through the last persisted scan (group-level pagination)."""
     data = load_result()
     if data is None:
@@ -787,7 +892,16 @@ def get_groups_page(offset: int = 0, limit: int = 50) -> Dict[str, Any]:
             "limit": limit,
             "has_more": False,
         }
-    groups = data.get("groups") or []
+    groups = _of_kind(data, kind)
+    going = [member for group in groups for member in group["members"] if not member["suggested_keep"]]
+    of_each = {} if kind is None else {f"{one}_count": len(groups if one == kind else _of_kind(data, one)) for one in (KIND_SAME, KIND_ALIKE)}
+    summary = {
+        **(data.get("summary") or {}),
+        **of_each,
+        "group_count": len(groups),
+        "redundant_count": len(going),
+        "reclaimable_bytes": sum(member.get("file_size") or 0 for member in going),
+    }
     offset = max(0, int(offset))
     limit = max(1, min(int(limit), 200))
     page = groups[offset:offset + limit]
@@ -795,7 +909,8 @@ def get_groups_page(offset: int = 0, limit: int = 50) -> Dict[str, Any]:
         "available": True,
         "scanned_at": data.get("scanned_at"),
         "threshold": data.get("threshold"),
-        "summary": data.get("summary"),
+        "keep": data.get("keep", KEEP_BEST),
+        "summary": summary,
         "groups": page,
         "total_groups": len(groups),
         "offset": offset,

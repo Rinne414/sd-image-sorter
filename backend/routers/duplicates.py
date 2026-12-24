@@ -7,6 +7,8 @@ the scan runs in the background with progress + cancel via the existing
 Deletion intentionally reuses the existing trash-backed delete endpoints —
 this router only produces the review data.
 """
+from typing import Literal, Optional
+
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -27,6 +29,10 @@ class DuplicateScanRequest(BaseModel):
         ge=duplicate_group_service.MIN_THRESHOLD,
         le=duplicate_group_service.MAX_THRESHOLD,
         description="Cosine similarity floor for two images to count as near-duplicates",
+    )
+    keep: Literal["best", "largest"] = Field(
+        default="best",
+        description="Which one of a group stays: the best by rating and score, or the largest",
     )
 
 
@@ -54,9 +60,10 @@ def start_duplicate_scan(request: DuplicateScanRequest, background_tasks: Backgr
             )
         raise HTTPException(status_code=409, detail="A duplicate scan is already running")
     threshold = request.threshold
+    choice = {} if request.keep == duplicate_group_service.KEEP_BEST else {"keep": request.keep}
 
     def _worker(handle: BulkJobHandle) -> None:
-        duplicate_group_service.run_duplicate_scan(handle, threshold=threshold)
+        duplicate_group_service.run_duplicate_scan(handle, threshold=threshold, **choice)
 
     def _run_job() -> None:
         try:
@@ -93,11 +100,17 @@ The summary also carries coverage: `total_images`, `embedded_count`,
 `pending_count` and `coverage`. `exact: false` means only the embedded
 subset was compared, so a `group_count` of 0 is not a whole-library
 verdict — the pending images need embeddings before it can be.
+
+`kind=same` gives the files that are one picture (their pixels were compared:
+saved again, resized, or in another format). `kind=alike` gives different
+pictures that look alike, each picture once. Without `kind` a group holds
+everything at least as alike as the threshold, whichever of the two it is.
     """,
 )
 def get_duplicate_groups(
     offset: int = Query(default=0, ge=0),
     limit: int = Query(default=50, ge=1, le=200),
+    kind: Optional[Literal["same", "alike"]] = Query(default=None),
 ):
     """Serve the persisted duplicate groups for the review UI."""
-    return duplicate_group_service.get_groups_page(offset=offset, limit=limit)
+    return duplicate_group_service.get_groups_page(offset=offset, limit=limit, kind=kind)

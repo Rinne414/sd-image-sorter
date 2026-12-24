@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Duplicate Cleanup no longer checks different pictures for the trash**: it grouped everything at least 95% alike and checked all but one, so different pictures of one prompt were among them. What the pictures show is compared now: the files of one picture (saved again, resized or in another format) are a list of their own, and only there the extra files are checked for you. Pictures that only look alike are a second list with nothing checked.
+  - **“查重清理”不再替你勾上不同的图片**：以前只要相似度到 95% 就归成一组，除了一张全部勾好，同一组提示词出的不同图片也会混在里面。现在会比对画面内容：同一张图的多个文件（重新保存、缩放或换过格式）单独一列，只有这里会预先勾好多出来的文件；只是长得像的图片另成一列，一张都不勾。
 - **Another library starts empty**: after switching the library, the artist page, the similar pictures and Wander went on showing pictures of the last one, and an answer that was still on its way arrived in the new one. Building the similarity index also went through the pictures of every library, although the page counts only those of the open one.
   - **换图库后从头开始**：切换图库后，画师页、相似图和“漫游”以前还留着上一个图库的图，还没回来的结果也会跑进新图库。建立相似索引时，也会把所有图库的图都算一遍，而页面上数的只是当前图库的。
 - **Changing a picture's info no longer wipes the rest of it**: the form in the large view showed seed, sampler, steps and CFG as empty although the file has them. Saving any change then removed them from the file, with every other setting of a WebUI picture, and a NovelAI picture lost its negative prompt. The form now shows what the file says, and everything you did not change stays in the file to the letter.

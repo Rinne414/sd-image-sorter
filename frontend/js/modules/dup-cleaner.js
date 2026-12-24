@@ -3,9 +3,11 @@
  *
  * Whole-library near-duplicate review: start a background group scan
  * (POST /api/duplicates/scan → poll /api/bulk-jobs/{id}), then page through
- * the persisted groups (GET /api/duplicates/groups). Each group shows its
- * members side by side, best-first, with the suggested keeper highlighted
- * and everything else pre-checked for removal. Deletion reuses the existing
+ * the persisted groups (GET /api/duplicates/groups). There are two lists:
+ * the files of one picture, where everything but the suggested keeper is
+ * pre-checked for removal, and different pictures that only look alike,
+ * where nothing is. Each group shows its members side by side, best-first,
+ * with the suggested keeper highlighted. Deletion reuses the existing
  * trash-backed pipeline (POST /api/images/delete-selected) — large batches
  * opt into the durable background job automatically.
  */
@@ -15,8 +17,11 @@
     const PAGE_SIZE = 40;
     const POLL_MS = 1000;
     const BACKGROUND_DELETE_THRESHOLD = 500;
+    const SAME = 'same';
+    const ALIKE = 'alike';
 
     const STATE = {
+        kind: SAME,
         offset: 0,
         totalGroups: 0,
         summary: null,
@@ -58,7 +63,7 @@
     async function open({ scan = false } = {}) {
         window.App?.showModal?.('dup-cleaner-modal');
         await reattachRunningScan();
-        await loadGroups(true);
+        await loadFirstGroups();
         if (scan && !STATE.activeJobId) await startScan();
     }
 
@@ -127,7 +132,7 @@
                 STATE.activeJobId = null;
                 setScanUiRunning(false);
                 if (job.status === 'done') {
-                    await loadGroups(true);
+                    await loadFirstGroups();
                     if (scanCoverageIncomplete(STATE.summary)) {
                         showToast(formatIncompleteScanToast(STATE.summary), 'warning');
                     } else {
@@ -173,16 +178,31 @@
     // Groups rendering
     // ------------------------------------------------------------------
 
+    // The files of one picture first; without any, the pictures that are alike.
+    async function loadFirstGroups() {
+        STATE.kind = SAME;
+        await loadGroups(true);
+        const counts = STATE.summary || {};
+        if (counts.same_count === 0 && counts.alike_count > 0) await showKind(ALIKE);
+    }
+
+    async function showKind(kind) {
+        STATE.kind = kind;
+        await loadGroups(true);
+    }
+
     async function loadGroups(reset) {
         if (reset) {
             STATE.offset = 0;
             const container = $('dup-groups');
             if (container) container.replaceChildren();
         }
+        const kind = STATE.kind;
         try {
-            const r = await fetch(`/api/duplicates/groups?offset=${STATE.offset}&limit=${PAGE_SIZE}`);
+            const r = await fetch(`/api/duplicates/groups?offset=${STATE.offset}&limit=${PAGE_SIZE}&kind=${kind}`);
             if (!r.ok) throw new Error(`groups ${r.status}`);
             const data = await r.json();
+            if (kind !== STATE.kind) return;
             renderSummary(data);
             if (data.available) renderGroups(data.groups || []);
             STATE.totalGroups = data.total_groups || 0;
@@ -208,8 +228,19 @@
         emptyBox.hidden = true;
         summaryBox.hidden = false;
         writeSummaryText(s);
+        writeKinds(s);
         const applyAll = $('btn-dup-apply-all');
         if (applyAll) applyAll.hidden = !(s.group_count > 0);
+    }
+
+    function writeKinds(summary) {
+        const write = (button, kind, text) => {
+            if (!button) return;
+            button.textContent = text;
+            button.setAttribute('aria-pressed', String(STATE.kind === kind));
+        };
+        write($('btn-dup-kind-same'), SAME, t('dup.kindSame', 'One picture, several files ({count})', { count: summary.same_count ?? 0 }));
+        write($('btn-dup-kind-alike'), ALIKE, t('dup.kindAlike', 'Only alike ({count})', { count: summary.alike_count ?? 0 }));
     }
 
     function renderGroups(groups) {
@@ -227,10 +258,12 @@
         header.className = 'dup-group-header';
         const title = document.createElement('span');
         title.className = 'dup-group-title';
-        title.textContent = t('dup.groupTitle', '{count} images · similarity ≥ {sim}%', {
-            count: group.members.length,
-            sim: Math.round((group.similarity || 0) * 100),
-        });
+        title.textContent = STATE.kind === SAME
+            ? t('dup.groupTitleSame', '{count} files of one picture', { count: group.members.length })
+            : t('dup.groupTitle', '{count} images · similarity ≥ {sim}%', {
+                count: group.members.length,
+                sim: Math.round((group.similarity || 0) * 100),
+            });
         header.appendChild(title);
 
         const actions = document.createElement('div');
@@ -272,7 +305,7 @@
         checkbox.className = 'dup-member-check';
         checkbox.dataset.imageId = String(member.id);
         checkbox.dataset.suggestedKeep = member.suggested_keep ? '1' : '0';
-        checkbox.checked = !member.suggested_keep;
+        checkbox.checked = STATE.kind === SAME && !member.suggested_keep;
         box.appendChild(checkbox);
 
         const link = document.createElement('a');
@@ -355,12 +388,19 @@
         if (!STATE.summary || STATE.deleting) return;
         const redundant = STATE.summary.redundant_count || 0;
         if (redundant === 0) return;
+        const kind = STATE.kind;
         const confirmed = await window.App.confirmAsync({
-            message: t(
-                'dup.confirmApplyAll',
-                'Keep the suggested best image of EVERY group and move the other {count} images to the trash?',
-                { count: redundant },
-            ),
+            message: kind === SAME
+                ? t(
+                    'dup.confirmApplyAll',
+                    'Keep the suggested best image of EVERY group and move the other {count} images to the trash?',
+                    { count: redundant },
+                )
+                : t(
+                    'dup.confirmApplyAllAlike',
+                    'These are different pictures that only look alike. Keep one of EVERY group and move the other {count} images to the trash?',
+                    { count: redundant },
+                ),
         });
         if (!confirmed) return;
 
@@ -370,7 +410,7 @@
         try {
             let offset = 0;
             for (;;) {
-                const r = await fetch(`/api/duplicates/groups?offset=${offset}&limit=200`);
+                const r = await fetch(`/api/duplicates/groups?offset=${offset}&limit=200&kind=${kind}`);
                 if (!r.ok) throw new Error(`groups ${r.status}`);
                 const data = await r.json();
                 (data.groups || []).forEach((g) => g.members.forEach((m) => {
@@ -509,6 +549,14 @@
             );
             return;
         }
+        if (STATE.kind === ALIKE) {
+            text.textContent = t(
+                'dup.summaryAlike',
+                '{groups} groups of different pictures that look alike. Nothing is checked for you.',
+                summaryParams(s),
+            );
+            return;
+        }
         text.textContent = t(
             'dup.summary',
             '{groups} groups · {redundant} redundant images · ~{bytes} reclaimable',
@@ -520,7 +568,10 @@
         if (!STATE.summary) return;
         STATE.summary.group_count = Math.max(0, (STATE.summary.group_count || 0) - 1);
         STATE.summary.redundant_count = Math.max(0, (STATE.summary.redundant_count || 0) - removedCount);
+        const own = `${STATE.kind}_count`;
+        STATE.summary[own] = Math.max(0, (STATE.summary[own] || 0) - 1);
         writeSummaryText(STATE.summary);
+        writeKinds(STATE.summary);
     }
 
     // ------------------------------------------------------------------
@@ -538,6 +589,11 @@
         $('btn-dup-cancel-scan')?.addEventListener('click', cancelScan);
         $('btn-dup-load-more')?.addEventListener('click', () => loadGroups(false));
         $('btn-dup-apply-all')?.addEventListener('click', applyAllSuggestions);
+        $('btn-dup-kind-same')?.addEventListener('click', () => showKind(SAME));
+        $('btn-dup-kind-alike')?.addEventListener('click', () => showKind(ALIKE));
+        document.addEventListener('languageChanged', () => {
+            if (STATE.summary) loadGroups(true);
+        });
     }
 
     if (document.readyState === 'loading') {

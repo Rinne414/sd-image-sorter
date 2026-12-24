@@ -8023,11 +8023,15 @@
                     </div>
                 </div>
                 <div class="dup-summary" id="dup-summary" hidden>
+                    <div class="dup-kinds" role="group" aria-label="Duplicate Cleanup" data-i18n-aria="dup.title">
+                        <button class="btn btn-ghost btn-small" id="btn-dup-kind-same" type="button" aria-pressed="true"></button>
+                        <button class="btn btn-ghost btn-small" id="btn-dup-kind-alike" type="button" aria-pressed="false"></button>
+                    </div>
                     <span id="dup-summary-text"></span>
                     <button class="btn btn-primary btn-small" id="btn-dup-apply-all" type="button" data-i18n="dup.applyAll">Keep best everywhere…</button>
                 </div>
                 <div class="dup-empty" id="dup-empty">
-                    <p data-i18n="dup.emptyIntro">Scan the whole library for groups of near-duplicates. Each group suggests one keeper, judged by your star rating, then aesthetic score, resolution and file size. Compare side by side and move the rest to the trash.</p>
+                    <p data-i18n="dup.emptyIntro">Scan the whole library for two kinds of groups: one picture in several files (saved again, resized or in another format; what they show is compared), and different pictures that only look alike. Each group suggests one keeper, judged by your star rating, then aesthetic score, resolution and file size. Only the extra files of one picture are checked for you; compare side by side and move them to the trash.</p>
                     <p class="dup-empty-hint" data-i18n="dup.needEmbeddings">Needs the CLIP index. If the scan reports none, build it in Similar first.</p>
                 </div>
                 <div class="dup-groups" id="dup-groups"></div>

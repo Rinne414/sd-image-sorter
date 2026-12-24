@@ -82,6 +82,23 @@
     font-size: 0.92rem;
 }
 
+.dup-kinds {
+    display: inline-flex;
+    flex: none;
+    gap: 6px;
+}
+
+#dup-summary .dup-kinds .btn[aria-pressed="true"],
+#dup-summary .dup-kinds .btn[aria-pressed="true"]:hover {
+    border-color: var(--accent-primary);
+    background: rgba(var(--accent-rgb), 0.16);
+    color: var(--text-primary);
+}
+
+#dup-summary-text {
+    flex: 1 1 auto;
+}
+
 .dup-empty {
     padding: 18px 6px;
     color: var(--text-secondary);

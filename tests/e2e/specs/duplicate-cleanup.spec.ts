@@ -55,7 +55,7 @@ function runBackendScript(script: string): string {
   }).toString('utf8').trim()
 }
 
-/** 3 near-identical + 1 unrelated + a 0°/17°/34° chain; returns inserted ids. */
+/** One picture in 3 files + 1 unrelated + a 0°/17°/34° chain of different pictures; returns inserted ids. */
 function resetFixture(): number[] {
   const script = `
 import json
@@ -94,7 +94,9 @@ with sqlite3.connect(db_path) as conn:
     for index, (vec, rating) in enumerate(zip(vecs, ratings), start=1):
         filename = f"v350-dup-{index}.png"
         image_path = (root / filename).resolve()
-        Image.new("RGB", (64, 64), color=(30 * index, 120, 90)).save(image_path)
+        shown = 1 if index <= 3 else index
+        noise = np.random.default_rng(shown).integers(0, 255, (8, 8, 3), dtype=np.uint8)
+        Image.fromarray(noise).resize((64, 64), Image.NEAREST).save(image_path)
         cur.execute(
             """
             INSERT INTO images (
@@ -204,7 +206,9 @@ test('review modal renders groups; keep-best sends exactly the losers to the tra
   })
   await expect(group).toBeVisible({ timeout: 10_000 })
 
-  // Keeper badge on the 5-star member; losers pre-checked.
+  // The files of one picture come first: keeper badge on the 5-star member, the others pre-checked.
+  await expect(page.locator('#btn-dup-kind-same')).toHaveAttribute('aria-pressed', 'true')
+  await expect(group.locator('.dup-group-title')).toHaveText('3 files of one picture')
   const keeper = group.locator('.dup-member.is-keeper')
   await expect(keeper).toHaveCount(1)
   await expect(keeper.locator('input.dup-member-check')).not.toBeChecked()
@@ -247,13 +251,17 @@ test('transitive similarity never sends the non-matching endpoint to trash', asy
   const group = page.locator('.dup-group', {
     has: page.locator(`input[data-image-id="${chainIds[0]}"]`),
   })
+  await expect(page.locator('.dup-group').first()).toBeVisible({ timeout: 10_000 })
+  await expect(group).toHaveCount(0)
+  await page.locator('#btn-dup-kind-alike').click()
   await expect(group).toBeVisible({ timeout: 10_000 })
   const memberIds = await group.locator('input.dup-member-check').evaluateAll((inputs) =>
     inputs.map((input) => Number((input as HTMLInputElement).dataset.imageId)),
   )
   expect(memberIds).toEqual(chainIds.slice(0, 2))
   await expect(group.locator(`input[data-image-id="${chainIds[2]}"]`)).toHaveCount(0)
-  await expect(group.locator('input.dup-member-check:checked')).toHaveCount(1)
+  // Different pictures: the program checks none of them.
+  await expect(page.locator('.dup-groups input.dup-member-check:checked')).toHaveCount(0)
 
   let deleteBody: any = null
   await page.route('**/api/images/delete-selected', async (route) => {

@@ -25,6 +25,7 @@ _PREVIOUS_RESULT = {
     "version": dgs._RESULT_VERSION,
     "library_id": "main",
     "groups": [],
+    "same_groups": [],
     "marker": "previous",
 }
 _PREVIOUS_RESULT_JSON = json.dumps(_PREVIOUS_RESULT, separators=(",", ":"))
@@ -522,6 +523,42 @@ def test_temp_cleanup_failure_is_explicit(tmp_path):
         match="Failed to clean duplicate-group temp file",
     ):
         dgs._cleanup_temp_file(temp_directory, "cancelled result commit")
+
+
+def test_the_largest_one_stays_when_that_is_asked_for(dup_env, monkeypatch):
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    _seed_library(dup_env)
+
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95, keep="largest")
+
+    [group] = dgs.get_groups_page()["groups"]
+    staying = [member for member in group["members"] if member["suggested_keep"]]
+    # id 1 has five stars, id 3 is the largest file.
+    assert [member["id"] for member in staying] == [3]
+
+
+def test_a_picture_gone_since_the_scan_is_in_no_group(dup_env, monkeypatch):
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    _seed_library(dup_env)
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95)
+    [group] = dgs.get_groups_page()["groups"]
+    ids = [member["id"] for member in group["members"]]
+
+    conn = dup_env.get_connection()
+    try:
+        conn.execute("UPDATE images SET library_id = 'bin-main' WHERE id = ?", (ids[-1],))
+        conn.commit()
+        page = dgs.get_groups_page()
+        assert [member["id"] for member in page["groups"][0]["members"]] == ids[:-1]
+        assert page["summary"]["redundant_count"] == len(ids) - 2
+
+        conn.executemany("DELETE FROM images WHERE id = ?", [(each,) for each in ids[1:]])
+        conn.commit()
+    finally:
+        conn.close()
+    page = dgs.get_groups_page()
+    assert page["groups"] == []
+    assert page["summary"]["group_count"] == 0
 
 
 def test_groups_page_pagination_and_missing_state(dup_env, monkeypatch):
