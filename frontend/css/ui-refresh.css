@@ -14482,8 +14482,8 @@ p.modal-change-seed {
 }
 
 #compare-two-modal .compare-two-content {
-    width: min(1720px, calc(var(--ui-vw, 1vw) * 100 - 48px));
-    height: calc(var(--ui-vh, 1vh) * 100 - 48px);
+    width: min(1720px, calc(var(--ui-vw) * 100 - 48px));
+    height: calc(var(--ui-vh) * 100 - 48px);
     max-width: none;
     max-height: none;
     display: flex;
@@ -14605,7 +14605,7 @@ p.modal-change-seed {
     flex: none;
     flex-flow: row wrap;
     gap: 6px 28px;
-    max-height: calc(var(--ui-vh, 1vh) * 32);
+    max-height: calc(var(--ui-vh) * 32);
     overflow-y: auto;
 }
 
