@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **Batch tag editor shows what will change**: the preview was raw data. It is a sentence now ("10 of 613 images would change") with the first five pictures beside it, the old tag struck out and the new one in green. The window says whether it works on the whole library, on what is filtered now or on the selected pictures, with their number, and a run that would change nothing cannot be applied.
+  - **批量改标签先看得到会改什么**：以前预览是一段原始数据。现在是一句话（“613 张图里会改 10 张”），下面列出前五张图，旧标签划掉、新标签用绿色显示。窗口会写明是对整个图库、现在筛出来的图还是选中的图，以及一共几张；没有东西要改时不能按应用。
+- **Comparing two pictures, large**: "Compare these two" shows both as large as the window allows. A click or the wheel enlarges both at the same place, also with the keyboard, and each picture can be kept or opened from there. Long lists of differences are cut to the first ones, with a button for the rest.
+  - **大图比较两张图**：“比较这两张”会把两张图尽量放大。点一下或滚动滚轮，两张会同时放大到同一个位置，用键盘也可以；还能直接收藏或打开其中一张。不同之处很多时先列出前几项，按一下看全部。
 - **Choose which models to download**: "Download recommended models" named a dozen files in one sentence and took all of them or none. It is a list now: what each model is for, how big it is, a tick box for each, and the total of what is ticked.
   - **下载前先挑模型**：“下载推荐模型”以前把十几个文件写在一句话里，只能全要或全不要。现在是一张清单：每个模型做什么用、多大，逐个勾选，下面写出已勾选的总大小。
 - **A selection survives more**: another sort order keeps it, also for pictures further down than what is loaded; after "select all", a click takes out one picture instead of dropping all the others; and other results only drop the pictures that are no longer in them. "Select all" also works in random order, and the question that came up above 10,000 pictures is gone.
@@ -34,6 +38,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Editing a picture's info really changes the file**: emptying the prompt of a JPG or WebP left the old one inside, where every other program still read it, and NovelAI and WebUI pictures kept a hidden copy in their pixels. Both are changed now. After saving, the program reads the file again and says when something is left, such as the workflow of a ComfyUI picture. The change can be undone, and the file is then the same as before to the last byte.
+  - **改图片信息会真的改到文件**：以前清空 JPG 或 WebP 的提示词，旧的仍留在文件里，别的程序照样读得到；NovelAI 和 WebUI 的图还在像素里藏了一份。现在两处都会改。保存后程序会重新读一次文件，还有东西留下时会说明，例如 ComfyUI 图里的工作流。改完可以撤销，文件会恢复到和原来完全相同。
+- **"Choose models to download" at once**: right after opening the Model Center a press on the button did nothing until the list below had loaded.
+  - **“选要下载的模型”马上有反应**：以前刚打开模型中心时，要等下面的列表载入完，按这个按钮才有用。
+- **Leftover English in the Chinese interface**: the translation services in the training page, the Civitai heading in the large view and the line about loaded models in Settings.
+  - **中文界面里剩下的英文**：训练页的翻译服务、大图里的 Civitai 标题，以及设置里关于已载入模型的那一行，现在都是中文。
 - **A picture can no longer run code in the program**: names in a picture's data (LoRA, model, sampler) were put into the Read Image page in a way that let a quote in the name end the text and add code after it. A picture made for that could have run its code when the mouse passed over the name. Names are only ever text now, and the browser is told to run the program's own files and nothing else, so such code would not run even if a page got it wrong again.
   - **图片再也不能在程序里运行代码**：图片数据里的名称（LoRA、模型、采样器）放进“读图”页时，名称里的引号可以让后面的文字变成代码；别人特意做的图片，鼠标划过那个名称就可能运行它。现在名称永远只是文字，浏览器也只允许运行程序自己的文件，就算以后哪个页面又出错，这样的代码也不会运行。
 - **One crafted picture can no longer freeze the program**: 28 rules that read prompts and picture data took far longer the longer the text was, so a picture with a hundred thousand signs in its prompt could hold the whole program for minutes. Every rule reads each sign once now. On the way: words between `>_<` and a LoRA in the same prompt are found when you search for them.

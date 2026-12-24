@@ -256,7 +256,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `note.py`: no prefix of its own, 1 route; PATCH /images/{image_id}/note: the user's own note on a picture.
 - `repair.py`: no prefix of its own, 7 routes; Reconnect/repair endpoints: reconnect-missing/* · repair-candidates · repair-confirm (decomposed from...
 - `selection.py`: no prefix of its own, 2 routes; Selection-token endpoints: selection-token · selection-chunk (decomposed from routers/images.py).
-- `serving.py`: no prefix of its own, 9 routes; File-serving + misc endpoints: save-edited · image-file · image-thumbnail · image-preview-by-path ·...
+- `serving.py`: no prefix of its own, 10 routes; File-serving + misc endpoints: save-edited · image-file · image-thumbnail · image-preview-by-path ·...
 
 ## Services (`backend/services/`)
 
@@ -316,6 +316,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `duplicate_group_service.py`: Near-duplicate GROUP scanning for the cleanup workflow (v3.5.0 Tier 1).
 - `eagle_import.py`: Bring an Eagle library into the open library, in place. (tests: `test_eagle_import.py`)
 - `eagle_library.py`: Read an Eagle library folder: what its items are and what the user gave them. (tests: `test_eagle_library.py`)
+- `edited_originals.py`: A picture as it was before its info was edited in place, kept so that Undo brings back the very same file.
 - `english_endings.py`: English words without their endings: "dresses" is dress, "sitting" is sit. (tests: `test_english_endings.py`)
 - `entry_stats_service.py`: Entry-page stats (v4.0 Aurora — backend API delta #4).
 - `everyday_names.py`: The words people say for the most used tags, in Chinese, Japanese and English. (tests: `test_everyday_names.py`)
@@ -334,6 +335,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `generation_diff.py`: What changed between two pictures: the question asked while iterating. (tests: `test_generation_diff.py`)
 - `generator_formats.py`: Text and JSON formats a generator reads back (Send to generator).
 - `generator_recipe.py`: Send a picture back to its generator: read its recipe, save or queue it. (tests: `test_generator_recipe.py`)
+- `hidden_prompt.py`: The copy of the prompt that NovelAI and WebUI hide in the lowest bit of the pixels.
 - `image_metadata_records.py`: Reader edits written back in the image's own metadata format.
 - `image_metadata_writer.py`: Helpers for saving edited Reader metadata into image files.
 - `image_quality_scores.py`: CPU-only picture quality scores for the dataset Check step. (tests: `test_image_quality_scores.py`)
@@ -563,6 +565,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `look.js`: look.js - which look the classic interface wears, set before the page paints.
 - `manual-sort.js`: SD Image Sorter - Manual Sort module (servable shim).
 - `mass-tag-editor.js`: SD Image Sorter — Mass Tag Editor (v3.2.1+)
+- `mass-tag-result.js`: mass-tag-result.js - what the batch tag window says about a run: how many
 - `media-censor.js`: SD Image Sorter - GIF / video auto-censor dialog (Censor page).
 - `nav-history.js`: Browser Back and the mouse back button go up one level, like Esc: the
 - `obfuscate-engine.js`: Client-side image obfuscation engine.
@@ -733,7 +736,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `generator-note.js`: gallery/generator-note.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `lifecycle-a11y.js`: gallery/lifecycle-a11y.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `list-render.js`: gallery/list-render.js — gallery.js decomposition (verbatim Object.assign mixin).
-- `metadata-editor.js`: gallery/metadata-editor.js — gallery.js decomposition (verbatim Object.assign mixin).
+- `metadata-editor.js`: gallery/metadata-editor.js — change the info inside a picture file from the large view, with an exact undo.
 - `metadata-parse.js`: gallery/metadata-parse.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `modal-analysis.js`: gallery/modal-analysis.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `modal-changes.js`: The viewer's "Changed from the picture before" section.
@@ -1042,9 +1045,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 560 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 561 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 253 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 254 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

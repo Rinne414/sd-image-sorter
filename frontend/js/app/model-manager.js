@@ -2,6 +2,20 @@
  * Model Manager opener and bulk download flows.
  * Classic script sharing the app global lexical environment.
  */
+
+/** The button stands in the page from the start; it is wired once. */
+function _wireBulkDownloadButton() {
+    const button = $('#btn-bulk-download-models');
+    if (!button || button.dataset.bulkBound) return;
+    button.dataset.bulkBound = '1';
+    button.addEventListener('click', () => {
+        promptBulkDownloadModels().catch((err) => {
+            console.error('Bulk download flow failed', err);
+            showToast(formatUserError(err, appT('models.bulkFailed', 'Bulk download failed')), 'error');
+        });
+    });
+}
+
 async function openModelManager(initialTab) {
     // Remove first-run pulse indicator once user has found the button
     const setupBtn = $('#btn-open-model-manager');
@@ -36,6 +50,9 @@ async function openModelManager(initialTab) {
     window.ModelSources?.open();
     window.NetworkProxy?.open();
 
+    // Before the status is asked for: that takes seconds, and a press meanwhile must count.
+    _wireBulkDownloadButton();
+
     try {
         const result = await API.getModelStatus();
         renderModelManager(result.models || []);
@@ -47,20 +64,6 @@ async function openModelManager(initialTab) {
 
     if (typeof maybeResumePrepareQueue === 'function') {
         maybeResumePrepareQueue();
-    }
-
-    // Wire the "Download all" button. Idempotent — re-binding on each
-    // openModelManager() call is fine because the previous handler was
-    // removed when the DOM survived (the button is static markup).
-    const bulkBtn = $('#btn-bulk-download-models');
-    if (bulkBtn && !bulkBtn.dataset.bulkBound) {
-        bulkBtn.dataset.bulkBound = '1';
-        bulkBtn.addEventListener('click', () => {
-            promptBulkDownloadModels().catch((err) => {
-                console.error('Bulk download flow failed', err);
-                showToast(formatUserError(err, appT('models.bulkFailed', 'Bulk download failed')), 'error');
-            });
-        });
     }
 }
 

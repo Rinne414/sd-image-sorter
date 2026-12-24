@@ -1923,6 +1923,13 @@ html.gallery-comfort-room .filter-sidebar {
     min-width: min(100%, 340px);
 }
 
+/* "No matches" with its longest text (the offer of the model that looks at the
+   pictures) fits a 1366 x 768 screen. */
+#gallery-empty-state .empty-state-card:not(.empty-state-onboarding) {
+    gap: clamp(8px, calc(1.5 * var(--ui-vh)), 16px);
+    padding-block: clamp(16px, calc(3 * var(--ui-vh)), 48px);
+}
+
 /* No single character left alone on the hint's last line. */
 #gallery-empty-state .empty-state-card > p {
     text-wrap: balance;
