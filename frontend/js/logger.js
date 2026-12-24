@@ -71,7 +71,7 @@
         if (!leavingSince || Date.now() - leavingSince > LEAVING_GRACE_MS) return false;
         return args.some((arg) => arg && (
             arg.name === 'AbortError'
-            || (arg instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(arg.message || ''))
+            || window.ServerWatch?.isNetworkFailure(arg)
         ));
     }
 

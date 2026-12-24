@@ -220,6 +220,41 @@ function setTaggingUiState(isRunning) {
     }
 }
 
+/** The list of taggers in the language of the page; the chosen one stays chosen. */
+function drawTaggerModelOptions() {
+    const select = $('#tag-model-select');
+    if (!select || !_taggerCatalogDefaultModel) return;
+    const chosen = select.value;
+    const options = _taggerModelCatalog.map((model) => {
+        const name = model.name || model.path || 'unknown-model';
+        // Option text stays as is (the picker reads "(Recommended)" from
+        // it); the tooltip uses the UI language's best-for line.
+        const localizedBestFor = window.getTaggerModelMetaForV321?.(name)?.best_for || model.best_for;
+        const bestFor = localizedBestFor ? ` - ${localizedBestFor}` : '';
+        const recommended = model.recommended ? ' (Recommended)' : '';
+        const disabled = model.disabled ? ' (Unavailable)' : '';
+        const disabledAttr = model.disabled ? ' disabled aria-disabled="true"' : '';
+        const title = model.disabled && model.disabled_reason
+            ? `${name}${bestFor} - ${model.disabled_reason}`
+            : `${name}${bestFor}`;
+        return `<option value="${escapeHtml(name)}" title="${escapeHtml(title)}"${disabledAttr}>${escapeHtml(name)}${recommended}${disabled}</option>`;
+    });
+    options.push(`<option value="custom">${escapeHtml(appT('modal.tagCustomModel', 'Custom Local Model...'))}</option>`);
+    // v3.2.1: add VLM (Natural Language) backend as a primary tagger choice
+    const _vg = window.I18n?.t?.('modal.tagGroupVlm');
+    const vlmGroupLabel = (_vg && _vg !== 'modal.tagGroupVlm') ? _vg : 'VLM Captioning (Natural Language)';
+    const _vm = window.I18n?.t?.('modal.tagModelVlm');
+    const vlmOptionLabel = (_vm && _vm !== 'modal.tagModelVlm') ? _vm : 'VLM (Cloud API or Local Ollama)';
+    options.push(
+        `<optgroup label="${escapeHtml(vlmGroupLabel)}">` +
+        `<option value="vlm">${escapeHtml(vlmOptionLabel)}</option>` +
+        '</optgroup>'
+    );
+
+    select.innerHTML = options.join('');
+    select.value = chosen;
+}
+
 async function loadTaggerModels() {
     const select = $('#tag-model-select');
     if (!select) return;
@@ -244,33 +279,7 @@ async function loadTaggerModels() {
                 .map((model) => [normalizeTaggerModelName(model.name, defaultModel), model])
         );
 
-        const options = models.map((model) => {
-            const name = model.name || model.path || 'unknown-model';
-            // Option text stays as is (the picker reads "(Recommended)" from
-            // it); the tooltip uses the UI language's best-for line.
-            const localizedBestFor = window.getTaggerModelMetaForV321?.(name)?.best_for || model.best_for;
-            const bestFor = localizedBestFor ? ` - ${localizedBestFor}` : '';
-            const recommended = model.recommended ? ' (Recommended)' : '';
-            const disabled = model.disabled ? ' (Unavailable)' : '';
-            const disabledAttr = model.disabled ? ' disabled aria-disabled="true"' : '';
-            const title = model.disabled && model.disabled_reason
-                ? `${name}${bestFor} - ${model.disabled_reason}`
-                : `${name}${bestFor}`;
-            return `<option value="${escapeHtml(name)}" title="${escapeHtml(title)}"${disabledAttr}>${escapeHtml(name)}${recommended}${disabled}</option>`;
-        });
-        options.push('<option value="custom">Custom Local Model...</option>');
-        // v3.2.1: add VLM (Natural Language) backend as a primary tagger choice
-        const _vg = window.I18n?.t?.('modal.tagGroupVlm');
-        const vlmGroupLabel = (_vg && _vg !== 'modal.tagGroupVlm') ? _vg : 'VLM Captioning (Natural Language)';
-        const _vm = window.I18n?.t?.('modal.tagModelVlm');
-        const vlmOptionLabel = (_vm && _vm !== 'modal.tagModelVlm') ? _vm : 'VLM (Cloud API or Local Ollama)';
-        options.push(
-            `<optgroup label="${escapeHtml(vlmGroupLabel)}">` +
-            `<option value="vlm">${escapeHtml(vlmOptionLabel)}</option>` +
-            '</optgroup>'
-        );
-
-        select.innerHTML = options.join('');
+        drawTaggerModelOptions();
         const savedDefaults = AppPreferences.getTaggerDefaults();
         const savedModel = getAvailableTaggerOptionValue(savedDefaults?.modelName);
         const currentModel = getAvailableTaggerOptionValue(currentValue);

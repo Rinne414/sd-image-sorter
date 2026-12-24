@@ -127,7 +127,7 @@ Object.assign(window.ArtistIdent, {
                     <span>${this._escapeHtml(summary)}</span>
                     ${detailItems.length ? `
                         <details class="model-health-details">
-                            <summary>${this._escapeHtml(this.tText('Technical details', '技术细节'))}</summary>
+                            <summary class="fold-row">${this._escapeHtml(this.tText('Technical details', '技术细节'))}</summary>
                             <ul>${detailItems.map((item) => `<li>${this._escapeHtml(item)}</li>`).join('')}</ul>
                         </details>
                     ` : ''}

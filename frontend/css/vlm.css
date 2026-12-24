@@ -104,7 +104,7 @@
 
 /* Wider modal-large export shell so the LoRA + preview grid breathes */
 .batch-export-shell {
-    width: min(1280px, calc(100vw - 40px));
+    width: min(1280px, calc(var(--ui-viewport-width) - 40px));
     max-width: 1280px;
 }
 
@@ -308,13 +308,7 @@
 }
 
 .export-preview-list {
-    margin-top: 10px;
-    max-height: min(62vh, 700px);
-    overflow: visible;
-    border-radius: var(--radius-md);
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    padding: 6px;
+    margin-top: 8px;
 }
 
 /* P1-17 trait-pruning checklist (modules/trait-pruner.js), rendered inline
@@ -382,12 +376,19 @@
     margin-top: 10px;
 }
 
+.export-preview-message {
+    margin: 0;
+    padding: 12px;
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.export-preview-message.is-error {
+    color: var(--accent-danger);
+}
+
 .export-preview-save-note {
-    margin: 0 0 6px;
-    padding: 7px 9px;
-    border-radius: var(--radius-sm);
-    background: rgba(var(--accent-secondary-rgb), 0.08);
-    border: 1px solid rgba(var(--accent-secondary-rgb), 0.22);
+    margin: 0 0 10px;
     color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.35;
@@ -397,12 +398,8 @@
     display: grid;
     grid-template-columns: minmax(240px, 0.8fr) minmax(460px, 1.55fr) minmax(280px, 0.95fr);
     gap: 10px;
-    height: min(56vh, 630px);
+    height: min(calc(56 * var(--ui-vh)), 630px);
     min-height: 430px;
-}
-
-.batch-export-grid[data-content-mode="template"] .export-preview-list {
-    max-height: none;
 }
 
 .batch-export-grid[data-content-mode="template"] .export-preview-workbench {
@@ -413,7 +410,7 @@
 
 .batch-export-grid[data-content-mode="template"] .export-preview-queue,
 .batch-export-grid[data-content-mode="template"] .export-preview-editor {
-    height: min(44vh, 500px);
+    height: min(calc(44 * var(--ui-vh)), 500px);
     min-height: 360px;
 }
 
@@ -525,16 +522,17 @@
     flex: 1;
 }
 
+/* 60 px, the step of the list (ITEM_HEIGHT in v321/preview-queue.js). */
 .export-preview-queue-item {
     display: grid;
     position: relative;
-    grid-template-columns: 64px minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: 48px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
     width: 100%;
-    min-height: 76px;
-    height: auto;
+    height: 60px;
     box-sizing: border-box;
-    padding: 6px;
+    padding: 0 6px;
     border: 1px solid transparent;
     border-radius: var(--radius-sm);
     background: transparent;
@@ -560,8 +558,8 @@
 }
 
 .export-preview-queue-item .export-preview-thumb {
-    width: 64px;
-    height: 64px;
+    width: 48px;
+    height: 48px;
 }
 
 .export-preview-queue-copy {
@@ -569,7 +567,7 @@
     flex-direction: column;
     justify-content: center;
     min-width: 0;
-    gap: 2px;
+    line-height: 1.35;
 }
 
 .export-preview-queue-copy span,
@@ -615,7 +613,7 @@
 
 .export-preview-current {
     display: grid;
-    grid-template-columns: 86px minmax(0, 1fr);
+    grid-template-columns: 86px minmax(0, 1fr) auto;
     gap: 10px;
     align-items: center;
 }
@@ -672,7 +670,7 @@
 }
 
 .export-preview-main-textarea {
-    min-height: 142px;
+    min-height: 92px;
     resize: none;
 }
 
@@ -739,7 +737,7 @@
 }
 .export-preview-captype-btn.is-active {
     background: rgba(var(--accent-secondary-rgb), 0.18);
-    color: var(--accent-secondary);
+    color: var(--text-primary);
 }
 .export-preview-captype-bulk {
     display: inline-flex;
@@ -814,7 +812,7 @@
 
 .export-preview-token-list {
     overflow-y: auto;
-    min-height: 0;
+    min-height: 58px;
     max-height: 165px;
     padding-right: 2px;
 }
@@ -885,8 +883,11 @@
     gap: 6px;
 }
 
+/* Name at the left, number at the right: nothing is cut, and none of them ends
+   up alone in a second row. */
 .export-preview-stat-grid {
-    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+    grid-template-columns: 1fr;
+    gap: 2px;
 }
 
 .export-preview-cleanup-grid {
@@ -894,35 +895,25 @@
 }
 
 .export-preview-stat {
-    min-width: 0;
-    padding: 5px 6px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border-color);
-    background: var(--bg-card-solid);
-}
-
-.export-preview-stat.warn {
-    /* Aurora: health-check warnings read as amber, not the blue next-action. */
-    border-color: rgba(var(--warning-rgb), 0.5);
-    background: rgba(var(--warning-rgb), 0.1);
-}
-
-.export-preview-stat span,
-.export-preview-stat strong {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
 .export-preview-stat span {
-    color: var(--text-muted);
-    font-size: var(--fs-footnote);
+    color: var(--text-secondary);
 }
 
 .export-preview-stat strong {
     color: var(--text-primary);
-    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+
+.export-preview-stat.warn strong {
+    color: var(--warning);
 }
 
 .export-preview-cleanup-row {
@@ -957,7 +948,7 @@
 
 .export-preview-tag-form {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
     padding: 9px 10px;
     border-top: 1px solid var(--border-color);
@@ -1078,7 +1069,7 @@
 
 @media (max-width: 760px) {
     .batch-export-shell {
-        width: min(100vw - 16px, 100%);
+        width: min(var(--ui-viewport-width) - 16px, 100%);
     }
 
     .export-preview-header {
@@ -1485,7 +1476,7 @@
 }
 
 .vlm-debug-chat-shell {
-    max-width: min(980px, calc(100vw - 40px));
+    max-width: min(980px, calc(var(--ui-viewport-width) - 40px));
 }
 
 .vlm-debug-chat-actions {
@@ -1498,7 +1489,7 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    max-height: min(68vh, 680px);
+    max-height: min(calc(68 * var(--ui-vh)), 680px);
     overflow-y: auto;
     padding-right: 4px;
 }
@@ -1677,10 +1668,10 @@
    The previous inline pane keeps its state and is shown again on close. */
 
 #caption-editor-modal .modal-content.caption-editor-shell {
-    width: min(1600px, calc(100vw - 32px));
+    width: min(1600px, calc(var(--ui-viewport-width) - 32px));
     max-width: 1600px;
-    height: calc(100vh - 32px);
-    max-height: calc(100vh - 32px);
+    height: calc(var(--ui-viewport-height) - 32px);
+    max-height: calc(var(--ui-viewport-height) - 32px);
     padding: 16px 18px 18px;
     display: flex;
     flex-direction: column;
@@ -1693,20 +1684,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    /* Aurora: amber marks the temporary-edit contract — edits in this editor
-       are session-only (used at Export / Copy / Download), never written back
-       to the library. The header reinforces that promise. */
-    padding: 10px 12px;
-    border: 1px solid rgba(var(--warning-rgb), 0.32);
-    border-left: 3px solid var(--warning);
-    border-radius: 10px;
-    background: rgba(var(--warning-rgb), 0.06);
 }
 
 .caption-editor-title-block {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 6px;
     min-width: 0;
 }
 
@@ -1761,14 +1744,10 @@
     grid-template-columns: minmax(220px, 0.7fr) minmax(420px, 2fr) minmax(280px, 1fr);
 }
 
-.caption-editor-list .export-preview-save-note {
-    margin-bottom: 10px;
-}
-
 @media (max-width: 1080px) {
     #caption-editor-modal .modal-content.caption-editor-shell {
-        width: calc(100vw - 16px);
-        height: calc(100vh - 16px);
+        width: calc(var(--ui-viewport-width) - 16px);
+        height: calc(var(--ui-viewport-height) - 16px);
         padding: 12px 12px 14px;
     }
 
@@ -1814,7 +1793,8 @@
    - At <=760px the layout stacks single-column. */
 
 #view-autosep .autosep-shell {
-    --autosep-shell-height: calc(var(--ui-viewport-below-nav, calc(100vh - var(--nav-height, 72px))) - 96px);
+    /* 96px: the switch above (55 + 14), the page's own 12 and 14, one to spare. */
+    --autosep-shell-height: calc(var(--ui-viewport-below-nav) - 96px);
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -1854,7 +1834,7 @@
 }
 
 .autosep-shell-title-block h2.panel-title {
-    margin: 0 0 2px;
+    margin: 0 0 6px;
     font-size: 20px;
 }
 
@@ -2308,7 +2288,7 @@
     }
 
     .autosep-pane-body {
-        max-height: 60vh;
+        max-height: calc(60 * var(--ui-vh));
     }
 }
 
@@ -2319,58 +2299,62 @@
    and the chained Smart-Tag (1360px) → VLM (1728px) dialogs
    jumped widths. Now: same 1360px cap as Smart Tag, two-column
    grid — connection fields left, the always-tuned Prompt
-   Configuration OPEN on the right — with the genuinely wide
-   sections (local model cards, advanced grid, proxy, vertex)
-   spanning both columns below. Fits 1080p without scrolling in
-   the common case.
+   Configuration OPEN on the right — and the folded sections two to
+   a row below (2026-12-23: four full-width rows pushed the buttons
+   out of the window even at 1920x970; the buttons are pinned now).
+   A section opens in its own column, so its neighbour never moves.
    ============================================================ */
 #vlm-settings-modal .modal-content {
-    max-width: min(1360px, calc(100vw - 32px)) !important;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-        "title      title"
-        "desc       desc"
-        "connection prompt"
-        "advanced   advanced"
-        "localm   localm"
-        "proxy    proxy"
-        "vertex   vertex"
-        "status   status"
-        "actions  actions";
-    align-content: start;
-    column-gap: 26px;
+    max-width: min(1360px, calc(var(--ui-viewport-width) - 32px)) !important;
 }
 
-#vlm-settings-modal .modal-content > h3 { grid-area: title; }
-#vlm-settings-modal .modal-content > .modal-description { grid-area: desc; }
-/* The connection fields pack at the top of their column; the prompt
-   column beside them is taller and sets the row height. */
-#vlm-settings-modal .modal-content > .vlm-settings-connection { grid-area: connection; align-self: start; min-width: 0; }
-#vlm-settings-modal .modal-content > #vlm-prompt-details { grid-area: prompt; }
-#vlm-settings-modal .modal-content > details:has(#vlm-max-retries) { grid-area: advanced; }
-#vlm-settings-modal .modal-content > details:has(#vlm-local-models) { grid-area: localm; }
-#vlm-settings-modal .modal-content > #vlm-proxy-details { grid-area: proxy; }
-#vlm-settings-modal .modal-content > #vlm-vertex-details { grid-area: vertex; }
-#vlm-settings-modal .modal-content > #vlm-status { grid-area: status; }
-#vlm-settings-modal .modal-content > .modal-actions { grid-area: actions; }
+.vlm-settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 10px 26px;
+}
 
-/* Inputs sized to their content, not the modal (rule: a field's width
-   should match what it holds). The two-column split already halves them;
-   these caps stop the wide spanning sections from re-stretching theirs. */
-#vlm-settings-modal #vlm-http-proxy,
-#vlm-settings-modal #vlm-https-proxy,
-#vlm-settings-modal #vlm-socks-proxy,
-#vlm-settings-modal #vlm-vertex-project,
-#vlm-settings-modal #vlm-vertex-location,
-#vlm-settings-modal #vlm-nsfw-retry-prompt {
-    max-width: 480px;
+.vlm-settings-grid > #vlm-prompt-details {
+    margin-bottom: 0;
+}
+
+/* The service account section only shows for Gemini; without it the proxy
+   section takes the whole row instead of leaving half of it empty. */
+.vlm-settings-grid:has(> #vlm-vertex-details[hidden]) > #vlm-proxy-details,
+.vlm-settings-grid > .vlm-status {
+    grid-column: 1 / -1;
+}
+
+.vlm-settings-numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+}
+
+/* Proxy addresses and the service account's two short fields stand side by
+   side, so every field ends where its section ends and none is stretched. */
+:is(#vlm-proxy-details, #vlm-vertex-details) > .guided-advanced-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+:is(#vlm-proxy-details, #vlm-vertex-details) > .guided-advanced-body > :is(.helper-text, .form-group:has(textarea, input[type="checkbox"], #vlm-socks-proxy)) {
+    grid-column: 1 / -1;
+}
+/* Alone on its row the proxy section has room for all three addresses. */
+.vlm-settings-grid:has(> #vlm-vertex-details[hidden]) > #vlm-proxy-details > .guided-advanced-body {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.vlm-settings-grid:has(> #vlm-vertex-details[hidden]) > #vlm-proxy-details .form-group:has(#vlm-socks-proxy) {
+    grid-column: auto;
+}
+/* A folded section's body stays folded: the rule above names its display. */
+:is(#vlm-proxy-details, #vlm-vertex-details):not([open]) > .guided-advanced-body {
+    display: none;
 }
 #vlm-settings-modal .vlm-segmented {
     max-width: 520px;
-}
-#vlm-settings-modal #vlm-vertex-sa-json {
-    max-width: 720px;
 }
 
 /* The prompt panel is the right-hand workspace: keep its textareas

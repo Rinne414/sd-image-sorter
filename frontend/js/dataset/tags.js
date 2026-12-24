@@ -184,11 +184,14 @@
 
         // Pull authoritative backend categories so pills recolor to their true
         // danbooru group once resolved (first paint shows the local regex
-        // fallback). The re-render is a no-op fetch-wise since every tag is now
-        // cached, so there is no recolor loop.
+        // fallback). Only the colour changes: a pill made anew under a press
+        // never gets its click.
         if (tags.length && typeof this._ensureTagCategories === 'function') {
             this._ensureTagCategories(tags).then((gained) => {
-                if (gained && this.activeId != null) this._renderTagPills();
+                if (!gained) return;
+                for (const pill of wrap.querySelectorAll('.dataset-tag-pill')) {
+                    pill.className = this._tagPillClass(pill.dataset.tag);
+                }
             }).catch(() => { /* keep local fallback colors */ });
         }
 
@@ -208,13 +211,13 @@
             // handler — mouse-only, no Tab/Enter/Space path, no role.
             const pill = document.createElement('button');
             pill.type = 'button';
-            const category = this._classifyTagCategory(tag);
-            pill.className = `dataset-tag-pill dataset-tag-pill-category-${category}`;
+            pill.dataset.tag = tag;
+            pill.className = this._tagPillClass(tag);
             const label = document.createElement('span');
             label.textContent = tag;
             const x = document.createElement('span');
             x.className = 'dataset-tag-pill-x';
-            x.textContent = 'x';
+            x.innerHTML = "<svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-close\"/></svg>";
             x.setAttribute('aria-hidden', 'true');
             pill.append(label, x);
             pill.title = this._t('dataset.tagPillRemove', 'Remove "{tag}"', { tag })
@@ -224,6 +227,10 @@
             wrap.appendChild(pill);
         }
         section.hidden = false;
+    };
+
+    DM._tagPillClass = function (tag) {
+        return `dataset-tag-pill dataset-tag-pill-category-${this._classifyTagCategory(tag)}`;
     };
 
     DM._removeTag = function (tag) {

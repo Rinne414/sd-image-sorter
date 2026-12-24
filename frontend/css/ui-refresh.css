@@ -155,7 +155,7 @@ body::after {
     border-radius: 16px;
     padding: 20px;
     min-width: 300px;
-    width: min(440px, calc(100vw - 32px));
+    width: min(440px, calc(var(--ui-viewport-width) - 32px));
     max-width: 440px;
     box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
 }
@@ -491,6 +491,17 @@ body::after {
     gap: 4px;
 }
 
+/* The last step before the tabs lose their words: slightly narrower icon buttons,
+   and the library's name without its count (the Gallery's side panel has it). */
+.nav-bar.nav-actions-compact .nav-actions .btn-icon-only {
+    width: 34px;
+    max-width: 34px;
+}
+
+.nav-bar.nav-actions-compact .nav-library-chip .library-name-count {
+    display: none;
+}
+
 /* v3.3.3 post-QA: keep the main desktop pipeline readable on 1280-1440px
    laptops before falling back to icon-only tabs. */
 .nav-bar.nav-tabs-compact-labels {
@@ -550,7 +561,8 @@ html.lang-zh .nav-bar.nav-tabs-compact-labels .nav-tools-toggle {
     padding-inline: 9px;
 }
 
-.nav-bar.nav-tabs-compact-secondary .nav-tab[data-view="reader"] .tab-text,
+/* Only More gives up its word, its dots say it too. One page tab without a
+   word between tabs that have theirs reads like a fault. */
 .nav-bar.nav-tabs-compact-secondary #nav-tools-toggle .tab-text {
     position: absolute !important;
     width: 1px !important;
@@ -582,6 +594,11 @@ html.lang-zh .nav-bar.nav-tabs-compact-labels .nav-tools-toggle {
 
 .nav-bar.nav-tabs-compact-brand .nav-brand {
     min-width: 34px;
+}
+
+/* English at 1366 px: these few pixels are the room for the word Reader. */
+.nav-bar.nav-tabs-compact-brand:not(.nav-tabs-icon-only) .nav-tab {
+    padding-inline: 5px;
 }
 
 .nav-actions > *,
@@ -788,7 +805,6 @@ textarea:focus,
 }
 
 .main-content {
-    padding-bottom: 16px;
     /* The fixed Gallery sidebar lives in this DOM tree. Prevent browser
        visibility scrolling from turning the content shell into a horizontal
        scroll container and moving the Gallery underneath the sidebar. */
@@ -878,10 +894,12 @@ textarea:focus,
     justify-content: flex-end;
 }
 
+/* From above: a page that comes up from below is taller than the screen until it
+   has arrived, and its scroll bar flashes. */
 @keyframes uiRefreshEnter {
     from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(-8px);
     }
     to {
         opacity: 1;
@@ -889,8 +907,15 @@ textarea:focus,
     }
 }
 
+/* The screen in the page's own pixels. The page is scaled up on large screens
+   (ui-scale.js) and the browser scales 100vh with it, so a plain vh or vw is too
+   long there by that factor: at 2560 every page could be scrolled 466 px into
+   nothing. Use these instead (backend/tests/test_frontend_screen_units.py). */
 :root {
-    --ui-viewport-height: calc(100vh * var(--ui-scale-inverse, 1));
+    --ui-vh: calc(1vh * var(--ui-scale-inverse, 1));
+    --ui-vw: calc(1vw * var(--ui-scale-inverse, 1));
+    --ui-viewport-height: calc(100 * var(--ui-vh));
+    --ui-viewport-width: calc(100 * var(--ui-vw));
     --ui-viewport-below-nav: calc(var(--ui-viewport-height) - var(--nav-height));
 }
 
@@ -1221,11 +1246,11 @@ textarea:focus,
     border-color: rgba(var(--accent-primary-rgb), 0.18);
 }
 
+/* Name, its hint right beside it, and the chevron at the row's end. */
 .tag-runtime-advanced-summary,
 .guided-advanced-summary {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
     gap: 12px;
     padding: 14px 16px;
     color: var(--text-primary);
@@ -1241,12 +1266,14 @@ textarea:focus,
 }
 
 .tag-runtime-advanced-summary::after,
+.tag-power-summary::after,
 .guided-advanced-summary::after {
     content: '';
     display: inline-block;
     flex: 0 0 12px;
     width: 12px;
     height: 12px;
+    margin-left: auto;
     background: var(--accent-primary);
     -webkit-mask: var(--fold-chevron) center / contain no-repeat;
     mask: var(--fold-chevron) center / contain no-repeat;
@@ -1254,18 +1281,19 @@ textarea:focus,
 }
 
 .tag-runtime-advanced[open] .tag-runtime-advanced-summary::after,
+.tag-power-card[open] .tag-power-summary::after,
 .guided-advanced-panel[open] .guided-advanced-summary::after {
     transform: rotate(180deg);
 }
 
 .tag-runtime-advanced-hint,
 .guided-advanced-hint {
-    flex: 0 1 320px;
+    flex: 0 1 auto;
+    min-width: 0;
     color: var(--text-muted);
     font-size: 12px;
     font-weight: 500;
     line-height: 1.5;
-    text-align: right;
 }
 
 .tag-runtime-advanced-body,
@@ -1411,7 +1439,7 @@ textarea:focus,
 }
 
 #detect-modal .modal-content.modal-medium {
-    width: min(1080px, calc(100vw - 48px));
+    width: min(1080px, calc(var(--ui-viewport-width) - 48px));
     max-width: 1080px;
     display: flex;
     flex-direction: column;
@@ -1425,6 +1453,26 @@ textarea:focus,
     background: rgba(16, 16, 16, 0.54);
     border: 1px solid rgba(var(--accent-rgb), 0.08);
     margin-top: 14px;
+}
+
+#detect-modal details.censor-detect-section {
+    margin-top: 8px;
+    padding: 0;
+}
+
+#detect-modal details.censor-detect-section[open] {
+    padding-bottom: 16px;
+}
+
+details.censor-detect-section > .fold-row {
+    padding: 13px 18px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+details.censor-detect-section > :not(summary) {
+    margin-inline: 18px;
 }
 
 .censor-detect-section-header {
@@ -1454,24 +1502,29 @@ textarea:focus,
     margin-bottom: 14px;
 }
 
-#detect-modal .form-group > label {
+#detect-modal .form-group > label:not(.checkbox-label) {
     display: block;
     margin-bottom: 8px;
     font-size: 13px;
     color: var(--text-secondary);
 }
 
+/* The value stands in the label above, so nothing needs the room beside it. */
+#detect-modal input[type="range"] {
+    width: 100%;
+}
+
 #detect-modal .checkbox-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-    margin-top: 8px !important;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px 10px;
+    margin-top: 8px;
 }
 
 #detect-modal .checkbox-grid .checkbox-label {
     min-width: 0;
-    min-height: 48px;
-    padding: 10px 12px;
+    min-height: 40px;
+    padding: 8px 10px;
 }
 
 #detect-modal .checkbox-grid .checkbox-text {
@@ -1484,17 +1537,6 @@ textarea:focus,
     grid-template-columns: minmax(0, 1fr) 48px;
     gap: 10px !important;
     align-items: stretch;
-}
-
-#detect-modal .censor-detect-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-}
-
-#detect-modal .censor-detect-actions .btn {
-    width: 100% !important;
-    min-height: 48px;
 }
 
 .rename-preview {
@@ -1517,7 +1559,7 @@ textarea:focus,
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: min(280px, 24vh);
+    max-height: min(280px, calc(24 * var(--ui-vh)));
     overflow-y: auto;
 }
 
@@ -1581,13 +1623,13 @@ textarea:focus,
 }
 
 #view-censor .censor-sidebar-v2 {
-    width: clamp(236px, 18vw, 280px) !important;
-    min-width: clamp(236px, 18vw, 280px) !important;
+    width: clamp(236px, calc(18 * var(--ui-vw)), 280px) !important;
+    min-width: clamp(236px, calc(18 * var(--ui-vw)), 280px) !important;
 }
 
 #view-censor .censor-sidebar-v2.right {
-    width: clamp(252px, 21vw, 300px) !important;
-    min-width: clamp(252px, 21vw, 300px) !important;
+    width: clamp(252px, calc(21 * var(--ui-vw)), 300px) !important;
+    min-width: clamp(252px, calc(21 * var(--ui-vw)), 300px) !important;
 }
 
 #view-censor .queue-actions-row {
@@ -1661,6 +1703,8 @@ textarea:focus,
 
 .gallery-container {
     min-width: 0;
+    /* Few pictures: the panel still reaches the bottom, or its end is a line across the page. */
+    min-height: var(--ui-viewport-below-nav);
     padding: 18px 18px 22px;
 }
 
@@ -1848,11 +1892,12 @@ html:has(#view-gallery.active) {
     display: flex;
     align-items: center;
     min-width: 0;
-    gap: 6px;
+    --row-gap: 6px;
+    gap: var(--row-gap);
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;
-    padding-right: 18px;
+    scroll-padding-inline: 34px; /* a tab reached by keyboard stops clear of the arrow */
 }
 
 .generator-tabs-scroll:focus-visible {
@@ -1875,20 +1920,62 @@ html:has(#view-gallery.active) {
     border-radius: 999px;
 }
 
-.generator-tabs::after {
+/* The end of a row that hides something (modules/utils/scroll-cue.js): an arrow
+   over a short fade. It stays at the row's edge and takes no room in the row. */
+.row-arrow {
+    --size: 26px;
+    position: sticky;
+    z-index: 2;
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--size);
+    height: var(--size);
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--surface-3);
+    box-shadow: 0 0 0 4px var(--toolbar-bg);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.row-arrow-before {
+    left: 0;
+    margin-right: calc(-1 * var(--size) - var(--row-gap));
+}
+
+.row-arrow-after {
+    right: 0;
+    margin-left: calc(-1 * var(--size) - var(--row-gap));
+}
+
+[data-more-before] > .row-arrow-before,
+[data-more-after] > .row-arrow-after {
+    display: inline-flex;
+}
+
+.row-arrow::before {
     content: '';
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    width: 36px;
+    inset-block: -4px;
+    width: 22px;
     pointer-events: none;
-    /* Fades the last chip into the toolbar so a cut chip reads as "more to
-       the right", not as a layout fault. nav-toolbar.js drives the opacity. */
-    background: linear-gradient(to right, transparent, var(--toolbar-bg, var(--surface-1)));
-    opacity: var(--generator-overflow-end, 0);
-    transition: opacity 120ms ease;
-    z-index: 2;
+}
+
+.row-arrow-before::before {
+    left: calc(100% + 4px);
+    background: linear-gradient(to left, transparent, var(--toolbar-bg));
+}
+
+.row-arrow-after::before {
+    right: calc(100% + 4px);
+    background: linear-gradient(to right, transparent, var(--toolbar-bg));
+}
+
+.row-arrow:hover {
+    border-color: var(--text-2);
 }
 
 .gen-tab,
@@ -2068,12 +2155,12 @@ html:has(#view-gallery.active) {
    whenever the dialog scrolled. Keep the bar clear too, and fill the strip
    beside it (and the band above) so cards scrolling past never show there. */
 #model-manager-modal .settings-modal-tabs {
-    margin-right: 56px;
-    box-shadow: 56px 0 0 var(--surface-2);
+    margin-right: 36px;
+    box-shadow: 36px 0 0 var(--surface-2);
 }
 
 #model-manager-modal .settings-modal-tabs::before {
-    right: -57px;
+    right: -37px;
 }
 
 /* That band reaches 40px above the bar, which is over the title while the
@@ -2201,6 +2288,7 @@ html:has(#view-gallery.active) {
 
 .settings-inline-control {
     display: flex;
+    flex: none; /* a long description beside it wraps; the menu keeps its whole text */
     align-items: center;
     gap: 8px;
     color: var(--text-muted);
@@ -2513,65 +2601,6 @@ html:has(#view-gallery.active) {
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
-}
-
-.bulk-download-list {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 12px 0;
-    padding: 10px 12px;
-    background: rgba(255, 255, 255, 0.04);
-    border-radius: 10px;
-    max-height: 220px;
-    overflow-y: auto;
-    font-size: 12.5px;
-}
-
-.bulk-download-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-}
-
-.bulk-download-row.is-ready {
-    color: var(--text-muted);
-    text-decoration: line-through;
-}
-
-.bulk-download-row .bulk-download-name {
-    flex: 1 1 auto;
-    word-break: break-word;
-}
-
-.bulk-download-row .bulk-download-size {
-    flex: 0 0 auto;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-}
-
-.bulk-download-row .bulk-download-pill {
-    flex: 0 0 auto;
-    font-size: 11px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: rgba(var(--success-rgb), 0.18);
-    color: #A2D3B4;
-}
-
-.bulk-download-row.is-pending .bulk-download-pill {
-    background: rgba(var(--accent-primary-rgb), 0.20);
-    color: var(--warning);
-}
-
-.bulk-download-summary {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    font-weight: 600;
 }
 
 .model-manager-grid {
@@ -3157,7 +3186,7 @@ html:has(#view-gallery.active) {
     right: 16px;
     bottom: 16px;
     z-index: 90;
-    width: min(380px, 26vw);
+    width: min(380px, calc(26 * var(--ui-vw)));
     padding: 10px 14px;
     background: rgba(0, 0, 0, 0.72);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -3171,7 +3200,7 @@ html:has(#view-gallery.active) {
     right: auto;
     bottom: 16px;
     transform: none;
-    width: min(480px, 30vw);
+    width: min(480px, calc(30 * var(--ui-vw)));
     max-width: 480px;
 }
 
@@ -3554,7 +3583,7 @@ html:has(#view-gallery.active) {
 .sorting-sub-tabs {
     width: fit-content;
     max-width: calc(100% - 36px);
-    margin: 0 auto 18px;
+    margin: 0 auto 14px;
 }
 
 #view-autosep,
@@ -3809,7 +3838,7 @@ html:has(#view-gallery.active) {
 
 .promptlab-container {
     grid-template-columns: minmax(260px, 320px) minmax(340px, 1fr) minmax(300px, 360px);
-    min-height: calc(100vh - var(--nav-height) - 24px);
+    min-height: var(--ui-viewport-below-nav);
     height: auto;
 }
 
@@ -4416,7 +4445,7 @@ html:has(#view-gallery.active) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
     gap: 12px;
-    max-height: 62vh;
+    max-height: calc(62 * var(--ui-vh));
     overflow-y: auto;
 }
 
@@ -4816,10 +4845,29 @@ html:has(#view-gallery.active) {
     box-shadow: var(--shadow-modal);
 }
 
-#model-manager-modal .modal-close {
+/* The X of a window keeps its corner, 16px from both edges, while the window
+   scrolls: at the end of a long window the way out used to be gone. It stands in
+   the flow but takes no room there, so the first part still begins where the
+   window's own space ends. (--modal-pad-*, --modal-gap: styles.css .modal-content) */
+.modal-content > .modal-close:first-child {
+    --x: 44px;
     position: sticky;
+    top: calc(16px - var(--modal-pad-top));
+    right: auto;
+    flex: none;
+    align-self: flex-end;
+    width: var(--x);
+    height: var(--x);
+    margin: calc(16px - var(--modal-pad-top)) calc(16px - var(--modal-pad-side)) calc(var(--modal-pad-top) - 16px - var(--x) - var(--modal-gap)) auto;
+}
+
+/* These two never scroll as a whole: a picture that fills the window, and a grid
+   whose rows are counted (.filter-modal-shell). */
+.modal-content:is(.modal-image-workspace, .filter-modal-shell) > .modal-close:first-child {
+    position: absolute;
     top: 16px;
-    margin: 0 0 -44px auto;
+    right: 16px;
+    margin: 0;
 }
 
 /* §modal — stable settings-dialog size. The dialog auto-sized to each tab's
@@ -4828,13 +4876,7 @@ html:has(#view-gallery.active) {
    visibly re-sized and re-anchored the whole dialog. Pin the height so a tab
    switch only swaps the panel inside; the modal-content scrolls within. */
 #model-manager-modal .modal-content.modal-large {
-    height: min(88vh, 820px);
-}
-
-#smart-tag-modal .modal-close {
-    position: sticky;
-    top: 16px;
-    margin: 0 0 -44px auto;
+    height: min(calc(88 * var(--ui-vh)), 820px);
 }
 
 /* Modal entrance/exit animations */
@@ -4878,13 +4920,13 @@ html:has(#view-gallery.active) {
 .modal-content > .modal-close ~ h2:first-of-type,
 .modal-content > .modal-close ~ h3:first-of-type,
 .modal-content > .modal-close ~ .modal-description:first-of-type,
-.modal-content > .modal-close ~ .filter-modal-hero {
+.modal-content > .modal-close ~ .filter-modal-head {
     padding-right: 52px;
 }
 
-/* The filter header carries an inline padding: 0, so move its actions instead. */
-.filter-modal-shell .filter-modal-hero-actions {
-    margin-right: 52px;
+/* A title and the sentence under it are two things, not two lines of one. */
+.modal-content :is(h2, h3) + :is(p, .modal-description, .form-group) {
+    margin-top: 6px;
 }
 
 /* An unticked box needs a visible outline on the dark surfaces (3:1). */
@@ -5300,17 +5342,16 @@ html:has(#view-gallery.active) {
 
 /* The order badge answers "which number is this in the current sort?" — a
    question you only ask while picking or ordering. Keeping it stamped on
-   every thumbnail put a chip of chrome on top of every artwork, so it now
-   fades in on hover and stays pinned during selection mode (where it pairs
-   with the checkbox). Same DOM node, same text — visibility only. */
+   every thumbnail put a chip of chrome on top of every artwork, so it only
+   fades in on hover. While picking too: the order of picking stands in the
+   same corner, and the third picture could read "1". */
 .gallery-item-order {
     opacity: 0;
     transition: opacity var(--transition-fast, 0.15s) ease;
 }
 
 .gallery-item:hover .gallery-item-order,
-.gallery-item:focus-within .gallery-item-order,
-.gallery-grid.selection-mode .gallery-item-order {
+.gallery-item:focus-within .gallery-item-order {
     opacity: 1;
 }
 
@@ -5346,7 +5387,7 @@ html:has(#view-gallery.active) {
 @media (min-width: 1280px) and (max-height: 900px) {
     .filter-sidebar.selection-mode .filter-sidebar-footer {
         flex: 0 0 auto;
-        max-height: min(55vh, 360px);
+        max-height: min(calc(55 * var(--ui-vh)), 360px);
         min-height: 0;
         overflow-x: hidden;
         overflow-y: auto;
@@ -5388,17 +5429,17 @@ html:has(#view-gallery.active) {
 
 .filter-modal-shell {
     display: grid;
-    /* Rows: hero / stat grid / presets bar (2026-06-12) / scrollable filter
-       grid (flexible) / sticky actions. Keep in sync with the children of
-       .filter-modal-shell in index.html — a mismatched template makes the
-       scrollable grid overlap its neighbors. */
-    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
-    gap: 10px;
-    max-height: min(94vh, 1200px);
+    /* Rows: name and presets / map of the groups / the filters, which scroll
+       and get all the height that is left / the answer. Keep in sync with
+       the children of .filter-modal-shell in index.html — a mismatched
+       template makes the scrollable grid overlap its neighbors. */
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    gap: 12px;
+    max-height: min(calc(94 * var(--ui-vh)), 1200px);
     overflow: hidden;
     /* v3.5.0 rule-6: was 1100px with ~3000px of stacked panels inside.
        Wider shell + multi-column panel flow (below) cut the scroll ~3x. */
-    width: min(1560px, 96vw);
+    width: min(1560px, calc(96 * var(--ui-vw)));
 }
 
 /* Panels flow into side-by-side sub-columns instead of one tall stack.
@@ -5436,43 +5477,21 @@ html:has(#view-gallery.active) {
     margin: 6px 0 10px;
 }
 
-.filter-modal-hero {
+#filter-modal .filter-modal-shell {
+    padding-block: 18px 16px;
+}
+
+.filter-modal-head {
     display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    align-items: flex-start;
-    padding-right: 56px;
-}
-
-.filter-modal-hero-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    flex: 0 1 360px;
-    min-width: min(100%, 320px);
-}
-
-.filter-modal-eyebrow,
-.filter-panel-kicker {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: var(--accent-secondary);
-    margin-bottom: 8px;
-}
-
-.filter-modal-hero-copy {
+    align-items: center;
+    gap: 24px;
     min-width: 0;
 }
 
-.filter-modal-hero-copy .modal-description {
-    max-width: 720px;
-}
-
-.filter-library-btn {
-    flex: 0 0 auto;
-    min-height: 48px;
+.filter-modal-head h3 {
+    flex: none;
+    margin: 0;
+    font-size: 18px;
 }
 
 .filter-modal-grid {
@@ -5486,68 +5505,80 @@ html:has(#view-gallery.active) {
     padding-bottom: 16px;
 }
 
-.filter-modal-summary-card {
+/* The map: every group of the dialog by name. A press goes there; the ones
+   that limit the result stand out and say to what. */
+.filter-map {
     display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 18px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(var(--accent-rgb), 0.08);
-    border-radius: 18px;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
-.filter-modal-summary-label {
-    margin: 0;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
-    color: var(--accent-primary);
+.filter-jump {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-ctl);
+    background: var(--surface-2);
+    color: var(--text-muted);
+    font: 500 13px/1 var(--font-body);
+    cursor: pointer;
 }
 
-#filter-modal-selection-summary {
-    margin: 0;
+.filter-jump:hover {
+    background: var(--surface-3);
     color: var(--text-primary);
-    font-size: 14px;
-    line-height: 1.6;
 }
 
-.filter-modal-stat-grid {
-    display: grid;
-    grid-template-columns: repeat(9, minmax(0, 1fr));
-    gap: 8px;
+.filter-jump-value {
+    display: none;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
 }
 
-/* 2026-06-12 FIX: filter-presets entry point (save/load saved filter sets).
-   The JS (saveFilterPreset & co.) predates this bar — it simply had no UI. */
+.filter-jump.is-set {
+    border-color: var(--border-strong);
+    background: var(--surface-3);
+    color: var(--text-primary);
+}
+
+.filter-jump.is-set .filter-jump-value {
+    display: inline;
+}
+
+/* Saved sets of filters, beside the dialog's name. */
 .filter-presets-bar {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 10px;
-    margin-top: 8px;
-    padding: 8px 12px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(var(--accent-rgb), 0.08);
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .filter-presets-title {
     color: var(--text-muted);
-    font-size: var(--fs-footnote);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 13px;
     flex: 0 0 auto;
 }
 
+/* Many saved sets wrap to two rows and then scroll: the filters keep their height. */
 .filter-presets-list {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
+    max-height: 72px;
+    overflow-y: auto;
 }
 
 .filter-presets-list .preset-item {
@@ -5577,75 +5608,6 @@ html:has(#view-gallery.active) {
     font-size: 12px;
 }
 
-.filter-stat-card {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-    padding: 11px 12px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(var(--accent-rgb), 0.08);
-}
-
-.filter-stat-label {
-    color: var(--text-muted);
-    font-size: var(--fs-footnote);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.filter-stat-value {
-    color: var(--text-primary);
-    font-size: 13px;
-    line-height: 1.3;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.filter-modal-summary-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.filter-summary-pill {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    background: rgba(16, 16, 16, 0.58);
-    border: 1px solid rgba(var(--accent-rgb), 0.08);
-    border-radius: 999px;
-}
-
-.filter-summary-pill-label {
-    color: var(--text-muted);
-    font-size: 12px;
-    font-weight: 600;
-}
-
-.filter-summary-pill strong {
-    color: var(--text-primary);
-    font-size: 13px;
-}
-
-.filter-modal-summary-text,
-.filter-modal-summary-hint {
-    color: var(--text-secondary);
-    font-size: 13px;
-    line-height: 1.55;
-}
-
-.filter-modal-summary-hint {
-    color: var(--text-muted);
-}
-
 .filter-column {
     display: flex;
     flex-direction: column;
@@ -5657,10 +5619,10 @@ html:has(#view-gallery.active) {
 .filter-panel {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
     min-height: 0;
     min-width: 0;
-    padding: 18px;
+    padding: 14px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(var(--accent-rgb), 0.08);
     border-radius: 18px;
@@ -5676,16 +5638,27 @@ html:has(#view-gallery.active) {
     align-items: flex-start;
 }
 
-.filter-panel-header > div {
-    min-width: 0;
+/* One size for the name of a group, a smaller one for a part of it. */
+.filter-panel h4,
+.filter-section h5 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-primary);
 }
 
-.filter-panel-header h4,
-.filter-section h5 {
-    font-family: var(--font-display);
-    font-size: 17px;
-    font-weight: 700;
-    color: var(--text-primary);
+.filter-panel > h5 {
+    margin: 4px 0 -6px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text-secondary);
+}
+
+.filter-section > h5 {
+    margin-bottom: 8px;
 }
 
 /* v3.3.0 USR-3: per-group bulk-select action row (All / None / Invert). */
@@ -5750,15 +5723,22 @@ html:has(#view-gallery.active) {
 .filter-toggle-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+    gap: 6px;
     max-height: none;
+}
+
+/* A long model name takes a second line; its row grows with it. */
+.filter-list .checkbox-label {
+    flex: none;
 }
 
 .filter-toggle-grid .checkbox-label,
 .filter-list .checkbox-label {
-    min-height: 56px;
-    padding: 12px 14px;
-    border-radius: 14px;
+    min-height: 36px;
+    padding: 5px 8px;
+    gap: 8px;
+    border-radius: var(--r-ctl);
+    font-size: 13px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(var(--accent-rgb), 0.08);
 }
@@ -5777,7 +5757,8 @@ html:has(#view-gallery.active) {
 
 .filter-toggle-grid .checkbox-text,
 .filter-list .checkbox-text {
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 500;
 }
 
 .dimension-grid {
@@ -5788,13 +5769,13 @@ html:has(#view-gallery.active) {
 
 @media (max-width: 1180px) {
     #view-censor .censor-sidebar-v2 {
-        width: clamp(220px, 23vw, 268px) !important;
-        min-width: clamp(220px, 23vw, 268px) !important;
+        width: clamp(220px, calc(23 * var(--ui-vw)), 268px) !important;
+        min-width: clamp(220px, calc(23 * var(--ui-vw)), 268px) !important;
     }
 
     #view-censor .censor-sidebar-v2.right {
-        width: clamp(240px, 26vw, 292px) !important;
-        min-width: clamp(240px, 26vw, 292px) !important;
+        width: clamp(240px, calc(26 * var(--ui-vw)), 292px) !important;
+        min-width: clamp(240px, calc(26 * var(--ui-vw)), 292px) !important;
     }
 }
 
@@ -5822,10 +5803,13 @@ html:has(#view-gallery.active) {
     font-weight: 600;
 }
 
-.aspect-choice-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+/* Choices are chips as wide as their words; one row holds as many as fit. */
+.aspect-choice-grid,
+.anime-grade-choices,
+.aesthetic-quick-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
 .filter-choice {
@@ -5847,25 +5831,25 @@ html:has(#view-gallery.active) {
 
 .filter-choice-card {
     display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-height: 82px;
-    padding: 14px;
-    border-radius: 16px;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: var(--r-ctl);
     background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(var(--accent-rgb), 0.08);
-    transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    line-height: 1.3;
+    white-space: nowrap;
 }
 
 .filter-choice-card:hover {
-    transform: translateY(-1px);
     background: rgba(255, 255, 255, 0.08);
 }
 
 .filter-choice input:checked + .filter-choice-card {
     background: rgba(var(--accent-primary-rgb), 0.18);
     border-color: rgba(var(--accent-primary-rgb), 0.36);
-    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25);
 }
 
 .filter-choice input:focus-visible + .filter-choice-card {
@@ -5874,10 +5858,24 @@ html:has(#view-gallery.active) {
 }
 
 .filter-choice-icon {
-    font-size: 18px;
-    line-height: 1;
-    color: #E5C6A2;
+    display: inline-flex;
+    color: var(--text-muted);
 }
+
+/* Where a picture's light is: the shades from black to white, wide where most of them are. */
+.filter-tone {
+    flex: none;
+    width: 24px;
+    height: 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+}
+
+.filter-tone-dark { background: linear-gradient(90deg, #000 55%, #888 85%, #fff); }
+.filter-tone-bright { background: linear-gradient(90deg, #000, #888 15%, #fff 45%); }
+.filter-tone-middle { background: linear-gradient(90deg, #000, #777 28%, #999 72%, #fff); }
+.filter-tone-ends { background: linear-gradient(90deg, #000 42%, #fff 58%); }
+.filter-tone-even { background: linear-gradient(90deg, #000, #fff); }
 
 .filter-list-grid {
     display: grid;
@@ -5903,7 +5901,7 @@ html:has(#view-gallery.active) {
  */
 .filter-modal-grid .filter-list,
 .filter-modal-grid .active-tags {
-    max-height: clamp(180px, 32vh, 420px);
+    max-height: clamp(180px, calc(32 * var(--ui-vh)), 420px);
     overflow-y: auto;
 }
 .filter-modal-grid .active-tags:empty {
@@ -5913,8 +5911,7 @@ html:has(#view-gallery.active) {
 .filter-match-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     margin-top: 10px;
 }
 
@@ -5942,7 +5939,7 @@ html:has(#view-gallery.active) {
 .filter-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 6px;
     min-height: 160px;
     max-height: 280px;
     margin-top: 10px;
@@ -6002,7 +5999,7 @@ html:has(#view-gallery.active) {
 
 .filter-modal-grid .filter-column-secondary .filter-list {
     flex: 1 1 0;
-    min-height: clamp(180px, 32vh, 420px);
+    min-height: clamp(180px, calc(32 * var(--ui-vh)), 420px);
     max-height: none;
 }
 
@@ -6058,33 +6055,47 @@ html:has(#view-gallery.active) {
     z-index: 6;
 }
 
-.filter-modal-footer-note {
-    flex: 1 1 320px;
+.filter-modal-status {
+    flex: 1 1 auto;
+    margin: 0;
     color: var(--text-secondary);
     font-size: 13px;
-    line-height: 1.55;
+    line-height: 1.5;
 }
 
-.filter-modal-actions .btn {
+#filter-modal .filter-modal-actions {
+    margin-bottom: 0;
+}
+
+#filter-modal .filter-modal-actions .btn {
     flex: 0 0 auto;
-    min-width: 150px;
 }
 
+/* The count in its name changes with every tick; the button does not (wide enough for six digits). */
 #btn-apply-modal-filters {
-    min-width: 17.5rem;
+    min-width: 15.5rem;
     justify-content: center;
 }
 
-#btn-cancel-scan {
-    min-width: 9rem;
+#filter-modal .input-field {
+    min-height: 38px;
+    padding-block: 0;
+}
+
+/* As wide as "Stop Import", which the left button says while an import runs,
+   and the main button is never the narrower one of the two. */
+#btn-cancel-scan,
+#btn-start-scan {
+    min-width: 7.5rem;
     justify-content: center;
 }
 
 .tags-library-shell {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    max-height: min(88vh, 860px);
+    --modal-gap: 14px;
+    gap: var(--modal-gap);
+    max-height: min(calc(88 * var(--ui-vh)), 860px);
 }
 
 .library-header {
@@ -6196,7 +6207,8 @@ html:has(#view-gallery.active) {
 .modal-image-workspace {
     align-items: stretch;
     gap: 0;
-    height: min(94vh, 1280px);
+    /* The picture gets all the height a dialog may have (the cap of .modal.visible > .modal-content). */
+    height: calc(var(--ui-viewport-height) - 24px);
 }
 
 #image-modal .modal-close {
@@ -6221,7 +6233,7 @@ html:has(#view-gallery.active) {
 
 .modal-info-workspace {
     display: flex;
-    flex: 0 0 clamp(440px, 34vw, 580px);
+    flex: 0 0 clamp(440px, calc(34 * var(--ui-vw)), 580px);
     flex-direction: column;
     max-width: 600px;
     overflow: hidden;
@@ -6380,11 +6392,11 @@ html:has(#view-gallery.active) {
 #image-modal .modal-tools-menu-list {
     gap: 10px;
     left: auto;
-    max-height: min(480px, calc(100vh - 180px));
+    max-height: min(480px, calc(var(--ui-viewport-height) - 180px));
     min-width: 330px;
     overflow-y: auto;
     right: 0;
-    width: min(380px, calc(100vw - 48px));
+    width: min(380px, calc(var(--ui-viewport-width) - 48px));
 }
 
 #image-modal .modal-tools-menu-section {
@@ -6973,9 +6985,6 @@ html.lang-zh #view-censor .queue-action-btn span {
         grid-template-columns: 1fr;
     }
 
-    .filter-modal-stat-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
 }
 
 @media (max-width: 960px) {
@@ -7033,7 +7042,6 @@ html.lang-zh #view-censor .queue-action-btn span {
         justify-content: center;
     }
 
-    .filter-modal-hero,
     .filter-panel-header,
     .library-tab-row,
     .autosep-header-row {
@@ -7050,11 +7058,6 @@ html.lang-zh #view-censor .queue-action-btn span {
         width: 100%;
     }
 
-    .filter-modal-hero {
-        padding-right: 0;
-    }
-
-    .filter-library-btn,
     .library-sort {
         width: 100%;
     }
@@ -7070,25 +7073,10 @@ html.lang-zh #view-censor .queue-action-btn span {
         text-align: left;
     }
 
-    .filter-modal-hero-actions {
-        min-width: 0;
-    }
-
-    .aspect-choice-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .filter-modal-actions {
         flex-wrap: wrap;
     }
 
-    .filter-modal-actions .btn {
-        flex: 1 1 180px;
-    }
-
-    .filter-modal-stat-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
 }
 
 @media (max-width: 768px) {
@@ -7136,30 +7124,24 @@ html.lang-zh #view-censor .queue-action-btn span {
 
     #image-modal .modal-tools-menu-list {
         left: 0;
-        min-width: min(330px, calc(100vw - 48px));
+        min-width: min(330px, calc(var(--ui-viewport-width) - 48px));
         right: auto;
     }
 
-    .dimension-grid,
-    .aspect-choice-grid {
+    .dimension-grid {
         grid-template-columns: 1fr;
     }
 
     #detect-modal .modal-content.modal-medium {
-        width: min(100vw - 24px, 900px);
+        width: min(var(--ui-viewport-width) - 24px, 900px);
     }
 
-    #detect-modal .checkbox-grid,
-    #detect-modal .censor-detect-actions {
+    #detect-modal .checkbox-grid {
         grid-template-columns: 1fr !important;
     }
 
     .filter-toggle-grid {
         grid-template-columns: 1fr;
-    }
-
-    .filter-modal-stat-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .rename-preview-row {
@@ -7255,15 +7237,15 @@ html.lang-zh #view-censor .queue-action-btn span {
     line-height: 1.35;
 }
 
-#view-censor .prop-group-v2 > label,
-#detect-modal .form-group > label {
+#view-censor .prop-group-v2 > label:not(.checkbox-label),
+#detect-modal .form-group > label:not(.checkbox-label) {
     display: block;
     margin-bottom: 6px;
     line-height: 1.4;
 }
 
 #detect-modal .modal-content.modal-medium {
-    width: min(1120px, calc(100vw - 48px));
+    width: min(1120px, calc(var(--ui-viewport-width) - 48px));
 }
 
 #detect-modal .modal-description,
@@ -7277,42 +7259,11 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 #detect-modal .censor-detect-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-}
-
-#detect-modal .censor-detect-actions .btn {
-    min-width: 0;
-    min-height: 48px;
-}
-
-#detect-modal .checkbox-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    gap: 10px !important;
-}
-
-#detect-modal .checkbox-grid .checkbox-label {
-    min-width: 0;
-    align-items: flex-start;
+    margin-top: 12px;
 }
 
 #detect-modal .checkbox-grid .checkbox-text {
-    line-height: 1.35;
     word-break: break-word;
-}
-
-.filter-panel-header {
-    gap: 14px;
-}
-
-.filter-panel-header > div {
-    min-width: 0;
-}
-
-.filter-panel-header h4 {
-    margin-top: 2px;
-    font-size: clamp(18px, 1.2vw, 22px);
 }
 
 .filter-panel-help {
@@ -7322,42 +7273,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     line-height: 1.55;
 }
 
-.aspect-choice-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.filter-choice-card {
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    min-height: 88px;
-    padding: 14px 12px;
-}
-
-.filter-choice-card span:last-child {
-    line-height: 1.35;
-    text-wrap: balance;
-}
-
-/* Anime grade picks: one wrapping row of chips that hug their word, not the
-   88px cards the size and hue choices use (seven words, no icon). */
-.anime-aesthetic-heading {
-    margin: 16px 0 8px;
-}
-
-.anime-grade-choices {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.anime-grade-choices .filter-choice-card {
-    min-height: 0;
-    padding: 7px 14px;
-    border-radius: 12px;
-}
 html.lang-zh .filter-panel-header h4,
-html.lang-zh .filter-choice-card span:last-child,
 html.lang-zh #view-censor .section-title,
 html.lang-zh #detect-modal .censor-detect-section-title {
     word-break: keep-all;
@@ -7365,11 +7281,7 @@ html.lang-zh #detect-modal .censor-detect-section-title {
 
 @media (max-width: 1280px) {
     #detect-modal .modal-content.modal-medium {
-        width: min(1000px, calc(100vw - 32px));
-    }
-
-    .aspect-choice-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: min(1000px, calc(var(--ui-viewport-width) - 32px));
     }
 }
 
@@ -7383,8 +7295,7 @@ html.lang-zh #detect-modal .censor-detect-section-title {
         justify-content: center;
     }
 
-    #detect-modal .checkbox-grid,
-    #detect-modal .censor-detect-actions {
+    #detect-modal .checkbox-grid {
         grid-template-columns: 1fr !important;
     }
 }
@@ -7408,15 +7319,18 @@ html.lang-zh #view-censor .queue-action-btn span {
 /* ===== Final UI Cleanup Overrides ===== */
 
 :root {
-    --sidebar-width: clamp(320px, 23vw, 360px);
+    --sidebar-width: clamp(320px, calc(23 * var(--ui-vw)), 360px);
 }
 
 #tag-modal .modal-content.modal-large.tagger-modal-shell {
-    width: min(1040px, calc(100vw - 48px));
+    width: min(1040px, calc(var(--ui-viewport-width) - 48px));
     max-width: 1040px;
 }
 
-#tag-modal .modal-actions {
+/* The button row of a dialog that can be taller than the window stays in
+   sight at its lower edge. It sticks at the scroll box's inner edge, so the
+   ::after covers the padding below it: options scrolled through that band. */
+.modal-actions.is-pinned {
     position: sticky;
     bottom: 0;
     z-index: 2;
@@ -7425,10 +7339,12 @@ html.lang-zh #view-censor .queue-action-btn span {
     background: var(--surface-2);
 }
 
-/* The pinned button rows stick at the scroll box's inner edge; without a
-   cover, options scrolled through the padding band below the buttons. */
-#scan-modal .modal-actions::after,
-#tag-modal .modal-actions::after {
+/* A field reached with Tab does not stop behind the pinned buttons. */
+.modal-content:has(> .modal-actions.is-pinned) {
+    scroll-padding-bottom: 72px;
+}
+
+.modal-actions.is-pinned::after {
     content: "";
     position: absolute;
     left: 0;
@@ -7564,16 +7480,25 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 #scan-modal .modal-content {
-    max-height: 80vh;
+    max-height: calc(80 * var(--ui-vh));
 }
 
-#scan-modal .modal-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin: 12px -4px 0;
-    padding: 12px 4px 0;
-    background: var(--surface-2);
+/* "Include subfolders" belongs to the folder field above it: same left edge,
+   close to it (the feedback line between them keeps its own height). */
+#scan-modal .form-group:has(#scan-folder-path) {
+    margin-bottom: 0;
+}
+
+#scan-modal .form-group:has(#scan-recursive) {
+    margin-bottom: 8px;
+}
+
+#scan-modal .checkbox-label:has(#scan-recursive) {
+    padding-inline: 0;
+}
+
+#scan-modal .guided-advanced-panel {
+    margin-top: 14px;
 }
 
 #scan-modal .modal-description {
@@ -7584,27 +7509,6 @@ html.lang-zh #view-censor .queue-action-btn span {
 #scan-modal .helper-text {
     overflow-wrap: normal;
     word-break: normal;
-}
-
-#scan-modal .guided-advanced-summary {
-    align-items: center;
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr) max-content;
-    justify-content: stretch;
-}
-
-#scan-modal .guided-advanced-summary > [data-i18n="scan.advancedSummary"] {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    word-break: keep-all;
-}
-
-#scan-modal .guided-advanced-hint {
-    min-width: 0;
-    overflow: hidden;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 #tag-modal .tagger-model-panel {
@@ -7661,20 +7565,11 @@ html.lang-zh #view-censor .queue-action-btn span {
     text-wrap: pretty;
 }
 
-.tag-runtime-advanced-summary,
-.guided-advanced-summary {
-    align-items: center;
-}
-
-.tag-runtime-advanced-hint,
-.guided-advanced-hint {
-    flex: 0 1 280px;
-}
-
-#tag-modal .tag-runtime-advanced-hint,
-#tag-modal .guided-advanced-hint {
-    flex-basis: auto;
-    min-width: 0;
+/* The row's name keeps its line; the hint beside it is what gives way. */
+.tag-runtime-advanced-summary > span:first-child,
+.guided-advanced-summary > span:first-child {
+    flex: 0 0 auto;
+    white-space: nowrap;
 }
 
 #tag-modal .tag-runtime-advanced-summary,
@@ -7923,7 +7818,7 @@ html:not(.lang-zh) .filter-sidebar .btn-ghost.full-width {
     border-radius: 14px;
     gap: 8px;
     margin-top: 12px;
-    max-height: min(46vh, 420px);
+    max-height: min(calc(46 * var(--ui-vh)), 420px);
     overflow-y: auto;
     padding: 10px;
     scrollbar-width: thin;
@@ -7959,18 +7854,13 @@ html:not(.lang-zh) .filter-sidebar .btn-ghost.full-width {
 }
 
 .reconnect-result-group summary {
-    align-items: center;
     color: rgba(255, 255, 255, 0.82);
-    cursor: pointer;
-    display: flex;
     font-size: 12px;
     font-weight: 700;
-    justify-content: space-between;
-    list-style: none;
 }
 
-.reconnect-result-group summary::-webkit-details-marker {
-    display: none;
+.reconnect-result-group summary > span {
+    margin-left: auto;
 }
 
 /* Every "already in gallery" conflict is listed; a long list scrolls in place. */
@@ -8028,13 +7918,13 @@ html:not(.lang-zh) .filter-sidebar .btn-ghost.full-width {
 }
 
 #view-censor .censor-sidebar-v2 {
-    width: clamp(288px, 20vw, 332px) !important;
-    min-width: clamp(288px, 20vw, 332px) !important;
+    width: clamp(288px, calc(20 * var(--ui-vw)), 332px) !important;
+    min-width: clamp(288px, calc(20 * var(--ui-vw)), 332px) !important;
 }
 
 #view-censor .censor-sidebar-v2.right {
-    width: clamp(304px, 22vw, 360px) !important;
-    min-width: clamp(304px, 22vw, 360px) !important;
+    width: clamp(304px, calc(22 * var(--ui-vw)), 360px) !important;
+    min-width: clamp(304px, calc(22 * var(--ui-vw)), 360px) !important;
 }
 
 #view-censor .sidebar-subtitle {
@@ -8071,12 +7961,13 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 .queue-manager-shell {
-    width: min(1400px, calc(100vw - 48px));
+    width: min(1400px, calc(var(--ui-viewport-width) - 48px));
     max-width: 1400px;
-    max-height: 88vh;
+    max-height: calc(88 * var(--ui-vh));
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    --modal-gap: 12px;
+    gap: var(--modal-gap);
 }
 
 /* Queue Manager — compact grid overrides */
@@ -8106,7 +7997,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     background: rgba(16, 16, 16, 0.56);
     padding: 12px;
     min-height: 200px;
-    max-height: calc(88vh - 260px);
+    max-height: calc(88 * var(--ui-vh) - 260px);
     overflow-y: auto;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
@@ -8132,7 +8023,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 .rename-modal-shell {
-    width: min(920px, calc(100vw - 48px));
+    width: min(920px, calc(var(--ui-viewport-width) - 48px));
     max-width: 920px;
     display: flex;
     flex-direction: column;
@@ -8160,7 +8051,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 .save-options-modal-shell {
-    width: min(860px, calc(100vw - 48px));
+    width: min(860px, calc(var(--ui-viewport-width) - 48px));
     max-width: 860px;
     display: flex;
     flex-direction: column;
@@ -8223,7 +8114,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 
 @media (max-height: 820px) and (min-width: 1101px) {
     #view-promptlab {
-        height: var(--ui-viewport-below-nav, calc(100vh - var(--nav-height, 72px)));
+        height: var(--ui-viewport-below-nav);
         overflow: hidden;
     }
 
@@ -8246,7 +8137,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     }
 
     #view-promptlab .promptlab-random-layout {
-        height: calc(100vh - var(--nav-height, 72px) - 116px);
+        height: calc(var(--ui-viewport-below-nav) - 116px);
         min-height: 0;
         align-items: stretch;
     }
@@ -8305,7 +8196,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     }
 
     .artist-container {
-        height: var(--ui-viewport-below-nav, calc(100vh - var(--nav-height, 72px)));
+        height: var(--ui-viewport-below-nav);
         min-height: 0;
         gap: 12px;
         overflow: hidden;
@@ -8329,7 +8220,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     #view-artist .model-health-banner {
         flex: 0 1 auto;
         min-height: 0;
-        max-height: 26vh;
+        max-height: calc(26 * var(--ui-vh));
         overflow-y: auto;
     }
 
@@ -8412,7 +8303,9 @@ html.lang-zh #view-censor .queue-action-btn span {
     }
 
     #tag-modal .modal-content.modal-large.tagger-modal-shell {
-        padding: 22px 26px 18px;
+        --modal-pad-top: 22px;
+        --modal-pad-side: 26px;
+        --modal-pad-bottom: 18px;
     }
 
     #tag-modal .modal-description {
@@ -8446,25 +8339,12 @@ html.lang-zh #view-censor .queue-action-btn span {
     }
 
     #detect-modal .modal-content.modal-medium {
-        width: min(1000px, calc(100vw - 48px));
+        width: min(1000px, calc(var(--ui-viewport-width) - 48px));
     }
 
     #detect-modal .censor-detect-section {
         padding: 12px;
         margin-top: 8px;
-    }
-
-    #detect-modal .checkbox-grid {
-        gap: 6px !important;
-    }
-
-    #detect-modal .checkbox-grid .checkbox-label {
-        min-height: 40px;
-        padding: 8px 10px;
-    }
-
-    #detect-modal .censor-detect-actions .btn {
-        min-height: 42px;
     }
 
     .rename-form-grid,
@@ -8507,7 +8387,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     bottom: 16px;
     right: 16px;
     left: auto;
-    width: min(430px, calc(100vw - 32px));
+    width: min(430px, calc(var(--ui-viewport-width) - 32px));
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas:
@@ -8646,6 +8526,8 @@ html.lang-zh #view-censor .queue-action-btn span {
    ========================================================================== */
 #view-reader {
     gap: 12px;
+    box-sizing: border-box;
+    min-height: var(--ui-viewport-below-nav);
     padding: 12px 16px 22px;
 }
 
@@ -8667,7 +8549,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 #view-reader .reader-tools-title {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(20px, 1.75vw, 24px);
+    font-size: clamp(20px, calc(1.75 * var(--ui-vw)), 24px);
     line-height: 1.1;
 }
 
@@ -8719,6 +8601,30 @@ html.lang-zh #view-censor .queue-action-btn span {
 
 #view-reader .reader-tool-panel.active {
     display: block;
+}
+
+/* Takes what the title row leaves of the screen; guessed heights made the page
+   a few pixels taller than the screen. */
+#view-reader #reader-tool-panel-reader.active {
+    display: grid;
+    flex: 1 0 auto;
+}
+
+/* With a picture the page ends where the screen ends and the words beside it
+   scroll by themselves. */
+#view-reader:has(#reader-tool-panel-reader.active .reader-has-image) {
+    height: var(--ui-viewport-below-nav);
+}
+
+#view-reader #reader-tool-panel-reader.active:has(.reader-has-image) {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+#view-reader .reader-container.reader-has-image {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
 }
 
 #view-reader .reader-compact-header {
@@ -8802,8 +8708,8 @@ html.lang-zh #view-censor .queue-action-btn span {
    Censor Workspace Fixes
    ========================================================================== */
 #view-censor .censor-sidebar-v2 {
-    width: clamp(304px, 23vw, 352px) !important;
-    min-width: clamp(304px, 23vw, 352px) !important;
+    width: clamp(304px, calc(23 * var(--ui-vw)), 352px) !important;
+    min-width: clamp(304px, calc(23 * var(--ui-vw)), 352px) !important;
     padding: 16px !important;
 }
 
@@ -8822,8 +8728,8 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 #view-censor .censor-sidebar-v2.right {
-    width: clamp(336px, 26vw, 392px) !important;
-    min-width: clamp(336px, 26vw, 392px) !important;
+    width: clamp(336px, calc(26 * var(--ui-vw)), 392px) !important;
+    min-width: clamp(336px, calc(26 * var(--ui-vw)), 392px) !important;
 }
 
 #view-censor .queue-control-card {
@@ -9027,14 +8933,15 @@ html.lang-zh #view-censor .queue-action-btn span {
 
 @media (max-height: 860px) {
     .modal.visible {
-        align-items: flex-start;
+        /* In the middle; a window higher than the screen begins at its top. */
+        align-items: safe center;
         overflow-y: auto;
         padding-block: 12px;
     }
 
     .modal-content {
         margin: 0 auto;
-        max-height: calc(100vh - 24px);
+        max-height: calc(var(--ui-viewport-height) - 24px);
     }
 
     .modal-sticky-actions,
@@ -9245,7 +9152,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 @media (max-height: 860px) {
-    .modal-actions:not(.modal-sticky-actions):not(.filter-modal-actions) {
+    .modal-actions:not(.modal-sticky-actions):not(.filter-modal-actions):not(.is-pinned) {
         position: static;
         bottom: auto;
         padding-top: 0;
@@ -10296,7 +10203,14 @@ html.lang-zh #view-censor .queue-action-btn span {
     margin: 0 0 6px;
 }
 .library-roots-autorefresh {
+    align-items: flex-start;
     margin: 0;
+}
+
+/* Several lines of words: the box stands beside the first. */
+.library-roots-autorefresh .checkbox-custom {
+    flex: 0 0 auto;
+    margin-top: calc((1lh - 18px) / 2);
 }
 /* Folder tree header: the Library Folders entrance carries a word, so
    watching and rescanning are findable without hovering an icon. */
@@ -10309,7 +10223,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 52vh;
+    max-height: calc(52 * var(--ui-vh));
     overflow-y: auto;
     padding-right: 2px;
 }
@@ -10395,7 +10309,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 
 /* Add-to-collection picker (reuses .gallery-context-menu base look) */
 .collections-picker-menu {
-    max-height: 60vh;
+    max-height: calc(60 * var(--ui-vh));
     overflow-y: auto;
 }
 .collections-picker-header {
@@ -10410,8 +10324,8 @@ html.lang-zh #view-censor .queue-action-btn span {
 .tag-category-copy-menu {
     position: fixed;
     z-index: 10080;
-    width: min(292px, calc(100vw - 16px));
-    max-height: calc(100vh - 16px);
+    width: min(292px, calc(var(--ui-viewport-width) - 16px));
+    max-height: calc(var(--ui-viewport-height) - 16px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 6px;
@@ -10577,11 +10491,13 @@ html.lang-zh #view-censor .queue-action-btn span {
 .promptlab-category-board-modal {
     position: relative;
     z-index: 1;
-    width: min(1280px, calc(100vw - 28px));
-    max-height: min(820px, calc(100vh - 28px));
+    width: min(1280px, calc(var(--ui-viewport-width) - 28px));
+    max-height: min(820px, calc(var(--ui-viewport-height) - 28px));
     display: flex;
     flex-direction: column;
-    padding: 0;
+    --modal-pad-top: 0px;
+    --modal-pad-side: 0px;
+    --modal-pad-bottom: 0px;
     overflow: hidden;
 }
 
@@ -10813,7 +10729,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     display: none !important;
 }
 
-.nav-bar.nav-priority-overflow .nav-priority-advanced,
+.nav-bar.nav-priority-overflow .nav-priority-advanced:not(.nav-tab-visiting),
 .nav-bar.nav-priority-overflow .nav-advanced-divider {
     display: none !important;
 }
@@ -10821,7 +10737,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 /* The ladder's first rung: Reverse Prompt leaves a bar that does not fit
    (its More mirror shows again, reverse-prompt.css). The rung had no rule
    while Reverse Prompt could not be added to the bar. */
-.nav-bar.nav-priority-tools-overflow .nav-priority-tool {
+.nav-bar.nav-priority-tools-overflow .nav-priority-tool:not(.nav-tab-visiting) {
     display: none !important;
 }
 
@@ -11065,7 +10981,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     display: flex;
     align-items: center;
     gap: 14px;
-    max-width: min(920px, calc(100vw - 48px));
+    max-width: min(920px, calc(var(--ui-viewport-width) - 48px));
     padding: 12px 16px;
     border-radius: 14px;
     background: var(--glass-bg-strong, rgba(28, 28, 28, 0.94));
@@ -11774,9 +11690,10 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 
 /* Target base-model profiles (LoRA setup card) */
+/* Side by side only where both lists can show their longest name. */
 .dataset-setup-two-col {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(146px, 100%), 1fr));
     gap: 4px 12px;
     align-items: start;
 }
@@ -11811,8 +11728,8 @@ html.lang-zh #view-censor .queue-action-btn span {
     color: var(--success, var(--success));
 }
 .mask-editor-card {
-    max-width: min(1100px, 92vw);
-    width: min(1100px, 92vw);
+    max-width: min(1100px, calc(92 * var(--ui-vw)));
+    width: min(1100px, calc(92 * var(--ui-vw)));
 }
 .mask-editor-help {
     font-weight: 400;
@@ -11859,7 +11776,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 .mask-editor-canvas-wrap {
     overflow: auto;
-    max-height: min(64vh, 900px);
+    max-height: min(calc(64 * var(--ui-vh)), 900px);
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
     border-radius: 8px;
     background: rgba(0, 0, 0, 0.35);
@@ -11967,8 +11884,8 @@ html.lang-zh #view-censor .queue-action-btn span {
    html.sort-zen is toggled only while a WASD slot session is on the stage
    (manual-sort.js applyManualSortZen) and stripped on exit. It hides the top
    nav bar to reclaim the full viewport for the image being sorted:
-   --nav-height:0 makes every calc(100vh - var(--nav-height)) /
-   --ui-viewport-below-nav consumer full-height without touching those rules.
+   --nav-height:0 makes everything measured by --ui-viewport-below-nav
+   full-height without touching those rules.
    Desktop-only (<=768px keeps its own compact layout, out of scope).
    ========================================================================== */
 @media (min-width: 769px) {
@@ -12101,6 +12018,23 @@ html.lang-zh #view-censor .queue-action-btn span {
     border-radius: 10px;
 }
 
+/* A sentence is longer than the box: while it is typed the field reaches over
+   what stands beside it. Nothing moves, and it steps back when it is left. */
+.gallery-search-box.is-wider:focus-within {
+    z-index: 6;
+}
+
+.gallery-search-box.is-wider:focus-within #gallery-search-input {
+    box-shadow: 0 6px 18px rgb(0 0 0 / 55%);
+    transition: none;
+    width: var(--search-reach) !important;
+}
+
+.gallery-search-box.is-wider:focus-within .gallery-search-clear {
+    left: calc(var(--search-reach) - 28px);
+    right: auto;
+}
+
 .gallery-search-clear {
     position: absolute;
     right: 6px;
@@ -12128,12 +12062,14 @@ html.lang-zh #view-censor .queue-action-btn span {
 .gallery-quick-chips {
     display: flex;
     align-items: center;
-    gap: 6px;
+    --row-gap: 6px;
+    gap: var(--row-gap);
     flex: 0 1 auto;
     flex-wrap: nowrap;
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
+    scroll-padding-inline: 34px;
     padding: 3px;
     margin: -3px;
 }
@@ -12393,7 +12329,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    max-height: min(58vh, 640px);
+    max-height: min(calc(58 * var(--ui-vh)), 640px);
     overflow-y: auto;
     padding-right: 4px;
 }
@@ -12831,6 +12767,10 @@ html.lang-zh #view-censor .queue-action-btn span {
     line-height: 1.6;
     white-space: nowrap;
     max-width: 340px;
+}
+
+.gsq-chip-text {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
 }
@@ -12853,7 +12793,7 @@ html.lang-zh #view-censor .queue-action-btn span {
     flex-direction: column;
     gap: 2px;
     margin-top: 14px;
-    max-height: min(56vh, 640px);
+    max-height: min(calc(56 * var(--ui-vh)), 640px);
     overflow-y: auto;
 }
 
@@ -12983,7 +12923,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 .nav-mission-steps {
     position: fixed;
     z-index: 1200;
-    width: min(360px, calc(100vw - 24px));
+    width: min(360px, calc(var(--ui-viewport-width) - 24px));
     padding: 12px 14px;
     border-radius: 12px;
     background: var(--surface-2);
@@ -13400,7 +13340,7 @@ html .nav-bar.nav-measuring * {
     display: flex;
     align-items: center;
     gap: 10px;
-    max-width: min(920px, calc(100vw - 32px));
+    max-width: min(920px, calc(var(--ui-viewport-width) - 32px));
     padding: 10px 12px 10px 16px;
     border: 1px solid var(--danger);
     border-radius: 12px;
@@ -13452,8 +13392,8 @@ html .nav-bar.nav-measuring * {
     vertical-align: -0.1em;
 }
 .filter-choice-icon .icon {
-    width: 18px;
-    height: 18px;
+    width: 15px;
+    height: 15px;
 }
 #btn-collapse-desktop-sidebar .icon,
 #btn-restore-desktop-sidebar .icon {
@@ -13551,6 +13491,91 @@ html .nav-bar.nav-measuring * {
     }
 }
 
+/* A tick box and its words on one line, with air between them (label.: a form
+   writes its labels as blocks over their fields). */
+label.check-line.check-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.check-line > input {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.check-lines {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+}
+
+/* A small sentence about the whole dialog is not the next field's name. */
+.modal-content > .helper-text + .form-group {
+    margin-top: 16px;
+}
+
+/* A colour field is a frame like the text fields beside it, filled with the
+   chosen colour: no grey browser box and no white gap around the colour.
+   :where() keeps it below every rule that sizes one of them. */
+:where(input[type="color"]) {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--r-ctl);
+    background: var(--surface-1);
+    cursor: pointer;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+    padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch {
+    border: 0;
+    border-radius: max(2px, calc(var(--r-ctl) - 4px));
+}
+
+input[type="color"]::-moz-color-swatch {
+    border: 0;
+    border-radius: max(2px, calc(var(--r-ctl) - 4px));
+}
+
+/* A folded section's name: the program's own chevron in front of it, never
+   the browser's triangle and never no arrow at all. A row with a hint at its
+   right end uses .guided-advanced-summary, which draws the chevron there. */
+.fold-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+}
+
+.fold-row::-webkit-details-marker {
+    display: none;
+}
+
+.fold-row::before {
+    content: "";
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+    background: currentColor;
+    -webkit-mask: var(--fold-chevron) center / contain no-repeat;
+    mask: var(--fold-chevron) center / contain no-repeat;
+    opacity: 0.8;
+    transform: rotate(-90deg);
+    transition: transform 160ms ease;
+}
+
+details[open] > .fold-row::before {
+    transform: none;
+}
+
 /* A menu's caret (line chevron, 2026-11-08): text-sized beside its label. */
 .icon.icon-caret {
     width: 12px;
@@ -13632,6 +13657,7 @@ html:lang(zh) #gallery-empty-state .empty-state-onboarding > p {
 
 /* Proposal B's View, More and Help menus (js/modules/pro-fold-menu.js) and
    its "find a feature" field; hidden elsewhere. */
+.nav-actions .nav-catalog-key .nav-catalog-find-icon,
 .pro-view-btn,
 .pro-more-btn,
 .pro-help-btn,
@@ -13639,7 +13665,6 @@ html:lang(zh) #gallery-empty-state .empty-state-onboarding > p {
 .btn-tag-short,
 .pro-menu-label,
 .nav-catalog-find,
-.nav-catalog-find-icon,
 .pro-view-popover[hidden] {
     display: none;
 }
@@ -13817,9 +13842,8 @@ html:not([data-look-variant="b"]) #pro-library-views {
     margin: 0;
 }
 
-/* Words on the censor detect buttons and the place a reverse-prompt answer
-   will appear: shown by the pro look (look-pro-pages.css). */
-.censor-detect-label,
+/* The place a reverse-prompt answer will appear: shown by the pro look
+   (look-pro-pages.css). */
 .reverse-results-empty {
     display: none;
 }
@@ -13912,7 +13936,7 @@ html:not([data-look-variant="b"]) #pro-library-views {
     }
 
     .gallery-search-row.has-media-toggle .gallery-quick-chips {
-        gap: 4px;
+        --row-gap: 4px;
     }
 
     .gallery-search-row.has-media-toggle .gallery-quick-chips .gallery-chip {
@@ -14033,6 +14057,11 @@ html:not([data-look-variant="b"]) #pro-library-views {
 
 .nav-tabs > .nav-tab.nav-tab-visiting {
     order: 2;
+}
+
+.nav-bar.nav-measuring .nav-tab-visiting,
+.nav-tab-visiting.is-short .tab-text {
+    display: none;
 }
 
 /* Style Finder: an artist's initials are readable. They were white on the
@@ -14185,11 +14214,12 @@ html:not([data-look-variant="b"]) #pro-library-views {
 /* Find by pose or camera angle: a dialog of the library's own tags of those two
    kinds. Each tag is a button: its Chinese name (when known), the tag, the count. */
 .pose-view-content {
-    width: min(880px, calc(100vw - 48px));
-    max-height: min(760px, calc(100vh - 48px));
+    width: min(880px, calc(var(--ui-viewport-width) - 48px));
+    max-height: min(760px, calc(var(--ui-viewport-height) - 48px));
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    --modal-gap: 10px;
+    gap: var(--modal-gap);
 }
 
 .pose-view-intro,
@@ -14380,7 +14410,7 @@ html:not([data-look-variant="b"]) #pro-library-views {
         "actions actions actions";
     row-gap: 10px;
     align-items: start;
-    width: min(920px, calc(100vw - 48px));
+    width: min(920px, calc(var(--ui-viewport-width) - 48px));
 }
 
 .pipeline-next-step:has(.pns-actions > .btn:nth-child(4)) .pns-icon {
@@ -14405,11 +14435,12 @@ html:not([data-look-variant="b"]) #pro-library-views {
 
 /* "Compare these two": the two pictures side by side, the differences under them. */
 .compare-two-content {
-    width: min(760px, calc(100vw - 48px));
-    max-height: calc(100vh - 48px);
+    width: min(760px, calc(var(--ui-viewport-width) - 48px));
+    max-height: calc(var(--ui-viewport-height) - 48px);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    --modal-gap: 14px;
+    gap: var(--modal-gap);
     overflow-y: auto;
 }
 
@@ -14444,7 +14475,7 @@ html:not([data-look-variant="b"]) #pro-library-views {
 
 .compare-two-picture img {
     max-width: 100%;
-    height: min(300px, 34vh);
+    height: min(300px, calc(34 * var(--ui-vh)));
     object-fit: contain;
     border-radius: 8px;
     background: var(--stage, #09090A);
@@ -14571,7 +14602,7 @@ html:not([data-look-variant="b"]) #pro-library-views {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-height: 56vh;
+    max-height: calc(56 * var(--ui-vh));
     margin: 0 0 10px;
     padding: 0;
     overflow-y: auto;

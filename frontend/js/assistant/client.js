@@ -45,15 +45,18 @@
             if (JSON.stringify(value) === JSON.stringify(defaults[key])) return;
             filters[name] = value;
         });
-        const selected = state.selectedIds instanceof Set ? Array.from(state.selectedIds) : [];
-        const everyMatch = state.selectionScope === 'filtered';
+        const access = global.AppFilterAccess;
+        const selected = access?.getSelectedImageIds?.() || [];
+        // "Select all" is held as a token; then selectedIds are the pictures left out of it.
+        const isHeldAsToken = Boolean(access?.getActiveSelectionToken?.());
+        const everyMatch = isHeldAsToken && !state.selectedIds.size;
         return {
             page: state.currentView || 'gallery',
             language: global.I18n?.currentLang || document.documentElement.lang || 'en',
             filters,
             pictures_in_view: Number(state.totalImages ?? state.images?.length ?? 0),
-            selected_count: everyMatch ? Number(state.selectionTotal || selected.length) : selected.length,
-            selected_ids: everyMatch ? [] : selected.slice(0, SELECTED_IDS_SENT),
+            selected_count: isHeldAsToken ? access.getSelectionTotal() : selected.length,
+            selected_ids: selected.slice(0, SELECTED_IDS_SENT),
             selection_is_every_match_of_the_filters: everyMatch,
         };
     }

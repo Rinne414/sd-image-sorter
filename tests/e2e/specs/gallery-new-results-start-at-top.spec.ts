@@ -200,8 +200,10 @@ test('a reload of the same results (an import dropped on the window) leaves the 
 test('a filter change made from another view leaves that view where it is', async ({ page }) => {
   await mockQueryGallery(page, 90)
   await openGallery(page)
-  await page.evaluate(() => (window as any).switchView('autosep'))
-  await expect.poll(() => page.evaluate(() => (window as any).App.AppState.currentView)).toBe('autosep')
+  await page.evaluate(() => (window as any).switchView('sorting'))
+  await expect(page.locator('#view-sorting')).toBeVisible()
+  // The page fits this window; a longer one has a place to stay at.
+  await page.addStyleTag({ content: '#view-sorting { min-height: 1400px !important; }' })
   // Stand down the view as far as it goes (up to 200 px), held across frames.
   let viewTop = -1
   await expect.poll(async () => {

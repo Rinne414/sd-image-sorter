@@ -40,7 +40,8 @@
         seconds: 'second', minutes: 'minute', grades: 'grade', comparisons: 'comparison', sections: 'section',
         prompts: 'prompt', blockers: 'blocker', regions: 'region', variants: 'variant', suggestions: 'suggestion',
         problems: 'problem', packages: 'package', edits: 'edit', detections: 'detection', candidates: 'candidate',
-        days: 'day', GIFs: 'GIF', outliers: 'outlier', findings: 'finding', descriptions: 'description'
+        days: 'day', GIFs: 'GIF', outliers: 'outlier', findings: 'finding', descriptions: 'description',
+        kinds: 'kind'
     };
     var MODIFIERS = [
         'folder', 'image', 'old', 'more', 'new', 'edited', 'hand-edited', 'untagged', 'uncensored', 'selected',
@@ -86,6 +87,17 @@
             }
             return out;
         });
+    }
+
+    // The elements that name a general text, and the language each of them last got it in.
+    var CARRIERS = '[data-i18n],[data-i18n-placeholder],[data-i18n-title],[data-i18n-aria]';
+    var writtenIn = new WeakMap();
+
+    /** `root` itself and everything inside it that names a general text. */
+    function eachCarrier(root, visit) {
+        if (root && root.matches && root.matches(CARRIERS)) visit(root);
+        var inside = (root || document).querySelectorAll(CARRIERS);
+        for (var i = 0; i < inside.length; i++) visit(inside[i]);
     }
 
     var I18n = {
@@ -224,74 +236,61 @@
         pluralRules: { PLURALS: PLURALS, MODIFIERS: MODIFIERS, VERBS: VERBS },
 
         /**
-         * Apply translations to all DOM elements with data-i18n attributes.
-         * Handles: data-i18n (textContent), data-i18n-placeholder,
-         *          data-i18n-title, data-i18n-aria (aria-label),
-         *          data-i18n-html (legacy alias, rendered as textContent).
+         * Write the general texts: data-i18n (text), data-i18n-placeholder,
+         * data-i18n-title and data-i18n-aria (aria-label). Always as plain
+         * text, never as markup.
+         *
+         * @param {Element} [root] - Only this element and what is inside it;
+         *                           the whole page without it
          */
-        applyToDOM: function () {
-            // data-i18n: set textContent
-            var elements = document.querySelectorAll('[data-i18n]');
-            for (var i = 0; i < elements.length; i++) {
-                var el = elements[i];
-                // Honor the dynamic-text lock (same contract as ui-refresh's
-                // _setButton): a runtime label like "Apply · ~N images" must
-                // not be reset to its static key while the lock is held.
-                if (el.dataset && el.dataset.i18nLocked === '1') {
-                    continue;
-                }
-                var key = el.getAttribute('data-i18n');
-                if (key) {
-                    el.textContent = this.t(key);
+        applyToDOM: function (root) {
+            var self = this;
+            eachCarrier(root, function (el) { self._write(el); });
+        },
+
+        /**
+         * The general texts of something that was just added to the page.
+         * An element that already has its text in this language is left alone:
+         * since then a script may have written words of its own there
+         * ("Apply to 12 images"), and moving an element is no reason to lose them.
+         *
+         * @param {Element} root
+         */
+        translateNew: function (root) {
+            var self = this;
+            eachCarrier(root, function (el) {
+                if (writtenIn.get(el) !== self.currentLang) self._write(el);
+            });
+        },
+
+        /**
+         * The general texts of one element.
+         * @private
+         */
+        _write: function (el) {
+            writtenIn.set(el, this.currentLang);
+
+            var key = el.getAttribute('data-i18n');
+            // A locked text belongs to the script that wrote it.
+            if (key && el.dataset.i18nLocked !== '1') el.textContent = this.t(key);
+
+            key = el.getAttribute('data-i18n-placeholder');
+            if (key) {
+                el.placeholder = this.t(key);
+                // shorter hints for a narrow field: the first that fits is shown (modules/core/path-input.js)
+                var shortKeys = (el.getAttribute('data-i18n-placeholder-short') || '').split(/\s+/).filter(Boolean);
+                if (shortKeys.length && typeof window.fitPlaceholder === 'function') {
+                    var texts = [this.t(key)];
+                    for (var s = 0; s < shortKeys.length; s++) texts.push(this.t(shortKeys[s]));
+                    window.fitPlaceholder(el, texts);
                 }
             }
 
-            // data-i18n-html: legacy alias. Keep it text-only to avoid translation XSS.
-            var htmlElements = document.querySelectorAll('[data-i18n-html]');
-            for (var i = 0; i < htmlElements.length; i++) {
-                var el = htmlElements[i];
-                var key = el.getAttribute('data-i18n-html');
-                if (key) {
-                    el.textContent = this.t(key);
-                }
-            }
+            key = el.getAttribute('data-i18n-title');
+            if (key) el.title = this.t(key);
 
-            // data-i18n-placeholder: set placeholder attribute
-            var placeholders = document.querySelectorAll('[data-i18n-placeholder]');
-            for (var i = 0; i < placeholders.length; i++) {
-                var el = placeholders[i];
-                var key = el.getAttribute('data-i18n-placeholder');
-                if (key) {
-                    el.placeholder = this.t(key);
-                    // shorter hints for a narrow field: the first that fits is shown (modules/core/path-input.js)
-                    var shortKeys = (el.getAttribute('data-i18n-placeholder-short') || '').split(/\s+/).filter(Boolean);
-                    if (shortKeys.length && typeof window.fitPlaceholder === 'function') {
-                        var texts = [this.t(key)];
-                        for (var s = 0; s < shortKeys.length; s++) texts.push(this.t(shortKeys[s]));
-                        window.fitPlaceholder(el, texts);
-                    }
-                }
-            }
-
-            // data-i18n-title: set title attribute (tooltip)
-            var titles = document.querySelectorAll('[data-i18n-title]');
-            for (var i = 0; i < titles.length; i++) {
-                var el = titles[i];
-                var key = el.getAttribute('data-i18n-title');
-                if (key) {
-                    el.title = this.t(key);
-                }
-            }
-
-            // data-i18n-aria: set aria-label attribute
-            var arias = document.querySelectorAll('[data-i18n-aria]');
-            for (var i = 0; i < arias.length; i++) {
-                var el = arias[i];
-                var key = el.getAttribute('data-i18n-aria');
-                if (key) {
-                    el.setAttribute('aria-label', this.t(key));
-                }
-            }
+            key = el.getAttribute('data-i18n-aria');
+            if (key) el.setAttribute('aria-label', this.t(key));
         },
 
         /**

@@ -594,6 +594,8 @@
             const restore = document.getElementById('btn-dataset-project-restore');
             const remove = document.getElementById('btn-dataset-project-delete');
             const saveAs = document.getElementById('btn-dataset-project-save-as');
+            const note = document.querySelector('.dataset-project-menu-note');
+            if (note) note.hidden = Boolean(active);
             if (saveAs) saveAs.disabled = this._projectBusy;
             if (save) save.disabled = !active || active.archived_at !== null || this._projectBusy;
             if (rename) {

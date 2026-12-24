@@ -565,16 +565,9 @@ function initBootListenersShell() {
 
             updateFilterSummary();
             tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-            syncGeneratorRailOverflow();
             loadImages();
         });
     });
-
-    const generatorScroller = document.getElementById('generator-tabs-scroll');
-    if (generatorScroller && generatorScroller.dataset.overflowBound !== '1') {
-        generatorScroller.dataset.overflowBound = '1';
-        generatorScroller.addEventListener('scroll', syncGeneratorRailOverflow, { passive: true });
-    }
 
     // Gallery sort dropdown
     $('#gallery-sort').addEventListener('change', (e) => {

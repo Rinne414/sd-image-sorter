@@ -266,6 +266,7 @@ html[data-look-variant="b"] #collections-list .collection-row-count.is-zero {
    control in rounds 16-18. */
 html[data-look-variant="b"] #view-gallery .pro-more-btn {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: 6px;
     box-sizing: border-box;
@@ -675,7 +676,7 @@ html[data-look-variant="b"] #view-gallery #btn-tag .btn-tag-short {
 /* The slider follows the window (64 px at 1366, as before on wide screens);
    the search box, which only narrows when room runs out, may go to 110 px. */
 html.pro-toolbar-one-row[data-look-variant="b"] #view-gallery #grid-size-slider {
-    width: clamp(64px, 4.5vw, 104px);
+    width: clamp(64px, calc(4.5 * var(--ui-vw)), 104px);
 }
 
 html.pro-toolbar-one-row[data-look-variant="b"] #view-gallery .gallery-header-left > .gallery-search-box {

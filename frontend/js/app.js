@@ -91,12 +91,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('resize', () => {
         _onGalleryScroll();
         updateNavigationOverflowState();
-        syncGeneratorRailOverflow();
     }, { passive: true });
-    document.addEventListener('languageChanged', () => {
-        updateNavigationOverflowState();
-        syncGeneratorRailOverflow();
-    });
+    document.addEventListener('languageChanged', () => updateNavigationOverflowState());
     // The tabs' free width also changes without a window resize: a view adds
     // header buttons (the tabs box shrinks) or the library chip inside it gets
     // its count (the box keeps its size, its content grows). The last measure
@@ -122,13 +118,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }).observe(galleryToolbar);
     }
     updateNavigationOverflowState();
-    syncGeneratorRailOverflow();
     window.addEventListener('load', updateNavigationOverflowState, { once: true });
-    window.addEventListener('load', syncGeneratorRailOverflow, { once: true });
-    document.fonts?.ready?.then?.(() => {
-        updateNavigationOverflowState();
-        syncGeneratorRailOverflow();
-    }).catch?.(() => {});
+    document.fonts?.ready?.then?.(() => updateNavigationOverflowState()).catch?.(() => {});
     Promise.resolve(aestheticStatusReady).finally(() => {
         document.documentElement.dataset.appReady = '1';
         window.dispatchEvent(new Event('sd-image-sorter-ready'));

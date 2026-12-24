@@ -33,5 +33,5 @@ test('a reload while requests are running logs no warning about them', async ({ 
   await page.reload({ waitUntil: 'domcontentloaded' })
   await expect(page.locator('#view-gallery')).toBeVisible()
   await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
-  expect(problems.filter((line) => /Failed to fetch|NetworkError|AbortError/.test(line))).toEqual([])
+  expect(problems.filter((line) => /Failed to fetch|NetworkError|AbortError|not answering/.test(line))).toEqual([])
 })

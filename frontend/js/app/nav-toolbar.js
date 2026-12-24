@@ -1,7 +1,7 @@
 /**
  * app/nav-toolbar.js — app.js decomposition, stage 5 (feature flows).
  * Extracted VERBATIM (byte-identical) from frontend/js/app.js, stage-5
- * pre-cut lines 2312-2474 (of 10,152): nav overflow ladder + tools menu + generator rail.
+ * pre-cut lines 2312-2474 (of 10,152): nav overflow ladder + tools menu.
  * Classic script: shares ONE global lexical environment with app.js and
  * the other app/ parts; index.html loads every app/ file BEFORE app.js
  * (tag order = original line order). No behavior change intended.
@@ -17,7 +17,28 @@ function updateNavigationOverflowState() {
         return measureNavigationOverflowState();
     } finally {
         navBar?.classList.remove('nav-measuring');
+        fitVisitingTab();
+        markMoreForHiddenTab();
     }
+}
+
+/**
+ * The tab of a page opened from More is no part of the measure, or the whole
+ * bar would move for it. It stands where only the Gallery has buttons; where
+ * that is too narrow for its name, its icon has to do.
+ */
+function fitVisitingTab() {
+    const tab = $('.nav-tab-visiting');
+    if (!tab) return;
+    tab.classList.remove('is-short');
+    const isCut = tab.getBoundingClientRect().right > tab.parentElement.getBoundingClientRect().right + 1;
+    tab.classList.toggle('is-short', isCut);
+}
+
+/** More says where the user is only while the open page's own tab is not in the bar. */
+function markMoreForHiddenTab() {
+    const tab = $('.nav-tabs > .nav-tab.active');
+    $('#nav-tools-toggle')?.classList.toggle('active', Boolean(tab) && !tab.checkVisibility());
 }
 
 function measureNavigationOverflowState() {
@@ -77,6 +98,12 @@ function measureNavigationOverflowState() {
         return false;
     }
 
+    // More gave up its word early; a later step may have made room for it.
+    const giveMoreItsWordBack = () => {
+        navBar.classList.remove('nav-tabs-compact-secondary');
+        if (needsOverflow()) navBar.classList.add('nav-tabs-compact-secondary');
+    };
+
     // Density before removal: at 1920px the bar overflows by only ~65px, and
     // compact-labels (smaller brand/tab/action paddings) reclaims far more
     // than that — so Prompt Helper / Style Finder stay as direct tabs on
@@ -115,12 +142,14 @@ function measureNavigationOverflowState() {
 
     navBar.classList.add('nav-tabs-compact-brand');
     if (!needsOverflow()) {
+        giveMoreItsWordBack();
         closeMobileMenu();
         return false;
     }
 
     navBar.classList.add('nav-actions-compact');
     if (!needsOverflow()) {
+        giveMoreItsWordBack();
         closeMobileMenu();
         return false;
     }
@@ -192,17 +221,7 @@ function setupNavToolsMenu() {
     window._closeNavToolsMenu = close;
 }
 
-// Reflect the active state onto the Tools toggle when a tool view is open, since
-// its menu items live inside a (usually closed) dropdown where the .active
-// highlight would otherwise be invisible.
 function updateNavToolsActive(viewName) {
-    const toggle = document.getElementById('nav-tools-toggle');
-    // Reverse Prompt belongs here for the same reason the two older tools do,
-    // and more strongly: the ladder's `nav-priority-tools-overflow` rung hides
-    // its direct tab a step EARLIER than theirs, so at ordinary desktop widths
-    // the toggle is the only thing left that can say where the user is.
-    const TOOL_VIEWS = ['promptlab', 'artist', 'reverse'];
-    if (toggle) toggle.classList.toggle('active', TOOL_VIEWS.includes(viewName));
     // Two kinds of menu row mirror a view: the grandfathered ones carry
     // data-view, the newer ones data-mirror-view (a second [data-view] for the
     // same view would break Playwright strict mode). Both need the highlight,
@@ -212,15 +231,5 @@ function updateNavToolsActive(viewName) {
         item.classList.toggle('active', isActive);
         item.setAttribute('aria-selected', String(isActive));
     });
-}
-
-function syncGeneratorRailOverflow() {
-    const tabs = document.getElementById('generator-tabs');
-    const scroller = document.getElementById('generator-tabs-scroll');
-    if (!tabs || !scroller) return;
-    const canScroll = scroller.scrollWidth > scroller.clientWidth + 1;
-    const atEnd = scroller.scrollLeft + scroller.clientWidth >= scroller.scrollWidth - 2;
-    tabs.classList.toggle('no-scroll', !canScroll);
-    tabs.style.setProperty('--generator-overflow-end', canScroll && !atEnd ? '1' : '0');
 }
 

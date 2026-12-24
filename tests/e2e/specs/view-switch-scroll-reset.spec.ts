@@ -15,6 +15,17 @@ const RESET_LADDER_SPAN_MS = 850
 /** The ladder's last step; a user scroll before it must still win. */
 const RESET_LADDER_LAST_STEP_MS = 700
 
+/** Back in the Gallery, with Organize to open next on the Manual Sort setup: longer than the window, unlike Auto-Separate. */
+async function chooseManualSortFirst(page: Page) {
+  await page.evaluate(() => {
+    ;(window as any).switchView('sorting')
+    ;(window as any)._switchSortingSub('manual')
+  })
+  await expect(page.locator('#sort-setup')).toBeVisible()
+  await page.evaluate(() => (window as any).switchView('gallery'))
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+}
+
 async function mockLongGallery(page: Page, count = 60) {
   const images = Array.from({ length: count }, (_, index) => ({
     id: 501 + index,
@@ -45,6 +56,7 @@ test('a view switched to from a deep Gallery opens at its top, not sliding up to
   await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
   await page.goto('/')
   await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await chooseManualSortFirst(page)
 
   // Deep, instantly: the gallery must be scrolled further than the Sort view is tall.
   await expect.poll(async () => page.evaluate(() => {
@@ -149,6 +161,7 @@ test('a user scroll after the new view has settled at the top is left alone', as
   await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
   await page.goto('/')
   await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await chooseManualSortFirst(page)
 
   await expect.poll(async () => page.evaluate(() => {
     window.scrollTo({ top: 3000, behavior: 'instant' })

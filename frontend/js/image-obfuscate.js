@@ -188,12 +188,9 @@
             const compatHelp = document.getElementById('obfuscate-compat-help');
 
             if (compatHelp) {
-                // The markup carries data-i18n="tools.compatBigTomatoHelp", and
-                // ui-refresh's MutationObserver re-applies it on any DOM change
-                // inside #app, so the Simple-mode help was silently reverting to
-                // the Standard-mode description moments after being set. Claim
-                // the dynamic-text lock both i18n.applyToDOM and ui-refresh
-                // honour, so the line always describes the selected mode.
+                // The markup carries data-i18n="tools.compatBigTomatoHelp": a change
+                // of language would put the Standard-mode description over the
+                // Simple-mode help. Locked, so the line describes the selected mode.
                 compatHelp.dataset.i18nLocked = '1';
                 compatHelp.textContent = isSmallTomato
                     ? this._t(
@@ -382,17 +379,19 @@
                     ? this._t('tools.downloadImage', 'Download image')
                     : this._t('tools.processFirst', 'Process this image first');
 
-                const resultThumb = hasResult
-                    ? `<span class="obfuscate-thumb-arrow">→</span><img src="${item.resultThumbUrl || item.resultUrl}" class="obfuscate-thumb result-thumb" alt="result" draggable="true">`
-                    : '';
-
                 const displayName = this._escapeHtml(this._getBaseName(item));
                 const editTitle = this._t('tools.editFilename', 'Edit filename');
+                const lookName = this._t('tools.lookLarge', 'Look at {name} large', { name: displayName });
+                const opensLarge = `role="button" tabindex="0" title="${lookName}" aria-label="${lookName}"`;
+
+                const resultThumb = hasResult
+                    ? `<span class="obfuscate-thumb-arrow">→</span><img src="${item.resultThumbUrl || item.resultUrl}" class="obfuscate-thumb result-thumb" ${opensLarge} draggable="true">`
+                    : '';
 
                 return `
                     <div class="obfuscate-item ${item.status}" data-index="${index}">
                         <div class="obfuscate-thumb-pair">
-                            <img src="${item.previewUrl}" class="obfuscate-thumb" alt="source">
+                            <img src="${item.previewUrl}" class="obfuscate-thumb" ${opensLarge}>
                             ${resultThumb}
                         </div>
                         <div class="obfuscate-item-info">
@@ -437,6 +436,11 @@
                     const resultUrl = event.currentTarget.classList.contains('result-thumb') ? this._queue[index]?.resultUrl : '';
                     const src = resultUrl || event.currentTarget.src;
                     if (src) this._openPreview(src, index);
+                });
+                thumb.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    event.currentTarget.click();
                 });
             });
 

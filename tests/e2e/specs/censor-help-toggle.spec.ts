@@ -106,7 +106,7 @@ test('the folded panel keeps its controls in view without overflow at desktop si
       }, [control, help] as const)
       expect(sameRow, `${help} "?" sits right of its control`).toBe(true)
     }
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
     expect(overflow).toBeLessThanOrEqual(0)
     if (shotPhase) {
       await page.screenshot({ path: `../../.tmp/v35-subtract/censor-${shotPhase}-spec-${viewport.width}.png` })

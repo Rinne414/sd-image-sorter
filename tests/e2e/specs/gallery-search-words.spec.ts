@@ -42,6 +42,24 @@ async function mockGallery(page: Page): Promise<{ queries: () => URLSearchParams
   return { queries: () => [...queries], asked: () => [...asked] }
 }
 
+test('a tag typed by its Chinese name is that tag, also when it must not be there', async ({ page }) => {
+  const gallery = await mockGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const input = page.locator('#gallery-search-input')
+  await input.fill('tag:猫耳 -tag:猫耳 tag:没有的')
+  await expect(page.locator('#gallery-search-preview')).toContainText('cat_ears (猫耳)')
+  await input.press('Enter')
+  const filters = () => page.evaluate(() => {
+    const { tags, excludeTags } = (window as any).App.AppState.filters
+    return { tags, excludeTags }
+  })
+  // A name nobody knows stays as it was typed.
+  await expect.poll(filters).toEqual({ tags: ['cat_ears', '没有的'], excludeTags: ['cat_ears'] })
+  await expect.poll(() => gallery.queries().at(-1)?.get('tags')).toBe('cat_ears,没有的')
+})
+
 test('a Chinese tag name is searched as its tag, and the chip shows what it was read as', async ({ page }) => {
   const gallery = await mockGallery(page)
   await page.setViewportSize({ width: 1366, height: 768 })
@@ -49,6 +67,12 @@ test('a Chinese tag name is searched as its tag, and the chip shows what it was 
   await page.goto('/')
   await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
   const input = page.locator('#gallery-search-input')
+
+  // Going into the box asks once without words: the server loads its word lists meanwhile.
+  await input.focus()
+  await expect.poll(() => gallery.asked()).toEqual([[]])
+  await input.blur()
+  await input.focus()
 
   // While typing: the chip already names the tag.
   await input.fill('猫耳 silver')
@@ -61,7 +85,7 @@ test('a Chinese tag name is searched as its tag, and the chip shows what it was 
   await expect.poll(() => gallery.queries().at(-1)?.get('tags')).toBe('cat_ears')
   expect(gallery.queries().at(-1)?.get('search')).toBe('silver')
   // One question for the word, asked once: English words are never sent.
-  expect(gallery.asked().flat()).toEqual(['猫耳'])
+  expect(gallery.asked()).toEqual([[], ['猫耳']])
 
   // A known name the library has no pictures of is searched as the tag's English words.
   await input.fill('泳装')

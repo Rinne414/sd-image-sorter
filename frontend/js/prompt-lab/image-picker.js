@@ -21,7 +21,7 @@ Object.assign(window.PromptLab, {
         if (fromCatalog) return fromCatalog;
         const picked = this._pickedRecords?.get(numericId);
         if (picked) return picked;
-        return (window.App?.AppState?.images || []).find((image) => Number(image.id) === numericId) || null;
+        return galleryPicture(numericId);
     },
 
     _getPromptLabImages() {
@@ -88,9 +88,9 @@ Object.assign(window.PromptLab, {
             return;
         }
 
-        // The language refresh rewrites every [data-i18n] element's text: with
-        // the empty-state key left on, the chosen picture's preview was replaced
-        // by "choose a picture" again a moment after it appeared.
+        // A change of language writes every [data-i18n] element's text: with the
+        // empty-state key left on, "choose a picture" would replace the chosen
+        // picture's preview.
         container.removeAttribute('data-i18n');
         container.className = 'promptlab-image-preview-card';
         container.innerHTML = `

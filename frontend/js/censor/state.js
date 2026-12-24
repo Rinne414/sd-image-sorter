@@ -102,7 +102,7 @@ const CensorState = {
     blockSizeAuto: localStorage.getItem('censor_block_size_auto') !== '0',
     // Skip detections that are really a face (needs the anime face model).
     faceGuard: localStorage.getItem('censor_face_guard') !== '0',
-    targetClasses: ['breasts', 'pussy', 'dick', 'penis', 'anus', 'buttocks'], // Covers the main privacy classes used by Wenaka + NudeNet
+    targetClasses: ['breasts', 'pussy', 'dick', 'anus', 'buttocks'], // What is ticked at first; the server knows each detector's own names for them
     // Default to STRIP: this is a censor-for-publishing tool, so exporting the
     // full generation prompt/metadata by default was a privacy leak. Matches the
     // 'strip' fallback every save function already uses. Users can still pick

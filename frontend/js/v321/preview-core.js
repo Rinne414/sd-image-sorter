@@ -361,6 +361,15 @@ Object.assign(window.V321Integration, {
         if (metadata) this.previewMetadata.clear();
     },
 
+    /** One line in place of the preview: nothing chosen, waiting, or what went wrong. */
+    _showPreviewMessage(list, key, fallback, { params, isError = false } = {}) {
+        const line = document.createElement('p');
+        line.className = isError ? 'export-preview-message is-error' : 'export-preview-message';
+        if (!params) line.dataset.i18n = key;
+        line.textContent = this._i18n(key, fallback, params);
+        list.replaceChildren(line);
+    },
+
     _previewIsShown() {
         const workbench = '.export-preview-workbench';
         return Boolean(document.querySelector(`#export-preview-list ${workbench}, #caption-editor-list ${workbench}`));
@@ -384,7 +393,6 @@ Object.assign(window.V321Integration, {
         const targetId = editorOpen ? 'caption-editor-list' : 'export-preview-list';
         const list = document.getElementById(targetId);
         if (!list) return;
-        const i18n = (key, fallback) => { const v = window.I18n?.t?.(key); return (v && v !== key) ? v : fallback; };
 
         const contentMode = document.getElementById('batch-export-content-mode')?.value;
         const source = await this._loadQueueSource();
@@ -392,14 +400,15 @@ Object.assign(window.V321Integration, {
         const ids = source.firstIds || source.ids || [];
         if (!ids.length) {
             list.style.display = 'block';
-            list.innerHTML = `<p style="padding:12px;text-align:center;color:var(--text-muted)">${i18n('batchExport.previewNoSelection', 'No images selected. Select images in Gallery first.')}</p>`;
+            this._showPreviewMessage(list, 'batchExport.previewNoSelection', 'No images selected. Select images in Gallery first.');
             return;
         }
 
         const opts = this._previewOptionsForContentMode(contentMode);
 
         list.style.display = 'block';
-        list.innerHTML = `<p style="padding:8px;color:var(--text-muted)">${i18n('batchExport.previewRendering', 'Rendering preview…')}</p>`;
+        this._showPreviewMessage(list, 'batchExport.previewRendering', 'Rendering preview…');
+        const failed = (reason) => this._showPreviewMessage(list, 'batchExport.previewFailed', 'The preview could not be made ({reason}). Press Refresh preview to try again.', { params: { reason }, isError: true });
 
         // Set active image if not already in queue
         if (!this.activePreviewImageId || !this.queueIndexById.has(Number(this.activePreviewImageId))) {
@@ -416,7 +425,7 @@ Object.assign(window.V321Integration, {
                 body: JSON.stringify({ image_ids: initialBatch, ...opts }),
             });
             if (!r.ok) {
-                list.innerHTML = `<p style="padding:8px;color:var(--accent-danger)">Preview failed: HTTP ${r.status}</p>`;
+                failed(`HTTP ${r.status}`);
                 return;
             }
             const data = await r.json();
@@ -427,7 +436,7 @@ Object.assign(window.V321Integration, {
                 this._seedNlFromPreviewItem(item);
             }
         } catch (e) {
-            list.innerHTML = `<p style="padding:8px;color:var(--accent-danger)">Preview error: ${e.message}</p>`;
+            failed(e.message);
             return;
         }
 
@@ -532,7 +541,7 @@ Object.assign(window.V321Integration, {
         if (otherList) {
             if (editorOpen) {
                 // While editor is open, hint the user that edits live in the popup.
-                otherList.innerHTML = `<p style="padding:12px;text-align:center;color:var(--text-muted)">${this._i18n('batchExport.editorOpenHint', 'Editing in the Caption Editor window. Close it to come back.')}</p>`;
+                this._showPreviewMessage(otherList, 'batchExport.editorOpenHint', 'Editing in the Caption Editor window. Close it to come back.');
             } else {
                 otherList.innerHTML = '';
             }
@@ -540,7 +549,7 @@ Object.assign(window.V321Integration, {
 
         const hasItems = this.queueImageIds.length || this.previewResults.length;
         if (!hasItems) {
-            list.innerHTML = '<p style="padding:12px;text-align:center;color:var(--text-muted)">No preview rows.</p>';
+            this._showPreviewMessage(list, 'batchExport.previewNoSelection', 'No images selected. Select images in Gallery first.');
             return;
         }
 
@@ -554,13 +563,17 @@ Object.assign(window.V321Integration, {
             this._buildPreviewEditor(),
             this._buildPreviewTools(),
         );
-        const note = document.createElement('div');
-        note.className = 'export-preview-save-note';
-        note.textContent = this._i18n(
-            'batchExport.previewTemporaryNote',
-            'Edits here are temporary. Nothing is saved to images or the database; they are only used when you export, copy or download.'
-        );
-        list.append(note, workbench);
+        // The window says this in its own head.
+        if (!editorOpen) {
+            const note = document.createElement('div');
+            note.className = 'export-preview-save-note';
+            note.textContent = this._i18n(
+                'batchExport.previewTemporaryNote',
+                'Edits here are temporary. Nothing is saved to images or the database; they are only used when you export, copy or download.'
+            );
+            list.append(note);
+        }
+        list.append(workbench);
 
         // v3.2.2 (issue #5 point 2): restore the queue scroll position now
         // that the new ``.export-preview-queue-list`` body exists in the DOM.

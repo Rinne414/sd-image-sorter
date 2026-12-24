@@ -70,7 +70,8 @@
      */
     function fits(p) {
         if (!holdsContent(p.header) || !holdsContent(p.left) || !holdsContent(p.right)) return false;
-        if (!holdsContent(document.getElementById('generator-tabs'))) return false;
+        // The list inside the tabs is what scrolls; the frame around it always fits.
+        if (!holdsContent(document.getElementById('generator-tabs-scroll'))) return false;
         if (!holdsContent(p.left.querySelector('.gallery-quick-chips'))) return false;
         const left = p.left.getBoundingClientRect();
         const right = p.right.getBoundingClientRect();

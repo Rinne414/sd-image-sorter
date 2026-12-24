@@ -482,7 +482,7 @@ for (const viewport of CLEAR_GALLERY_VIEWPORTS) {
         ?.querySelector<HTMLElement>('.toast-message')
         ?.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         toast: toast ? { left: toast.left, top: toast.top, right: toast.right, bottom: toast.bottom } : null,
         toastMessage: toastMessage
           ? { left: toastMessage.left, top: toastMessage.top, right: toastMessage.right, bottom: toastMessage.bottom }

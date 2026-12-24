@@ -344,7 +344,7 @@ test('Build prompt cleanup preserves LoRA directives across every cleanup action
       '#pl-build-drop-quality',
       `portrait, ${lora}, ${lora}`,
     )
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   }
 
   expect(categorizeRequests).toEqual([

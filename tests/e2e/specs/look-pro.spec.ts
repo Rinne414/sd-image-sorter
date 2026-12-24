@@ -62,6 +62,18 @@ test('the pro look hides empty source tabs and keeps the count; classic shows th
   await expect(page.locator('#generator-tabs .gen-tab[data-gen="forge"]')).toBeVisible()
 })
 
+test('the x in the search box clears the words: the syntax help beside it does not cover it', async ({ page }) => {
+  await open(page, 'pro')
+  const box = page.locator('#gallery-search-input')
+  await box.fill('lookprotoken')
+  await box.press('Enter')
+  await expect(page.locator('#gallery-grid .gallery-item')).toHaveCount(5)
+  await page.locator('#gallery-search-clear').click()
+  await expect(box).toHaveValue('')
+  await page.locator('#btn-search-help').click()
+  await expect(page.locator('#search-help-modal')).toHaveClass(/visible/)
+})
+
 test('Settings > Appearance switches the look, and it is remembered', async ({ page }) => {
   await open(page, null)
   await expect(page.locator('html')).not.toHaveAttribute('data-look', /./)

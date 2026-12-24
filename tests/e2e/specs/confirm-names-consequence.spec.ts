@@ -50,6 +50,17 @@ test('Remove names the count and the consequence, and starts on Cancel', async (
   await expect(page.locator('#btn-confirm-ok')).not.toContainText('Remove')
 })
 
+test('a question asked from a menu gives focus back to the button of that menu', async ({ page }) => {
+  await openWithSelection(page, 'en')
+  await page.locator('#btn-remove-selected-gallery').click()
+  await expect(page.locator('#btn-confirm-cancel')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#confirm-modal')).not.toHaveClass(/visible/)
+  // The entry that asked is in a closed menu again: focus used to be nowhere.
+  await expect(page.locator('#gallery-action-more-menu')).toBeHidden()
+  await expect(page.locator('#btn-gallery-action-more')).toBeFocused()
+})
+
 test('Move to Recycle Bin names the count on the title and the button (Chinese)', async ({ page }) => {
   await openWithSelection(page, 'zh-CN')
   await page.locator('#btn-delete-selected-files').click()

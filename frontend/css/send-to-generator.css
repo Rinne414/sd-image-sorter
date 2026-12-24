@@ -2,7 +2,7 @@
 .stg-panel {
     position: fixed;
     z-index: 10050;
-    width: min(520px, calc(100vw - 16px));
+    width: min(520px, calc(var(--ui-viewport-width) - 16px));
     font-family: var(--font-body);
     overflow-y: auto;
     padding: 12px 14px;

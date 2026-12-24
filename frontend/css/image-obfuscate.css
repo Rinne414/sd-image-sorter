@@ -457,3 +457,41 @@
 .obfuscate-item.packed {
     opacity: 0.75;
 }
+
+/* The large preview: the picture takes what the buttons below it leave, so
+   the buttons are in sight on every screen. */
+#obfuscate-preview-modal .obfuscate-preview {
+    display: flex;
+    flex-direction: column;
+    --modal-pad-top: 24px;
+    --modal-pad-side: 24px;
+    --modal-pad-bottom: 24px;
+    --modal-gap: 14px;
+    gap: var(--modal-gap);
+    width: 90%;
+    max-width: calc(90 * var(--ui-vw));
+    height: var(--ui-viewport-height); /* as tall as a dialog may be: its max-height decides */
+    overflow: hidden;
+}
+
+.obfuscate-preview-stage {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    min-height: 0;
+}
+
+.obfuscate-preview-stage img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+}
+
+.obfuscate-preview-actions {
+    flex: none;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}

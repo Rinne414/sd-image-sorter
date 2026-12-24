@@ -1,11 +1,10 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
 
 /**
- * Any DOM change under #app re-applies every [data-i18n] text (ui-refresh's
- * MutationObserver). A label code sets at runtime must either carry its own
- * key or be locked, or the next mutation silently puts the static text back.
- * Walkthroughs (2026-10-04) found this class several times; these pin the
- * labels that were still exposed.
+ * Until 2026-12 any DOM change under #app wrote every [data-i18n] text again,
+ * and a label a script had set went back to its static text. Walkthroughs
+ * (2026-10-04) found this class several times; these pin the labels that were
+ * exposed. (page-texts-stay.spec.ts pins that the page is no longer rewritten.)
  */
 
 test.use({ viewport: { width: 1366, height: 768 } })

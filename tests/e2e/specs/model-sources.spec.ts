@@ -274,7 +274,7 @@ async function assertCleanLayout(page: Page) {
     const rows = Array.from(document.querySelectorAll('.model-sources-row')) as HTMLElement[]
     const cardBox = card?.getBoundingClientRect()
     return {
-      pageX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      pageX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       modalX: content.scrollWidth - content.clientWidth,
       cardX: card ? card.scrollWidth - card.clientWidth : 0,
       rowOutside: rows.some((row) => {

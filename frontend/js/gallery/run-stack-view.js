@@ -196,26 +196,11 @@
 
         /** Select every picture of a stack, or clear them all when all were selected. */
         _toggleStackSelection(ids) {
-            const { AppState, updateSelectionState, updateSelectionUI } = getGalleryAppContext();
+            const { AppState, updateSelectionUI } = getGalleryAppContext();
             const allSelected = ids.every((id) => isGalleryImageSelected(AppState, id));
-            const filteredTokenActive = AppState.selectionScope === 'filtered'
-                && Boolean(AppState.selectionToken)
-                && window.App?.isFilteredSelectionActiveForCurrentFilters?.();
-            if (filteredTokenActive) {
-                ids.forEach((id) => {
-                    if (isGalleryImageSelected(AppState, id) === allSelected) this.toggleSelection(id);
-                });
-                return;
-            }
-            updateSelectionState((selection) => {
-                const nextIds = selectionBaseForScope(selection, 'visible');
-                ids.forEach((id) => (allSelected ? nextIds.delete(Number(id)) : nextIds.add(Number(id))));
-                selection.selectedIds = nextIds;
-                selection.scope = 'visible';
-                selection.filterKey = null;
-                selection.selectionToken = null;
-                selection.selectionTotal = 0;
-            });
+            const run = ids.map(Number);
+            if (this._changeFilteredSelection(run, !allSelected)) return;
+            updatePickedPictures((picked) => run.forEach((id) => (allSelected ? picked.delete(id) : picked.add(id))));
             this._finalizeSelectionChange(AppState, updateSelectionUI);
         },
     });

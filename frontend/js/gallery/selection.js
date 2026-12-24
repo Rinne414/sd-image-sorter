@@ -34,33 +34,28 @@ Object.assign(window.Gallery, {
             .filter((id) => Number.isFinite(id));
     },
 
+    /** From one place of the page's list to another, the closest pictures under the results included. */
     selectRange(startIndex, endIndex, { additive = false } = {}) {
-        const { AppState, updateSelectionState, updateSelectionUI } = getGalleryAppContext();
+        const { AppState, updateSelectionUI } = getGalleryAppContext();
         if (!Number.isInteger(startIndex) || !Number.isInteger(endIndex)) return;
 
+        const pictures = galleryPageList();
         let lower = Math.max(0, Math.min(startIndex, endIndex));
-        let upper = Math.min(AppState.images.length - 1, Math.max(startIndex, endIndex));
+        let upper = Math.min(pictures.length - 1, Math.max(startIndex, endIndex));
         if (this._widenRangeToStacks) [lower, upper] = this._widenRangeToStacks(lower, upper);
-        updateSelectionState((selection) => {
-            const nextIds = selectionBaseForScope(selection, 'loaded', { additive });
-            for (let index = lower; index <= upper; index += 1) {
-                const image = AppState.images[index];
-                if (image?.id != null) {
-                    nextIds.add(Number(image.id));
-                }
-            }
-            selection.selectedIds = nextIds;
-            selection.scope = 'loaded';
-            selection.filterKey = null;
-            selection.selectionToken = null;
-            selection.selectionTotal = 0;
-        });
+        const ids = pictures.slice(lower, upper + 1).map((image) => Number(image.id));
         this.lastSelectedIndex = endIndex;
+        if (additive && this._changeFilteredSelection(ids, true)) return;
+        updatePickedPictures((picked) => ids.forEach((id) => picked.add(id)), { scope: 'loaded', startOver: !additive });
         this._finalizeSelectionChange(AppState, updateSelectionUI);
     },
 
     handleSelectionInteraction(event, imageId, index) {
-        const normalizedIndex = Number.isInteger(index) ? index : null;
+        // The closest pictures carry no index of their own: their place in the page's list counts.
+        const place = Number.isInteger(index)
+            ? index
+            : galleryPageList().findIndex((image) => Number(image.id) === Number(imageId));
+        const normalizedIndex = place >= 0 ? place : null;
         const additive = Boolean(event?.ctrlKey || event?.metaKey);
 
         if (event?.shiftKey && this.lastSelectedIndex !== null && normalizedIndex !== null) {
@@ -75,38 +70,18 @@ Object.assign(window.Gallery, {
     },
 
     selectAllVisible() {
-        const { AppState, updateSelectionState, updateSelectionUI } = getGalleryAppContext();
+        const { AppState, updateSelectionUI } = getGalleryAppContext();
         const visibleIds = this.getVisibleGalleryIds();
-        updateSelectionState((selection) => {
-            const nextIds = selectionBaseForScope(selection, 'visible');
-            visibleIds.forEach((imageId) => nextIds.add(imageId));
-            selection.selectedIds = nextIds;
-            selection.scope = 'visible';
-            selection.filterKey = null;
-            selection.selectionToken = null;
-            selection.selectionTotal = 0;
-        });
+        updatePickedPictures((picked) => visibleIds.forEach((id) => picked.add(id)));
         this._finalizeSelectionChange(AppState, updateSelectionUI);
     },
 
     invertVisibleSelection() {
-        const { AppState, updateSelectionState, updateSelectionUI } = getGalleryAppContext();
+        const { AppState, updateSelectionUI } = getGalleryAppContext();
         const visibleIds = this.getVisibleGalleryIds();
-        updateSelectionState((selection) => {
-            const nextIds = selectionBaseForScope(selection, 'visible');
-            visibleIds.forEach((imageId) => {
-                if (nextIds.has(imageId)) {
-                    nextIds.delete(imageId);
-                } else {
-                    nextIds.add(imageId);
-                }
-            });
-            selection.selectedIds = nextIds;
-            selection.scope = 'visible';
-            selection.filterKey = null;
-            selection.selectionToken = null;
-            selection.selectionTotal = 0;
-        });
+        updatePickedPictures((picked) => visibleIds.forEach((id) => {
+            if (!picked.delete(id)) picked.add(id);
+        }));
         this._finalizeSelectionChange(AppState, updateSelectionUI);
     },
 
@@ -124,57 +99,14 @@ Object.assign(window.Gallery, {
     },
 
     toggleSelection(imageId) {
-        const { AppState, updateSelectionState, updateSelectionUI, showToast } = getGalleryAppContext();
+        const { AppState, updateSelectionUI } = getGalleryAppContext();
         const normalizedImageId = Number.isFinite(Number(imageId)) ? Number(imageId) : imageId;
+        const isNowSelected = !isGalleryImageSelected(AppState, normalizedImageId);
+        if (this._changeFilteredSelection([normalizedImageId], isNowSelected)) return;
 
-        const filteredTokenActive = AppState.selectionScope === 'filtered'
-            && Boolean(AppState.selectionToken)
-            && window.App?.isFilteredSelectionActiveForCurrentFilters?.();
-        if (filteredTokenActive) {
-            const currentlySelected = isGalleryImageSelected(AppState, normalizedImageId);
-            const nextExcludedIds = new Set(AppState.selectedIds || []);
-            if (currentlySelected) {
-                nextExcludedIds.add(normalizedImageId);
-            } else {
-                nextExcludedIds.delete(normalizedImageId);
-            }
-            const updateExclusions = window.App?.updateFilteredSelectionExclusions;
-            const translatedFailure = window.I18n?.t?.('selection.exclusionRefreshFailed');
-            const failureMessage = translatedFailure
-                && translatedFailure !== 'selection.exclusionRefreshFailed'
-                ? translatedFailure
-                : 'Could not update the filtered selection. The previous selection was restored.';
-            if (typeof updateExclusions !== 'function') {
-                showToast?.(`${failureMessage} Selection refresh is unavailable.`, 'error');
-                return;
-            }
-            Promise.resolve(updateExclusions(nextExcludedIds)).catch((error) => {
-                const reason = error instanceof Error ? error.message : String(error);
-                showToast?.(`${failureMessage} ${reason}`, 'error');
-            });
-            return;
-        }
-
-        const isNowSelected = !AppState.selectedIds.has(normalizedImageId);
-
-        updateSelectionState((selection) => {
-            // A range pick (Shift) is scope "loaded" and one click is "visible";
-            // both hold the picked ids themselves. Toggling one picture after a
-            // range used to start from an empty set (the scopes differed), so
-            // five outlined pictures silently became a selection of one.
-            const currentScope = selection?.scope || selection?.selectionScope || 'visible';
-            const keepsIds = currentScope === 'visible' || currentScope === 'loaded';
-            const nextIds = keepsIds ? new Set(selection?.selectedIds || []) : new Set();
-            if (isNowSelected) {
-                nextIds.add(normalizedImageId);
-            } else {
-                nextIds.delete(normalizedImageId);
-            }
-            selection.selectedIds = nextIds;
-            selection.scope = currentScope === 'loaded' ? 'loaded' : 'visible';
-            selection.filterKey = null;
-            selection.selectionToken = null;
-            selection.selectionTotal = 0;
+        updatePickedPictures((picked) => {
+            if (isNowSelected) picked.add(normalizedImageId);
+            else picked.delete(normalizedImageId);
         });
 
         // Update DOM element if it exists in the current view. A stack tile
@@ -202,6 +134,54 @@ Object.assign(window.Gallery, {
         if (updateSelectionUI) updateSelectionUI();
     },
 
+    /**
+     * "Everything in this filter", held as a token, is all results but the ones
+     * left out: picking or dropping pictures changes those. False when the
+     * selection is not held that way.
+     */
+    _changeFilteredSelection(imageIds, shouldSelect) {
+        const { AppState } = getGalleryAppContext();
+        if (!AppState.selectionToken || !window.App?.isFilteredSelectionActiveForCurrentFilters?.()) return false;
+        const leftOut = new Set([...AppState.selectedIds].map(Number));
+        imageIds.forEach((id) => (shouldSelect ? leftOut.delete(id) : leftOut.add(id)));
+        if (shouldSelect && imageIds.some((id) => window.GalleryClosest?.find(id))) {
+            this._nameFilteredSelection(leftOut, imageIds);
+        } else {
+            this._leaveOutOfFilteredSelection(leftOut);
+        }
+        return true;
+    },
+
+    _leaveOutOfFilteredSelection(leftOut) {
+        const { showToast } = getGalleryAppContext();
+        const sayFailed = (reason) => showToast?.(`${this._t(
+            'selection.exclusionRefreshFailed',
+            null,
+            'Could not update the filtered selection. The previous selection was restored.'
+        )} ${reason}`, 'error');
+        const updateExclusions = window.App?.updateFilteredSelectionExclusions;
+        if (typeof updateExclusions !== 'function') {
+            sayFailed('Selection refresh is unavailable.');
+            return;
+        }
+        Promise.resolve(updateExclusions(leftOut))
+            .catch((error) => sayFailed(error instanceof Error ? error.message : String(error)));
+    },
+
+    /**
+     * One of the closest pictures joins "everything in this filter". They show
+     * only under a fully loaded result, so the selection can name its pictures.
+     */
+    _nameFilteredSelection(leftOut, imageIds) {
+        const { AppState, updateSelectionUI } = getGalleryAppContext();
+        const results = AppState.images.map((image) => Number(image.id)).filter((id) => !leftOut.has(id));
+        updatePickedPictures(
+            (picked) => [...results, ...imageIds].forEach((id) => picked.add(id)),
+            { scope: 'filtered', startOver: true }
+        );
+        this._finalizeSelectionChange(AppState, updateSelectionUI);
+    },
+
     /** A tile is selected when its picture is; a stack when every picture of its run is. */
     _isTileSelected(AppState, imageId, runIds) {
         return runIds && runIds.length
@@ -223,35 +203,12 @@ Object.assign(window.Gallery, {
 
     _setContextImageSelection(imageId, shouldSelect) {
         const app = window.App || {};
-        const normalizedImageId = Number.isFinite(Number(imageId)) ? Number(imageId) : imageId;
-
         if (typeof app.setSelectionMode === 'function' && !app.AppState?.selectionMode) {
             app.setSelectionMode(true, { clearSelectionWhenDisabled: false });
         }
 
-        if (typeof app.updateSelectionState !== 'function') {
-            this.toggleSelection(normalizedImageId);
-            return;
-        }
-
-        app.updateSelectionState((selection) => {
-            const nextIds = selectionBaseForScope(selection, 'visible');
-            if (shouldSelect) {
-                nextIds.add(normalizedImageId);
-            } else {
-                nextIds.delete(normalizedImageId);
-            }
-            selection.selectionMode = true;
-            selection.selectedIds = nextIds;
-            selection.scope = 'visible';
-            selection.filterKey = null;
-            selection.selectionToken = null;
-            selection.selectionTotal = 0;
-        });
-
+        if (isGalleryImageSelected(app.AppState, Number(imageId)) !== shouldSelect) this.toggleSelection(imageId);
         app.resetSelectionDataCache?.();
-        this.syncSelectionState();
-        app.emitSelectionStateChanged?.();
     },
 
 });

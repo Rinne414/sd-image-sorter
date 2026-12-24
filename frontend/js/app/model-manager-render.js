@@ -136,7 +136,7 @@ function renderModelManager(models = []) {
         ].filter(Boolean);
         const locationBlock = locationLines.length ? `
                 <details class="model-card-location">
-                    <summary title="${escapeHtml(locationLines.map(([, value]) => value).join('\n'))}">${escapeHtml(appT('models.location', 'File location'))}</summary>
+                    <summary class="fold-row" title="${escapeHtml(locationLines.map(([, value]) => value).join('\n'))}">${escapeHtml(appT('models.location', 'File location'))}</summary>
                     ${locationLines.map(([label, value]) => `<div class="model-card-path">${escapeHtml(window.I18n.labelColon(label))}<code>${escapeHtml(value)}</code></div>`).join('')}
                 </details>
             ` : '';
@@ -183,7 +183,7 @@ function renderModelManager(models = []) {
                 ` : ''}
                 ${Array.isArray(model.setup_steps) && model.setup_steps.length && status !== 'ready' ? `
                     <details class="model-card-setup-steps">
-                        <summary>${escapeHtml(appT('models.setupSteps', 'Manual setup steps'))}</summary>
+                        <summary class="fold-row">${escapeHtml(appT('models.setupSteps', 'Manual setup steps'))}</summary>
                         <div class="model-card-hint">${model.setup_steps.map((s, i) => `<div>${i + 1}. <code>${escapeHtml(s)}</code></div>`).join('')}</div>
                     </details>
                 ` : ''}

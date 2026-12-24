@@ -21,7 +21,7 @@
 .tag-power-summary::-webkit-details-marker { display: none; }
 
 .tag-power-summary-hint {
-    margin-left: auto;
+    margin-left: 4px;
     color: var(--text-muted, #A6A6A6);
     font-size: var(--fs-label);
 }

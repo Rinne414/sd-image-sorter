@@ -21,22 +21,7 @@ Object.assign(window.V321Integration, {
         top.className = 'export-preview-current';
         top.appendChild(this._createPreviewThumb(item, 220));
 
-        const meta = document.createElement('div');
-        meta.className = 'export-preview-current-meta';
-        const edited = this.editedCaptions.has(id) || this.editedNl.has(id);
-        meta.innerHTML = `
-            <span>${this._i18n('batchExport.previewCurrent', 'Current image')}</span>
-            <strong></strong>
-            <small>#${id}</small>
-        `;
-        meta.querySelector('strong').textContent = item.filename || '';
-        if (edited) {
-            const badge = document.createElement('em');
-            badge.className = 'export-preview-edited-badge';
-            badge.textContent = this._i18n('batchExport.previewEditedWillExport', 'Edited for export');
-            meta.appendChild(badge);
-        }
-        top.appendChild(meta);
+        top.appendChild(this._buildCurrentMeta(item));
 
         const helper = document.createElement('p');
         helper.className = 'export-preview-editor-helper';
@@ -61,26 +46,10 @@ Object.assign(window.V321Integration, {
             textarea.classList.toggle('edited', this.editedCaptions.has(id));
             refreshWillExport();
         });
-        textarea.addEventListener('blur', () => this._renderPreviewWorkbench());
+        textarea.addEventListener('blur', (event) => this._showEdit(id, event.relatedTarget));
         window.CaptionAutocomplete?.attach?.(textarea);
 
-        const chips = document.createElement('div');
-        chips.className = 'export-preview-token-list';
-        const captionTokens = this._splitCaptionTokens(caption);
-        for (const token of captionTokens) {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'export-preview-token';
-            chip.title = this._i18n('batchExport.removeFromCurrent', 'Remove from current');
-            chip.textContent = `${token} ×`;
-            this._applyTokenCategoryClass(chip, token);
-            chip.addEventListener('click', () => {
-                this._applyTokenToCaption(id, token, 'remove');
-                this._renderPreviewWorkbench();
-            });
-            chips.appendChild(chip);
-        }
-        this._recolorTokensWhenCategorized(captionTokens);
+        const chips = this._buildCaptionTokens(id);
 
         // Aurora #25c: per-image caption type (booru | both | nl) + NL box —
         // consolidated with the Dataset Maker two-box editor. CaptionCore owns
@@ -156,15 +125,17 @@ Object.assign(window.V321Integration, {
                 refreshWillExport();
             }, 200);
         });
-        nlBox.addEventListener('blur', () => {
-            // Flush a pending debounce BEFORE the rerender, otherwise a fast
-            // type -> blur re-renders the box from state that's 200ms behind.
+        nlBox.addEventListener('blur', (event) => {
+            // Flush a pending debounce first, otherwise a fast type -> blur
+            // shows a state that's 200ms behind.
             if (nlTimer) {
                 clearTimeout(nlTimer);
                 nlTimer = null;
                 this._setNlEdit(id, nlBox.value);
+                nlBox.classList.toggle('edited', this.editedNl.has(id));
+                refreshWillExport();
             }
-            this._renderPreviewWorkbench();
+            this._showEdit(id, event.relatedTarget);
         });
         nlWrap.append(nlLabel, nlBox);
 
@@ -189,9 +160,83 @@ Object.assign(window.V321Integration, {
         resetAll.textContent = this._i18n('batchExport.resetAllPreview', 'Reset all');
         resetAll.addEventListener('click', () => this._resetAllPreviewCaptions());
         actions.append(reset, resetAll);
+        top.appendChild(actions);
 
-        panel.append(top, helper, textarea, chips, captype, nlWrap, willExport, actions);
+        panel.append(top, helper, textarea, chips, captype, nlWrap, willExport);
         return panel;
+    },
+
+    /** Name and number of the picture being edited, and whether its caption was changed. */
+    _buildCurrentMeta(item) {
+        const id = Number(item.image_id);
+        const meta = document.createElement('div');
+        meta.className = 'export-preview-current-meta';
+        meta.innerHTML = `
+            <span>${this._i18n('batchExport.previewCurrent', 'Current image')}</span>
+            <strong></strong>
+            <small>#${id}</small>
+        `;
+        meta.querySelector('strong').textContent = item.filename || '';
+        if (this.editedCaptions.has(id) || this.editedNl.has(id)) {
+            const badge = document.createElement('em');
+            badge.className = 'export-preview-edited-badge';
+            badge.textContent = this._i18n('batchExport.previewEditedWillExport', 'Edited for export');
+            meta.appendChild(badge);
+        }
+        return meta;
+    },
+
+    /** The caption's words as buttons; a press takes the word out. */
+    _buildCaptionTokens(id) {
+        const chips = document.createElement('div');
+        chips.className = 'export-preview-token-list';
+        for (const token of this._splitCaptionTokens(this._getRenderedCaption(id))) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'export-preview-token';
+            chip.title = this._i18n('batchExport.removeFromCurrent', 'Remove from current');
+            chip.textContent = `${token} ×`;
+            this._applyTokenCategoryClass(chip, token);
+            chip.addEventListener('click', () => {
+                this._applyTokenToCaption(id, token, 'remove');
+                this._renderPreviewWorkbench();
+            });
+            chips.appendChild(chip);
+        }
+        this._recolorTokensWhenCategorized(chips);
+        return chips;
+    },
+
+    /** A caption field was left: bring everything that shows the edit up to date.
+     *  Not a new workbench: the press or Tab that left the field is on its way
+     *  to a control (`next`), and a rebuilt button never gets its click. */
+    _showEdit(id, next) {
+        const item = this._getPreviewItem();
+        const bench = this._queueScrollContainer?.closest('.export-preview-workbench');
+        if (!bench || !item || Number(item.image_id) !== id) return;
+        this._showQueueItemEdit(bench, id);
+        bench.querySelector('.export-preview-current-meta')?.replaceWith(this._buildCurrentMeta(item));
+        bench.querySelector('.export-preview-checks')?.replaceWith(this._buildPreviewDiagnostics());
+        const metrics = this._getPreviewDiagnostics();
+        const count = bench.querySelector('.export-preview-tools-disclosure > summary small');
+        if (count) count.textContent = `${metrics.edited}/${metrics.total}`;
+
+        const swap = (selector, build) => {
+            const old = bench.querySelector(selector);
+            const goesThere = Boolean(old && next && old.contains(next));
+            if (!old || (goesThere && next.matches(':active'))) return;
+            const place = goesThere ? [...old.children].indexOf(next) : -1;
+            const { scrollTop } = old;
+            const fresh = build();
+            old.replaceWith(fresh);
+            fresh.scrollTop = scrollTop;
+            if (goesThere) (fresh.children[place] || fresh.lastElementChild)?.focus?.();
+        };
+        swap('.export-preview-token-list', () => this._buildCaptionTokens(id));
+        const common = this._getCommonPreviewTokens();
+        swap('.export-preview-common-tags', () => this._buildCommonTags(common));
+        const commonCount = bench.querySelector('.export-preview-tools > .export-preview-panel-head span');
+        if (commonCount) commonCount.textContent = String(common.length);
     },
 
     _buildPreviewTools() {
@@ -207,34 +252,10 @@ Object.assign(window.V321Integration, {
         helper.className = 'export-preview-tools-helper';
         helper.textContent = this._i18n(
             'batchExport.commonTagsHelper',
-            'Tags shared by preview images. Click a tag to add it to the current caption.'
+            'Click one to add it to this caption.'
         );
 
-        const commonList = document.createElement('div');
-        commonList.className = 'export-preview-common-tags';
-        for (const item of common) {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'export-preview-common-tag';
-            chip.title = this._i18n('batchExport.addToCurrent', 'Add to current');
-            chip.innerHTML = `<span></span><small>${item.count}</small>`;
-            chip.querySelector('span').textContent = item.token;
-            this._applyTokenCategoryClass(chip, item.token);
-            chip.addEventListener('click', () => {
-                const active = this._getPreviewItem();
-                if (!active) return;
-                this._applyTokenToCaption(active.image_id, item.token, 'add');
-                this._renderPreviewWorkbench();
-            });
-            commonList.appendChild(chip);
-        }
-        this._recolorTokensWhenCategorized(common.map((item) => item.token));
-        if (!common.length) {
-            const empty = document.createElement('p');
-            empty.className = 'export-preview-empty-tools';
-            empty.textContent = this._i18n('batchExport.noCommonTags', 'No tags');
-            commonList.appendChild(empty);
-        }
+        const commonList = this._buildCommonTags(common);
 
         const diagnostics = this._buildPreviewDiagnostics();
         const cleanup = this._buildPreviewCleanupTools();
@@ -296,7 +317,7 @@ Object.assign(window.V321Integration, {
             input.value = '';
             this._renderPreviewWorkbench();
         });
-        const addAll = this._toolButton('batchExport.addToAllPreview', '+All images', async () => {
+        const addAll = this._toolButton('batchExport.addToAllPreview', 'Add to all', async () => {
             const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
             if (!tags.length) return;
             const count = this._queueActionCount();
@@ -305,7 +326,7 @@ Object.assign(window.V321Integration, {
             for (const tag of tags) await this._applyTokenToAll(tag, 'add', getPosition());
             input.value = '';
         });
-        const removeAll = this._toolButton('batchExport.removeFromAllPreview', '-All images', async () => {
+        const removeAll = this._toolButton('batchExport.removeFromAllPreview', 'Remove from all', async () => {
             const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
             if (!tags.length) return;
             const count = this._queueActionCount();
@@ -335,6 +356,36 @@ Object.assign(window.V321Integration, {
         return panel;
     },
 
+    /** The words many of the pictures have, with how many; a press adds one here. */
+    _buildCommonTags(common) {
+        const commonList = document.createElement('div');
+        commonList.className = 'export-preview-common-tags';
+        for (const item of common) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'export-preview-common-tag';
+            chip.title = this._i18n('batchExport.addToCurrent', 'Add to current');
+            chip.innerHTML = `<span></span><small>${item.count}</small>`;
+            chip.querySelector('span').textContent = item.token;
+            this._applyTokenCategoryClass(chip, item.token);
+            chip.addEventListener('click', () => {
+                const active = this._getPreviewItem();
+                if (!active) return;
+                this._applyTokenToCaption(active.image_id, item.token, 'add');
+                this._renderPreviewWorkbench();
+            });
+            commonList.appendChild(chip);
+        }
+        this._recolorTokensWhenCategorized(commonList);
+        if (!common.length) {
+            const empty = document.createElement('p');
+            empty.className = 'export-preview-empty-tools';
+            empty.textContent = this._i18n('batchExport.noCommonTags', 'No tags');
+            commonList.appendChild(empty);
+        }
+        return commonList;
+    },
+
     _toolButton(key, fallback, handler, options = {}) {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -359,7 +410,7 @@ Object.assign(window.V321Integration, {
             ['batchExport.previewEmptyCount', 'Empty', String(metrics.empty), metrics.empty > 0],
             ['batchExport.previewBlockedCount', 'Blacklist hits', String(metrics.blockedHits), metrics.blockedHits > 0],
             ['batchExport.previewDuplicateCount', 'Duplicates', String(metrics.duplicateHits), metrics.duplicateHits > 0],
-            ['batchExport.previewMaxTokens', 'Max tokens', String(metrics.maxTokens), metrics.maxTokens > 75],
+            ['batchExport.previewMaxTokens', 'Most tags on one image', String(metrics.maxTokens), metrics.maxTokens > 75],
         ];
         // Missing-trigger check only appears when a LoRA trigger word is set.
         if (metrics.hasTrigger) {
@@ -554,7 +605,7 @@ Object.assign(window.V321Integration, {
     _createPreviewThumb(item, size) {
         const img = document.createElement('img');
         img.className = 'export-preview-thumb';
-        img.alt = item.filename || `Image ${item.image_id}`;
+        img.alt = item.filename || `#${item.image_id}`;
         img.src = window.API?.getThumbnailUrl?.(item.image_id, size) || `/api/image-thumbnail/${item.image_id}?size=${size}`;
         img.loading = 'lazy';
         img.onerror = () => {

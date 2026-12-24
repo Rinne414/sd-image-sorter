@@ -261,7 +261,7 @@ function _renderReconnectResultPanel(progress) {
             ${pixelMismatchLine}
         </div>
         <details class="reconnect-result-group" open>
-            <summary>${escapeHtml(appT('reconnect.resultUpdated', 'Reconnected'))} <span>${matched || updated.length}</span></summary>
+            <summary class="fold-row">${escapeHtml(appT('reconnect.resultUpdated', 'Reconnected'))} <span>${matched || updated.length}</span></summary>
             ${renderItems(updated, (item) => `
                 <div class="reconnect-result-item">
                     <strong>${escapeHtml(item.filename || `#${item.image_id}`)}</strong>
@@ -271,7 +271,7 @@ function _renderReconnectResultPanel(progress) {
             `, matched || updated.length)}
         </details>
         <details class="reconnect-result-group" ${needsReview.length || Number(result.review_pending_total || 0) > 0 ? 'open' : ''}>
-            <summary>${escapeHtml(appT('reconnect.resultNeedsReview', 'Need your choice'))} <span>${Number(result.review_pending_total || needsReview.length || 0)}</span></summary>
+            <summary class="fold-row">${escapeHtml(appT('reconnect.resultNeedsReview', 'Need your choice'))} <span>${Number(result.review_pending_total || needsReview.length || 0)}</span></summary>
             ${Number(result.review_pending_total || needsReview.length || 0) > 0 ? `
                 <button type="button" class="btn btn-primary btn-small reconnect-open-repair-review" id="btn-open-repair-review">
                     ${escapeHtml(I18n.format(appT('repairReview.openButton', 'Review & fix these matches ({count})'), { count: String(Number(result.review_pending_total || needsReview.length || 0)) }))}
@@ -286,7 +286,7 @@ function _renderReconnectResultPanel(progress) {
             `)}
         </details>
         <details class="reconnect-result-group" ${conflicts.length ? 'open' : ''}>
-            <summary>${escapeHtml(appT('reconnect.resultConflicts', 'Already in gallery'))} <span>${conflictTotal}</span></summary>
+            <summary class="fold-row">${escapeHtml(appT('reconnect.resultConflicts', 'Already in gallery'))} <span>${conflictTotal}</span></summary>
             <div class="reconnect-result-list">${conflicts.length ? conflicts.map((item) => `
                 <div class="reconnect-result-item">
                     <strong>${escapeHtml(item.filename || '')}</strong>
@@ -298,7 +298,7 @@ function _renderReconnectResultPanel(progress) {
             `).join('') : `<div class="reconnect-result-empty">${escapeHtml(emptyText)}</div>`}</div>
         </details>
         <details class="reconnect-result-group" ${stillMissing.length ? '' : ''}>
-            <summary>${escapeHtml(appT('reconnect.resultStillMissing', 'Still missing'))} <span>${missing || stillMissing.length}</span></summary>
+            <summary class="fold-row">${escapeHtml(appT('reconnect.resultStillMissing', 'Still missing'))} <span>${missing || stillMissing.length}</span></summary>
             ${renderItems(stillMissing, (item) => `
                 <div class="reconnect-result-item">
                     <strong>${escapeHtml(item.filename || `#${item.image_id}`)}</strong>
@@ -308,7 +308,7 @@ function _renderReconnectResultPanel(progress) {
             `, missing || stillMissing.length)}
         </details>
         ${errors.length ? `<details class="reconnect-result-group" open>
-            <summary>${escapeHtml(appT('reconnect.resultErrors', 'Errors'))} <span>${errors.length}</span></summary>
+            <summary class="fold-row">${escapeHtml(appT('reconnect.resultErrors', 'Errors'))} <span>${errors.length}</span></summary>
             ${renderItems(errors, (item) => `
                 <div class="reconnect-result-item">
                     <strong>${escapeHtml(item.filename || '')}</strong>

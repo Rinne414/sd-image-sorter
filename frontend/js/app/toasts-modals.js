@@ -285,39 +285,30 @@ function restoreWindowScrollPosition(position) {
     }
 }
 
-// Links only: [href] alone also matches an icon's SVG <use href>.
-const FOCUSABLE_IN_DIALOG = 'button, a[href], area[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
+/** Tab stays in this dialog (modules/utils/a11y.js) until another one opens or this one closes. */
 function trapFocus(modal) {
     // Remove existing trap if any
     if (_focusTrapHandler) {
         document.removeEventListener('keydown', _focusTrapHandler);
     }
 
-    _focusTrapHandler = (e) => {
-        if (e.key !== 'Tab') return;
-        // Read the usable controls on each Tab: buttons turn on and off (a
-        // countdown, a form becoming valid) and parts of a dialog show and hide.
-        const usable = Array.from(modal.querySelectorAll(FOCUSABLE_IN_DIALOG))
-            .filter((element) => !element.disabled && element.tabIndex >= 0 && element.getClientRects().length > 0);
-        if (usable.length === 0) return;
-        const firstFocusable = usable[0];
-        const lastFocusable = usable[usable.length - 1];
-
-        if (e.shiftKey) {
-            if (document.activeElement === firstFocusable) {
-                e.preventDefault();
-                lastFocusable.focus();
-            }
-        } else {
-            if (document.activeElement === lastFocusable) {
-                e.preventDefault();
-                firstFocusable.focus();
-            }
-        }
-    };
+    _focusTrapHandler = (event) => { if (event.key === 'Tab') window.A11y.keepTabInside(event, modal); };
 
     document.addEventListener('keydown', _focusTrapHandler);
+}
+
+/**
+ * Give focus back to what opened a dialog. An entry of a menu that has closed
+ * since cannot take it: the button of that menu does.
+ */
+function focusOpener(opener) {
+    if (!opener?.isConnected) return;
+    let target = opener;
+    for (let box = opener; box && !target.checkVisibility(); box = box.parentElement) {
+        const button = box.id && document.querySelector(`[aria-haspopup][aria-controls="${CSS.escape(box.id)}"]`);
+        if (button) target = button;
+    }
+    target.focus();
 }
 
 /**
@@ -339,7 +330,7 @@ function releaseFocus(modal) {
         document.removeEventListener('keydown', _focusTrapHandler);
         _focusTrapHandler = null;
     }
-    if (entry.returnFocus?.isConnected) entry.returnFocus.focus();
+    focusOpener(entry.returnFocus);
 }
 
 /**
@@ -742,8 +733,8 @@ function initInputModal() {
     });
 }
 
-// Global Loading Overlay. The message is locked while shown: any DOM change
-// re-applies [data-i18n] and would put the generic "Loading..." back.
+// Global Loading Overlay. The message is locked while shown: a change of
+// language would put the generic "Loading..." back.
 function showGlobalLoading(message = '') {
     const overlay = $('#global-loading');
     const msgEl = $('#global-loading-msg');

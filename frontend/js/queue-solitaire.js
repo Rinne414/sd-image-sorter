@@ -653,7 +653,7 @@
         if (!container) return;
 
         if (!state.autoSortProfiles.length) {
-            container.innerHTML = `<div class="qs-auto-sort-section-label">${escapeQueueHtml(t('queueSolitaire.noProfilesYet', 'No saved profiles yet'))}</div>`;
+            container.innerHTML = `<div class="qs-auto-sort-section-label" data-i18n="queueSolitaire.noProfilesYet">${escapeQueueHtml(t('queueSolitaire.noProfilesYet', 'No saved profiles yet'))}</div>`;
             return;
         }
 

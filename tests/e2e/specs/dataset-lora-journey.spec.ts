@@ -121,6 +121,29 @@ test('a real sentence still becomes the natural-language caption', async ({ page
   expect(state).toEqual({ type: 'both', nl: sentence })
 })
 
+test('every picture of a big batch gets its file name and caption', async ({ page }) => {
+  // One request may ask for 500 pictures: the ones after that had no name for good.
+  await page.route('**/api/tags/export-preview', (route) => {
+    const ids: number[] = route.request().postDataJSON().image_ids
+    if (ids.length > 500) return route.fulfill({ status: 422, json: { detail: 'too many' } })
+    return route.fulfill({
+      json: { results: ids.map((id) => ({ image_id: id, rendered: TAG_LIST, filename: `walk-${id}.png`, thumbnail_path: '' })) },
+    })
+  })
+  await openDatasetMaker(page, [2000])
+
+  const without = await page.evaluate(async () => {
+    const dm = (window as any).DatasetMaker
+    const ids = Array.from({ length: 1200 }, (_, index) => 3000 + index)
+    await dm.addImageIds(ids, { showToast: false, switchView: false })
+    return {
+      name: ids.filter((id) => dm.meta.get(id)?.filename !== `walk-${id}.png`).length,
+      caption: ids.filter((id) => !dm.captions.get(id)).length,
+    }
+  })
+  expect(without).toEqual({ name: 0, caption: 0 })
+})
+
 // ---------------------------------------------------------------------------
 // 2 + 4. Smart Tag: captioner default, no failing download, trigger carry-over
 // ---------------------------------------------------------------------------

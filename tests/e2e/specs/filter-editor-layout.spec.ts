@@ -64,6 +64,59 @@ test('each colour dot shows its own hue, not the accent', async ({ page }) => {
   }
 })
 
+test('on a laptop the filters get most of the dialog, not its head', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await openFilterEditor(page)
+  const room = await page.evaluate(() => {
+    const height = (sel: string) => document.querySelector(sel)!.getBoundingClientRect().height
+    return height('.filter-modal-grid') / height('.filter-modal-shell')
+  })
+  // Was just over a half: title, nine counts and the presets each had a row.
+  expect(room).toBeGreaterThan(0.68)
+})
+
+test('each name above the filters goes to its group, and says what is set there', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await openFilterEditor(page)
+  const names = page.locator('#filter-modal .filter-jump')
+  await expect(names).toHaveCount(12)
+  await expect(page.locator('#filter-modal .filter-jump.is-set')).toHaveCount(0)
+  await expect(page.locator('#filter-modal-selection-summary')).toHaveText('还没有设条件，会显示全部图片。')
+
+  // Conditions that used to be left out of the count: "no extra limits" stood
+  // there while a date, stars, words or a saturation were set.
+  await page.locator('#modal-free-text-search').fill('garden')
+  await page.locator('#filter-date-from').fill('2026-05-01')
+  await page.locator('#filter-user-rating-min').selectOption('3')
+  await page.locator('#filter-saturation-min').fill('40')
+  await expect(page.locator('#filter-modal .filter-jump.is-set')).toHaveCount(4)
+  await expect(page.locator('#filter-modal-count-text')).toHaveText('garden')
+  await expect(page.locator('#filter-modal-count-dates')).toHaveText('2026-05-01 –')
+  await expect(page.locator('#filter-modal-count-stars')).toHaveText('3+')
+  await expect(page.locator('#filter-modal-count-colors')).toHaveText('1')
+  await expect(page.locator('#filter-modal-selection-summary')).toHaveText('已设 4 组条件。')
+
+  const targets: Record<string, string> = {
+    generators: '#generator-filters-heading', ratings: '#rating-filters-heading', colors: '[data-i18n="filter.colors"]',
+    aesthetic: '[data-i18n="filter.aestheticTitle"]', dates: '[data-i18n="filter.dateTitle"]',
+    userRating: '[data-i18n="filter.userRatingTitle"]', dimensions: '[data-i18n="filter.dimensions"]',
+    tags: '#modal-tag-search', prompts: '#modal-prompt-search', search: '#modal-free-text-search',
+    checkpoints: '#modal-checkpoint-search', loras: '#modal-lora-search',
+  }
+  for (const [name, heading] of Object.entries(targets)) {
+    await page.locator(`#filter-modal .filter-jump[data-filter-jump="${name}"]`).click()
+    await expect(page.locator(`#filter-modal .filter-modal-grid ${heading}`).first(), name).toBeInViewport({ ratio: 1 })
+  }
+})
+
+test('several tags can be typed at once, with either comma', async ({ page }) => {
+  await openFilterEditor(page)
+  await page.locator('#modal-tag-search').fill('1girl，solo, smile')
+  await page.locator('#modal-tag-search').press('Enter')
+  await expect(page.locator('#modal-active-tags .active-tag')).toHaveCount(3)
+  await expect(page.locator('#filter-modal-count-tags')).toHaveText('3')
+})
+
 test('the aspect label says aspect after translations re-apply, and empty trays take no space', async ({ page }) => {
   await openFilterEditor(page)
   await page.evaluate(() => (window as any).UIRefresh.applyTranslations())

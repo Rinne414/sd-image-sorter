@@ -14,6 +14,10 @@ Object.assign(window.Gallery, {
      *   batches starts from a short page, and the browser pulls the scroll up.
      */
     setImages(images, options = {}) {
+        // A Shift click goes on from the last clicked picture, wherever it stands in the new list.
+        const lastClicked = this.images[this.lastSelectedIndex];
+        const place = lastClicked ? images.findIndex((image) => image.id === lastClicked.id) : -1;
+        this.lastSelectedIndex = place < 0 ? null : place;
         this.images = images;
         this._cancelPendingWork();
 

@@ -90,9 +90,8 @@
         if (element) element.textContent = value;
     }
 
-    // ui-refresh re-applies every [data-i18n] element whenever the DOM changes,
-    // so a plain textContent write under an element's static key snaps back to
-    // that key. Live text therefore moves the key along with the words.
+    // A change of language writes every [data-i18n] text again from its key, so
+    // live text moves the key along with the words.
     function setKeyedText(selector, key, fallback) {
         var element = $(selector);
         if (!element) return;

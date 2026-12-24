@@ -70,7 +70,7 @@ for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440]]) {
         tabsCentre: Math.round(centre(tabs)),
         // The two pictures, taken together, are centred too (not just an empty box).
         pairCentre: Math.round((champion.left + challenger.right) / 2),
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       }
     })
     const detail = JSON.stringify(geometry)

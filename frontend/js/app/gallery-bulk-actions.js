@@ -7,7 +7,7 @@
  * (tag order = original line order). No behavior change intended.
  */
 function getSelectedGalleryExamples(ids, limit = 5) {
-    const imageById = new Map((AppState.images || []).map((image) => [Number(image.id), image]));
+    const imageById = new Map(galleryPageList().map((image) => [Number(image.id), image]));
     return ids
         .slice(0, limit)
         .map((id) => imageById.get(Number(id))?.filename || `Image ${id}`)
@@ -341,7 +341,7 @@ function addRecentMoveDestination(path) {
  */
 function countEagleLibraryPictures(ids) {
     const wanted = new Set(ids.map(Number));
-    return (AppState.images || []).filter((image) => wanted.has(Number(image.id))
+    return galleryPageList().filter((image) => wanted.has(Number(image.id))
         && /\.library[\\/]images[\\/][^\\/]+\.info[\\/]/i.test(String(image.path || ''))).length;
 }
 

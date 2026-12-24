@@ -2,7 +2,9 @@
 
 #tag-stats-modal .tag-stats-content {
     max-width: 540px;
-    padding: 24px 28px;
+    --modal-pad-top: 24px;
+    --modal-pad-side: 28px;
+    --modal-pad-bottom: 24px;
 }
 
 .tag-stats-grid {

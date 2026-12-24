@@ -128,10 +128,8 @@ async function runFilterCountPreview() {
         const data = await resp.json();
         const total = Number(data?.total);
         if (Number.isFinite(total) && total >= 0) {
-            // Lock the label first: I18n.applyToDOM and ui-refresh's
-            // _setButton both re-translate this button (data-i18n +
-            // explicit _setButton call), and the observer fires on our own
-            // write — without the lock the count is clobbered one frame later.
+            // Locked, so that a change of language leaves the count in: both
+            // I18n.applyToDOM and ui-refresh's _setButton write this button.
             applyButton.dataset.i18nLocked = '1';
             // A caller's own wording ("Apply to Auto-Separate") keeps its words.
             const customApply = FilterModalController.applyButtonText;
@@ -152,7 +150,6 @@ function readWaifuBound(selector) {
 
 function updateFilterModalSummary() {
     const selectionSummary = $('#filter-modal-selection-summary');
-    const summaryHint = $('#filter-modal-summary-hint');
     const filterState = getFilterModalState();
     scheduleFilterCountPreview();
     const t = (key, params, fallback) => {
@@ -167,12 +164,19 @@ function updateFilterModalSummary() {
         if (boxes.length === 0) return fallback;
         return Array.from(boxes).filter((box) => box.checked).length;
     };
-    const setCount = (id, value) => {
-        const element = document.getElementById(id);
-        if (element) {
-            element.textContent = value;
-        }
+    // Each name in the row above the filters jumps to its group; the ones
+    // that limit the result stand out and say to what.
+    let activeGroupCount = 0;
+    const setCount = (group, value, isSet) => {
+        const element = document.getElementById(`filter-modal-count-${group}`);
+        if (isSet) activeGroupCount += 1;
+        if (!element) return;
+        element.textContent = value;
+        // A long value is cut to its place; hovering shows all of it.
+        element.title = isSet ? value : '';
+        element.closest('.filter-jump')?.classList.toggle('is-set', isSet);
     };
+    const any = t('filter.any', null, 'Any');
 
     const generatorTotal = Math.max(1, $$('#modal-generator-filters input').length || 5);
     const ratingTotal = Math.max(1, $$('#modal-rating-filters input').length || 4);
@@ -189,21 +193,28 @@ function updateFilterModalSummary() {
     const aspectRatio = $('input[name="aspect-ratio"]:checked')?.value || '';
     const hasMetadataChoice = $('input[name="has-metadata"]:checked')?.value || '';
     const dimensionCount = [minWidth, maxWidth, minHeight, maxHeight].filter(Boolean).length + (aspectRatio ? 1 : 0) + (hasMetadataChoice ? 1 : 0);
-    const brightnessMin = parseFloat($('#filter-brightness-min')?.value) || null;
-    const brightnessMax = parseFloat($('#filter-brightness-max')?.value) || null;
+    const typed = (selector) => ($(selector)?.value || '').trim();
+    const colorRangeCount = ['#filter-brightness-min', '#filter-brightness-max', '#filter-saturation-min', '#filter-saturation-max']
+        .filter((selector) => typed(selector) !== '').length;
     const colorTemperature = $('input[name="color-temperature"]:checked')?.value || '';
     const brightnessDistribution = $('input[name="brightness-distribution"]:checked')?.value || '';
     const colorHueCount = $$('input[name="color-hue"]:checked').length;
-    const colorCount = [brightnessMin, brightnessMax].filter(Boolean).length + (colorTemperature ? 1 : 0) + (brightnessDistribution ? 1 : 0) + (colorHueCount ? 1 : 0);
+    const colorCount = colorRangeCount + (colorTemperature ? 1 : 0) + (brightnessDistribution ? 1 : 0) + (colorHueCount ? 1 : 0);
+    const words = typed('#modal-free-text-search');
+    const dates = [typed('#filter-date-from'), typed('#filter-date-to')];
+    const stars = typed('#filter-user-rating-min');
 
-    setCount('filter-modal-count-generators', `${generatorCount}/${generatorTotal}`);
-    setCount('filter-modal-count-ratings', `${ratingCount}/${ratingTotal}`);
-    setCount('filter-modal-count-tags', String(tagCount));
-    setCount('filter-modal-count-prompts', String(promptCount));
-    setCount('filter-modal-count-checkpoints', String(checkpointCount));
-    setCount('filter-modal-count-loras', String(loraCount));
-    setCount('filter-modal-count-dimensions', dimensionCount > 0 ? String(dimensionCount) : t('filter.any', null, 'Any'));
-    setCount('filter-modal-count-colors', colorCount > 0 ? String(colorCount) : t('filter.any', null, 'Any'));
+    setCount('generators', `${generatorCount}/${generatorTotal}`, generatorCount !== generatorTotal);
+    setCount('ratings', `${ratingCount}/${ratingTotal}`, ratingCount !== ratingTotal);
+    setCount('tags', String(tagCount), tagCount > 0);
+    setCount('prompts', String(promptCount), promptCount > 0);
+    setCount('text', words || any, Boolean(words));
+    setCount('checkpoints', String(checkpointCount), checkpointCount > 0);
+    setCount('loras', String(loraCount), loraCount > 0);
+    setCount('dimensions', dimensionCount > 0 ? String(dimensionCount) : any, dimensionCount > 0);
+    setCount('dates', dates.some(Boolean) ? dates.join(' – ').trim() : any, dates.some(Boolean));
+    setCount('stars', stars ? `${stars}+` : any, Boolean(stars));
+    setCount('colors', colorCount > 0 ? String(colorCount) : any, colorCount > 0);
 
     // Aesthetic stat: the LAION range, then the anime grade picks and the
     // Waifu range read live from the panel.
@@ -229,33 +240,12 @@ function updateFilterModalSummary() {
         if (waifuMin == null) waifuRange = `≤${waifuMax}`;
         aestheticParts.push(`Waifu ${waifuRange}`);
     }
-    const aestheticLabel = aestheticParts.length > 0 ? aestheticParts.join(' · ') : t('filter.any', null, 'Any');
-    setCount('filter-modal-count-aesthetic', aestheticLabel);
-    // The card truncates a long combination; hovering shows all of it.
-    document.getElementById('filter-modal-count-aesthetic')?.setAttribute('title', aestheticLabel);
-
-    const activeGroupCount = [
-        generatorCount !== generatorTotal,
-        ratingCount !== ratingTotal,
-        tagCount > 0,
-        promptCount > 0,
-        checkpointCount > 0,
-        loraCount > 0,
-        dimensionCount > 0,
-        colorCount > 0,
-        aestheticParts.length > 0
-    ].filter(Boolean).length;
+    setCount('aesthetic', aestheticParts.length > 0 ? aestheticParts.join(' · ') : any, aestheticParts.length > 0);
 
     if (selectionSummary) {
         selectionSummary.textContent = activeGroupCount > 0
-            ? t('filter.summaryReady', { count: activeGroupCount }, `${activeGroupCount} filter groups are active.`)
-            : t('filter.summaryIdle', null, 'No extra limits selected yet. Apply now to keep the current gallery scope.');
-    }
-
-    if (summaryHint) {
-        summaryHint.textContent = activeGroupCount > 0
-            ? t('filter.summaryHintActive', null, 'Start broad, then add tags or prompts before tightening size, checkpoint or LoRA.')
-            : t('filter.summaryHintIdle', null, 'Add tags, prompts or size conditions to narrow the results.');
+            ? t('filter.summaryReady', { count: activeGroupCount }, `Conditions set in ${activeGroupCount} groups.`)
+            : t('filter.summaryIdle', null, 'No conditions set: every picture is shown.');
     }
 }
 
@@ -586,7 +576,6 @@ function syncGenTabsWithFilters() {
         t.setAttribute('aria-selected', t.classList.contains('active') ? 'true' : 'false');
     });
     document.querySelector('.gen-tab.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    syncGeneratorRailOverflow();
 }
 
 // Reflect the current FilterStore aspectRatio on the gallery-header

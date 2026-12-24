@@ -3,7 +3,20 @@ from __future__ import annotations
 import asyncio
 from pathlib import Path
 
+import pytest
 from PIL import Image
+
+
+@pytest.fixture
+def ready_service(monkeypatch):
+    """A caption service that is set up: a batch is refused without one."""
+    import routers.vlm as vlm_router
+
+    monkeypatch.setattr(
+        vlm_router,
+        "_load_vlm_settings",
+        lambda: {"provider": "openai_compat", "endpoint": "https://example.test/v1", "model": "debug-model"},
+    )
 
 
 def test_vlm_batch_progress_and_debug_chat(monkeypatch, test_client, test_db, tmp_path: Path):
@@ -659,7 +672,7 @@ def test_vlm_batch_persistence_failure_is_failed_not_completed(
     assert [tag["tag"] for tag in db.get_image_tags(image_id)] == ["prior_manual"]
 
 
-def test_vlm_caption_batch_queued_while_smart_tag_active(monkeypatch, test_client):
+def test_vlm_caption_batch_queued_while_smart_tag_active(monkeypatch, test_client, ready_service):
     from types import SimpleNamespace
 
     import routers.vlm as vlm_router
@@ -726,7 +739,7 @@ def test_gallery_tag_start_queued_while_vlm_batch_active(test_client):
         get_tagging_pipeline_service().remove_queued_jobs(KIND_GALLERY)
 
 
-def test_vlm_batch_progress_reports_queued_entry(monkeypatch, test_client):
+def test_vlm_batch_progress_reports_queued_entry(monkeypatch, test_client, ready_service):
     from types import SimpleNamespace
 
     from services import tagging_pipeline_service
@@ -752,7 +765,7 @@ def test_vlm_batch_progress_reports_queued_entry(monkeypatch, test_client):
         get_tagging_pipeline_service().remove_queued_jobs(KIND_VLM)
 
 
-def test_vlm_batch_cancel_clears_queued_entries(monkeypatch, test_client):
+def test_vlm_batch_cancel_clears_queued_entries(monkeypatch, test_client, ready_service):
     from types import SimpleNamespace
 
     from services import tagging_pipeline_service
@@ -820,7 +833,7 @@ def test_start_caption_batch_from_queue_starts_claimed_batch(monkeypatch):
             vlm_router._batch_state["running"] = False
 
 
-def test_vlm_caption_batch_releases_slot_when_source_resolution_fails(monkeypatch, test_client):
+def test_vlm_caption_batch_releases_slot_when_source_resolution_fails(monkeypatch, test_client, ready_service):
     from fastapi import HTTPException
 
     import routers.vlm as vlm_router
@@ -836,7 +849,7 @@ def test_vlm_caption_batch_releases_slot_when_source_resolution_fails(monkeypatc
     assert vlm_router.is_caption_batch_active() is False
 
 
-def test_vlm_caption_batch_resolves_selection_count_off_event_loop(monkeypatch, test_client):
+def test_vlm_caption_batch_resolves_selection_count_off_event_loop(monkeypatch, test_client, ready_service):
     """Selection-token source resolution must not run on the event loop.
 
     count_selection_token_ids runs a filtered COUNT over the whole library —

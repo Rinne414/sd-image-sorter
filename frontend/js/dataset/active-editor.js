@@ -64,7 +64,7 @@
         const zoomBar = document.getElementById('dataset-zoom-toolbar');
 
         if (img) {
-            img.src = this._fullResMode ? `/api/image-file/${id}` : this._thumbSrc(id, 1024);
+            img.src = this._fullResMode ? this._fullSizeSrc(id) : this._thumbSrc(id, 1024);
             img.alt = filename;
             img.hidden = false;
             let usedFallback = false;
@@ -109,41 +109,45 @@
         if (!wrap || wrap.querySelector('.dataset-fullres-bar')) return;
         const bar = document.createElement('div');
         bar.className = 'dataset-fullres-bar';
-        const btnOne = document.createElement('button');
-        btnOne.type = 'button';
-        btnOne.className = 'btn btn-ghost btn-small dataset-fullres-btn';
-        btnOne.textContent = '\uD83D\uDD0D';
-        btnOne.title = this._t('dataset.fullResCurrent', 'Load full resolution (current)');
-        btnOne.addEventListener('click', () => this._loadFullResCurrent());
-        const btnAll = document.createElement('button');
-        btnAll.type = 'button';
-        btnAll.className = 'btn btn-ghost btn-small dataset-fullres-btn';
-        btnAll.textContent = '\uD83D\uDD0D\u2726';
-        btnAll.title = this._t('dataset.fullResAll', 'Full resolution mode (all)');
-        btnAll.addEventListener('click', () => this._toggleFullResAll());
-        bar.appendChild(btnOne);
-        bar.appendChild(btnAll);
+        const button = (icon, key, words, titleKey, title, press) => {
+            const node = document.createElement('button');
+            node.type = 'button';
+            node.className = 'btn btn-ghost btn-small dataset-fullres-btn';
+            node.dataset.i18nTitle = titleKey;
+            node.title = this._t(titleKey, title);
+            const label = document.createElement('span');
+            label.dataset.i18n = key;
+            label.textContent = this._t(key, words);
+            node.append(window.UiIcon.svg(icon), label);
+            node.addEventListener('click', press);
+            return node;
+        };
+        const btnOne = button('i-maximize', 'dataset.fullSize', 'Full size',
+            'dataset.fullResCurrent', 'Show this picture in its full size', () => this._loadFullResCurrent());
+        const btnAll = button('i-images', 'dataset.fullSizeAlways', 'Always full size',
+            'dataset.fullResAll', 'Show every picture in its full size (slower)', () => this._toggleFullResAll());
+        btnAll.setAttribute('aria-pressed', String(this._fullResMode));
+        bar.append(btnOne, btnAll);
         wrap.appendChild(bar);
+    };
+
+    /** A picture outside the library has no original here, only a large preview. */
+    DM._fullSizeSrc = function (id) {
+        return this.isLocalId?.(Number(id)) ? this._thumbSrc(id, 2048) : `/api/image-file/${id}`;
     };
 
     DM._loadFullResCurrent = function () {
         const img = document.getElementById('dataset-editor-image');
         if (!img || this.activeId == null) return;
-        const id = Number(this.activeId);
-        img.src = this.isLocalId?.(id) ? this._thumbSrc(id, 2048) : `/api/image-file/${id}`;
+        img.src = this._fullSizeSrc(this.activeId);
     };
 
     DM._toggleFullResAll = function () {
         this._fullResMode = !this._fullResMode;
-        const btn = document.querySelector('.dataset-fullres-bar .dataset-fullres-btn:last-child');
-        if (btn) btn.classList.toggle('active', this._fullResMode);
-        if (this.activeId != null) {
-            const img = document.getElementById('dataset-editor-image');
-            if (img) {
-                img.src = this._fullResMode
-                    ? `/api/image-file/${this.activeId}`
-                    : this._thumbSrc(this.activeId, 1024);
-            }
+        document.querySelector('.dataset-fullres-btn[aria-pressed]')?.setAttribute('aria-pressed', String(this._fullResMode));
+        const img = document.getElementById('dataset-editor-image');
+        if (img && this.activeId != null) {
+            img.src = this._fullResMode ? this._fullSizeSrc(this.activeId) : this._thumbSrc(this.activeId, 1024);
         }
         this._toast(
             this._fullResMode

@@ -63,7 +63,7 @@ test(`the preview shows the Waifu score next to the aesthetic score at ${viewpor
   await expect(waifu).toContainText('Waifu: 7.46 / 10')
   await expect(waifu).toBeInViewport()
   await expect(page.locator('#modal-aesthetic-item')).toContainText('6.10 / 10')
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
   expect(overflow).toBeLessThanOrEqual(0)
   await page.screenshot({ path: testInfo.outputPath(`waifu-preview-${viewport.width}.png`) })
 })

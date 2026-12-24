@@ -105,7 +105,7 @@ Object.assign(window.PromptLab, {
                         ${hasConflict ? '<span class="conflict-icon" title="Exclusion rule conflict"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span>' : ''}
                     </div>
                     <div class="slot-tags">
-                        ${selected.length > 0 ? selected.map((tag) => this._buildSlotTag(tag, cat)).join('') : `<span class="slot-empty">${this._escapeValue(this._t('promptlab.slotEmpty', 'Click tags in the browser to add'))}</span>`}
+                        ${selected.length > 0 ? selected.map((tag) => this._buildSlotTag(tag, cat)).join('') : `<span class="slot-empty" data-i18n="promptlab.slotEmpty">${this._escapeValue(this._t('promptlab.slotEmpty', 'Click tags in the browser to add'))}</span>`}
                     </div>
                     <div class="slot-weight">
                         <input type="range" min="0" max="100" value="${weight}"
@@ -152,7 +152,7 @@ Object.assign(window.PromptLab, {
         if (!container) return;
 
         if (this.presets.length === 0) {
-            container.innerHTML = `<div class="preset-empty">${this._escapeValue(
+            container.innerHTML = `<div class="preset-empty" data-i18n="promptlab.noPresetsDetailed">${this._escapeValue(
                 this._t('promptlab.noPresetsDetailed', 'No presets yet. Save the current setup as a preset and it appears here.')
             )}</div>`;
             return;
@@ -201,7 +201,7 @@ Object.assign(window.PromptLab, {
     },
 
     _renderResourceEmpty(key, fallback) {
-        return `<div class="promptlab-resource-empty">${this._escapeValue(this._t(key, fallback))}</div>`;
+        return `<div class="promptlab-resource-empty" data-i18n="${key}">${this._escapeValue(this._t(key, fallback))}</div>`;
     },
 
     _renderResourceItem(item, actionClass) {

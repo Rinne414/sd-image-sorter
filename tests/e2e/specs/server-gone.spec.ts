@@ -55,7 +55,7 @@ test('refresh folders with the server gone: one banner, a reason with a retry, b
   const banner = page.locator('#server-gone-banner')
   await expect(banner).toBeVisible()
   await expect(banner).toContainText('The program stopped')
-  await expect(page.locator('.toast.error')).toContainText('Could not refresh the folders: the program is not answering')
+  await expect(page.locator('.toast.error')).toContainText('Could not refresh the folders: The program is not answering')
   await expect(page.locator('.toast.error .toast-action-btn')).toHaveText('Try again')
   // Asking again does not stack a second banner.
   await page.locator('#btn-refresh-folders').click()
@@ -81,7 +81,7 @@ test('the preview says why the details did not load and retries', async ({ page 
   await page.locator('#gallery-grid .gallery-item').first().click()
   await expect(page.locator('#image-modal')).toHaveClass(/visible/)
   const loading = page.locator('#modal-loading-state')
-  await expect(loading).toContainText('Could not load the details: the program is not answering')
+  await expect(loading).toContainText('Could not load the details: The program is not answering')
   await expect(page.locator('#server-gone-banner')).toBeVisible()
 
   state.down = false

@@ -27,7 +27,7 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    height: var(--ui-viewport-below-nav, calc(100vh - var(--nav-height, 72px)));
+    height: var(--ui-viewport-below-nav);
     min-height: 480px;
     gap: 12px;
     padding: 16px;
@@ -80,7 +80,7 @@
 }
 
 #view-dataset .dataset-project-selector {
-    width: clamp(150px, 15vw, 240px);
+    width: clamp(150px, calc(15 * var(--ui-vw)), 240px);
     min-width: 150px;
     height: 32px;
     padding: 4px 28px 4px 8px;
@@ -131,7 +131,7 @@
     top: calc(100% + 6px);
     right: 0;
     display: grid;
-    width: 150px;
+    width: 200px;
     padding: 4px;
     background: var(--surface-2, #252525);
     border: 1px solid var(--border-color, rgba(255,255,255,0.12));
@@ -161,6 +161,15 @@
 
 #view-dataset .dataset-project-menu-popover button.danger {
     color: var(--danger-color, var(--danger));
+}
+
+#view-dataset .dataset-project-menu-note {
+    margin: 4px 0 0;
+    padding: 8px 9px 6px;
+    border-top: 1px solid var(--border-color, rgba(255,255,255,0.12));
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.45;
 }
 
 #view-dataset .dataset-project-missing {
@@ -204,7 +213,7 @@
 #view-dataset .dataset-workbench {
     flex: 1 1 auto;
     display: grid;
-    grid-template-columns: clamp(300px, 19vw, 390px) minmax(720px, 1.65fr) clamp(300px, 20vw, 390px);
+    grid-template-columns: clamp(300px, calc(19 * var(--ui-vw)), 390px) minmax(720px, 1.65fr) clamp(300px, calc(20 * var(--ui-vw)), 390px);
     gap: 12px;
     overflow: hidden;
     min-height: 0;
@@ -246,11 +255,11 @@
 }
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-workbench {
-    grid-template-columns: clamp(260px, 18vw, 340px) minmax(620px, 1.85fr) clamp(280px, 19vw, 360px);
+    grid-template-columns: clamp(260px, calc(18 * var(--ui-vw)), 340px) minmax(620px, 1.85fr) clamp(280px, calc(19 * var(--ui-vw)), 360px);
 }
 
 #view-dataset .dataset-maker[data-active-tab="export"] .dataset-workbench {
-    grid-template-columns: clamp(280px, 18vw, 360px) minmax(520px, 0.95fr) minmax(460px, 1.1fr);
+    grid-template-columns: clamp(280px, calc(18 * var(--ui-vw)), 360px) minmax(520px, 0.95fr) minmax(460px, 1.1fr);
 }
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-editor-pane {
@@ -438,7 +447,7 @@
     #view-dataset .dataset-queue-pane,
     #view-dataset .dataset-editor-pane,
     #view-dataset .dataset-export-pane {
-        max-height: 70vh;
+        max-height: calc(70 * var(--ui-vh));
     }
     /* v3.4.4 fix #6: collapse the two-column editor back to a single column on
        narrow viewports so the image and controls stack vertically. */
@@ -451,7 +460,7 @@
             "controls";
     }
     #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-editor-pane > .dataset-editor-image-wrap {
-        height: clamp(200px, 32vh, 360px);
+        height: clamp(200px, calc(32 * var(--ui-vh)), 360px);
     }
 }
 
@@ -463,16 +472,16 @@
    it never fights that rule. */
 @media (min-width: 1101px) and (max-width: 1439px) {
     #view-dataset .dataset-workbench {
-        grid-template-columns: clamp(250px, 17vw, 320px) minmax(0, 1.65fr) clamp(280px, 19vw, 340px);
+        grid-template-columns: clamp(250px, calc(17 * var(--ui-vw)), 320px) minmax(0, 1.65fr) clamp(280px, calc(19 * var(--ui-vw)), 340px);
     }
     #view-dataset .dataset-maker[data-active-tab="import"] .dataset-workbench {
-        grid-template-columns: clamp(300px, 21vw, 360px) minmax(0, 1fr) clamp(280px, 18vw, 320px);
+        grid-template-columns: clamp(300px, calc(21 * var(--ui-vw)), 360px) minmax(0, 1fr) clamp(280px, calc(18 * var(--ui-vw)), 320px);
     }
     #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-workbench {
-        grid-template-columns: clamp(240px, 17vw, 320px) minmax(0, 1.85fr) clamp(280px, 19vw, 340px);
+        grid-template-columns: clamp(240px, calc(17 * var(--ui-vw)), 320px) minmax(0, 1.85fr) clamp(280px, calc(19 * var(--ui-vw)), 340px);
     }
     #view-dataset .dataset-maker[data-active-tab="export"] .dataset-workbench {
-        grid-template-columns: clamp(240px, 16vw, 300px) minmax(0, 0.95fr) minmax(340px, 1.1fr);
+        grid-template-columns: clamp(240px, calc(16 * var(--ui-vw)), 300px) minmax(0, 0.95fr) minmax(340px, 1.1fr);
     }
     /* The editor pane's inner image|controls grid must shrink with its pane
        (base minimums 280+300 overflow the squeezed middle column). */
@@ -496,7 +505,7 @@
 
 @media (min-width: 1600px) {
     #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-workbench {
-        grid-template-columns: clamp(300px, 17vw, 380px) minmax(920px, 2fr) clamp(300px, 18vw, 380px);
+        grid-template-columns: clamp(300px, calc(17 * var(--ui-vw)), 380px) minmax(920px, 2fr) clamp(300px, calc(18 * var(--ui-vw)), 380px);
     }
 }
 
@@ -2155,7 +2164,7 @@
     position: absolute;
     top: 30px;
     right: 0;
-    width: min(320px, 60vw);
+    width: min(320px, calc(60 * var(--ui-vw)));
     max-height: 280px;
     overflow-y: auto;
     background: var(--surface-1, #1C1C1C);
@@ -2463,8 +2472,12 @@
     color: #EFB5B2;
 }
 #view-dataset .dataset-tag-pill-x {
-    font-size: var(--fs-footnote);
+    display: inline-flex;
     opacity: 0.6;
+}
+#view-dataset .dataset-tag-pill-x .icon {
+    width: 10px;
+    height: 10px;
 }
 #view-dataset .dataset-tag-pill:hover .dataset-tag-pill-x {
     opacity: 1;
@@ -2505,7 +2518,7 @@
     background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.08);
     border-radius: 8px;
-    max-height: min(240px, 30vh);
+    max-height: min(240px, calc(30 * var(--ui-vh)));
     overflow-y: auto;
 }
 #view-dataset .dataset-tag-color-legend:not([open]) .dataset-tag-color-legend-body {
@@ -3038,10 +3051,23 @@
     display: inline-block;
     width: 100%;
 }
+/* The arrow that says "a list": the button looked like a plain field. */
+#view-dataset .dataset-custom-dropdown::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    width: 7px;
+    height: 7px;
+    border: solid var(--text-secondary, #A6A6A6);
+    border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+}
 #view-dataset .dataset-custom-dropdown-display {
     width: 100%;
     text-align: left;
-    padding: 6px 10px;
+    padding: 6px 28px 6px 10px;
     background: rgba(28, 28, 28, 0.8);
     border: 1px solid var(--border-color, rgba(255,255,255,0.12));
     border-radius: 6px;
@@ -3265,39 +3291,39 @@
    for the single-column flex layout and conflict with the grid, so they are
    scoped to the non-workbench tabs only (import/export keep the old layout). */
 #view-dataset .dataset-maker:not([data-active-tab="workbench"]) .dataset-editor-image-wrap {
-    flex: 0 0 clamp(220px, 32vh, 420px);
-    min-height: clamp(180px, 24vh, 320px);
-    max-height: clamp(240px, 38vh, 440px);
+    flex: 0 0 clamp(220px, calc(32 * var(--ui-vh)), 420px);
+    min-height: clamp(180px, calc(24 * var(--ui-vh)), 320px);
+    max-height: clamp(240px, calc(38 * var(--ui-vh)), 440px);
     margin-bottom: 8px;
 }
 
 #view-dataset .dataset-maker:not([data-active-tab="workbench"]) .dataset-editor-textarea {
-    flex: 0 0 clamp(118px, 18vh, 220px);
+    flex: 0 0 clamp(118px, calc(18 * var(--ui-vh)), 220px);
     min-height: 110px;
-    max-height: clamp(140px, 22vh, 240px);
+    max-height: clamp(140px, calc(22 * var(--ui-vh)), 240px);
     overflow-y: auto;
     resize: vertical;
     margin-bottom: 6px;
 }
 
 #view-dataset .dataset-maker:not([data-active-tab="workbench"]) .dataset-editor-nl {
-    flex: 0 0 clamp(104px, 16vh, 200px);
+    flex: 0 0 clamp(104px, calc(16 * var(--ui-vh)), 200px);
     min-height: 96px;
-    max-height: clamp(120px, 20vh, 220px);
+    max-height: clamp(120px, calc(20 * var(--ui-vh)), 220px);
     overflow-y: auto;
     resize: vertical;
     margin-bottom: 6px;
 }
 
 #view-dataset .dataset-maker:not([data-active-tab="workbench"]) .dataset-editor-pane:has(#dataset-editor-textarea[hidden]):has(#dataset-editor-nl:not([hidden])) .dataset-editor-image-wrap {
-    flex-basis: clamp(240px, 36vh, 460px);
-    min-height: clamp(200px, 28vh, 340px);
+    flex-basis: clamp(240px, calc(36 * var(--ui-vh)), 460px);
+    min-height: clamp(200px, calc(28 * var(--ui-vh)), 340px);
 }
 
 #view-dataset .dataset-maker:not([data-active-tab="workbench"]) .dataset-editor-pane:has(#dataset-editor-textarea[hidden]):has(#dataset-editor-nl:not([hidden])) .dataset-editor-nl {
-    flex-basis: clamp(130px, 22vh, 260px);
+    flex-basis: clamp(130px, calc(22 * var(--ui-vh)), 260px);
     min-height: 120px;
-    max-height: clamp(160px, 28vh, 300px);
+    max-height: clamp(160px, calc(28 * var(--ui-vh)), 300px);
 }
 
 /* v3.4.4 fix #6: workbench controls live in the scrolling right column; let
@@ -3328,7 +3354,7 @@
 }
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-tag-pills-wrap {
-    max-height: clamp(74px, 12vh, 142px);
+    max-height: clamp(74px, calc(12 * var(--ui-vh)), 142px);
 }
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-split-panel {
@@ -3364,7 +3390,7 @@
 }
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-split-image-frame {
-    min-height: clamp(220px, 32vh, 420px);
+    min-height: clamp(220px, calc(32 * var(--ui-vh)), 420px);
 }
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-split-card {
@@ -3374,7 +3400,7 @@
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-split-textarea {
     overflow-y: auto;
-    max-height: clamp(120px, 20vh, 240px);
+    max-height: clamp(120px, calc(20 * var(--ui-vh)), 240px);
 }
 
 /* ============================================================

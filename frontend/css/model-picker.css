@@ -1,0 +1,111 @@
+/* "Choose models to download" (js/modules/model-picker.js) in the shared confirm dialog.
+   The list alone scrolls: the question above and the buttons below stay in sight. */
+#confirm-modal.has-body .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-width: 640px !important;
+    overflow: hidden;
+    width: 100%;
+}
+
+#confirm-modal.has-body .modal-content > * {
+    flex: 0 0 auto;
+}
+
+#confirm-modal.has-body #confirm-title {
+    margin-bottom: 6px;
+}
+
+#confirm-modal.has-body .confirm-body {
+    display: flex;
+    flex: 0 1 auto;
+    margin-top: 14px;
+    min-height: 140px;
+}
+
+#confirm-modal.has-body .confirm-note {
+    white-space: pre-line;
+}
+
+#confirm-modal.has-body .modal-actions {
+    margin-top: 18px;
+}
+
+.model-pick {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    min-width: 0;
+}
+
+.model-pick-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.model-pick-list {
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px 0;
+}
+
+.model-pick-group {
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    margin: 0;
+    padding: 8px 14px 4px;
+}
+
+.model-pick-row + .model-pick-group {
+    border-top: 1px solid var(--border-subtle);
+    margin-top: 4px;
+    padding-top: 12px;
+}
+
+.model-pick-row {
+    align-items: center;
+    cursor: pointer;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 6px 14px;
+}
+
+.model-pick-row:hover {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.model-pick-row input {
+    height: 16px;
+    margin: 0;
+    width: 16px;
+}
+
+.model-pick-words {
+    display: grid;
+    gap: 1px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.model-pick-purpose {
+    color: var(--text-primary);
+}
+
+.model-pick-name,
+.model-pick-terms,
+.model-pick-size {
+    color: var(--text-secondary);
+    font-size: 12.5px;
+}
+
+.model-pick-size {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}

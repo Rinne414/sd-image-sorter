@@ -278,6 +278,7 @@ function populateManualSortPresetSelect() {
 
     const placeholder = document.createElement('option');
     placeholder.value = '';
+    placeholder.dataset.i18n = presets.length ? 'manual.presetChoose' : 'manual.presetNone';
     placeholder.textContent = presets.length
         ? manualSortText('manual.presetChoose', 'Choose a preset…', '选择预设…')
         : manualSortText('manual.presetNone', 'No saved presets', '暂无预设');

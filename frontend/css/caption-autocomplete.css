@@ -119,8 +119,6 @@
 .hue-dot-white  { background: #FDFAF7; border: 1px solid rgba(255, 255, 255, 0.35); }
 .hue-dot-black  { background: #0D0D0D; border: 1px solid rgba(255, 255, 255, 0.30); }
 
-.hue-choice-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-
 /* ---- Tag knowledge popover (GET /api/tags/info) --------------------------
    A raised flat panel next to the suggestion list: facts in a label/value
    grid, then the scope note that keeps its counts from being read as model

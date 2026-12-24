@@ -10,8 +10,13 @@
  * removes the banner when the server is back. There is no polling at any other
  * time: a healthy server is never asked anything extra.
  *
- * Public: ServerWatch.isNetworkFailure(error), ServerWatch.report(), and the
- * document event "server-watch:back" once the server answers again.
+ * Most screens show an error's own words, and the browser's are "Failed to
+ * fetch". A request that got no answer therefore fails with a sentence a person
+ * understands, in the language of the page, the browser's error as its cause.
+ *
+ * Public: ServerWatch.isNetworkFailure(error), ServerWatch.reasonOf(error),
+ * ServerWatch.report(), and the document event "server-watch:back" once the
+ * server answers again.
  */
 (function () {
     'use strict';
@@ -33,8 +38,23 @@
 
     /** A request that never reached any server (refused, reset, offline). */
     function isNetworkFailure(error) {
+        if (error?.gotNoAnswer) return true;
         if (!(error instanceof TypeError)) return false;
         return /failed to fetch|networkerror|load failed|network request failed/i.test(String(error.message || ''));
+    }
+
+    function noAnswerText() {
+        return t('server.noAnswer', 'The program is not answering');
+    }
+
+    /** The same failure in words for a person. It stays a TypeError, as the browser's is. */
+    function noAnswer(error) {
+        return Object.assign(new TypeError(noAnswerText(), { cause: error }), { gotNoAnswer: true });
+    }
+
+    /** Why something failed, in the language the page has now: for texts that are drawn again. */
+    function reasonOf(error) {
+        return isNetworkFailure(error) ? noAnswerText() : window.formatUserError(error);
     }
 
     function isOwnServer(input) {
@@ -121,16 +141,16 @@
     }
 
     window.fetch = function watchedFetch(input, init) {
-        const request = nativeFetch(input, init);
-        request.catch((error) => {
-            if (isNetworkFailure(error) && isOwnServer(input)) report();
+        return nativeFetch(input, init).catch((error) => {
+            if (!isNetworkFailure(error) || !isOwnServer(input)) throw error;
+            report();
+            throw noAnswer(error);
         });
-        return request;
     };
 
     document.addEventListener('languageChanged', () => {
         if (document.getElementById(BANNER_ID)) renderBanner();
     });
 
-    window.ServerWatch = { isNetworkFailure, report };
+    window.ServerWatch = { isNetworkFailure, reasonOf, report };
 })();

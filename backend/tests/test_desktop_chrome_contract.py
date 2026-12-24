@@ -35,8 +35,9 @@ def test_default_nav_tabs_are_gallery_home():
 
 def test_import_and_tag_are_gallery_only_chrome():
     assert 'data-view="gallery"' in INDEX
-    assert '.nav-bar:not([data-view="gallery"]) #btn-scan' in TOKENS
-    assert '.nav-bar:not([data-view="gallery"]) #btn-tag' in TOKENS
+    # While the bar measures itself they count on every page, so that the tabs stay where they are.
+    assert '.nav-bar:not([data-view="gallery"]):not(.nav-measuring) #btn-scan' in TOKENS
+    assert '.nav-bar:not([data-view="gallery"]):not(.nav-measuring) #btn-tag' in TOKENS
 
 
 def test_clear_library_lives_in_library_menu_not_gallery_chrome():

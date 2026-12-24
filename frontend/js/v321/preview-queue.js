@@ -16,7 +16,7 @@ Object.assign(window.V321Integration, {
         const head = document.createElement('div');
         head.className = 'export-preview-panel-head';
         const total = this.queueTotalCount || this.queueImageIds.length || this.previewResults.length;
-        head.innerHTML = `<strong>${this._i18n('batchExport.previewQueue', 'Images')}</strong><span class="export-queue-count${total > 1000 ? ' export-queue-count--warn' : ''}">${total} images</span>`;
+        head.innerHTML = `<strong>${this._i18n('batchExport.previewQueue', 'Images')}</strong><span class="export-queue-count${total > 1000 ? ' export-queue-count--warn' : ''}">${total}</span>`;
         queue.appendChild(head);
 
         const body = document.createElement('div');
@@ -117,7 +117,7 @@ Object.assign(window.V321Integration, {
     _buildQueuePlaceholder(index) {
         const item = document.createElement('div');
         item.className = 'export-preview-queue-item is-loading';
-        item.innerHTML = `<span class="export-preview-queue-copy"><span>#${index + 1}</span><strong>Loading...</strong><small></small></span>`;
+        item.innerHTML = `<span class="export-preview-queue-copy"><span>#${index + 1}</span><strong>${this._i18n('common.loading', 'Loading...')}</strong><small></small></span>`;
         return item;
     },
 
@@ -128,7 +128,6 @@ Object.assign(window.V321Integration, {
         btn.type = 'button';
         btn.className = 'export-preview-queue-item';
         if (id === Number(this.activePreviewImageId)) btn.classList.add('active');
-        if (this.editedCaptions.has(id) || this.editedNl.has(id)) btn.classList.add('edited');
         btn.dataset.imageId = String(id);
 
         if (meta) {
@@ -138,16 +137,15 @@ Object.assign(window.V321Integration, {
             copy.innerHTML = `<span></span><strong></strong><small></small>`;
             copy.querySelector('span').textContent = `#${id}`;
             copy.querySelector('strong').textContent = meta.filename || '';
-            copy.querySelector('small').textContent = (this.editedCaptions.has(id) || this.editedNl.has(id))
-                ? this._i18n('batchExport.previewEdited', 'Edited')
-                : this._i18n('batchExport.previewGenerated', 'Generated');
             btn.append(img, copy);
         } else {
             const placeholder = document.createElement('span');
             placeholder.className = 'export-preview-queue-copy';
-            placeholder.innerHTML = `<span>#${id}</span><strong>Loading…</strong><small></small>`;
+            placeholder.innerHTML = `<span>#${id}</span><strong>${this._i18n('common.loading', 'Loading...')}</strong><small></small>`;
             btn.appendChild(placeholder);
         }
+
+        this._setQueueItemEdited(btn, id);
 
         // Aurora Phase 3 (#25c): caption-type chip + missing-trigger flag
         // (both no-ops for unloaded captions / default states).
@@ -160,6 +158,21 @@ Object.assign(window.V321Integration, {
             this._onQueueItemClick(id);
         });
         return btn;
+    },
+
+    _setQueueItemEdited(btn, id) {
+        const edited = this.editedCaptions.has(id) || this.editedNl.has(id);
+        btn.classList.toggle('edited', edited);
+        if (!this.previewMetadata.has(id)) return;
+        btn.querySelector('.export-preview-queue-copy small').textContent = edited
+            ? this._i18n('batchExport.previewEdited', 'Edited')
+            : this._i18n('batchExport.previewGenerated', 'Generated');
+    },
+
+    /** The picture's row in the list says whether its caption was changed. */
+    _showQueueItemEdit(bench, id) {
+        const btn = bench.querySelector(`.export-preview-queue-item[data-image-id="${id}"]`);
+        if (btn) this._setQueueItemEdited(btn, id);
     },
 
     /** Append the caption-type chip (B+N / NL) when this image will export the
@@ -286,7 +299,7 @@ Object.assign(window.V321Integration, {
         // Set placeholder for any still-missing
         for (const id of needed) {
             if (!this.previewMetadata.has(id)) {
-                this.previewMetadata.set(id, { filename: `Image ${id}`, thumbnail_path: '' });
+                this.previewMetadata.set(id, { filename: `#${id}`, thumbnail_path: '' });
                 changed = true;
             }
         }
@@ -301,18 +314,23 @@ Object.assign(window.V321Integration, {
         const dm = window.DatasetMaker;
         if (!dm || typeof dm._classifyTagCategory !== 'function') return;
         const category = String(dm._classifyTagCategory(token) || 'unknown');
+        chip.dataset.token = token;
+        for (const name of [...chip.classList]) {
+            if (name.startsWith('dataset-tag-pill-category-')) chip.classList.remove(name);
+        }
         chip.classList.add(`dataset-tag-pill-category-${category}`);
     },
 
-    _recolorTokensWhenCategorized(tokens) {
+    /** The words of `list` in their own colours, once the server has said what they are.
+     *  The buttons stay: a new workbench here swallowed the click that was under way. */
+    _recolorTokensWhenCategorized(list) {
         const dm = window.DatasetMaker;
         if (!dm || typeof dm._ensureTagCategories !== 'function') return;
-        if (!Array.isArray(tokens) || !tokens.length) return;
-        Promise.resolve(dm._ensureTagCategories(tokens))
+        const chips = [...list.querySelectorAll('[data-token]')];
+        if (!chips.length) return;
+        Promise.resolve(dm._ensureTagCategories(chips.map((chip) => chip.dataset.token)))
             .then((gained) => {
-                // Re-render once the backend categories land; _ensureTagCategories
-                // returns false on cache hits, so this cannot loop.
-                if (gained) this._renderPreviewWorkbench();
+                if (gained) chips.forEach((chip) => this._applyTokenCategoryClass(chip, chip.dataset.token));
             })
             .catch(() => {});
     },

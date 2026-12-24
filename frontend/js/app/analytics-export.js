@@ -15,13 +15,18 @@ let _confirmAbort = null;
 // options.okLabel: the confirm button names the action ("Remove 12") instead of
 // the generic answer; the generic label returns when the dialog closes.
 function showConfirm(title, message, onOk, onCancel, options = {}) {
+    // A question still open is answered "Cancel" first: what it puts back
+    // (the button's own words) must not land on this one.
+    if (_confirmAbort) _confirmAbort.abort();
     lockDynamicI18nText('#confirm-title', 'modal.confirm');
     lockDynamicI18nText('#confirm-message', 'modal.confirmAction');
     $('#confirm-title').textContent = title || appT('modal.confirm', 'Are you sure?');
     $('#confirm-message').textContent = message || appT('modal.confirmAction', 'This action cannot be undone.');
-    window.ConfirmDetails?.render({ list: options.list, note: options.note });
+    window.ConfirmDetails?.render({ list: options.list, note: options.note, body: options.body });
     // The button is shared: set its tone on every open, so one dialog never leaks into the next.
     $('#btn-confirm-ok').classList.toggle('danger', options.tone !== 'primary');
+    // A dialog that switched it off and was cancelled left every later question without a yes.
+    $('#btn-confirm-ok').disabled = false;
     if (options.okLabel) {
         lockDynamicI18nText('#btn-confirm-ok', 'modal.yes');
         $('#btn-confirm-ok').textContent = options.okLabel;
@@ -33,7 +38,6 @@ function showConfirm(title, message, onOk, onCancel, options = {}) {
     // Each dialog answers exactly once. Anything but OK counts as Cancel:
     // the Cancel button, the backdrop, Escape, or a newer dialog replacing
     // this one. Callers wrap this in a promise that must always settle.
-    if (_confirmAbort) _confirmAbort.abort();
     _confirmAbort = new AbortController();
     const signal = _confirmAbort.signal;
     const modal = $('#confirm-modal');

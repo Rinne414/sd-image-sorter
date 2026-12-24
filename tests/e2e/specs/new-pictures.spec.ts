@@ -164,9 +164,11 @@ test('the Home column still fits with five missions at 1280x720 and 1366x768 (zh
         sameRow: Math.abs(tile.top - set.top) < 1 && Math.abs(tile.height - set.height) < 1,
         insideWindow: bottom <= window.innerHeight && tile.right <= window.innerWidth,
         lineFits: count.scrollWidth <= count.clientWidth + 1,
-        sideways: document.documentElement.scrollWidth - window.innerWidth,
+        sideways: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
+        // The picture behind the tiles reaches both edges of the window.
+        picture: document.getElementById('entry-page')!.getBoundingClientRect().width - window.innerWidth,
       }
     })
-    expect(fit, `${width}x${height} ${lang}`).toEqual({ sameRow: true, insideWindow: true, lineFits: true, sideways: 0 })
+    expect(fit, `${width}x${height} ${lang}`).toEqual({ sameRow: true, insideWindow: true, lineFits: true, sideways: 0, picture: 0 })
   }
 })

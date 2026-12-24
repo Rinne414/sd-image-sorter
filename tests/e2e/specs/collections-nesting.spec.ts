@@ -273,7 +273,7 @@ test('the empty gallery\'s Clear all filters clears them without reloading the p
   await page.evaluate(() => {
     const w = window as any
     w.__stillTheSamePage = true
-    w.App.updateFilters((filters: any) => { filters.search = 'zz-no-such-picture' })
+    w.App.updateFilters((filters: any) => { filters.search = 'zzqqxxnothing' })
     w.App.loadImages()
   })
   const clear = page.locator('#empty-state-clear-filters-btn')

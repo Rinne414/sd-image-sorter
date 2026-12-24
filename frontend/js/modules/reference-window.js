@@ -68,9 +68,8 @@
         document.getElementById('btn-modal-reference')?.addEventListener('click', async () => {
             document.getElementById('modal-tools-menu')?.removeAttribute('open');
             const id = global.Gallery?._currentPreviewId;
-            const picture = (app()?.AppState?.images || []).find((image) => Number(image.id) === Number(id));
             try {
-                await open(id, picture?.filename || '');
+                await open(id, global.galleryPicture(id)?.filename || '');
             } catch (error) {
                 app()?.showToast?.(error?.message || String(error), 'error');
             }

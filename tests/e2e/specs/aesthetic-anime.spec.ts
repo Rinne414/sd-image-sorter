@@ -69,7 +69,7 @@ for (const viewport of [
     const grade = page.locator('#modal-anime-item')
     await expect(grade).toHaveText('Anime grade: great · top 18%')
     await expect(grade).toBeInViewport()
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
     expect(overflow).toBeLessThanOrEqual(0)
     await page.screenshot({ path: testInfo.outputPath(`anime-grade-preview-${viewport.width}.png`) })
   })

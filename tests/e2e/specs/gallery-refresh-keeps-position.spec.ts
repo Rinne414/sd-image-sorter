@@ -289,8 +289,11 @@ test('a refresh that lands while new results are loading, and fails, does not le
   await expect.poll(() => page.evaluate(() => (window as any).App.AppState.isLoading)).toBe(false)
   release()
 
-  // The gallery shows real cards again, not placeholders.
+  // The new order did not load: the page says so instead of showing placeholders
+  // or the old order, and the next try brings the pictures.
   await expect(page.locator('#gallery-grid .skeleton-item')).toHaveCount(0)
+  await expect(page.locator('#gallery-empty-state h3')).toHaveText('Failed to load images')
+  await page.locator('#gallery-empty-state').getByRole('button', { name: 'Try again' }).click()
   await expect(page.locator('#gallery-grid .gallery-item[data-id]').first()).toBeVisible()
 })
 

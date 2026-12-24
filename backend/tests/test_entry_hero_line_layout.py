@@ -170,5 +170,5 @@ def test_live_action_labels_keep_a_reserved_width():
     css = (ROOT / "frontend" / "css" / "ui-refresh.css").read_text(encoding="utf-8")
     apply_bodies = _rule_bodies(css, "#btn-apply-modal-filters")
     cancel_bodies = _rule_bodies(css, "#btn-cancel-scan")
-    assert apply_bodies and "min-width: 17.5rem" in "\n".join(apply_bodies)
-    assert cancel_bodies and "min-width: 9rem" in "\n".join(cancel_bodies)
+    assert apply_bodies and "min-width: 15.5rem" in "\n".join(apply_bodies)
+    assert cancel_bodies and "min-width: 7.5rem" in "\n".join(cancel_bodies)

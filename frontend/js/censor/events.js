@@ -86,7 +86,7 @@ function closeCensorModal(modalId) {
 }
 
 function refreshLocalizedCensorContent() {
-    markRecommendedDetectorMode();
+    showCensorModelStatus();
     renderQueue();
 }
 
@@ -262,8 +262,7 @@ function bindEvents() {
         renderCensorCapabilityPanel();
     });
 
-    // i18n resets detector labels and cannot translate JS-created outcome
-    // badges in place. Refresh both after applyToDOM() has finished.
+    // The detector texts and the outcome badges are written by script.
     document.addEventListener('languageChanged', refreshLocalizedCensorContent);
 
     $('#censor-style')?.addEventListener('change', (e) => CensorState.style = e.target.value);

@@ -1044,7 +1044,7 @@ test('Export runs the check in its dialog and can skip the images with problems'
       const cardRect = card.getBoundingClientRect()
       const goRect = go.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         cardInside: cardRect.left >= 0 && cardRect.right <= window.innerWidth
           && cardRect.top >= 0 && cardRect.bottom <= window.innerHeight,
         goInside: goRect.bottom <= window.innerHeight && goRect.right <= window.innerWidth,
@@ -1109,7 +1109,7 @@ test('readiness stays unclipped and error-free at supported desktop widths', asy
         headingRect.bottom <= actionsRect.top || actionsRect.bottom <= headingRect.top
       )
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         bandLeft: bandRect.left,
         bandRight: bandRect.right,
         viewportWidth: window.innerWidth,

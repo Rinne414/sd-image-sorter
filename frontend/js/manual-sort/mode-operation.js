@@ -19,9 +19,8 @@ function getManualSortSelectedMode() {
     return 'slot';
 }
 
-// The start-button label depends on the chosen mode. Shares its shape with
-// ui-refresh.js (whose MutationObserver re-applies the label after rebuilding
-// the button), so both must agree on the per-mode text.
+// The start-button label depends on the chosen mode. ui-refresh.js writes it
+// too on a change of language, so both must agree on the per-mode text.
 function getManualSortStartLabel(mode) {
     if (mode === 'bracket') return manualSortText('manual.startShowdown', 'Start Showdown', '开始擂台');
     if (mode === 'cull') return manualSortText('manual.startCulling', 'Start Culling', '开始留汰');
@@ -67,8 +66,11 @@ function setManualSortSelectedMode(mode, { persist = true } = {}) {
     const startBtn = document.getElementById('btn-start-sorting');
     const startLabel = document.getElementById('sort-start-label')
         || (startBtn && (startBtn.querySelector('.ui-label') || startBtn.querySelector('[data-i18n]')));
-    if (startLabel) {
-        startLabel.textContent = getManualSortStartLabel(normalized);
+    const startText = getManualSortStartLabel(normalized);
+    if (startLabel) startLabel.textContent = startText;
+    if (startBtn) {
+        startBtn.title = startText;
+        startBtn.setAttribute('aria-label', startText);
     }
 }
 
@@ -120,8 +122,7 @@ function setManualSortOperationMode(mode, { persist = true, updateUi = true } = 
         });
         const helper = document.getElementById('manual-sort-operation-help');
         if (helper) {
-            // ui-refresh re-applies [data-i18n] text on every DOM change, so the
-            // key has to move with the words or it restores the copy sentence.
+            // The key moves with the words, or a change of language restores the copy sentence.
             helper.dataset.i18n = ManualSortState.operationMode === 'copy'
                 ? 'manual.actionModeCopyHelp'
                 : 'manual.actionModeMoveHelp';

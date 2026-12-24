@@ -125,7 +125,7 @@
 .guide-modal {
     position: relative;
     width: min(760px, 100%);
-    max-height: min(86vh, 860px);
+    max-height: min(calc(86 * var(--ui-vh)), 860px);
     display: flex;
     flex-direction: column;
     background: rgba(20, 20, 20, 0.96);
@@ -245,7 +245,7 @@
         width: fit-content;
     }
     .guide-modal {
-        max-height: 90vh;
+        max-height: calc(90 * var(--ui-vh));
         border-radius: var(--r-modal, 6px);
     }
     .guide-modal-header,
@@ -376,21 +376,7 @@
                     this.hide();
                     return;
                 }
-                if (event.key !== 'Tab') return;
-
-                const focusableControls = Array.from(modal.querySelectorAll('button:not([disabled])'))
-                    .filter((element) => element instanceof HTMLElement && element.offsetParent !== null);
-                if (focusableControls.length === 0) return;
-
-                const firstControl = focusableControls[0];
-                const lastControl = focusableControls[focusableControls.length - 1];
-                if (event.shiftKey && document.activeElement === firstControl) {
-                    event.preventDefault();
-                    lastControl.focus();
-                } else if (!event.shiftKey && document.activeElement === lastControl) {
-                    event.preventDefault();
-                    firstControl.focus();
-                }
+                if (event.key === 'Tab') window.A11y.keepTabInside(event, modal);
             };
             document.addEventListener('keydown', this._escHandler, true);
             return true;

@@ -38,8 +38,7 @@ function syncSelectionModeButton() {
     }
 
     if (labelEl) {
-        // ui-refresh re-applies [data-i18n] text on DOM changes: move the key
-        // with the words, or it puts "Select Images" back while selecting.
+        // The key moves with the words, or a change of language puts "Select Images" back while selecting.
         labelEl.dataset.i18n = isSelecting ? 'selection.doneSelecting' : 'gallery.selectImages';
         labelEl.textContent = isSelecting ? doneLabel : idleLabel;
     }
@@ -117,6 +116,20 @@ function captureConfirmedFilteredSelection() {
         selectionToken: String(AppState.selectionToken || ''),
         selectionTotal: Math.max(0, Number(AppState.selectionTotal || 0) || 0),
     };
+}
+
+/**
+ * The same results in another order: what is selected stays. A token is made
+ * again, so that what it is used for follows the order on the page.
+ */
+function keepFilteredSelectionInNewOrder(filterKey) {
+    if (filteredSelectionRefreshState?.filterKey === AppState.selectionFilterKey) {
+        filteredSelectionRefreshState = { ...filteredSelectionRefreshState, filterKey };
+    }
+    updateSelectionState((selection) => {
+        selection.filterKey = filterKey;
+    });
+    if (AppState.selectionToken) void updateFilteredSelectionExclusions(AppState.selectedIds);
 }
 
 async function updateFilteredSelectionExclusions(rawExcludedIds) {
@@ -221,20 +234,6 @@ async function updateFilteredSelectionExclusions(rawExcludedIds) {
     }
 }
 
-async function confirmLargeFilteredSelection(total) {
-    const normalizedTotal = Number(total || 0);
-    if (normalizedTotal <= FILTERED_SELECTION_CONFIRM_THRESHOLD) {
-        return true;
-    }
-
-    const confirmMessage = appT(
-        'selection.largeFilteredConfirm',
-        'This will select {count} filtered images using a compact selection token. Continue?',
-        { count: normalizedTotal }
-    );
-    return confirmAsync({ message: confirmMessage, danger: false });
-}
-
 function shouldFallbackToSelectionIds(error) {
     return [404, 405, 501].includes(Number(error?.apiStatus));
 }
@@ -246,16 +245,10 @@ async function resolveFilteredSelectionIdsViaChunks(filterPayload, options = {})
         throw new Error('Selection token response was missing a token');
     }
 
-    const totalEstimate = Number(tokenPayload?.total_estimate || 0);
-    if (!(await confirmLargeFilteredSelection(totalEstimate))) {
-        return { cancelled: true, imageIds: [] };
-    }
-
     return {
-        cancelled: false,
         imageIds: [],
         selectionToken,
-        total: totalEstimate,
+        total: Number(tokenPayload?.total_estimate || 0),
         exactTotal: tokenPayload?.exact_total !== false,
     };
 }
@@ -263,11 +256,7 @@ async function resolveFilteredSelectionIdsViaChunks(filterPayload, options = {})
 async function resolveFilteredSelectionIdsViaLegacyEndpoint(filterPayload) {
     const result = await API.getSelectionIds(filterPayload);
     const imageIds = normalizeSelectionImageIds(result?.image_ids);
-    const total = Number(result?.total || imageIds.length || 0);
-    if (!(await confirmLargeFilteredSelection(total))) {
-        return { cancelled: true, imageIds: [] };
-    }
-    return { cancelled: false, imageIds, selectionToken: null, total };
+    return { imageIds, selectionToken: null, total: Number(result?.total || imageIds.length || 0) };
 }
 
 async function resolveFilteredSelectionIds(filterPayload, options = {}) {
@@ -281,6 +270,92 @@ async function resolveFilteredSelectionIds(filterPayload, options = {}) {
     }
 }
 
+/** Every id behind a selection token, page by page. */
+async function idsOfSelectionToken(token) {
+    const ids = [];
+    let offset = 0;
+    for (;;) {
+        const chunk = await API.getSelectionChunk(token, { offset });
+        ids.push(...normalizeSelectionImageIds(chunk?.image_ids));
+        const next = Number(chunk?.next_offset || 0);
+        if (!chunk?.has_more || !Number.isFinite(next) || next <= offset) return ids;
+        offset = next;
+    }
+}
+
+/** Every picture the filters find: the loaded ones when those are all. */
+async function everyExactResultId(filterPayload) {
+    if (!AppState.pagination.hasMore) return AppState.images.map((image) => Number(image.id));
+    const { selectionToken, imageIds } = await resolveFilteredSelectionIds(filterPayload);
+    return selectionToken ? idsOfSelectionToken(selectionToken) : imageIds;
+}
+
+/** The selection is exactly these pictures, called "all current matches". */
+function selectNamedResults(ids, filterKey) {
+    invalidateFilteredSelectionTokenRefresh();
+    updateSelectionState((selection) => {
+        selection.selectedIds = new Set(ids);
+        selection.scope = ids.length ? 'filtered' : 'visible';
+        selection.filterKey = ids.length ? filterKey : null;
+        selection.selectionToken = null;
+        selection.selectionTotal = ids.length;
+    });
+    syncFilteredSelectionPresentation();
+}
+
+/**
+ * All results of a search by words: the exact ones and, under them, the pictures
+ * that match every word too. False when there are none of the latter; then the
+ * filters alone say what "all" is.
+ */
+async function selectEveryWordMatches({ inverted = false } = {}) {
+    await window.GalleryClosest?.answered();
+    const closest = window.GalleryClosest?.everyWordIds() || [];
+    if (!closest.length) return false;
+    const filterPayload = buildSelectionFilterRequest();
+    const filterKey = JSON.stringify(filterPayload);
+    const exact = await everyExactResultId(filterPayload);
+    // Another search began meanwhile: its results are not the ones asked for.
+    if (getSelectionFilterCacheKey(AppState.filters) !== filterKey) return true;
+
+    const all = [...new Set([...exact, ...closest])];
+    const named = new Set([...AppState.selectedIds].map(Number));
+    // Held as a token, the selection names the exact results that were left out.
+    const picked = AppState.selectionToken ? new Set(exact.filter((id) => !named.has(id))) : named;
+    selectNamedResults(inverted ? all.filter((id) => !picked.has(id)) : all, filterKey);
+    return true;
+}
+
+/**
+ * After a fresh load: the pictures the results no longer hold leave the
+ * selection, so nobody acts on what is not there. Another order, or a picture
+ * further down than the pages loaded so far, takes nothing out.
+ */
+async function unselectWhatLeftTheResults() {
+    if (!AppState.selectedIds.size || AppState.selectionToken) return;
+    const resultsKey = getGalleryResultsKey();
+    const isOver = () => getGalleryResultsKey() !== resultsKey || Boolean(AppState.selectionToken);
+    await window.GalleryClosest?.answered();
+    if (isOver()) return;
+    const here = new Set([
+        ...AppState.images.map((image) => Number(image.id)),
+        ...(window.GalleryClosest?.knownIds() || []),
+    ]);
+    const unseen = [...AppState.selectedIds].map(Number).filter((id) => !here.has(id));
+    if (!unseen.length) return;
+    const kept = new Set(AppState.pagination.hasMore ? await API.stillFound(AppState.filters, unseen) : []);
+    const gone = new Set(unseen.filter((id) => !kept.has(id)));
+    if (!gone.size || isOver()) return;
+    updateSelectionState((selection) => {
+        const left = [...selection.selectedIds].filter((id) => !gone.has(Number(id)));
+        selection.selectedIds = new Set(left);
+        selection.scope = left.length ? selection.scope : 'visible';
+        selection.filterKey = left.length ? selection.filterKey : null;
+        selection.selectionTotal = selection.scope === 'filtered' ? left.length : 0;
+    });
+    syncFilteredSelectionPresentation();
+}
+
 async function selectAllFilteredResults() {
     const selectFilteredBtn = $('#btn-select-all');
     if (selectFilteredBtn) {
@@ -288,13 +363,13 @@ async function selectAllFilteredResults() {
     }
 
     try {
-        const filterPayload = buildSelectionFilterRequest();
-        const filterKey = JSON.stringify(filterPayload);
-        const result = await resolveFilteredSelectionIds(filterPayload);
-        if (result.cancelled) {
+        if (await selectEveryWordMatches()) {
             updateSelectionUI();
             return;
         }
+        const filterPayload = buildSelectionFilterRequest();
+        const filterKey = JSON.stringify(filterPayload);
+        const result = await resolveFilteredSelectionIds(filterPayload);
 
         if (getSelectionFilterCacheKey(AppState.filters) !== filterKey) {
             updateSelectionUI();
@@ -339,16 +414,16 @@ async function invertAllFilteredResults() {
     }
 
     try {
+        if (await selectEveryWordMatches({ inverted: true })) {
+            updateSelectionUI();
+            return;
+        }
         const filterPayload = buildSelectionFilterRequest();
         const filterKey = JSON.stringify(filterPayload);
         const excludedImageIds = AppState.selectionScope === 'filtered' && AppState.selectionToken
             ? Array.from(AppState.selectedIds || [])
             : getSelectedGalleryIds();
         const result = await resolveFilteredSelectionIds(filterPayload, { excludedImageIds });
-        if (result.cancelled) {
-            updateSelectionUI();
-            return;
-        }
 
         if (getSelectionFilterCacheKey(AppState.filters) !== filterKey) {
             updateSelectionUI();

@@ -3805,6 +3805,15 @@ test('mixed Library local heads do not survive a changed local source identity',
   })
 })
 
+test('while nothing is saved the project menu says what has to come first', async ({ page }) => {
+  await stubDatasetDependencies(page)
+  await page.route('**/api/dataset/projects', (route: Route) => route.fulfill({ json: { projects: [] } }))
+  await openDataset(page)
+  await page.getByTestId('dataset-project-menu').click()
+  await expect(page.locator('.dataset-project-menu-note')).toHaveText('Save this list as a project first (Save As). Then you can rename, archive or delete it here.')
+  await expect(page.getByTestId('dataset-project-rename')).toBeDisabled()
+})
+
 test('project controls stay visible and unclipped at supported desktop widths', async ({ page }) => {
   const consoleErrors: string[] = []
   const failedResponses: string[] = []
@@ -3853,7 +3862,7 @@ test('project controls stay visible and unclipped at supported desktop widths', 
         return hit === element || Boolean(hit && element.contains(hit))
       }
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         viewportWidth: window.innerWidth,
         headerLeft: headerRect.left,
         headerRight: headerRect.right,

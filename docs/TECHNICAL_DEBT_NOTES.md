@@ -555,7 +555,7 @@ Do not promote them to confirmed debt without direct verification.
 - PNG metadata parsing no longer relies on unbounded zlib output; compressed text chunks use capped streaming decompression, and oversized chunk reads are bounded by `_MAX_PNG_CHUNK_BYTES`.
 - Aesthetic and Artist background state now lives in services, not router-level dictionaries. Future background jobs should follow service-owned state with thin router adapters.
 - Model manager logic now has `ModelService`; inventory building, Privacy YOLO download/zip validation, and prepare-model branches no longer live in `routers/models.py`.
-- Frontend i18n no longer has a translation-to-`innerHTML` sink; `data-i18n-html` remains only as a legacy text-only alias.
+- Frontend i18n no longer has a translation-to-`innerHTML` sink; its last trace, the text-only alias `data-i18n-html`, was removed in 2026-12.
 - The old hardcoded purple CSS accent has been moved behind CSS variables across `frontend/css/*.css`; this reduces theme drift but does not merge `styles.css`, `ui-refresh.css`, and `censor-v2.css` ownership.
 - CI now runs dependency security audit through `scripts/run_ci.py`, GitHub Actions has a `macos-latest` dependency/import/release-guard job, and frontend JavaScript syntax is checked with `node --check` before E2E.
 - Remote archive intake is now bounded in the touched release/model paths: Privacy YOLO zip, LSNet artist runtime zip, and update zip/tar validation reject unsafe paths, too many entries, and excessive uncompressed size.

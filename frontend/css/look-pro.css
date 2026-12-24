@@ -322,8 +322,8 @@ html[data-look="pro"] #generator-tabs .gen-tab.is-empty {
     }
 }
 
-/* The source row's "more to the right" fade ends in the colour actually behind
-   it (the toolbar is no longer a panel of its own). */
+/* The fade beside the source row's arrow ends in the colour actually behind it
+   (the toolbar is no longer a panel of its own). */
 html[data-look="pro"] #view-gallery .generator-tabs {
     --toolbar-bg: var(--bg);
 }
@@ -379,11 +379,7 @@ html[data-look="pro"] :is(
     .promptlab-stat-label,
     .scan-diagnostics-meta dt,
     .gallery-item-rating,
-    .filter-modal-eyebrow,
-    .filter-panel-kicker,
-    .filter-modal-summary-label,
     .filter-presets-title,
-    .filter-stat-label,
     .selection-panel-section-title,
     .reconnect-result-path span,
     #view-censor .queue-action-group-title,
@@ -516,9 +512,10 @@ html[data-look="pro"] #btn-language-toggle:hover {
    from its control; the title repeated the chosen tab; On/Off were buttons. */
 
 html[data-look="pro"] #model-manager-modal .modal-content {
-    width: min(1120px, calc(100vw - 64px));
-    max-width: min(1120px, calc(100vw - 64px));
+    width: min(1120px, calc(var(--ui-viewport-width) - 64px));
+    max-width: min(1120px, calc(var(--ui-viewport-width) - 64px));
     border-radius: var(--pro-r-panel);
+    --modal-pad-top: 20px; /* the tabs stand level with the X */
 }
 
 /* The chosen tab already names the page; the heading stays for screen readers. */
@@ -531,27 +528,22 @@ html[data-look="pro"] #model-manager-modal .modal-header {
     white-space: nowrap;
 }
 
-html[data-look="pro"] #model-manager-modal .modal-close {
-    width: 32px;
-    height: 32px;
-    border-color: transparent;
-    background: transparent;
-    border-radius: var(--pro-r-control);
-}
-
-html[data-look="pro"] #model-manager-modal .modal-close:hover {
-    background: var(--surface-3);
-}
-
-/* Compact tabs in the middle of the bar; the chosen one lifted, not coloured. */
+/* Compact tabs in the middle of the bar; the chosen one lifted, not coloured.
+   The line under them runs on below the X. */
 html[data-look="pro"] #model-manager-modal .settings-modal-tabs {
     justify-content: center;
     gap: 2px;
+    margin-right: 0;
     padding: 2px 0 10px;
     border: 0;
     border-bottom: 1px solid var(--hairline-2);
     border-radius: 0;
     background: var(--surface-2);
+    box-shadow: none;
+}
+
+html[data-look="pro"] #model-manager-modal .settings-modal-tabs::before {
+    right: 0;
 }
 
 html[data-look="pro"] #model-manager-modal .settings-modal-tab {
@@ -711,11 +703,11 @@ html[data-look="pro"] #model-manager-modal .settings-home-panel > details {
 
 /* Every fold arrow: a quiet line chevron instead of an accent text glyph. */
 html[data-look="pro"] .guided-advanced-summary::after,
+html[data-look="pro"] .tag-power-summary::after,
 html[data-look="pro"] .tag-runtime-advanced-summary::after {
     content: "";
     width: 14px;
     height: 14px;
-    margin-top: 2px;
     background: var(--muted);
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -735,12 +727,6 @@ html[data-look="pro"] select.input-field:not([multiple]):not([size]) {
     background-repeat: no-repeat;
     background-position: right 9px center;
     background-size: 14px 14px;
-}
-
-html[data-look="pro"] #model-manager-modal .modal-close {
-    min-width: 32px;
-    min-height: 32px;
-    margin-bottom: -32px;
 }
 
 /* A path or address field needs the row's width: the words above, the field
@@ -1483,6 +1469,9 @@ html[data-look="pro"] .filter-sidebar {
 }
 
 html[data-look="pro"] #gallery-toolbar {
+    /* Edge to edge, over the 18px of its container: they showed as a dark strip at each end. */
+    margin-inline: -18px;
+    padding-inline: 18px;
     background: var(--pro-chrome);
     box-shadow: inset 0 -1px 0 var(--hairline-2);
 }
@@ -1596,7 +1585,7 @@ html[data-look="pro"] .pro-filter-popover[hidden] {
 /* A narrower sidebar leaves the pictures more room (no owner ruling on its
    width; today's look keeps 320-360 px). */
 html[data-look="pro"] {
-    --sidebar-width: clamp(260px, 17vw, 300px);
+    --sidebar-width: clamp(260px, calc(17 * var(--ui-vw)), 300px);
 }
 
 /* Sidebar hierarchy: the library name leads, section titles are small labels,
@@ -1610,14 +1599,26 @@ html[data-look="pro"] .sidebar-section-title {
     color: var(--muted);
 }
 
-/* "More" shows one sign: the chevron (the three dots repeated it). */
-html[data-look="pro"] #nav-tools-toggle .tab-icon {
+/* "More" shows one sign: the chevron (the three dots repeated it). Where there
+   is no room for the word it is the dots, which still say it; a chevron alone
+   does not. */
+html[data-look="pro"] #nav-tools-toggle .tab-icon,
+html[data-look="pro"] .nav-bar.nav-tabs-compact-secondary #nav-tools-toggle .nav-tools-caret {
     display: none;
 }
 
-/* The search syntax help sits inside the search field's right end. */
+html[data-look="pro"] .nav-bar.nav-tabs-compact-secondary #nav-tools-toggle .tab-icon {
+    display: inline-flex;
+}
+
+/* The search syntax help sits inside the search field's right end; the x that
+   clears the words stands beside it, not under it. */
 html[data-look="pro"] #view-gallery .gallery-search-box #gallery-search-input {
-    padding-right: 34px;
+    padding-right: 58px;
+}
+
+html[data-look="pro"] #view-gallery .gallery-search-clear {
+    right: 32px;
 }
 
 html[data-look="pro"] #view-gallery #btn-search-help {
@@ -1937,8 +1938,8 @@ html[data-look="pro"] #pro-inspector .pro-inspector-stats.btn:hover {
    window, accent-coloured headings and numbers, every card stretched to the
    longest list. Three even columns, each list scrolls on its own. */
 html[data-look="pro"] #analytics-modal .modal-content {
-    width: min(1080px, calc(100vw - 64px));
-    max-width: min(1080px, calc(100vw - 64px));
+    width: min(1080px, calc(var(--ui-viewport-width) - 64px));
+    max-width: min(1080px, calc(var(--ui-viewport-width) - 64px));
     overflow: hidden;
 }
 
@@ -1970,7 +1971,7 @@ html[data-look="pro"] #analytics-modal .analytics-card h4 {
 
 html[data-look="pro"] #analytics-modal .analytics-list {
     gap: 2px;
-    max-height: min(560px, calc(100vh - 280px));
+    max-height: min(560px, calc(var(--ui-viewport-height) - 280px));
     overflow-y: auto;
 }
 
@@ -2007,13 +2008,13 @@ html[data-look="pro"] #analytics-modal .analytics-item.clickable:hover {
    (1728 px at 1920) with their content in the left third. Duplicate Cleanup
    keeps room for its rows of matching pictures; the library is a list. */
 html[data-look="pro"] #dup-cleaner-modal .modal-content {
-    width: min(1200px, calc(100vw - 64px));
-    max-width: min(1200px, calc(100vw - 64px));
+    width: min(1200px, calc(var(--ui-viewport-width) - 64px));
+    max-width: min(1200px, calc(var(--ui-viewport-width) - 64px));
 }
 
 html[data-look="pro"] #tags-library-modal .modal-content {
-    width: min(960px, calc(100vw - 64px));
-    max-width: min(960px, calc(100vw - 64px));
+    width: min(960px, calc(var(--ui-viewport-width) - 64px));
+    max-width: min(960px, calc(var(--ui-viewport-width) - 64px));
 }
 
 /* One way to close the library: its X (a second Close button sat at the foot). */
@@ -2039,16 +2040,6 @@ html[data-look="pro"] #gallery-comfort-ribbon {
 
 html[data-look="pro"].pro-inspector-open #gallery-comfort-ribbon {
     margin-right: var(--pro-inspector-w);
-}
-
-/* ---- Selection mode shows one kind of number (walkthrough 2026-11-09) ----
-   Every tile carried its place in the sort (1, 2, 3...) beside the checkbox
-   while picked tiles showed their pick order (check 1, 2, 3) in the same
-   corner, so tile #3 could read "1". The pro looks keep the pick order on
-   picked tiles and show the place in the sort on hover, as outside selection
-   mode. */
-html[data-look="pro"] .gallery-grid.selection-mode .gallery-item:not(:hover):not(:focus-within) .gallery-item-order {
-    opacity: 0;
 }
 
 /* ---- The picture viewer in the pro looks (walkthrough 2026-11-09) ----

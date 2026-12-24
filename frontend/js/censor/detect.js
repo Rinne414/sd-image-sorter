@@ -311,7 +311,7 @@ async function resolveQuickAutoCensorExecutionPlan(options = {}) {
         switchMessage = censorT(
             'censor.quickAutoSwitchedRoute',
             { routeLabel },
-            'Quick Auto Censor switched back to {routeLabel} so the general YOLO test model doesn\'t blur unrelated areas.'
+            'Quick Auto Censor used {routeLabel}: the model you picked only knows everyday objects and would cover the wrong places.'
         );
 
         if (!silent && switchMessage) {
@@ -323,7 +323,7 @@ async function resolveQuickAutoCensorExecutionPlan(options = {}) {
     if (Array.isArray(targetClasses) && targetClasses.length === 0) {
         return {
             ok: false,
-            message: censorT('censor.quickTargetRequired', null, 'Select at least one quick privacy target first.'),
+            message: censorT('censor.quickTargetRequired', null, 'Tick at least one part to censor first.'),
         };
     }
 

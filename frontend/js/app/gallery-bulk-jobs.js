@@ -189,17 +189,7 @@ async function expandGallerySelectionIds() {
     const explicit = getSelectedGalleryIds();
     if (explicit.length) return explicit;
     const token = getActiveSelectionTokenForActions();
-    if (!token || typeof API?.getSelectionChunk !== 'function') return [];
-    const ids = [];
-    let offset = 0;
-    for (;;) {
-        const chunk = await API.getSelectionChunk(token, { offset });
-        ids.push(...normalizeSelectionImageIds(Array.isArray(chunk?.image_ids) ? chunk.image_ids : []));
-        const next = Number(chunk?.next_offset || 0);
-        if (!chunk?.has_more || !Number.isFinite(next) || next <= offset) break;
-        offset = next;
-    }
-    return ids;
+    return token ? idsOfSelectionToken(token) : [];
 }
 
 // Run `action` right away, or after a confirm when the selection is large.
@@ -219,8 +209,7 @@ function resolveGallerySendIds() {
 }
 
 function galleryFilenameForId(imageId) {
-    const match = (AppState.images || []).find((image) => Number(image.id) === Number(imageId));
-    return match?.filename || '';
+    return galleryPicture(imageId)?.filename || '';
 }
 
 async function sendSelectionToReader() {

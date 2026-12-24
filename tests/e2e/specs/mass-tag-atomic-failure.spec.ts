@@ -473,7 +473,7 @@ test(`Apply requires a current preview at ${viewport.width}x${viewport.height}`,
     const preview = document.getElementById('btn-mass-tag-dry-run')?.getBoundingClientRect()
     const apply = document.getElementById('btn-mass-tag-apply')?.getBoundingClientRect()
     return {
-      horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       modal: modal ? { left: modal.left, top: modal.top, right: modal.right, bottom: modal.bottom } : null,
       preview: preview ? { left: preview.left, top: preview.top, right: preview.right, bottom: preview.bottom } : null,
       apply: apply ? { left: apply.left, top: apply.top, right: apply.right, bottom: apply.bottom } : null,

@@ -693,7 +693,7 @@ test('Metadata provenance has a dedicated strict bilingual filter', async ({ pag
   await expect(page.locator('.sepcon-issue-source')).toHaveText('元数据来源 · 可用')
 })
 
-test('Sidecar fallback has an independent bilingual evidence filter', async ({ page }) => {
+test('info read from a file beside a picture has a filter of its own, in both languages', async ({ page }) => {
   const bodies: Array<Record<string, unknown>> = []
   await page.route('**/api/dataset/review-queue', async (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>
@@ -704,7 +704,7 @@ test('Sidecar fallback has an independent bilingual evidence filter', async ({ p
       'sidecar_metadata_dependency:902',
       'sidecar_metadata_dependency',
       902,
-      'Metadata depends on a sidecar fallback',
+      'Generation info comes from a file beside the picture',
     )
     sidecarIssue.evidence = [
       {
@@ -732,8 +732,8 @@ test('Sidecar fallback has an independent bilingual evidence filter', async ({ p
         ? {
             ...provider,
             status: 'partial',
-            reason_en: 'Sidecar fallback evidence is unevaluated for 1 image.',
-            reason_zh: '1 张图片尚未评估 Sidecar 回退来源。',
+            reason_en: 'For 1 image it is not known whether the generation info came from a file beside the picture.',
+            reason_zh: '有 1 张图片还不知道生成信息是不是来自旁边的文件。',
           }
         : provider
     ))
@@ -756,26 +756,26 @@ test('Sidecar fallback has an independent bilingual evidence filter', async ({ p
 
   await expect.poll(() => bodies.length).toBe(2)
   expect(bodies[1].issue_kinds).toEqual(['sidecar_metadata_dependency'])
-  await expect(filterDisplay).toHaveText('Sidecar fallback')
+  await expect(filterDisplay).toHaveText('Info read from a file beside it')
   const issueRow = page.getByTestId('review-cockpit-issue')
-  await expect(issueRow).toContainText('Metadata depends on a sidecar fallback')
+  await expect(issueRow).toContainText('Generation info comes from a file beside the picture')
   await expect(issueRow).toContainText('JSON')
   await expect(issueRow).toContainText('prompt, checkpoint')
   await expect(issueRow).toContainText('Parser version')
   await expect(page.getByTestId('review-cockpit-provider-state').filter({
     hasText: 'Metadata provenance',
-  })).toContainText('Sidecar fallback evidence is unevaluated for 1 image.')
+  })).toContainText('For 1 image it is not known whether')
 
   await page.getByTestId('review-cockpit-open-image').click()
   await expect.poll(() => page.evaluate(() => (window as any).DatasetMaker.activeId)).toBe(902)
 
   await page.locator('#btn-language-toggle').click()
-  await expect(filterDisplay).toHaveText('Sidecar 回退')
-  await expect(issueRow).toContainText('ZH Metadata depends on a sidecar fallback')
+  await expect(filterDisplay).toHaveText('生成信息来自旁边的文件')
+  await expect(issueRow).toContainText('ZH Generation info comes from a file beside the picture')
   await expect(issueRow).toContainText('受影响字段')
   await expect(page.getByTestId('review-cockpit-provider-state').filter({
     hasText: '元数据来源',
-  })).toContainText('1 张图片尚未评估 Sidecar 回退来源。')
+  })).toContainText('有 1 张图片还不知道生成信息是不是来自旁边的文件。')
 })
 
 test('provider limitations are explicit and Tags preserves the existing console surface', async ({ page }) => {

@@ -457,7 +457,7 @@ test.describe('Entry page (opted in)', () => {
         const geometry = await page.locator('.identity-stats').evaluate((stats) => {
           const box = stats.getBoundingClientRect()
           return {
-            horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
             insideViewport: box.left >= 0 && box.right <= window.innerWidth + 1
               && box.top >= 0 && box.bottom <= window.innerHeight + 1,
           }
@@ -499,7 +499,7 @@ test.describe('Entry page (opted in)', () => {
           const box = summary.getBoundingClientRect()
           const row = summary.closest('.summary-row')?.getBoundingClientRect()
           return {
-            horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
             visible: box.width > 0 && box.height > 0,
             insideRow: Boolean(row && box.left >= row.left - 1 && box.right <= row.right + 1),
           }

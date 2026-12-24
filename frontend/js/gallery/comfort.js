@@ -566,9 +566,9 @@
         if (focused) return focused.getAttribute('data-id');
         if (_hoverImageId) return _hoverImageId;
         // Fallback: first selected, then first visible card.
-        const selected = document.querySelector('#gallery-grid .gallery-item.selected[data-id]');
+        const selected = document.querySelector('#view-gallery .gallery-item.selected[data-id]');
         if (selected) return selected.getAttribute('data-id');
-        const first = document.querySelector('#gallery-grid .gallery-item[data-id]');
+        const first = document.querySelector('#view-gallery .gallery-item[data-id]');
         return first ? first.getAttribute('data-id') : null;
     }
 
@@ -685,12 +685,12 @@
         window.addEventListener('blur', hidePeek);
 
         // Track hover target for mouse users who hold Space without focus.
-        const grid = document.getElementById('gallery-grid');
-        grid?.addEventListener('pointerover', (e) => {
+        const view = document.getElementById('view-gallery');
+        view?.addEventListener('pointerover', (e) => {
             const item = e.target?.closest?.('.gallery-item[data-id]');
             if (item) _hoverImageId = item.getAttribute('data-id');
         });
-        grid?.addEventListener('pointerout', (e) => {
+        view?.addEventListener('pointerout', (e) => {
             const item = e.target?.closest?.('.gallery-item[data-id]');
             if (item && item.getAttribute('data-id') === _hoverImageId) {
                 // Only clear if leaving the card entirely.
@@ -781,7 +781,7 @@
         document.addEventListener('click', (e) => {
             const fav = e.target.closest?.('.gallery-item-fav');
             if (!fav) return;
-            if (!e.target.closest?.('#gallery-grid')) return;
+            if (!e.target.closest?.('#gallery-grid, #gallery-closest')) return;
             // Count optimistic intent; exact on/off not required for comfort stats.
             setTimeout(onFavoriteToggled, 0);
         }, true);

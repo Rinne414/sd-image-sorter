@@ -150,6 +150,8 @@ const FILTER_MODAL_FOCUS_TARGETS = Object.freeze({
     hasMetadata: 'input[name="has-metadata"]',
     metadata: 'input[name="has-metadata"]',
     aesthetic: '#filter-aesthetic-min',
+    dates: '#filter-date-from',
+    userRating: '#filter-user-rating-min',
 });
 
 /**
@@ -166,16 +168,15 @@ function focusFilterModalField(focusField) {
     const target = modal.querySelector(selector);
     if (!target) return;
     const section = target.closest('.filter-section, .filter-panel') || target;
-    try {
-        section.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    } catch (_e) {
-        section.scrollIntoView();
-    }
+    // A group taller than the window starts at its name, not in its middle.
+    const room = modal.querySelector('.filter-modal-grid')?.clientHeight || 0;
+    const block = section.offsetHeight > room ? 'start' : 'center';
+    section.scrollIntoView({ block, behavior: 'smooth' });
     section.classList.add('filter-focus-target');
     section.setAttribute('data-filter-focused', '1');
-    if (typeof target.focus === 'function') {
-        try { target.focus({ preventScroll: true }); } catch (_e) { /* non-focusable ok */ }
-    }
+    // A group of boxes cannot take the focus itself: its first box does.
+    const control = target.matches('input, select') ? target : target.querySelector('input, select');
+    control?.focus({ preventScroll: true });
     window.setTimeout(() => {
         section.classList.remove('filter-focus-target');
         // Keep a durable marker for tests / a11y until the next open.
@@ -220,6 +221,7 @@ async function openFilterModal(options = {}) {
     setModalLabel($('#btn-reset-filters'), FilterModalController.resetButtonText, 'filter.reset', 'Reset All');
     // v3.5.0 audit: the footer note used to always talk about "gallery
     // results" even when the modal was opened from Manual Sort / Auto-Separate.
+    // For the Gallery there is nothing to say: the button names what happens.
     const footerNote = document.querySelector('#filter-modal .filter-modal-footer-note');
     if (footerNote) {
         const footerByMode = {
@@ -228,10 +230,15 @@ async function openFilterModal(options = {}) {
             'queue-profile': ['filter.footerHintQueue', 'Applies only to the censor queue; Gallery filters stay unchanged.'],
             'queue-solitaire': ['filter.footerHintQueue', 'Applies only to the censor queue; Gallery filters stay unchanged.'],
         };
-        const footerEntry = footerByMode[FilterModalController.mode]
-            || ['filter.footerHint', 'Apply filters to refresh the gallery results. Press Enter inside tag or prompt search to add multiple values separated by commas.'];
-        footerNote.setAttribute('data-i18n', footerEntry[0]);
-        footerNote.textContent = appT(footerEntry[0], footerEntry[1]);
+        const footerEntry = footerByMode[FilterModalController.mode];
+        footerNote.hidden = !footerEntry;
+        if (footerEntry) {
+            footerNote.setAttribute('data-i18n', footerEntry[0]);
+            footerNote.textContent = appT(footerEntry[0], footerEntry[1]);
+        } else {
+            footerNote.removeAttribute('data-i18n');
+            footerNote.textContent = '';
+        }
     }
     $$('#modal-generator-filters input').forEach(cb => {
         cb.checked = filterState.generators.includes(cb.value);

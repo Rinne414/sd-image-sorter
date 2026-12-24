@@ -222,7 +222,7 @@ async function measureCurrentCoverage(page: Page): Promise<ViewportCoverage> {
       firstIntersectingId: firstIntersectingCard?.dataset.id || null,
       firstIntersectingIndex,
       firstIntersectingRatio: firstIntersectingIndex == null ? null : firstIntersectingIndex / itemCount,
-      horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       intersectingCount: intersectingCards.length,
       maxCardHeight,
       renderedCount: renderedCards.length,

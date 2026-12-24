@@ -15,9 +15,7 @@ Object.assign(window.Gallery, {
         const app = window.App || {};
         const id = this._currentPreviewId;
         if (!id) return;
-        const image = this.images.find((im) => Number(im.id) === Number(id))
-            || app.AppState?.images?.find((im) => Number(im.id) === Number(id));
-        const filename = (image && image.filename) || '';
+        const filename = galleryPicture(id)?.filename || '';
         const closeModal = () => {
             const fn = app.closeModal || window.closeModal || window.hideModal;
             if (typeof fn === 'function') fn('image-modal');
@@ -75,6 +73,7 @@ Object.assign(window.Gallery, {
         };
         apply(this.images);
         apply(window.App?.AppState?.images);
+        apply(window.GalleryClosest?.pictures());
         if (this._lastModalImage && Number(this._lastModalImage.id) === id) {
             Object.assign(this._lastModalImage, patch);
         }

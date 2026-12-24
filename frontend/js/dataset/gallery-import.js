@@ -69,33 +69,6 @@
                 }
             }
 
-            // Pull width/height from the gallery's already-loaded records
-            // when possible to avoid per-image API calls. Same shape as
-            // _importFromGallery's pre-flight enrichment.
-            try {
-                const galleryRecords = (window.AppState && window.AppState.images) || [];
-                const byId = new Map();
-                for (const rec of galleryRecords) {
-                    if (rec && rec.id != null) byId.set(Number(rec.id), rec);
-                }
-                for (const id of newOnes) {
-                    const rec = byId.get(Number(id));
-                    if (!rec) continue;
-                    const existing = this.meta.get(Number(id)) || {};
-                    this.meta.set(Number(id), {
-                        ...existing,
-                        source: existing.source || 'gallery',
-                        source_kind: existing.source_kind || 'gallery',
-                        sidecar_capability: existing.sidecar_capability || 'beside_image',
-                        filename: existing.filename || rec.filename || '',
-                        thumbnail_path: existing.thumbnail_path || rec.thumbnail_path || '',
-                        width: Number(rec.width || 0),
-                        height: Number(rec.height || 0),
-                        file_size: Number(rec.file_size || 0),
-                    });
-                }
-            } catch { /* gallery state shape might shift; non-fatal */ }
-
             await this._fetchMissingMeta();
             await this._fetchMissingCaptions();
             for (const id of newOnes) {

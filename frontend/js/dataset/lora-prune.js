@@ -358,10 +358,12 @@
     // preserving the current checked state and counts.
     function relocalize() {
         for (const meta of PRUNABLE) {
-            const nameEl = document.querySelector(
+            const label = document.querySelector(
                 `#dataset-lora-prune-cats input[data-cat="${meta.key}"]`
-            )?.parentElement?.querySelector('.dataset-lora-cat-name');
-            if (nameEl) nameEl.textContent = t(meta.i18n, meta.key);
+            )?.parentElement;
+            if (!label) continue;
+            label.title = t(meta.desc, '');
+            label.querySelector('.dataset-lora-cat-name').textContent = t(meta.i18n, meta.key);
         }
         renderColorLegend();
         applyTypeText(document.getElementById('dataset-lora-type')?.value || 'custom');

@@ -480,7 +480,7 @@ test('NL tab: the source card, the ToriiGate route and Start fit at desktop size
         const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
         return !(hit && (hit === button || button.contains(hit)))
       }),
-      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
     }), ids)
     expect(problems).toEqual({ covered: [], overflow: 0 })
     await page.screenshot({ path: `../../.tmp/v35-fix/nl-tab-${viewport.width}x${viewport.height}.png` })

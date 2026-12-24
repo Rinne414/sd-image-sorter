@@ -289,7 +289,8 @@
         document.getElementById('dataset-caption-scope')
             ?.addEventListener('change', () => this._renderCaptionScopeSummary());
         document.addEventListener('languageChanged', () => {
-            this._renderQueueFilterBar(this._queueShownIdList());
+            this._renderQueue(); // with its filter bar, its empty text and how many are selected
+            this._renderProjectControls?.();
         });
     };
 })();

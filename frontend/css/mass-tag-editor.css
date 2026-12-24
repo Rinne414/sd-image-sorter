@@ -7,7 +7,7 @@
 /* ---- Modal shell ----------------------------------------------------- */
 
 .mass-tag-shell {
-    width: min(720px, calc(100vw - 40px));
+    width: min(720px, calc(var(--ui-viewport-width) - 40px));
     max-width: 720px;
 }
 
@@ -165,7 +165,6 @@
 }
 
 .mass-tag-result-samples summary {
-    cursor: pointer;
     color: var(--text-secondary);
     font-size: var(--fs-body);
 }
@@ -183,19 +182,10 @@
     overflow-wrap: anywhere;
 }
 
-#mass-tag-modal .modal-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-    margin: 12px -4px 0;
-    padding: 12px 4px 0;
-    background: transparent;
-}
-
 /* ---- Confirm dialog -------------------------------------------------- */
 
 .mass-tag-confirm-shell {
-    width: min(440px, calc(100vw - 40px));
+    width: min(440px, calc(var(--ui-viewport-width) - 40px));
 }
 
 .mass-tag-confirm-shell h3 {
@@ -252,7 +242,9 @@
 @media (max-height: 820px) and (min-width: 1101px) {
     #mass-tag-modal .mass-tag-shell {
         max-height: calc(100% - 24px) !important;
-        padding: 22px 26px 18px;
+        --modal-pad-top: 22px;
+        --modal-pad-side: 26px;
+        --modal-pad-bottom: 18px;
     }
 
     #mass-tag-modal .modal-description,

@@ -538,7 +538,7 @@ test('visible Aesthetic controls follow the active task across start, cancel, an
       const startBox = start.getBoundingClientRect()
       const stopBox = stop.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         panelInsideModal: panelBox.left >= modalBox.left - 1 && panelBox.right <= modalBox.right + 1,
         startInsidePanel: startBox.left >= panelBox.left - 1 && startBox.right <= panelBox.right + 1,
         stopInsidePanel: stopBox.left >= panelBox.left - 1 && stopBox.right <= panelBox.right + 1,
@@ -779,7 +779,7 @@ test('CLIP, OppaiOracle, and Favorites use the active language instead of backen
     const geometry = await page.locator('#similar-model-health').evaluate((banner) => {
       const box = banner.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         visible: box.width > 0 && box.height > 0,
         insideViewportX: box.left >= 0 && box.right <= window.innerWidth + 1,
       }
@@ -820,7 +820,7 @@ test('CLIP, OppaiOracle, and Favorites use the active language instead of backen
       if (!modal) throw new Error('Model Manager modal content is unavailable')
       const modalBox = modal.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         insideModalX: cardBox.left >= modalBox.left - 1 && cardBox.right <= modalBox.right + 1,
         messageInsideCard: (() => {
           const message = card.querySelector<HTMLElement>('.model-card-message')
@@ -890,7 +890,7 @@ test('Guide supplements preserve the main language dimension labels in Filter Im
       if (!shell) throw new Error('Filter modal shell is missing')
       const shellRect = shell.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         clippedFields: fieldIds.filter((fieldId) => {
           const field = document.getElementById(fieldId)?.closest<HTMLElement>('.dimension-field')
           if (!field) throw new Error(`Dimension field ${fieldId} is missing`)
@@ -1066,7 +1066,7 @@ test('Gallery folder tree keeps its last folder clear of the fixed selection con
         lastBox.top + (lastBox.height / 2),
       )
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         lastFolderInsideTree: lastBox.top >= treeBox.top - 1 && lastBox.bottom <= treeBox.bottom + 1,
         lastFolderInsideScroll: lastBox.top >= scrollBox.top - 1 && lastBox.bottom <= scrollBox.bottom + 1,
         scrollClearOfFooter: scrollBox.bottom <= footerBox.top + 1,

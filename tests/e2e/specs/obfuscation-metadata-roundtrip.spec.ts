@@ -371,7 +371,7 @@ test.describe('Privacy Tools UI — the small-tomato download limitation is stat
         const legacyEl = document.getElementById('obfuscate-legacy-row')!
         const noteBox = noteEl.getBoundingClientRect()
         return {
-          documentOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          documentOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
           clipped: noteEl.scrollHeight > noteEl.clientHeight + 1,
           insideViewport: noteBox.right <= window.innerWidth + 1 && noteBox.left >= -1,
           // The note has to sit between the checkbox it qualifies and the next row.

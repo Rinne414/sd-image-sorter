@@ -2,7 +2,7 @@
    Pictures own the page; colour comes only from them and from tokens.css. */
 
 .make-set {
-    --ms-height: var(--ui-viewport-below-nav, calc(100vh - var(--nav-height)));
+    --ms-height: var(--ui-viewport-below-nav);
     --ms-bar: 64px;
     width: 100%;
     min-height: var(--ms-height);
@@ -83,9 +83,9 @@
 .make-set .ms-look:hover { background: rgb(14, 14, 15) !important; }
 
 .ms-look-dialog {
-    width: 100vw;
+    width: var(--ui-viewport-width);
     max-width: none;
-    height: 100vh;
+    height: var(--ui-viewport-height);
     max-height: none;
     padding: 0;
     border: 0;
@@ -152,5 +152,5 @@
 .ms-result strong.is-bad .icon { color: var(--warning); }
 .ms-result ul { margin: 0; padding-left: 20px; }
 
-.ms-empty { margin: 18vh auto 0; text-align: center; font-size: 17px; }
+.ms-empty { margin: calc(18 * var(--ui-vh)) auto 0; text-align: center; font-size: 17px; }
 .ms-empty .ms-row { justify-content: center; }

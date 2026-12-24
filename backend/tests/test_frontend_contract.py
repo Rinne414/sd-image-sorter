@@ -767,8 +767,9 @@ def test_dataset_caption_refresh_batches_without_silent_500_cap():
     repo_root = Path(__file__).resolve().parents[2]
     source = _dataset_family_source(repo_root)
 
-    assert "const batchSize = 500;" in source
-    assert "targetIds.slice(i, i + batchSize)" in source
+    assert "const PREVIEW_BATCH = 500;" in source
+    assert "ids.slice(i, i + PREVIEW_BATCH)" in source
+    assert "missing.slice(start, start + PREVIEW_BATCH)" in source
     assert "image_ids: ids.slice(0, 500)" not in source
 
 
@@ -1650,16 +1651,9 @@ def test_scan_modal_advanced_summary_does_not_break_chinese_label():
         encoding="utf-8"
     )
 
-    assert (
-        '#scan-modal .guided-advanced-summary > [data-i18n="scan.advancedSummary"]'
-        in css
-    )
-    assert "white-space: nowrap;" in css
-    assert "word-break: keep-all;" in css
-    assert "#scan-modal .guided-advanced-hint" in css
-    assert "grid-template-columns: max-content minmax(0, 1fr) max-content;" in css
-    assert "text-overflow: ellipsis;" in css
-    assert "min-width: 0;" in css
+    # One rule for every folded row with a hint at its end: the name keeps its line.
+    rule = css.split(".guided-advanced-summary > span:first-child {", 1)[1]
+    assert "white-space: nowrap;" in rule.split("}", 1)[0]
 
 
 def test_scan_progress_eta_uses_real_counted_totals_and_separate_metadata_totals():

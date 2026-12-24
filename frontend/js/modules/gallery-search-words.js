@@ -22,6 +22,17 @@
     const KNOWN_FOR_MS = 60000;
 
     const known = new Map();
+    let prepared = false;
+
+    /**
+     * Have the server load its word lists (some seconds after a start) while the
+     * search is still being typed. Without an answer the first search loads them.
+     */
+    function prepare() {
+        if (prepared) return;
+        prepared = true;
+        fetch(ENDPOINT).catch(() => { prepared = false; });
+    }
 
     function fresh(word) {
         const entry = known.get(word);
@@ -29,7 +40,14 @@
     }
 
     function candidateWords(parsed) {
-        return (parsed?.freeText || []).filter((word) => NAME_SCRIPT.test(word) && !/\s/.test(word));
+        return ['freeText', 'tags', 'excludeTags'].flatMap((list) => parsed?.[list] || [])
+            .filter((word) => NAME_SCRIPT.test(word) && !/\s/.test(word));
+    }
+
+    /** `tag:伞` and `-tag:伞`: the tag of that name, if the library has it. */
+    function asTag(value) {
+        const entry = NAME_SCRIPT.test(value) ? fresh(value) : null;
+        return entry?.tag && entry.pictures > 0 ? entry.tag : value;
     }
 
     /** Whether the query has a Chinese or Japanese word the table was not asked about yet. */
@@ -61,7 +79,8 @@
     function apply(parsed) {
         const words = candidateWords(parsed).filter((word) => fresh(word)?.tag);
         if (!words.length) return parsed;
-        const tags = [...(parsed.tags || [])];
+        const tags = [...new Set((parsed.tags || []).map(asTag))];
+        const excludeTags = [...new Set((parsed.excludeTags || []).map(asTag))];
         const freeText = [];
         (parsed.freeText || []).forEach((word) => {
             const entry = words.includes(word) ? fresh(word) : null;
@@ -71,14 +90,18 @@
             } else freeText.push(entry.tag.replace(/_/g, ' '));
         });
         const parts = (parsed.parts || []).map((part) => {
+            if (part.key === 'tag' || part.key === '-tag') {
+                const tag = asTag(part.value);
+                return tag === part.value ? part : { ...part, value: `${tag} (${part.value})` };
+            }
             const entry = part.kind === 'free' && words.includes(part.value) ? fresh(part.value) : null;
             if (!entry) return part;
             return entry.pictures > 0
                 ? { ...part, kind: 'filter', key: 'tag', op: '', value: `${entry.tag} (${part.value})` }
                 : { ...part, value: entry.tag.replace(/_/g, ' ') };
         });
-        return { ...parsed, tags, freeText, parts };
+        return { ...parsed, tags, excludeTags, freeText, parts };
     }
 
-    window.GallerySearchWords = Object.freeze({ apply, needsLookup, resolve });
+    window.GallerySearchWords = Object.freeze({ apply, needsLookup, prepare, resolve });
 })();

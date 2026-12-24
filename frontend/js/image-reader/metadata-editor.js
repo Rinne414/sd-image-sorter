@@ -166,7 +166,7 @@ Object.assign(window.ImageReader, {
             if (!app?.AppState) return;
 
             const matchesOriginalSource = this._pathsReferToSameFile(savedOutputPath, originalSourcePath);
-            const matchesLoadedImagePath = Array.isArray(app.AppState.images) && app.AppState.images.some((image) =>
+            const matchesLoadedImagePath = galleryPageList().some((image) =>
                 this._pathsReferToSameFile(savedOutputPath, image?.path || '')
             );
 

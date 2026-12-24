@@ -190,6 +190,12 @@ function initBootListenersGallery() {
     $('#filter-modal')?.addEventListener('change', () => updateFilterModalSummary());
     $('#filter-modal')?.addEventListener('input', () => updateFilterModalSummary());
 
+    // The names above the filters are the dialog's map: each jumps to its group.
+    $('#filter-modal .filter-map')?.addEventListener('click', (e) => {
+        const jump = e.target.closest('[data-filter-jump]');
+        if (jump) focusFilterModalField(jump.dataset.filterJump);
+    });
+
     // v3.3.0 USR-3: per-group select-all / clear / invert for checkbox groups
     // (generators, ratings, and the dynamic checkpoint/lora lists). One
     // delegated listener keyed by data-group + data-action — no FilterStore
@@ -278,7 +284,7 @@ function initBootListenersGallery() {
             const input = e.target.value.trim();
             if (input) {
                 const filterState = getFilterModalState();
-                const tags = input.split(',').map(t => t.trim()).filter(t => t.length > 0);
+                const tags = input.split(/[,，、]/).map(t => t.trim()).filter(t => t.length > 0);
                 const newTags = tags.filter(tag => !filterState.tags.includes(tag));
                 if (newTags.length > 0) {
                     filterState.tags = [...filterState.tags, ...newTags];
@@ -306,7 +312,7 @@ function initBootListenersGallery() {
                 if (input) {
                     const filterState = getFilterModalState();
                     // Normalize, then dedup against existing
-                    const prompts = input.split(',').map(normalizePromptFilterTerm).filter(p => p.length > 0);
+                    const prompts = input.split(/[,，、]/).map(normalizePromptFilterTerm).filter(p => p.length > 0);
                     const existingNormalized = filterState.prompts.map(normalizePromptFilterTerm);
                     const newPrompts = prompts.filter(prompt => !existingNormalized.includes(prompt));
                     if (newPrompts.length > 0) {

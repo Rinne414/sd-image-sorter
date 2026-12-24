@@ -105,7 +105,7 @@ test('look first, then bring it in: counts, progress and the result are all said
   const box = (await page.locator('.eagle-import-content').boundingBox())!
   expect(box.y).toBeGreaterThanOrEqual(0)
   expect(box.y + box.height).toBeLessThanOrEqual(768)
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })
 
 test('a library built to the public layout comes in for real, in place', async ({ page, request }) => {

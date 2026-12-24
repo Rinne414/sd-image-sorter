@@ -92,7 +92,7 @@ test('it follows the dataset from empty to ready, and its button leads to the ri
   await expect(go(page)).toBeHidden()
 
   // It never pushes the page sideways.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   await page.evaluate(() => (window as any).DatasetMaker.clear?.())
 })
 

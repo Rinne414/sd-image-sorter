@@ -544,7 +544,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `folder-tree-drop.js`: Drop pictures on a folder in the sidebar to move their files there.
 - `folder-tree.js`: SD Image Sorter - Library folder-tree navigation (gallery subset filter)
 - `folder-watch.js`: SD Image Sorter - Folder watching client.
-- `gallery-pin.js`: Gallery pin: "show only these pictures" (opened from the Style Map's box
+- `gallery-pin.js`: Gallery pin: "show only these pictures" (a box drawn on the Style Map, what
 - `gallery.js`: SD Image Sorter - Gallery Module (decomposed shim)
 - `guide-translations.js`
 - `guide.js`: SD Image Sorter - Contextual Guide System (servable shim).
@@ -718,7 +718,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `trainer-selector.js`: Dataset Maker verified trainer contract selector.
 - `vocab.js`: Dataset Maker — tag vocabulary panel (POST /api/dataset/vocab): render, refresh, common/blacklist toggles,...
 
-### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-comfort.spec.ts`, `gallery-core-pins.spec.ts` and 22 more)
+### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-work.spec.ts`, `gallery-closest.spec.ts` and 26 more)
 
 - `base.js`: gallery/base.js — gallery.js decomposition (family base; MUST LOAD FIRST).
 - `card-markup.js`: gallery/card-markup.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -797,13 +797,14 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `catalog-search.js`: catalog-search.js - type to find a feature in the "All features" list.
 - `character-purity.js`: Character Purity (CCIP) — Dataset Maker health card (roadmap #9, v1).
 - `compare-two.js`: "Compare these two" for a Gallery selection of exactly two pictures.
-- `confirm-details.js`: confirm-details.js - an optional list and a small note under the shared
+- `confirm-details.js`: confirm-details.js - an optional list, a body of its own and a small note
 - `dataset-estimator.js`: Dataset size + training-step estimator (standing optimize directive;
 - `dataset-next-step.js`: Dataset Maker: one line that says what is left and where to do it.
 - `dup-cleaner.js`: Duplicate Cleanup workflow (v3.5.0 Tier 1).
 - `eagle-import.js`: "From an Eagle library…": bring an Eagle library in without copying it.
 - `entry-catalog.js`: Function catalog — the "what can this app actually do?" listing.
 - `folder-choices.js`: folder-choices.js - a visible list of folders to pick from under a path
+- `gallery-closest.js`: The closest pictures, after the last exact result of a Gallery search.
 - `gallery-describe.js`: "Search by meaning instead": when the Gallery's word search finds nothing.
 - `gallery-quick-keys.js`: gallery-quick-keys.js - three keys a keyboard user expects in the gallery.
 - `gallery-reshuffle.js`: Random sort that can be re-rolled.
@@ -815,6 +816,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `last-cull.js`: The last Keep / Reject result, kept after its message is gone.
 - `library-views.js`: library-views.js - the Professional look's "Quick views" list at the top of
 - `mask-editor.js`: Masked-training mask editor (Phase 4).
+- `model-picker.js`: modules/model-picker.js - "Choose models to download": one list of what can
 - `nav-missions.js`: Mission-scoped smart nav bar + customizable tab visibility.
 - `nav-more-proxies.js`: nav-more-proxies.js - "More" menu entries that press a top-bar button.
 - `nav-rail.js`: Navigation brand behavior.
@@ -879,7 +881,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `filters.js`: SD Image Sorter - Filter Summary Utilities
 - `hsv-palette.js`: The program's one way to find a picture's main colours, in HSV.
 - `popup-position.js`: Viewport-safe positioning for fixed popups under the app's root UI zoom.
-- `scroll-cue.js`: "More below" cue for fixed-height side panels.
+- `scroll-cue.js`: "More below" cue for fixed-height side panels, "more to the right" for rows.
 
 ### `frontend/js/prompt-lab/` (tests: `prompt-lab-empty-reasons.spec.ts`, `prompt-lab-fixed-note.spec.ts`, `prompt-lab-picker-paging.spec.ts` and 1 more)
 
@@ -1005,6 +1007,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `dataset-pipeline.css`: SD Image Sorter — Dataset Maker pipeline (5-step stepper + Audit panel) v3.2.2
 - `dup-cleaner.css`: SD Image Sorter — Duplicate Cleanup workflow (v3.5.0 Tier 1).
 - `entry.css`: Entry page — v4.0 Aurora shell, Phase 2 (spec: canvas #11a, recolored to
+- `gallery-closest.css`: The closest pictures under the Gallery's exact results (js/modules/gallery-closest.js).
 - `image-obfuscate.css`: ============== Image Obfuscation Tab ==============
 - `image-reader.css`: ============== Image Reader Tab ==============
 - `look-pro-b.css`: look-pro-b.css - identity proposal B, worn on top of the pro look.
@@ -1012,6 +1015,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `look-pro.css`: look-pro.css - the "pro" look of the classic interface (opt-in sample).
 - `make-set.css`: Make a set (js/make-set/): pick, cover, order, export on one page.
 - `mass-tag-editor.css`: SD Image Sorter — Mass Tag Editor (v3.2.1+)
+- `model-picker.css`: "Choose models to download" (js/modules/model-picker.js) in the shared confirm dialog.
 - `new-views.css`: SD Image Sorter - New View Styles
 - `publish-set.css`: SD Image Sorter — Publish Set workbench (v3.5.0 Tier 1, Pixiv publishing).
 - `queue-solitaire.css`: ============== Queue Manager Solitaire ==============
@@ -1034,9 +1038,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 555 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 556 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 241 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 252 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

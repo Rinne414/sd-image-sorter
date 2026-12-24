@@ -42,7 +42,7 @@ Object.assign(window.Gallery, {
     },
 
     _applyFavoriteStateToDom() {
-        document.querySelectorAll('#gallery-grid .gallery-item[data-id]').forEach((item) => {
+        document.querySelectorAll('#view-gallery .gallery-item[data-id]').forEach((item) => {
             const id = Number(item.dataset.id);
             const btn = item.querySelector('.gallery-item-fav');
             if (btn) {
@@ -139,6 +139,7 @@ Object.assign(window.Gallery, {
         };
         apply(this.images);
         apply(window.App?.AppState?.images);
+        apply(window.GalleryClosest?.pictures?.());
         return prev;
     },
 
@@ -148,7 +149,7 @@ Object.assign(window.Gallery, {
         if (modal && Number(modal.dataset.imageId) === id) {
             this._renderModalRating({ id, user_rating: value });
         }
-        const item = document.querySelector(`#gallery-grid .gallery-item[data-id="${id}"]`);
+        const item = document.querySelector(`#view-gallery .gallery-item[data-id="${id}"]`);
         if (item) {
             const existing = item.querySelector('[data-rating-badge]');
             const html = this._ratingBadgeHtml({ id, user_rating: value });

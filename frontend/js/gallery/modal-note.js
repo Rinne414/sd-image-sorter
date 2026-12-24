@@ -61,8 +61,6 @@
     function wire() {
         const input = field();
         if (!input) return;
-        input.placeholder = tr('note.placeholder', 'Why you kept it, what to fix, whom it is for...');
-        input.setAttribute('aria-label', tr('modal.note', 'Note'));
         input.addEventListener('blur', save);
         input.addEventListener('keydown', (event) => {
             // Keys typed here are text, never the viewer's shortcuts (arrows change the picture).
@@ -80,10 +78,7 @@
                 }
             }
         });
-        document.addEventListener('languageChanged', () => {
-            input.placeholder = tr('note.placeholder', 'Why you kept it, what to fix, whom it is for...');
-            say(hint());
-        });
+        document.addEventListener('languageChanged', () => say(hint()));
     }
 
     global.ModalNote = Object.freeze({ show, save });

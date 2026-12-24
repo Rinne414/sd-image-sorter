@@ -137,8 +137,9 @@ Object.assign(window.ArtistIdent, {
         });
 
         document.addEventListener('languageChanged', () => {
-            requestAnimationFrame(() => this.refreshAvailabilityState());
-            // The model notice and the vocabulary line are written by script.
+            this.refreshAvailabilityState();
+            // The result cards, the model notice and the vocabulary line are written by script.
+            if (this.stats?.artist_counts) this.renderArtistGrid(this.stats.artist_counts);
             void this.loadDiagnostics();
             void this.refreshVocabularyState();
         });

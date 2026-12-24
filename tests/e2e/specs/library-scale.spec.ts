@@ -151,7 +151,7 @@ test('library modal bounds rendered tags and reports shown vs total in both lang
         const shellRect = shell.getBoundingClientRect()
         const statsRect = statsNode.getBoundingClientRect()
         return {
-          horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
           shell: { left: shellRect.left, top: shellRect.top, right: shellRect.right, bottom: shellRect.bottom },
           stats: { left: statsRect.left, top: statsRect.top, right: statsRect.right, bottom: statsRect.bottom },
         }

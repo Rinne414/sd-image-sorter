@@ -40,6 +40,8 @@
     <link rel="stylesheet" href="/static/css/catalog-key.css">
     <link rel="stylesheet" href="/static/css/assistant.css">
     <link rel="stylesheet" href="/static/css/make-set.css">
+    <link rel="stylesheet" href="/static/css/gallery-closest.css">
+    <link rel="stylesheet" href="/static/css/model-picker.css">
     <!-- tokens.css must stay the LAST stylesheet: it owns the Graphite palette
          and remaps every legacy token defined by the sheets above. -->
     <link rel="stylesheet" href="/static/css/tokens.css">
@@ -53,6 +55,7 @@
     <script src="/static/js/look.js"></script>
     <script src="/static/js/modules/ui-icon.js"></script>
     <script src="/static/js/modules/confirm-details.js"></script>
+    <script src="/static/js/modules/model-picker.js"></script>
     <script src="/static/js/modules/nav-more-proxies.js"></script>
     <script src="/static/js/modules/pro-filter-popover.js"></script>
     <script src="/static/js/modules/pro-toolbar.js"></script>
@@ -1089,11 +1092,11 @@
                 </button>
 
                 <div class="gallery-container">
-                    <!-- "Show only these pictures" from the Style Map (js/gallery-pin.js). JS writes the words. -->
+                    <!-- "Show only these pictures" (js/gallery-pin.js). JS writes the title. -->
                     <div class="gallery-banner gallery-banner-pin" id="gallery-pin-banner" role="status" aria-live="polite" hidden>
                         <span class="gallery-banner-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg></span>
                         <strong class="gallery-banner-title" id="gallery-pin-banner-title"></strong>
-                        <button type="button" class="btn btn-ghost btn-small" id="gallery-pin-banner-clear" aria-label="Remove this filter" data-i18n-aria="a11y.removeThisFilter" title="Remove this filter"><span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></span></button>
+                        <button type="button" class="btn btn-ghost btn-small" id="gallery-pin-banner-clear" aria-label="Close this set and go back to what was shown before" data-i18n-aria="galleryPin.clear" title="Close this set and go back to what was shown before" data-i18n-title="galleryPin.clear"><span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></span></button>
                     </div>
                     <div class="gallery-banner gallery-banner-warning" id="gallery-unreadable-banner" role="status" aria-live="polite" hidden>
                         <span class="gallery-banner-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span>
@@ -1355,7 +1358,7 @@
                                 <option value="saturation" data-i18n="sort.saturation">Most Saturated</option>
                                 <option value="brightness_skew" data-i18n="sort.brightnessSkew">Brightness Spread</option>
                                 <option value="random" data-i18n="sort.random">Random</option>
-                                <!-- Offered only while a described set is open (js/modules/gallery-describe.js). -->
+                                <!-- Offered only while a set with an order of its own is open (js/gallery-pin.js). -->
                                 <option value="set_order" data-i18n="sort.setOrder" hidden>Closest first</option>
                             </select>
                             <button class="view-btn sort-reverse-btn" id="sort-reverse-btn" title="Reverse sort order" data-i18n-title="tip.reverseSortOrder" aria-label="Reverse sort order" data-i18n-aria="tip.reverseSortOrder" aria-pressed="false">
@@ -1456,11 +1459,30 @@
                     </div>
                     <!-- Comfort-1: quiet status ribbon (resume / today stats). Hidden by default. -->
                     <div id="gallery-comfort-ribbon" class="gallery-comfort-ribbon" hidden role="status" aria-live="polite" title="Click to dismiss" data-i18n-title="tip.clickToDismiss"></div>
+                    <!-- After the last exact result of a search: the pictures that come closest (js/modules/gallery-closest.js). -->
+                    <section class="gallery-closest" id="gallery-closest" aria-labelledby="gallery-closest-title" hidden>
+                        <div class="gallery-closest-head">
+                            <div aria-live="polite">
+                                <h3 id="gallery-closest-title"></h3>
+                                <p class="gallery-closest-reading" id="gallery-closest-reading" hidden></p>
+                            </div>
+                            <button type="button" class="btn btn-secondary" id="gallery-closest-open">
+                                <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> <span></span>
+                            </button>
+                            <button type="button" class="btn btn-secondary" id="gallery-closest-retry" data-i18n="closest.retry">Try again</button>
+                        </div>
+                        <div class="gallery-grid gallery-closest-grid" id="gallery-closest-first" role="grid" aria-labelledby="gallery-closest-title"></div>
+                        <h4 class="gallery-closest-label" id="gallery-closest-some" data-i18n="closest.some">Some of the words, the closest first</h4>
+                        <div class="gallery-grid gallery-closest-grid" id="gallery-closest-rest" role="grid" aria-labelledby="gallery-closest-some"></div>
+                        <button type="button" class="btn btn-secondary" id="gallery-closest-more" data-i18n="closest.more" hidden>Show more</button>
+                    </section>
                     <div id="gallery-empty-state" style="display:none" role="status">
                         <div class="empty-state-card empty-state-onboarding">
                             <span class="empty-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-image"/></svg></span>
                             <h3 data-i18n="gallery.noImages">No images yet</h3>
                             <p data-i18n="gallery.scanPrompt">Import an image folder to start browsing, filtering, and organizing your images</p>
+                            <!-- Nothing comes close to the search: which of its words are not there (js/modules/gallery-closest.js). -->
+                            <p class="gallery-closest-reading" id="gallery-empty-reading" hidden></p>
                             <div class="empty-actions">
                                 <button class="btn btn-primary" id="empty-state-scan-btn">
                                     <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></span> <span data-i18n="action.scanFolder">Import Images</span>
@@ -1930,12 +1952,12 @@
                     <!-- Obfuscation Preview Modal -->
                     <div class="modal" id="obfuscate-preview-modal">
                         <div class="modal-backdrop"></div>
-                        <div class="modal-content modal-large" style="max-width: 90vw; max-height: 90vh;">
+                        <div class="modal-content modal-large obfuscate-preview">
                             <button class="modal-close" id="obfuscate-preview-close" aria-label="Close image preview" data-i18n-aria="a11y.closeObfuscatePreview"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-                            <div style="display: flex; justify-content: center; align-items: center; flex: 1; overflow: auto; padding: 16px;">
-                                <img id="obfuscate-preview-img" src="" alt="Preview" style="max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 8px;">
+                            <div class="obfuscate-preview-stage">
+                                <img id="obfuscate-preview-img" src="" alt="Preview">
                             </div>
-                            <div style="display: flex; gap: 8px; justify-content: center; padding: 12px;">
+                            <div class="obfuscate-preview-actions">
                                 <button class="btn btn-primary btn-small" id="obfuscate-preview-copy"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg> <span data-i18n="tools.copyImage">Copy</span></button>
                                 <button class="btn btn-secondary btn-small" id="obfuscate-preview-download"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> <span data-i18n="tools.downloadImage">Download</span></button>
                             </div>
@@ -3028,6 +3050,7 @@
                                 <div>
                                     <h4 class="censor-side-card-title" data-i18n="censor.detectPanel">Auto Detect</h4>
                                 </div>
+                                <button class="btn btn-ghost btn-small" id="btn-open-detect-modal" title="Settings" data-i18n-title="censor.autoDetectSettings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> <span class="censor-detect-label" data-i18n="censor.detectSettingsLabel">Settings</span></button>
                             </div>
                             <div class="censor-detect-quick">
                                 <div class="censor-help-row">
@@ -3046,7 +3069,6 @@
                                 <div class="censor-detect-actions-inline">
                                     <button class="btn btn-primary btn-small censor-detect-action" id="btn-auto-detect-current" title="Detect Current (D)" data-i18n-title="censor.detectCurrent"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span class="censor-detect-label" data-i18n="censor.detectThisLabel">This picture</span> <kbd>D</kbd></button>
                                     <button class="btn btn-secondary btn-small censor-detect-action" id="btn-auto-detect-all-sidebar" title="Detect All" data-i18n-title="censor.detectAll"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> <span class="censor-detect-label" data-i18n="censor.detectAllLabel">All</span></button>
-                                    <button class="btn btn-ghost btn-small censor-detect-action" id="btn-open-detect-modal" title="Settings" data-i18n-title="censor.autoDetectSettings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> <span class="censor-detect-label" data-i18n="censor.detectSettingsLabel">Settings</span></button>
                                 </div>
                             </div>
                             <div class="censor-side-row" id="censor-quick-auto-censor-row">
@@ -3101,8 +3123,6 @@
                                 <label class="censor-side-inline-label">SAM3: <span class="censor-side-value" id="sam3-confidence-value">0.50</span></label>
                                 <input type="range" id="sam3-confidence" class="slider-v2" min="0.0" max="1.0" step="0.05" value="0.5">
                             </div>
-                            <div id="censor-model-health" style="display:none"></div>
-                            <div id="censor-simple-guide" style="display:none"></div>
                         </div>
                         </div><!-- /brush pane -->
 
@@ -3233,8 +3253,7 @@
                         <div class="censor-detect-section">
                             <div class="form-group" id="censor-target-region-group">
                                 <label data-i18n="censor.targetRegions" style="font-weight:700;">Target Regions</label>
-                                <div class="checkbox-grid"
-                                    style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px;">
+                                <div class="checkbox-grid">
                                     <label class="checkbox-label">
                                         <input type="checkbox" class="target-region-check" value="breasts" checked>
                                         <span class="checkbox-custom"></span>
@@ -3261,16 +3280,12 @@
                                         <span class="checkbox-text" data-i18n="censor.regionButtocks">Buttocks</span>
                                     </label>
                                     <label class="checkbox-label">
-                                        <input type="checkbox" class="target-region-check" value="penis" checked>
-                                        <span class="checkbox-custom"></span>
-                                        <span class="checkbox-text" data-i18n="censor.regionPenis">Penis (NN)</span>
-                                    </label>
-                                    <label class="checkbox-label">
                                         <input type="checkbox" class="target-region-check" value="cum">
                                         <span class="checkbox-custom"></span>
                                         <span class="checkbox-text" data-i18n="censor.regionCum">Cum</span>
                                     </label>
                                 </div>
+                                <small class="helper-text" id="censor-target-region-help" data-i18n="censor.quickTargetsHelp">Only the parts you tick are censored.</small>
                             </div>
 
                             <!-- Confidence + Actions -->
@@ -3279,28 +3294,27 @@
                                 <input type="range" id="censor-confidence" min="0.0" max="1.0" step="0.05" value="0.5">
                             </div>
 
-                            <div class="modal-actions censor-detect-actions" style="margin-top:8px;">
-                                <button class="btn btn-secondary" id="btn-auto-detect-current-modal" style="flex: 1;">
+                            <div class="modal-actions censor-detect-actions">
+                                <button class="btn btn-secondary" id="btn-auto-detect-current-modal">
                                     <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.detectCurrentBtn">Detect Current</span>
                                 </button>
-                                <button class="btn btn-primary" id="btn-auto-detect-all-modal" style="flex: 1;">
+                                <button class="btn btn-primary" id="btn-auto-detect-all-modal">
                                     <svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> <span data-i18n="censor.detectAll">Detect All</span>
                                 </button>
                             </div>
                         </div>
 
                         <!-- SECTION 2: Model info (collapsed — for users who want details) -->
-                        <details class="censor-detect-section" id="censor-model-details" style="margin-top:8px;">
-                            <summary style="cursor:pointer; font-weight:600; font-size:13px; padding:8px 0; color:var(--text-secondary);">
+                        <details class="censor-detect-section" id="censor-model-details">
+                            <summary class="fold-row">
                                 <svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg> <span data-i18n="censor.modelCapabilities">Model Details</span>
                             </summary>
                             <div id="censor-capability-panel" class="censor-capability-panel" style="margin-top:8px;"></div>
-                            <small class="helper-text" id="censor-target-region-help" data-i18n="censor.targetRegionHelp" style="display:block; margin-top:6px;">These quick targets apply to Wenaka and NudeNet privacy classes, not to generic YOLO26 / YOLOv8 object classes.</small>
                         </details>
 
                         <!-- SECTION 3: Advanced model picker (collapsed) -->
-                        <details class="censor-detect-section" id="censor-advanced-model-picker" style="margin-top:4px;">
-                            <summary style="cursor:pointer; font-weight:600; font-size:13px; padding:8px 0; color:var(--text-secondary);">
+                        <details class="censor-detect-section" id="censor-advanced-model-picker">
+                            <summary class="fold-row">
                                 <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> <span data-i18n="censor.advancedModelPicker">Advanced Model Picker</span>
                             </summary>
 
@@ -3318,7 +3332,7 @@
                                     <span class="checkbox-custom"></span>
                                     <span class="checkbox-text" data-i18n="censor.showAdvancedModels">Show advanced legacy models (YOLO26 / generic YOLOv8)</span>
                                 </label>
-                                <small class="helper-text" id="censor-advanced-models-help" data-i18n="censor.advancedModelsHelp">Leave this off unless you're experimenting with fixed-class segmentation.</small>
+                                <small class="helper-text" id="censor-advanced-models-help" data-i18n="censor.advancedModelsHelp">Censoring does not need them.</small>
                             </div>
 
                             <div class="form-group">
@@ -3332,8 +3346,8 @@
                             </div>
                         </details>
 
-                        <details class="censor-detect-section censor-detect-section-pro" id="censor-pro-segmentation-group" style="margin-top:4px;">
-                            <summary style="cursor:pointer; font-weight:600; font-size:13px; padding:8px 0; color:var(--text-secondary);">
+                        <details class="censor-detect-section censor-detect-section-pro" id="censor-pro-segmentation-group">
+                            <summary class="fold-row">
                                 <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.proSegmentation">SAM3 Text Segmentation</span>
                             </summary>
 
@@ -3350,10 +3364,10 @@
                             </div>
 
                             <div class="modal-actions censor-detect-actions">
-                                <button class="btn btn-secondary" id="btn-segment-text-current" style="flex: 1;">
+                                <button class="btn btn-secondary" id="btn-segment-text-current">
                                     <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.segmentText">Segment by Text</span>
                                 </button>
-                                <button class="btn btn-primary" id="btn-sam3-batch-refine" style="flex: 1;">
+                                <button class="btn btn-secondary" id="btn-sam3-batch-refine">
                                     <svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> <span data-i18n="censor.sam3BatchRefine">SAM3 Refine All</span>
                                 </button>
                             </div>
@@ -3561,7 +3575,7 @@
 
                             <label class="reverse-field">
                                 <span data-i18n="reverse.targetLabel">Writing this prompt for</span>
-                                <select id="reverse-target-model" class="form-input">
+                                <select id="reverse-target-model" class="input-field">
                                     <option value="" data-i18n="reverse.targetNone">Not saying</option>
                                     <option value="sdxl">SDXL</option>
                                     <option value="flux">FLUX.1</option>
@@ -3946,7 +3960,7 @@
                                         <button class="btn btn-small btn-secondary" id="btn-promptlab-save-preset" title="Save preset" data-i18n-title="promptlab.savePreset"><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> <span data-i18n="promptlab.savePreset">Save</span></button>
                                     </div>
                                     <div id="promptlab-presets">
-                                        <div class="preset-empty" data-i18n="promptlab.noPresets">No presets saved yet.</div>
+                                        <div class="preset-empty" data-i18n="promptlab.noPresetsDetailed">No presets yet. Save the current setup as a preset and it appears here.</div>
                                     </div>
                                 </div>
                             </div>
@@ -4121,7 +4135,7 @@
                             <div class="artist-grid" id="artist-results-grid">
                                 <div class="empty-state">
                                     <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></div>
-                                    <p data-i18n="artist.emptyNoRunTitle">No artists identified yet.</p>
+                                    <p data-i18n="artist.noArtists">No artists identified yet.</p>
                                     <p class="empty-hint" data-i18n="artist.noArtistsHint">Click "Identify All" to start.</p>
                                 </div>
                             </div>
@@ -4292,7 +4306,7 @@
                                     <li data-i18n="stylemap.helpNear">Only dots that sit together mean something; distances across the map do not.</li>
                                 </ul>
                                 <details>
-                                    <summary data-i18n="stylemap.helpTitle">More about the map</summary>
+                                    <summary class="fold-row" data-i18n="stylemap.helpTitle">More about the map</summary>
                                     <ul>
                                         <li data-i18n="stylemap.helpSelect">Shift + drag picks the dots in a box.</li>
                                         <li data-i18n="stylemap.helpMembers">One dot can stand for several near-identical pictures.</li>
@@ -4365,6 +4379,7 @@
                                             data-i18n="dataset.projectRestore" disabled>Restore</button>
                                     <button type="button" class="danger" id="btn-dataset-project-delete"
                                             data-testid="dataset-project-delete" data-i18n="dataset.projectDelete" disabled>Delete</button>
+                                    <p class="dataset-project-menu-note" data-i18n="dataset.projectMenuNote">Save this list as a project first (Save As). Then you can rename, archive or delete it here.</p>
                                 </div>
                             </details>
                             <span class="dataset-project-status" data-testid="dataset-project-status" data-state="idle"
@@ -4674,7 +4689,7 @@
                                          are injected by dataset/lora-prune.js (one source of truth for
                                          the palette + labels, shared with the LoRA-prune checkboxes). -->
                                     <details class="dataset-tag-color-legend" id="dataset-tag-color-legend">
-                                        <summary><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg> <span data-i18n="dataset.tagColorLegendTitle">Tag color legend</span></summary>
+                                        <summary class="fold-row"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg> <span data-i18n="dataset.tagColorLegendTitle">Tag color legend</span></summary>
                                         <div class="dataset-tag-color-legend-body" id="dataset-tag-color-legend-body"></div>
                                     </details>
                                     <div class="dataset-tag-add-wrap">
@@ -4730,7 +4745,7 @@
                                      Lets the user spot low-confidence false positives at
                                      a glance and one-click delete them from the caption. -->
                                 <details class="dataset-confidence-panel" id="dataset-confidence-panel" hidden>
-                                    <summary class="dataset-confidence-summary">
+                                    <summary class="fold-row dataset-confidence-summary">
                                         <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg></span>
                                         <span data-i18n="dataset.confidenceTitle">Tag confidence</span>
                                         <span class="dataset-confidence-summary-hint" id="dataset-confidence-summary-hint"></span>
@@ -4836,7 +4851,7 @@
                                     <button type="button" class="btn btn-secondary btn-small" id="btn-dataset-target-model-apply" hidden></button>
                                 </label>
                                 <label class="form-label">
-                                    <span data-i18n="dataset.loraPruneLabel">Prune tags for LoRA type:</span>
+                                    <span data-i18n="dataset.loraPruneLabel">Prune tags for LoRA type</span>
                                     <select id="dataset-lora-type" class="form-input">
                                         <option value="character" data-i18n="dataset.loraTypeCharacter">Character LoRA</option>
                                         <option value="style" data-i18n="dataset.loraTypeStyle">Style LoRA</option>
@@ -4954,7 +4969,7 @@
                                     <span data-i18n="traitPruner.button">Suggest character traits to prune</span>
                                 </button>
                                 <details class="dataset-vocab-panel" id="dataset-vocab-panel">
-                                    <summary class="dataset-vocab-summary">
+                                    <summary class="fold-row dataset-vocab-summary">
                                         <span aria-hidden="true">#</span>
                                         <span data-i18n="dataset.vocabTitle">Tag Vocabulary</span>
                                         <span class="dataset-vocab-count" id="dataset-vocab-count">0 / 0</span>
@@ -5029,7 +5044,7 @@
                                     <label class="form-label">
                                         <span data-i18n="batchExport.loraTemplate">Custom template</span>
                                         <details class="dataset-template-help" open>
-                                            <summary><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> <span data-i18n="dataset.templateVarsTitle">Available variables</span></summary>
+                                            <summary class="fold-row"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> <span data-i18n="dataset.templateVarsTitle">Available variables</span></summary>
                                             <div class="dataset-template-vars">
                                                 <div class="template-var-row">
                                                     <code>{trigger}</code>
@@ -5231,7 +5246,7 @@
                                                 <option value="metadata_provenance" data-testid="review-cockpit-filter-metadata-provenance"
                                                         data-i18n="dataset.reviewIssueMetadataProvenance">Metadata provenance</option>
                                                 <option value="sidecar_fallback" data-testid="review-cockpit-filter-sidecar-fallback"
-                                                        data-i18n="dataset.reviewIssueSidecarFallback">Sidecar fallback</option>
+                                                        data-i18n="dataset.reviewIssueSidecarFallback">Info read from a file beside it</option>
                                             </select>
                                         </label>
                                         <label class="form-label sepcon-issue-threshold">
@@ -5934,7 +5949,7 @@
                             <h3 id="dataset-result-title" class="dataset-modal-title"></h3>
                             <p class="dataset-result-detail" id="dataset-result-detail"></p>
                             <details class="dataset-result-errors" id="dataset-result-errors" hidden>
-                                <summary data-i18n="dataset.resultShowErrors">Show details</summary>
+                                <summary class="fold-row" data-i18n="dataset.resultShowErrors">Show details</summary>
                                 <ul id="dataset-result-error-list"></ul>
                             </details>
                             <div class="dataset-modal-actions">
@@ -6360,9 +6375,9 @@
                      that says their state. The cards start right below it. -->
                 <div class="model-manager-toolbar" id="model-manager-toolbar">
                     <div class="model-manager-bulk-actions" id="model-manager-bulk-actions">
-                        <button class="btn btn-primary btn-bulk-download" id="btn-bulk-download-models" type="button" data-i18n-title="models.bulkDownloadHelp" title="Pick the recommended models for tagging, censoring, similarity, scoring, artist ID, segmentation, local captions and training masks. CL Tagger v2 stays unchecked until you authorize its official Hugging Face download.">
+                        <button class="btn btn-primary btn-bulk-download" id="btn-bulk-download-models" type="button" data-i18n-title="models.bulkDownloadHelp" title="Download several models in one go: you choose which.">
                             <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></span>
-                            <span data-i18n="models.bulkDownload">Download selected models</span>
+                            <span data-i18n="models.bulkDownload">Choose models to download</span>
                         </button>
                     </div>
                     <div class="model-manager-summary" id="model-manager-summary"></div>
@@ -6656,7 +6671,7 @@
                     <div class="modal-section modal-note" id="modal-note-section">
                         <h4 class="section-toggle" data-target="modal-note-body" data-collapse-key="note"><span class="section-toggle-label" data-i18n="modal.note">Note</span> <span class="collapse-icon">▼</span></h4>
                         <div id="modal-note-body" class="modal-note-body">
-                            <textarea id="modal-note-text" rows="2" maxlength="4000"></textarea>
+                            <textarea id="modal-note-text" rows="2" maxlength="4000" placeholder="Why you kept it, what to fix, whom it is for..." data-i18n-placeholder="note.placeholder" aria-label="Note" data-i18n-aria="modal.note"></textarea>
                             <p class="modal-note-status" id="modal-note-status" aria-live="polite" data-tone="hint">Only in this program. The search finds its words.</p>
                         </div>
                     </div>
@@ -6870,7 +6885,7 @@
                     <label for="scan-folder-path" id="scan-folder-path-label" data-i18n="modal.folderPath">Image Folder</label>
                     <div class="folder-path-row">
                         <input type="text" id="scan-folder-path" class="input-field" placeholder="D:\images\outputs" aria-describedby="scan-folder-path-label scan-folder-feedback">
-                        <button type="button" class="btn-browse" id="btn-browse-folder" aria-label="Browse for folder" data-i18n-aria="a11y.browseForFolder" title="Browse folders" data-i18n-title="tip.browseFolders" data-i18n="scan.browse">Browse</button>
+                        <button type="button" class="btn btn-secondary" id="btn-browse-folder" aria-label="Browse for folder" data-i18n-aria="a11y.browseForFolder" title="Browse folders" data-i18n-title="tip.browseFolders" data-i18n="scan.browse">Browse</button>
                     </div>
                     <small id="scan-folder-feedback" class="validation-feedback" aria-live="polite"></small>
                     <div id="folder-browser-container"></div>
@@ -6965,7 +6980,7 @@
                         <small id="scan-diagnostics-path"></small>
                     </div>
                 </div>
-                <div class="modal-actions">
+                <div class="modal-actions is-pinned">
                     <button class="btn btn-ghost" id="btn-cancel-scan" aria-label="Cancel scan" data-i18n-aria="a11y.cancelScan" data-i18n="modal.cancel">Cancel</button>
                     <button class="btn btn-primary" id="btn-start-scan" aria-label="Start importing folder" data-i18n-aria="a11y.startImportingFolder" data-i18n="modal.startScan">Start Import</button>
                 </div>
@@ -6983,7 +6998,7 @@
                     <label for="eagle-import-path" data-i18n="eagle.folderLabel">Eagle library folder</label>
                     <div class="folder-path-row">
                         <input type="text" id="eagle-import-path" class="input-field" placeholder="D:\Eagle\Art.library" autocomplete="off" spellcheck="false" data-folder-browser-container="eagle-folder-browser-container">
-                        <button type="button" class="btn-browse" id="btn-eagle-browse" aria-label="Browse for folder" data-i18n-aria="a11y.browseForFolder" title="Browse folders" data-i18n-title="tip.browseFolders" data-i18n="scan.browse">Browse</button>
+                        <button type="button" class="btn btn-secondary" id="btn-eagle-browse" aria-label="Browse for folder" data-i18n-aria="a11y.browseForFolder" title="Browse folders" data-i18n-title="tip.browseFolders" data-i18n="scan.browse">Browse</button>
                     </div>
                     <div id="eagle-folder-browser-container"></div>
                 </div>
@@ -7006,7 +7021,7 @@
                     <label for="reconnect-folder-path" id="reconnect-folder-path-label" data-i18n="reconnect.folderPath">Where should the app look?</label>
                     <div class="folder-path-row">
                         <input type="text" id="reconnect-folder-path" class="input-field" placeholder="D:\images\outputs" data-folder-browser-container="reconnect-folder-browser-container" aria-describedby="reconnect-folder-path-label reconnect-folder-feedback">
-                        <button type="button" class="btn-browse" id="btn-browse-reconnect-folder" aria-label="Browse for folder" data-i18n-aria="a11y.browseForFolder" title="Browse folders" data-i18n-title="tip.browseFolders" data-i18n="scan.browse">Browse</button>
+                        <button type="button" class="btn btn-secondary" id="btn-browse-reconnect-folder" aria-label="Browse for folder" data-i18n-aria="a11y.browseForFolder" title="Browse folders" data-i18n-title="tip.browseFolders" data-i18n="scan.browse">Browse</button>
                     </div>
                     <small id="reconnect-folder-feedback" class="validation-feedback" aria-live="polite"></small>
                     <div id="reconnect-folder-browser-container"></div>
@@ -7209,7 +7224,7 @@
                         <div class="progress-bar"><div class="progress-fill" id="vlm-progress-fill"></div></div>
                         <span class="progress-text" id="vlm-progress-text">Starting...</span>
                     </div>
-                    <button type="button" class="btn btn-small btn-ghost tagger-nl-debug-btn" id="btn-vlm-debug-chat" data-vlm-debug-chat data-i18n="vlm.debugChat">API Chat</button>
+                    <button type="button" class="btn btn-small btn-ghost tagger-nl-debug-btn" id="btn-vlm-debug-chat" data-vlm-debug-chat data-i18n="vlm.debugChat">Request log</button>
                     <div id="vlm-batch-status" class="vlm-status tagger-nl-status" style="display:none"></div>
                     <button type="button" class="btn btn-small btn-secondary tagger-nl-retry-btn" id="btn-vlm-retry-failed" style="display:none" data-i18n="vlm.retryFailed">Retry failed</button>
                     <div id="vlm-error-list" style="display:none" class="vlm-error-list tagger-nl-errors"></div>
@@ -7511,7 +7526,7 @@
                     <button id="btn-cancel-aesthetic" type="button"><span data-i18n="gallery.cancelAesthetic">Stop</span></button>
                 </div>
 
-                <div class="modal-actions" id="tagger-modal-actions" data-tagger-shows="local nl">
+                <div class="modal-actions is-pinned" id="tagger-modal-actions" data-tagger-shows="local nl">
                     <div class="progress-container" id="tag-progress-container" style="display: none;">
                         <div class="progress-bar">
                             <div class="progress-fill" id="tag-progress-fill"></div>
@@ -7522,7 +7537,7 @@
                     <button class="btn btn-ghost" id="btn-cancel-tag" data-i18n="modal.tagCancel">Cancel</button>
                     <button class="btn btn-primary" id="btn-start-tag" data-i18n="modal.tagStart">Start Tagging</button>
                 </div>
-                <div class="modal-actions" id="tagger-modal-actions-aesthetic" data-tagger-shows="aesthetic" style="display:none">
+                <div class="modal-actions is-pinned" id="tagger-modal-actions-aesthetic" data-tagger-shows="aesthetic" style="display:none">
                     <div style="flex: 1;"></div>
                     <button class="btn btn-ghost" id="btn-cancel-aesthetic-tab" data-i18n="modal.cancel">Cancel</button>
                 </div>
@@ -7603,6 +7618,7 @@
                 <p id="confirm-message" data-i18n="modal.confirmAction">This action cannot be undone.</p>
                 <!-- Optional rows and a quiet note (js/modules/confirm-details.js). -->
                 <ul class="confirm-list" id="confirm-list" hidden></ul>
+                <div class="confirm-body" id="confirm-body" hidden></div>
                 <p class="confirm-note" id="confirm-note" hidden></p>
                 <div class="modal-actions">
                     <button class="btn btn-ghost" id="btn-confirm-cancel" data-i18n="modal.cancel">Cancel</button>
@@ -7735,7 +7751,7 @@
                 <small class="helper-text" data-i18n="batchExport.scopeHelp">This only writes files for the images selected in Gallery.</small>
 
                 <div class="form-group">
-                    <label data-i18n="batchExport.outputDestination">Where to save sidecar files</label>
+                    <label data-i18n="batchExport.outputDestination">Where to save the caption files</label>
                     <div class="segmented-control" role="radiogroup" aria-label="Sidecar output destination" data-i18n-aria="a11y.sidecarOutputDestination">
                         <label class="segmented-option">
                             <input type="radio" name="batch-export-output-mode" value="beside_image" checked>
@@ -7796,7 +7812,7 @@
                 <!-- v3.2.1: LoRA template + Live preview, shown only when content_mode='template' -->
                 <div class="batch-export-grid" id="batch-export-grid" style="display:none">
                     <details class="lora-template-section" id="lora-template-section" open>
-                    <summary data-i18n="batchExport.loraPreset">LoRA Training Preset</summary>
+                    <summary class="fold-row" data-i18n="batchExport.loraPreset">LoRA Training Preset</summary>
                     <div class="form-group">
                         <label data-i18n="batchExport.loraPreset">LoRA Training Preset</label>
                         <div class="lora-preset-grid" id="lora-preset-grid"></div>
@@ -7807,7 +7823,7 @@
                         <input type="text" id="lora-trigger-word" class="input-field" placeholder="my_lora, anima_style" data-i18n-placeholder="batchExport.loraTriggerPlaceholder">
                     </div>
                     <details class="form-group">
-                        <summary data-i18n="batchExport.loraAdvanced">Advanced template options</summary>
+                        <summary class="fold-row" data-i18n="batchExport.loraAdvanced">Advanced template options</summary>
                         <div style="padding-top:8px">
                             <div class="form-group">
                                 <label for="lora-template-override" data-i18n="batchExport.loraTemplate">Custom template (overrides preset)</label>
@@ -7940,7 +7956,7 @@
                     <button type="button" class="btn btn-ghost btn-small" id="btn-batch-export-cancel-job" style="display: none;" data-i18n="batchExport.stopExport" data-i18n-title="batchExport.stopExport" title="Stop export">Stop export</button>
                 </div>
 
-                <div class="modal-actions">
+                <div class="modal-actions is-pinned">
                     <button class="btn btn-ghost" id="btn-cancel-batch-export" data-i18n="batchExport.cancel">Cancel</button>
                     <button class="btn btn-primary" id="btn-start-batch-export" data-i18n="batchExport.exportFiles">Export Files</button>
                 </div>
@@ -8071,13 +8087,11 @@
                                 <option value="4">4 (0001.png)</option>
                             </select>
                         </label>
-                    </div>
-                    <div class="pub-export-row2">
-                        <label class="pub-field pub-caption-field">
+                        <label class="pub-field">
                             <span data-i18n="pub.caption">Caption / description (saved as caption.txt, optional)</span>
-                            <textarea id="pub-caption" class="input-field" spellcheck="false"></textarea>
+                            <textarea id="pub-caption" class="input-field" rows="2" spellcheck="false"></textarea>
                         </label>
-                        <label class="pub-field pub-suffix-field">
+                        <label class="pub-field">
                             <span data-i18n="pub.suffix">Censored suffix</span>
                             <input type="text" id="pub-suffix" class="input-field" value="_censored" autocomplete="off" spellcheck="false">
                         </label>
@@ -8089,23 +8103,9 @@
                                 <option value="minimal" data-i18n="save.metadataMinimal">Keep basic info only</option>
                             </select>
                         </label>
-                        <label class="pub-overwrite-label">
-                            <input type="checkbox" id="pub-overwrite">
-                            <span data-i18n="pub.overwrite">Overwrite existing files</span>
-                        </label>
-                        <button class="btn btn-primary" id="btn-pub-export" type="button" data-i18n="pub.export">Export set</button>
-                    </div>
-                    <div class="pub-uncensored-check" id="pub-uncensored-check" role="alertdialog" aria-labelledby="pub-uncensored-title" hidden>
-                        <p class="pub-uncensored-title" id="pub-uncensored-title"></p>
-                        <ul class="pub-uncensored-list" id="pub-uncensored-list"></ul>
-                        <div class="pub-uncensored-actions">
-                            <button class="btn btn-primary" id="btn-pub-uncensored-cancel" type="button" data-i18n="pub.uncensoredCancel">Cancel</button>
-                            <button class="btn btn-secondary" id="btn-pub-uncensored-skip" type="button" data-i18n="pub.uncensoredSkip">Leave these out</button>
-                            <button class="btn btn-ghost danger" id="btn-pub-uncensored-include" type="button" data-i18n="pub.uncensoredInclude">Export them uncensored</button>
-                        </div>
                     </div>
                     <details class="pub-watermark-panel" id="pub-watermark-panel">
-                        <summary>
+                        <summary class="fold-row">
                             <label class="pub-watermark-toggle">
                                 <input type="checkbox" id="pub-watermark-enabled">
                                 <span data-i18n="pub.watermarkEnabled">Add a text watermark to exported copies</span>
@@ -8147,6 +8147,22 @@
                             </label>
                         </div>
                     </details>
+                    <div class="pub-uncensored-check" id="pub-uncensored-check" role="alertdialog" aria-labelledby="pub-uncensored-title" hidden>
+                        <p class="pub-uncensored-title" id="pub-uncensored-title"></p>
+                        <ul class="pub-uncensored-list" id="pub-uncensored-list"></ul>
+                        <div class="pub-uncensored-actions">
+                            <button class="btn btn-primary" id="btn-pub-uncensored-cancel" type="button" data-i18n="pub.uncensoredCancel">Cancel</button>
+                            <button class="btn btn-secondary" id="btn-pub-uncensored-skip" type="button" data-i18n="pub.uncensoredSkip">Leave these out</button>
+                            <button class="btn btn-ghost danger" id="btn-pub-uncensored-include" type="button" data-i18n="pub.uncensoredInclude">Export them uncensored</button>
+                        </div>
+                    </div>
+                    <div class="pub-export-footer">
+                        <label class="pub-overwrite-label">
+                            <input type="checkbox" id="pub-overwrite">
+                            <span data-i18n="pub.overwrite">Overwrite existing files</span>
+                        </label>
+                        <button class="btn btn-primary" id="btn-pub-export" type="button" data-i18n="pub.export">Export set</button>
+                    </div>
                     <div class="pub-result" id="pub-result" hidden></div>
                 </div>
             </div>
@@ -8158,59 +8174,42 @@
                 <button class="modal-close" id="btn-close-filter-modal" aria-label="Close filter modal" data-i18n-aria="a11y.closeFilterModal">
                     <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></span>
                 </button>
-                <div class="filter-modal-hero" style="padding: 0; gap: 0; margin-bottom: 8px;">
-                        <div class="filter-modal-hero-copy" style="gap: 2px;">
-                        <h3 id="filter-modal-title" data-i18n="filter.filterImages" style="font-size: 18px; margin: 0;">Filter Images</h3>
-                    </div>
-                    <div class="filter-modal-hero-actions" style="gap: 6px;">
-                        <span id="filter-modal-selection-summary" style="font-size: 12px; color: var(--text-muted); max-width: 300px;"></span>
-                        <button class="btn btn-ghost btn-small" id="btn-open-library-from-filter" aria-label="Open tags and prompts library" data-i18n-aria="a11y.openTagsAndPromptsLibrary" style="white-space: nowrap;">
-                            <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> <span data-i18n="filter.browseLibrary">Library</span>
-                        </button>
+                <!-- One row: what this is, and the saved sets of filters. Saving keeps
+                     the filters now applied (AppState.filters); loading applies
+                     and closes the dialog. -->
+                <div class="filter-modal-head">
+                    <h3 id="filter-modal-title" data-i18n="filter.filterImages">Filter Images</h3>
+                    <div class="filter-presets-bar" id="filter-presets-bar">
+                        <span class="filter-presets-title" data-i18n="filter.presets">Presets</span>
+                        <div id="filter-presets-list" class="filter-presets-list" aria-live="polite"></div>
+                        <div class="filter-presets-save">
+                            <input type="text" id="filter-preset-name" class="input-field" maxlength="60" placeholder="Preset name" data-i18n-placeholder="filter.presetNamePlaceholder" title="Saves the currently applied filters as a named preset" data-i18n-title="filter.presetSaveHint">
+                            <button type="button" class="btn btn-secondary btn-small" id="btn-save-filter-preset" title="Saves the currently applied filters as a named preset" data-i18n-title="filter.presetSaveHint">
+                                <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> <span data-i18n="filter.savePreset">Save preset</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                <div class="filter-modal-stat-grid" aria-label="Current filter counts" data-i18n-aria="a11y.currentFilterCounts">
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.generators">Generators</span><strong class="filter-stat-value" id="filter-modal-count-generators">14/14</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.ratings">Ratings</span><strong class="filter-stat-value" id="filter-modal-count-ratings">4/4</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.tags">Tags</span><strong class="filter-stat-value" id="filter-modal-count-tags">0</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.prompts">Prompts</span><strong class="filter-stat-value" id="filter-modal-count-prompts">0</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.checkpoints">Checkpoints</span><strong class="filter-stat-value" id="filter-modal-count-checkpoints">0</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.loras">LoRAs</span><strong class="filter-stat-value" id="filter-modal-count-loras">0</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.sizeRules">Size Rules</span><strong class="filter-stat-value" id="filter-modal-count-dimensions">Any</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.aesthetic">Aesthetic</span><strong class="filter-stat-value" id="filter-modal-count-aesthetic">Any</strong></div>
-                    <div class="filter-stat-card"><span class="filter-stat-label" data-i18n="filter.colors">Colors</span><strong class="filter-stat-value" id="filter-modal-count-colors">Any</strong></div>
-                </div>
-
-                <!-- 2026-06-12 FIX: filter presets had full JS support (app.js
-                     "Filter Presets" section: saveFilterPreset / loadFilterPreset /
-                     deleteFilterPreset / renderFilterPresets) but ZERO UI — nothing
-                     in the DOM had #filter-presets-list and nothing ever called
-                     saveFilterPreset. This bar is the missing entry point. Save
-                     captures the currently APPLIED gallery filters (AppState.filters,
-                     unchanged existing behavior); Load applies + closes the modal. -->
-                <div class="filter-presets-bar" id="filter-presets-bar">
-                    <span class="filter-presets-title" data-i18n="filter.presets">Presets</span>
-                    <div id="filter-presets-list" class="filter-presets-list" aria-live="polite"></div>
-                    <div class="filter-presets-save">
-                        <input type="text" id="filter-preset-name" class="input-field" maxlength="60" placeholder="Preset name" data-i18n-placeholder="filter.presetNamePlaceholder" title="Saves the currently applied filters as a named preset" data-i18n-title="filter.presetSaveHint">
-                        <button type="button" class="btn btn-secondary btn-small" id="btn-save-filter-preset" title="Saves the currently applied filters as a named preset" data-i18n-title="filter.presetSaveHint">
-                            <svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> <span data-i18n="filter.savePreset">Save preset</span>
-                        </button>
-                    </div>
+                <!-- What the dialog holds and what of it is set; each name jumps to its group. -->
+                <div class="filter-map" role="group" aria-label="Current filter counts" data-i18n-aria="a11y.currentFilterCounts">
+                    <button type="button" class="filter-jump" data-filter-jump="generators"><span class="filter-jump-name" data-i18n="filter.generators">Generators</span><strong class="filter-jump-value" id="filter-modal-count-generators">14/14</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="ratings"><span class="filter-jump-name" data-i18n="filter.ratings">Ratings</span><strong class="filter-jump-value" id="filter-modal-count-ratings">4/4</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="tags"><span class="filter-jump-name" data-i18n="filter.tags">Tags</span><strong class="filter-jump-value" id="filter-modal-count-tags">0</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="prompts"><span class="filter-jump-name" data-i18n="filter.prompts">Prompts</span><strong class="filter-jump-value" id="filter-modal-count-prompts">0</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="search"><span class="filter-jump-name" data-i18n="filter.textShort">Text</span><strong class="filter-jump-value" id="filter-modal-count-text">Any</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="checkpoints"><span class="filter-jump-name" data-i18n="filter.checkpoints">Checkpoints</span><strong class="filter-jump-value" id="filter-modal-count-checkpoints">0</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="loras"><span class="filter-jump-name" data-i18n="filter.loras">LoRAs</span><strong class="filter-jump-value" id="filter-modal-count-loras">0</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="dimensions"><span class="filter-jump-name" data-i18n="filter.sizeRules">Size Rules</span><strong class="filter-jump-value" id="filter-modal-count-dimensions">Any</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="aesthetic"><span class="filter-jump-name" data-i18n="filter.aesthetic">Aesthetic</span><strong class="filter-jump-value" id="filter-modal-count-aesthetic">Any</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="dates"><span class="filter-jump-name" data-i18n="filter.dateShort">Date</span><strong class="filter-jump-value" id="filter-modal-count-dates">Any</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="userRating"><span class="filter-jump-name" data-i18n="filter.starsShort">Stars</span><strong class="filter-jump-value" id="filter-modal-count-stars">Any</strong></button>
+                    <button type="button" class="filter-jump" data-filter-jump="colors"><span class="filter-jump-name" data-i18n="filter.colors">Colors</span><strong class="filter-jump-value" id="filter-modal-count-colors">Any</strong></button>
                 </div>
 
                 <div class="filter-modal-grid">
                     <div class="filter-column filter-column-primary">
                         <section class="filter-panel">
-                            <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker" data-i18n="filter.quickChoices">Quick Choices</p>
-                                    <h4 data-i18n="filter.criteria">Filter Criteria</h4>
-                                </div>
-                                <p class="filter-panel-help" data-i18n="filter.quickChoicesHelp">Start with generator and rating filters.</p>
-                            </div>
-
                             <div class="filter-section">
                                 <div class="filter-section-header">
                                     <h5 id="generator-filters-heading" data-i18n="filter.generators">Generators</h5>
@@ -8257,13 +8256,7 @@
                         </section>
 
                         <section class="filter-panel">
-                            <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker" data-i18n="filter.imageSize">Image Size</p>
-                                    <h4 data-i18n="filter.dimensions">Dimensions &amp; Aspect</h4>
-                                </div>
-                                <p class="filter-panel-help" data-i18n="filter.imageSizeHelp">Narrow results by width, height, or aspect ratio.</p>
-                            </div>
+                            <h4 data-i18n="filter.dimensions">Dimensions &amp; Aspect</h4>
 
                             <div class="dimension-grid" role="group" aria-labelledby="dimensions-heading">
                                 <label class="dimension-field">
@@ -8289,7 +8282,6 @@
                                 <label class="filter-choice">
                                     <input type="radio" name="aspect-ratio" value="" checked>
                                     <span class="filter-choice-card">
-                                        <span class="filter-choice-icon">◻</span>
                                         <span data-i18n="filter.any">Any</span>
                                     </span>
                                 </label>
@@ -8322,21 +8314,18 @@
                                 <label class="filter-choice">
                                     <input type="radio" name="has-metadata" value="" checked>
                                     <span class="filter-choice-card">
-                                        <span class="filter-choice-icon">◻</span>
                                         <span data-i18n="filter.any">Any</span>
                                     </span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="has-metadata" value="true">
                                     <span class="filter-choice-card">
-                                        <span class="filter-choice-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span>
                                         <span data-i18n="filter.metadataWith">Has parameters</span>
                                     </span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="has-metadata" value="false">
                                     <span class="filter-choice-card">
-                                        <span class="filter-choice-icon">∅</span>
                                         <span data-i18n="filter.metadataWithout">No parameters</span>
                                     </span>
                                 </label>
@@ -8345,23 +8334,20 @@
 
                         <section class="filter-panel">
                             <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker" data-i18n="filter.aesthetic">Aesthetic</p>
-                                    <h4 data-i18n="filter.aestheticTitle">Aesthetic Score</h4>
-                                </div>
+                                <h4 data-i18n="filter.aestheticTitle">Aesthetic Score</h4>
                                 <p class="filter-panel-help" data-i18n="filter.aestheticHelp">Filter by AI-predicted aesthetic quality (1-10 scale).</p>
                             </div>
                             <div class="dimension-grid" role="group">
                                 <label class="dimension-field">
                                     <span class="dimension-label" data-i18n="filter.aestheticMin">Min score</span>
-                                    <input type="number" id="filter-aesthetic-min" class="input-field" placeholder="e.g. 5" min="0" max="10" step="0.5" aria-label="Minimum aesthetic score" data-i18n-aria="a11y.minimumAestheticScore">
+                                    <input type="number" id="filter-aesthetic-min" class="input-field" placeholder="e.g. 5" data-i18n-placeholder="placeholder.scoreFrom" min="0" max="10" step="0.5" aria-label="Minimum aesthetic score" data-i18n-aria="a11y.minimumAestheticScore">
                                 </label>
                                 <label class="dimension-field">
                                     <span class="dimension-label" data-i18n="filter.aestheticMax">Max score</span>
-                                    <input type="number" id="filter-aesthetic-max" class="input-field" placeholder="e.g. 10" min="0" max="10" step="0.5" aria-label="Maximum aesthetic score" data-i18n-aria="a11y.maximumAestheticScore">
+                                    <input type="number" id="filter-aesthetic-max" class="input-field" placeholder="e.g. 10" data-i18n-placeholder="placeholder.scoreTo" min="0" max="10" step="0.5" aria-label="Maximum aesthetic score" data-i18n-aria="a11y.maximumAestheticScore">
                                 </label>
                             </div>
-                            <div class="aesthetic-quick-filters" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+                            <div class="aesthetic-quick-filters">
                                 <button class="btn btn-ghost btn-small aesthetic-quick" data-min="" data-max="" data-i18n="filter.aestheticAny">Any</button>
                                 <button class="btn btn-ghost btn-small aesthetic-quick" data-min="7" data-max="" data-i18n="filter.aestheticGreat">Great (7+)</button>
                                 <button class="btn btn-ghost btn-small aesthetic-quick" data-min="5" data-max="" data-i18n="filter.aestheticGood">Good (5+)</button>
@@ -8399,10 +8385,7 @@
                              reliable timestamp). -->
                         <section class="filter-panel">
                             <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></p>
-                                    <h4 data-i18n="filter.dateTitle">Date Range (file time)</h4>
-                                </div>
+                                <h4 data-i18n="filter.dateTitle">Date Range (file time)</h4>
                                 <p class="filter-panel-help" data-i18n="filter.dateHelp">Filter by the file's first-seen date. Search box: date:2026-05, date:7d, date:today.</p>
                             </div>
                             <div class="dimension-grid" role="group">
@@ -8420,13 +8403,7 @@
                         <!-- v3.3.3 WIRING-01: filter by the user's own star rating
                              (distinct from the AI content "Ratings" section above). -->
                         <section class="filter-panel">
-                            <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker"><svg class="icon" aria-hidden="true"><use href="#i-star"/></svg></p>
-                                    <h4 data-i18n="filter.userRatingTitle">My Star Rating</h4>
-                                </div>
-                                <p class="filter-panel-help" data-i18n="filter.userRatingHelp">Show only images you rated at least this many stars.</p>
-                            </div>
+                            <h4 data-i18n="filter.userRatingTitle">My Star Rating</h4>
                             <div class="dimension-grid" role="group">
                                 <label class="dimension-field">
                                     <span class="dimension-label" data-i18n="filter.userRatingMin">Minimum</span>
@@ -8443,21 +8420,14 @@
                         </section>
 
                         <section class="filter-panel">
-                            <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker" data-i18n="filter.colorAnalysis">Color Analysis</p>
-                                    <h4 data-i18n="filter.colors">Colors</h4>
-                                </div>
-                                <p class="filter-panel-help" data-i18n="filter.colorHelp">After color analysis, filter by brightness and color temperature.</p>
-                            </div>
+                            <h4 data-i18n="filter.colors">Colors</h4>
                             <!-- v3.2.1 task #26: inline banner shown when images need color analysis -->
                             <div class="filter-color-backfill-banner" id="filter-color-backfill-banner" hidden role="status" aria-live="polite">
-                                <span class="filter-color-backfill-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></span>
                                 <div class="filter-color-backfill-copy">
                                     <strong id="filter-color-backfill-title"></strong>
                                     <p class="filter-color-backfill-hint" data-i18n="filter.colorBackfillHint">Analysis is local and takes about 1 minute per 1,000 images.</p>
                                 </div>
-                                <button class="btn btn-primary btn-small" id="btn-filter-color-backfill-start" type="button">
+                                <button class="btn btn-secondary btn-small" id="btn-filter-color-backfill-start" type="button">
                                     <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></span>
                                     <span data-i18n="filter.colorBackfillOpen">Open Color Analysis</span>
                                 </button>
@@ -8485,24 +8455,24 @@
                             <div class="aspect-choice-grid" role="group" aria-label="Color temperature" data-i18n-aria="a11y.colorTemperature">
                                 <label class="filter-choice">
                                     <input type="radio" name="color-temperature" value="" checked>
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">○</span><span data-i18n="filter.any">Any</span></span>
+                                    <span class="filter-choice-card"><span data-i18n="filter.any">Any</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="color-temperature" value="warm">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◐</span><span data-i18n="filter.colorWarm">Warm</span></span>
+                                    <span class="filter-choice-card"><span class="filter-hue-dot hue-dot-orange" aria-hidden="true"></span><span data-i18n="filter.colorWarm">Warm</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="color-temperature" value="neutral">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◍</span><span data-i18n="filter.colorNeutral">Neutral</span></span>
+                                    <span class="filter-choice-card"><span class="filter-hue-dot hue-dot-gray" aria-hidden="true"></span><span data-i18n="filter.colorNeutral">Neutral</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="color-temperature" value="cool">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◑</span><span data-i18n="filter.colorCool">Cool</span></span>
+                                    <span class="filter-choice-card"><span class="filter-hue-dot hue-dot-blue" aria-hidden="true"></span><span data-i18n="filter.colorCool">Cool</span></span>
                                 </label>
                             </div>
                             <!-- v3.5.0: dominant-hue multi-select (dominant_color_tags column). Dot colors reuse the cap-ac-dot palette where hues coincide. -->
                             <h5 data-i18n="filter.dominantColors">Dominant Colors</h5>
-                            <div class="aspect-choice-grid hue-choice-grid" role="group" aria-label="Dominant colors" data-i18n-aria="a11y.dominantColors" id="filter-color-hues">
+                            <div class="aspect-choice-grid" role="group" aria-label="Dominant colors" data-i18n-aria="a11y.dominantColors" id="filter-color-hues">
                                 <label class="filter-choice"><input type="checkbox" name="color-hue" value="red"><span class="filter-choice-card"><span class="filter-hue-dot hue-dot-red"></span><span data-i18n="filter.hueRed">Red</span></span></label>
                                 <label class="filter-choice"><input type="checkbox" name="color-hue" value="orange"><span class="filter-choice-card"><span class="filter-hue-dot hue-dot-orange"></span><span data-i18n="filter.hueOrange">Orange</span></span></label>
                                 <label class="filter-choice"><input type="checkbox" name="color-hue" value="yellow"><span class="filter-choice-card"><span class="filter-hue-dot hue-dot-yellow"></span><span data-i18n="filter.hueYellow">Yellow</span></span></label>
@@ -8520,27 +8490,27 @@
                             <div class="aspect-choice-grid" role="group" aria-label="Brightness distribution" data-i18n-aria="a11y.brightnessDistribution">
                                 <label class="filter-choice">
                                     <input type="radio" name="brightness-distribution" value="" checked>
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">○</span><span data-i18n="filter.any">Any</span></span>
+                                    <span class="filter-choice-card"><span data-i18n="filter.any">Any</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="brightness-distribution" value="left_heavy">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◨</span><span data-i18n="filter.darkHeavy">Dark-heavy</span></span>
+                                    <span class="filter-choice-card"><span class="filter-tone filter-tone-dark" aria-hidden="true"></span><span data-i18n="filter.darkHeavy">Dark-heavy</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="brightness-distribution" value="right_heavy">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◧</span><span data-i18n="filter.brightHeavy">Bright-heavy</span></span>
+                                    <span class="filter-choice-card"><span class="filter-tone filter-tone-bright" aria-hidden="true"></span><span data-i18n="filter.brightHeavy">Bright-heavy</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="brightness-distribution" value="middle_heavy">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◉</span><span data-i18n="filter.midHeavy">Mid-heavy</span></span>
+                                    <span class="filter-choice-card"><span class="filter-tone filter-tone-middle" aria-hidden="true"></span><span data-i18n="filter.midHeavy">Mid-heavy</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="brightness-distribution" value="edge_heavy">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◈</span><span data-i18n="filter.edgeHeavy">Edge-heavy</span></span>
+                                    <span class="filter-choice-card"><span class="filter-tone filter-tone-ends" aria-hidden="true"></span><span data-i18n="filter.edgeHeavy">Edge-heavy</span></span>
                                 </label>
                                 <label class="filter-choice">
                                     <input type="radio" name="brightness-distribution" value="balanced">
-                                    <span class="filter-choice-card"><span class="filter-choice-icon">◌</span><span data-i18n="filter.balanced">Balanced</span></span>
+                                    <span class="filter-choice-card"><span class="filter-tone filter-tone-even" aria-hidden="true"></span><span data-i18n="filter.balanced">Balanced</span></span>
                                 </label>
                             </div>
                         </section>
@@ -8548,16 +8518,14 @@
 
                     <div class="filter-column filter-column-secondary">
                         <section class="filter-panel">
-                            <div class="filter-panel-header">
-                                <div>
-                                    <p class="filter-panel-kicker" data-i18n="filter.searchAndRefine">Search &amp; Refine</p>
-                                    <h4 data-i18n="filter.imagesToSort">Filter Images to Sort</h4>
-                                </div>
-                                <p class="filter-panel-help" data-i18n="filter.searchAndRefineHelp">Add tags or prompts, then narrow the result with models below.</p>
-                            </div>
-
                             <div class="filter-section">
-                                <h5 data-i18n="filter.tags">Tags</h5>
+                                <div class="filter-section-header">
+                                    <h5 data-i18n="filter.tags">Tags</h5>
+                                    <span class="filter-group-actions">
+                                        <button type="button" class="btn-group-action" id="btn-open-library-from-filter" title="Open tags and prompts library" data-i18n-title="a11y.openTagsAndPromptsLibrary" data-i18n="filter.browseLibrary">Browse Library</button>
+                                        <button type="button" class="btn-group-action" id="btn-filter-mass-tag-editor" title="Mass tag editor: find/replace, add, remove, cleanup" data-i18n-title="massTag.openTooltip" data-i18n="massTag.filterOpen">Batch Edit Tags</button>
+                                    </span>
+                                </div>
                                 <div class="tag-search-container">
                                     <input type="text" id="modal-tag-search" class="input-field" placeholder="Search tags to add..." data-i18n-placeholder="filter.searchTags">
                                     <div class="tag-suggestions" id="modal-tag-suggestions"></div>
@@ -8565,7 +8533,7 @@
                                 <div class="active-tags" id="modal-active-tags"></div>
                                 <div class="filter-match-row">
                                     <span class="filter-match-label" data-i18n="filter.tagMode">Match</span>
-                                    <div class="segmented-control tag-mode-control" role="radiogroup" aria-label="Tag match mode" data-i18n-aria="filter.tagMode">
+                                    <div class="segmented-control prompt-match-control" role="radiogroup" aria-label="Tag match mode" data-i18n-aria="filter.tagMode">
                                         <label class="segmented-option">
                                             <input type="radio" name="tag-match-mode" value="and" checked>
                                             <span data-i18n="filter.tagModeAnd">AND (all)</span>
@@ -8576,10 +8544,6 @@
                                         </label>
                                     </div>
                                 </div>
-                                <!-- P16: Mass Tag Editor entry from filter sidebar -->
-                                <button id="btn-filter-mass-tag-editor" class="btn btn-secondary full-width" style="margin-top: 12px;" title="Mass tag editor: find/replace, add, remove, cleanup" data-i18n-title="massTag.openTooltip">
-                                    <span><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></span> <span data-i18n="massTag.filterOpen">Batch Edit Tags</span>
-                                </button>
                             </div>
 
                             <div class="filter-section">
@@ -8589,7 +8553,7 @@
                                     <div class="tag-suggestions" id="modal-prompt-suggestions"></div>
                                 </div>
                                 <div class="filter-match-row">
-                                    <span class="filter-match-label" data-i18n="filter.promptMatchMode">Match</span>
+                                    <span class="filter-match-label" data-i18n="filter.tagMode">Match</span>
                                     <div class="segmented-control prompt-match-control" role="radiogroup" aria-label="Prompt match mode" data-i18n-aria="filter.promptMatchMode">
                                         <label class="segmented-option">
                                             <input type="radio" name="prompt-match-mode" value="exact" checked>
@@ -8627,7 +8591,7 @@
 
                                 <div class="filter-section">
                                     <div class="filter-section-header">
-                                        <h5 data-i18n="filter.loras">Loras</h5>
+                                        <h5 data-i18n="filter.loras">LoRAs</h5>
                                         <span class="filter-group-actions">
                                             <button type="button" class="btn-group-action" data-group="modal-lora-list" data-action="select-all" data-i18n="filter.selectAll">All</button>
                                             <button type="button" class="btn-group-action" data-group="modal-lora-list" data-action="clear" data-i18n="filter.clear">None</button>
@@ -8643,7 +8607,10 @@
                 </div>
 
                 <div class="modal-sticky-actions filter-modal-actions">
-                    <p class="filter-modal-footer-note" data-i18n="filter.footerHint">Apply filters to refresh the gallery results. Press Enter inside tag or prompt search to add multiple values separated by commas.</p>
+                    <p class="filter-modal-status">
+                        <span id="filter-modal-selection-summary"></span>
+                        <span class="filter-modal-footer-note" hidden></span>
+                    </p>
                     <button class="btn btn-ghost" id="btn-reset-filters" data-i18n="filter.reset">Reset All</button>
                     <button class="btn btn-primary" id="btn-apply-modal-filters" data-i18n="filter.apply">Apply Filters</button>
                 </div>
@@ -9377,6 +9344,7 @@
     <script src="/static/js/modules/last-cull.js"></script>
     <script src="/static/js/modules/dataset-next-step.js"></script>
     <script src="/static/js/modules/gallery-describe.js"></script>
+    <script src="/static/js/modules/gallery-closest.js"></script>
     <script src="/static/js/folder-tree-drop.js"></script>
     <script src="/static/js/folder-tree-actions.js"></script>
     <script src="/static/js/modules/eagle-import.js"></script>
@@ -9671,6 +9639,7 @@
             <h3><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg> <span data-i18n="vlmSettings.title">VLM Captioning Settings</span></h3>
             <p class="modal-description" data-i18n="vlmSettings.description">Set up the vision language model (VLM) that writes natural-language captions.</p>
 
+            <div class="vlm-settings-grid">
             <!-- Left column: the connection. Grouped so it keeps its own height
                  next to the taller prompt column (vlm.css). -->
             <div class="vlm-settings-connection">
@@ -9731,9 +9700,9 @@
 
             <!-- v3.5.0 audit: prompts are what users actually tune, so this
                  panel ships EXPANDED and lives in the right column of the
-                 two-column settings grid (vlm-settings.css). -->
+                 two-column settings grid (vlm.css). -->
             <details class="form-group" id="vlm-prompt-details" open>
-                <summary data-i18n="vlmSettings.promptConfig">Prompt Configuration</summary>
+                <summary class="fold-row" data-i18n="vlmSettings.promptConfig">Prompt Configuration</summary>
                 <div style="padding-top:8px">
                     <div class="form-group">
                         <label for="vlm-preset-select" data-i18n="vlmSettings.preset">Preset</label>
@@ -9769,7 +9738,7 @@
                         <small class="helper-text" data-i18n="vlmSettings.userPromptHelper">{tags} is replaced with the danbooru tags from the local tagger.</small>
                     </div>
                     <div class="form-group">
-                        <label><input type="checkbox" id="vlm-include-tags" checked> <span data-i18n="vlmSettings.includeTags">Include danbooru tags as context</span></label>
+                        <label class="check-line"><input type="checkbox" id="vlm-include-tags" checked> <span data-i18n="vlmSettings.includeTags">Include danbooru tags as context</span></label>
                     </div>
                     <!-- Sent instead of the user prompt when the picture already has
                          tags and the box above is ticked. It used to be kept out of
@@ -9783,9 +9752,10 @@
                 </div>
             </details>
 
-            <details class="form-group">
-                <summary data-i18n="vlmSettings.advanced">Advanced Settings</summary>
-                <div style="padding-top:8px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px">
+            <details class="guided-advanced-panel">
+                <summary class="guided-advanced-summary"><span data-i18n="vlmSettings.advanced">Advanced Settings</span></summary>
+                <div class="guided-advanced-body">
+                <div class="vlm-settings-numbers">
                     <div class="form-group">
                         <label for="vlm-max-retries" data-i18n="vlmSettings.maxRetries">Max Retries</label>
                         <input type="number" id="vlm-max-retries" class="input-field" value="3" min="0" max="10">
@@ -9823,25 +9793,26 @@
                         <input type="number" id="vlm-max-image-size" class="input-field" value="1024" min="128" max="4096" step="64">
                     </div>
                 </div>
-                <div class="form-group" style="padding-top:8px">
+                <div class="form-group">
                     <label for="vlm-nsfw-retry-prompt" data-i18n="vlmSettings.nsfwRetryPrompt">NSFW retry prompt (used when the model refuses)</label>
                     <input type="text" id="vlm-nsfw-retry-prompt" class="input-field" placeholder="" data-i18n-placeholder="vlmSettings.nsfwRetryPromptPlaceholder">
                 </div>
+                </div>
             </details>
 
-            <details class="form-group">
-                <summary data-i18n="vlmSettings.localModels">Local Models (Ollama)</summary>
-                <div id="vlm-local-models" style="padding-top:8px">
+            <details class="guided-advanced-panel">
+                <summary class="guided-advanced-summary"><span data-i18n="vlmSettings.localModels">Local Models (Ollama)</span></summary>
+                <div class="guided-advanced-body" id="vlm-local-models">
                     <p class="helper-text" data-i18n="vlmSettings.loading">Loading...</p>
                 </div>
             </details>
 
-            <details class="form-group" id="vlm-proxy-details">
-                <summary>
+            <details class="guided-advanced-panel" id="vlm-proxy-details">
+                <summary class="guided-advanced-summary">
                     <span data-i18n="vlmSettings.proxy">Network Proxy</span>
                     <span class="vlm-details-badge" id="vlm-proxy-active-badge" hidden data-i18n="vlmSettings.proxyActive">active</span>
                 </summary>
-                <div style="padding-top:8px">
+                <div class="guided-advanced-body">
                     <small class="helper-text" data-i18n="vlmSettings.proxyHelper">
                         Send VLM requests through a proxy when OpenAI / Anthropic / Gemini are blocked on your network. SOCKS overrides HTTP/HTTPS; install <code>httpx[socks]</code> first.
                     </small>
@@ -9860,17 +9831,17 @@
                 </div>
             </details>
 
-            <details class="form-group" id="vlm-vertex-details" hidden>
-                <summary>
+            <details class="guided-advanced-panel" id="vlm-vertex-details" hidden>
+                <summary class="guided-advanced-summary">
                     <span data-i18n="vlmSettings.vertex">Vertex AI (Service Account)</span>
                     <span class="vlm-details-badge" id="vlm-vertex-active-badge" hidden data-i18n="vlmSettings.vertexActive">active</span>
                 </summary>
-                <div style="padding-top:8px">
+                <div class="guided-advanced-body">
                     <small class="helper-text" data-i18n="vlmSettings.vertexHelper">
                         Use Google Cloud Vertex AI instead of a public Gemini API key. Needs <code>google-auth</code>. OAuth tokens are cached for about 50 minutes.
                     </small>
                     <div class="form-group">
-                        <label><input type="checkbox" id="vlm-use-vertex"> <span data-i18n="vlmSettings.useVertex">Use Vertex AI (instead of public Gemini API key)</span></label>
+                        <label class="check-line"><input type="checkbox" id="vlm-use-vertex"> <span data-i18n="vlmSettings.useVertex">Use Vertex AI (instead of public Gemini API key)</span></label>
                     </div>
                     <div class="form-group">
                         <label for="vlm-vertex-project" data-i18n="vlmSettings.vertexProject">GCP Project ID</label>
@@ -9891,8 +9862,9 @@
             </details>
 
             <div id="vlm-status" class="vlm-status" style="display:none"></div>
+            </div>
 
-            <div class="modal-actions">
+            <div class="modal-actions is-pinned">
                 <button class="btn btn-ghost" id="btn-vlm-test" data-i18n="vlmSettings.testConnection">Test Connection</button>
                 <div style="flex:1"></div>
                 <button class="btn btn-primary" id="btn-vlm-save-settings" data-i18n="vlmSettings.save">Save Settings</button>
@@ -9905,13 +9877,13 @@
         <div class="modal-backdrop"></div>
         <div class="modal-content modal-large vlm-debug-chat-shell">
             <button class="modal-close" id="btn-vlm-debug-chat-close" aria-label="Close VLM API chat" data-i18n-aria="a11y.closeVlmDebugChat"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
-            <h3 data-i18n="vlm.debugChatTitle">VLM API Chat</h3>
-            <p class="modal-description" data-i18n="vlm.debugChatDesc">Inspect the latest prompts, responses, errors, and timing. API keys and image base64 are hidden.</p>
+            <h3 data-i18n="vlm.debugChatTitle">Request log</h3>
+            <p class="modal-description" data-i18n="vlm.debugChatDesc">What was last sent to the vision model, what it answered, errors and how long it took. API keys and the pictures themselves are not shown.</p>
             <div class="vlm-debug-chat-actions">
                 <button class="btn btn-small btn-ghost" id="btn-vlm-debug-chat-refresh" data-i18n="common.refresh">Refresh</button>
             </div>
             <div class="vlm-debug-chat-list" id="vlm-debug-chat-list" role="log" aria-live="polite">
-                <div class="empty-state-small" data-i18n="vlm.debugChatEmpty">No VLM API messages yet.</div>
+                <div class="empty-state-small" data-i18n="vlm.debugChatEmpty">Nothing has been sent yet.</div>
             </div>
         </div>
     </div>
@@ -9977,9 +9949,9 @@
                     <label for="mass-tag-replace" data-i18n="massTag.replaceLabel">Replace with (empty = remove)</label>
                     <input type="text" id="mass-tag-replace" class="input-field" placeholder="serafuku">
                 </div>
-                <div class="form-group">
-                    <label><input type="checkbox" id="mass-tag-find-replace-case"> <span data-i18n="massTag.caseSensitive">Case sensitive</span></label>
-                    <label><input type="checkbox" id="mass-tag-find-replace-regex"> <span data-i18n="massTag.regexMode">Regex (whole-tag match, \1 backrefs)</span></label>
+                <div class="form-group check-lines">
+                    <label class="check-line"><input type="checkbox" id="mass-tag-find-replace-case"> <span data-i18n="massTag.caseSensitive">Case sensitive</span></label>
+                    <label class="check-line"><input type="checkbox" id="mass-tag-find-replace-regex"> <span data-i18n="massTag.regexMode">Regex (whole-tag match, \1 backrefs)</span></label>
                 </div>
             </section>
 
@@ -10019,14 +9991,14 @@
             <div class="mass-tag-result" id="mass-tag-result" hidden role="status" aria-live="polite">
                 <div class="mass-tag-result-summary" id="mass-tag-result-summary"></div>
                 <details class="mass-tag-result-samples" id="mass-tag-result-samples" hidden>
-                    <summary data-i18n="massTag.sampleChanges">Sample changes (first 5)</summary>
+                    <summary class="fold-row" data-i18n="massTag.sampleChanges">Sample changes (first 5)</summary>
                     <pre id="mass-tag-result-samples-body"></pre>
                 </details>
             </div>
 
             <div id="mass-tag-status" class="vlm-status" style="display:none"></div>
 
-            <div class="modal-actions">
+            <div class="modal-actions is-pinned">
                 <button type="button" class="btn btn-ghost" id="btn-mass-tag-dry-run" data-i18n="massTag.dryRun">Dry-run preview</button>
                 <div style="flex:1"></div>
                 <button type="button" class="btn btn-primary" id="btn-mass-tag-apply" data-i18n="massTag.apply" disabled>Apply</button>

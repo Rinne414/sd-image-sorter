@@ -130,14 +130,14 @@
      * gives way to it.
      */
     function refreshOverview() {
-        if (shownId !== null && imageById(shownId)) return;
+        if (shownId !== null && galleryPicture(shownId)) return;
         shownId = null;
         renderEmpty();
     }
 
     /** A language switch redraws the panel in the new language. */
     function redraw() {
-        const image = shownId === null ? null : imageById(shownId);
+        const image = shownId === null ? null : galleryPicture(shownId);
         if (image) render(image, details.get(shownId));
         else renderEmpty();
     }
@@ -275,12 +275,8 @@
         return row;
     }
 
-    function imageById(id) {
-        return (window.App?.AppState?.images || []).find((image) => Number(image.id) === Number(id)) || null;
-    }
-
     async function show(id) {
-        const image = imageById(id);
+        const image = galleryPicture(id);
         if (!image || Number(id) === shownId) return;
         shownId = Number(id);
         render(image, details.get(shownId));
@@ -298,7 +294,7 @@
 
     function onPointer(event) {
         if (!document.documentElement.classList.contains('pro-inspector-open')) return;
-        const tile = event.target.closest?.('#gallery-grid .gallery-item');
+        const tile = event.target.closest?.('.gallery-item');
         if (!tile?.dataset.id) return;
         clearTimeout(dwellTimer);
         dwellTimer = setTimeout(() => show(tile.dataset.id), DWELL_MS);
@@ -323,8 +319,10 @@
             refreshOverview();
         });
         window.addEventListener('gallery-images-loaded', refreshOverview);
-        el('gallery-grid')?.addEventListener('mouseover', onPointer);
-        el('gallery-grid')?.addEventListener('focusin', onPointer);
+        ['gallery-grid', 'gallery-closest'].forEach((id) => {
+            el(id)?.addEventListener('mouseover', onPointer);
+            el(id)?.addEventListener('focusin', onPointer);
+        });
         const toolbar = el('gallery-toolbar');
         if (toolbar) new ResizeObserver(placeBelowToolbar).observe(toolbar);
         window.addEventListener('resize', placeBelowToolbar);

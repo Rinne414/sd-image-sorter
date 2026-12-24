@@ -162,6 +162,7 @@
         const txtChip = document.getElementById('dataset-pair-chip-txt');
         if (txtChip) {
             txtChip.style.cursor = 'pointer';
+            txtChip.dataset.i18nTitle = 'dataset.txtPreviewHint';
             txtChip.title = DM._t?.('dataset.txtPreviewHint', 'Click to preview .txt content') || 'Click to preview .txt content';
             txtChip.addEventListener('click', () => {
                 const id = DM.activeId;

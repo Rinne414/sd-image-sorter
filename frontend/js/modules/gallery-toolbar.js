@@ -42,6 +42,11 @@
         dateFrom: null, dateTo: null,
     };
 
+    /** Letters that fit into the narrowest search box. */
+    const LONG_SEARCH = 22;
+    /** A box narrower than this shows too little of a sentence; then the field may grow to the second width. */
+    const NARROW_SEARCH = 400;
+    const WIDEST_SEARCH = 520;
     const SUGGEST_DEBOUNCE_MS = 200;
     const SUGGEST_LIMIT = 12;
     // Library facet endpoints. checkpoints/loras/prompts live at the ROOT
@@ -70,6 +75,10 @@
     let suggestTimer = null;
     let suggestAbort = null;
     let applyTurn = 0;
+    // The text last applied, and the search text it left in the filters.
+    let applied = { text: '', search: '' };
+    // A search was entered and its words are being looked up; the filters follow.
+    let isLookingUp = false;
     let suggestState = { items: [], active: -1, ctx: null };
 
     function t(key, fallback) {
@@ -126,6 +135,7 @@
         // (modules/gallery-search-words.js), then the same text is applied once.
         if (window.GallerySearchWords?.needsLookup(typed)) {
             const wordsTurn = ++applyTurn;
+            isLookingUp = true;
             window.GallerySearchWords.resolve(typed).then(() => {
                 if (wordsTurn === applyTurn) applySearch(raw);
             });
@@ -135,14 +145,14 @@
         // A typed part of a LoRA or checkpoint name is looked up first, then
         // the same text is applied once with the names it stands for.
         const turn = ++applyTurn;
-        if (window.GallerySearchPartial?.needsLookup(parsed)) {
+        isLookingUp = Boolean(window.GallerySearchPartial?.needsLookup(parsed));
+        if (isLookingUp) {
             // A newer search (or an emptied box) while the library answers wins.
             window.GallerySearchPartial.resolve(parsed).then(() => {
                 if (turn === applyTurn) applySearch(raw);
             });
             return;
         }
-        const added = [];
         const narrowsTouched = [];
 
         a.updateFilters((filters) => {
@@ -150,7 +160,7 @@
             // follow the query text — dropping the token (or clearing the box)
             // removes them again. Values added via the filter modal / sidebar
             // chips are left alone, same as the scalar ownership below.
-            const syncList = (values, field, label) => {
+            const syncList = (values, field) => {
                 // Filters restored from an older localStorage snapshot may
                 // predate newer list fields (e.g. colorHues) — heal in place.
                 if (!Array.isArray(filters[field])) filters[field] = [];
@@ -166,25 +176,24 @@
                     if (!filters[field].includes(value)) {
                         filters[field].push(value);
                         owned.add(value);
-                        added.push(`${label}:${value}`);
                     }
                 });
             };
-            syncList(parsed.tags, 'tags', 'tag');
-            syncList(parsed.excludeTags, 'excludeTags', '-tag');
+            syncList(parsed.tags, 'tags');
+            syncList(parsed.excludeTags, 'excludeTags');
             // A typed part of a name stands for every library name containing it
             // (modules/gallery-search-partial.js).
-            syncList(partialNames('checkpoints', parsed.checkpoints), 'checkpoints', 'checkpoint');
-            syncList(partialNames('excludeCheckpoints', parsed.excludeCheckpoints), 'excludeCheckpoints', '-checkpoint');
-            syncList(partialNames('loras', parsed.loras), 'loras', 'lora');
-            syncList(partialNames('excludeLoras', parsed.excludeLoras), 'excludeLoras', '-lora');
-            syncList(parsed.prompts, 'prompts', 'prompt');
-            syncList(parsed.excludePrompts, 'excludePrompts', '-prompt');
-            syncList(parsed.excludeGenerators, 'excludeGenerators', '-generator');
-            syncList(parsed.excludeRatings, 'excludeRatings', '-rating');
-            syncList(parsed.excludeColors, 'excludeColors', '-color');
-            syncList(parsed.colorHues, 'colorHues', 'color');
-            syncList(parsed.excludeColorHues, 'excludeColorHues', '-color');
+            syncList(partialNames('checkpoints', parsed.checkpoints), 'checkpoints');
+            syncList(partialNames('excludeCheckpoints', parsed.excludeCheckpoints), 'excludeCheckpoints');
+            syncList(partialNames('loras', parsed.loras), 'loras');
+            syncList(partialNames('excludeLoras', parsed.excludeLoras), 'excludeLoras');
+            syncList(parsed.prompts, 'prompts');
+            syncList(parsed.excludePrompts, 'excludePrompts');
+            syncList(parsed.excludeGenerators, 'excludeGenerators');
+            syncList(parsed.excludeRatings, 'excludeRatings');
+            syncList(parsed.excludeColors, 'excludeColors');
+            syncList(parsed.colorHues, 'colorHues');
+            syncList(parsed.excludeColorHues, 'excludeColorHues');
 
             // generator:/rating: NARROW their default-everything lists while the
             // token is present; removing the token restores the default set.
@@ -223,20 +232,50 @@
             // Free text is declarative: the box owns it.
             // The generation terms travel in the search text (the server reads them out of it).
             filters.search = [...parsed.freeText, ...(parsed.searchTerms || [])].join(' ').trim();
+            applied = { text: raw, search: filters.search };
         });
 
-        if (added.length && typeof a.showToast === 'function') {
-            a.showToast(
-                t('gallerySearch.appliedToast', 'Added to filters: ') + added.join(', '),
-                'info'
-            );
-        }
         if (narrowsTouched.includes('generators') && typeof a.syncGenTabsWithFilters === 'function') {
             a.syncGenTabsWithFilters();
         }
         if (typeof a.updateFilterSummary === 'function') a.updateFilterSummary();
         if (typeof a.loadImages === 'function') a.loadImages();
         syncFromFilters(a.AppState ? a.AppState.filters : null);
+    }
+
+    /**
+     * The words the filters search for, without their key:value parts, and the
+     * Gallery's filters as they would be without those words. For the closest
+     * pictures (gallery-closest.js), which read the words in their own way.
+     * null when no words are searched for. What stands half typed in the box
+     * does not count, and words that came another way (the filter window, the
+     * last visit) do.
+     */
+    function wordsAndOtherFilters() {
+        const filters = app()?.AppState?.filters;
+        if (!filters) return null;
+        const searched = String(filters.search || '').trim();
+        const typed = parseQuery(applied.text);
+        // A tag this box added for a word (猫耳 -> cat_ears) belongs to the words;
+        // one typed as tag:... or set in the filter window stays a filter.
+        const fromWords = new Set([...(boxOwnedListValues.tags || [])].filter((tag) => !(typed.tags || []).includes(tag)));
+        const isWhole = applied.search === searched && [...fromWords].every((tag) => (filters.tags || []).includes(tag));
+        if (!isWhole) {
+            // One of the words was taken out of the filters by hand: the rest is searched.
+            const left = parseQuery(searched);
+            const rest = (left.freeText || []).join(' ').trim();
+            return rest ? { words: rest, filters: { ...filters, search: (left.searchTerms || []).join(' ') } } : null;
+        }
+        const words = (typed.freeText || []).join(' ').trim();
+        if (!words) return null;
+        return {
+            words,
+            filters: {
+                ...filters,
+                search: (typed.searchTerms || []).join(' '),
+                tags: (filters.tags || []).filter((tag) => !fromWords.has(tag)),
+            },
+        };
     }
 
     function partialNames(field, values) {
@@ -253,6 +292,29 @@
         const base = negated ? key.slice(1) : key;
         const label = t(`searchKey.${base}`, base);
         return negated ? `${t('searchPreview.exclude', 'exclude')} ${label}` : label;
+    }
+
+    /** What one typed term was read as, or why it was not. */
+    function partText(part) {
+        if (part.kind === 'warn') {
+            const reason = t(part.reasonKey, 'unrecognized value');
+            return `${part.value} — ${reason}${part.hint ? ` (${part.hint})` : ''}`;
+        }
+        return part.op
+            ? `${keyLabel(part.key)} ${part.op} ${part.value}`
+            : window.I18n.joinLabel(keyLabel(part.key), part.value);
+    }
+
+    /** A chip whose text is a part of its own: a long one ends in "…" and its remove button stays in sight. */
+    function makeChip(className, text) {
+        const chip = document.createElement('span');
+        chip.className = className;
+        const label = document.createElement('span');
+        label.className = 'gsq-chip-text';
+        label.textContent = text;
+        label.title = text;
+        chip.appendChild(label);
+        return chip;
     }
 
     function renderSearchPreview(raw, typed) {
@@ -282,26 +344,14 @@
 
         (parsed.parts || []).forEach((part) => {
             if (part.kind === 'free') return; // merged into one chip below
-            const chip = document.createElement('span');
-            if (part.kind === 'warn') {
-                chip.className = 'gsq-chip gsq-chip-warn';
-                const reason = t(part.reasonKey, 'unrecognized value');
-                chip.textContent = `${part.value} — ${reason}${part.hint ? ` (${part.hint})` : ''}`;
-            } else {
-                chip.className = 'gsq-chip';
-                chip.textContent = part.op
-                    ? `${keyLabel(part.key)} ${part.op} ${part.value}`
-                    : window.I18n.joinLabel(keyLabel(part.key), part.value);
-            }
+            const chip = makeChip(part.kind === 'warn' ? 'gsq-chip gsq-chip-warn' : 'gsq-chip', partText(part));
             addChipRemove(chip, parsed, [part.tokenIndex]);
             host.appendChild(chip);
         });
 
         const free = (parsed.freeText || []).join(' ').trim();
         if (free) {
-            const chip = document.createElement('span');
-            chip.className = 'gsq-chip gsq-chip-free';
-            chip.textContent = window.I18n.joinLabel(t('searchPreview.free', 'free text'), free);
+            const chip = makeChip('gsq-chip gsq-chip-free', window.I18n.joinLabel(t('searchPreview.free', 'free text'), free));
             addChipRemove(chip, parsed, (parsed.parts || [])
                 .filter((part) => part.kind === 'free')
                 .map((part) => part.tokenIndex));
@@ -356,7 +406,7 @@
             if (!input) return;
             const next = parsed.tokens.filter((_token, index) => !indexes.has(index)).join(' ');
             input.value = next;
-            syncClearButton(input, document.getElementById('gallery-search-clear'));
+            syncBox(input, document.getElementById('gallery-search-clear'));
             renderSearchPreview(next, parseQuery(next));
             applySearch(next);
             input.focus();
@@ -364,8 +414,28 @@
         chip.appendChild(remove);
     }
 
-    function syncClearButton(input, clearBtn) {
+    /** The box after every change of its text or its size: the x, and the room a whole sentence needs. */
+    function syncBox(input, clearBtn) {
         if (clearBtn) clearBtn.hidden = !input.value;
+        const box = input.parentElement;
+        // A Chinese character is as wide as two Latin letters.
+        const letters = [...input.value].reduce((sum, letter) => sum + (letter > '\u2e7f' ? 2 : 1), 0);
+        const reach = letters > LONG_SEARCH && box.offsetWidth < NARROW_SEARCH ? searchReach(box) : 0;
+        box.classList.toggle('is-wider', reach > box.offsetWidth);
+        box.style.setProperty('--search-reach', `${reach}px`);
+    }
+
+    /** How far the field may reach over its neighbours: to where one of them ends, so none is half covered. */
+    function searchReach(box) {
+        const field = box.getBoundingClientRect();
+        // The page may be zoomed: rectangles come in screen pixels, styles do not.
+        const zoom = field.width / box.offsetWidth || 1;
+        const ends = [...document.querySelectorAll('#view-gallery :is(.gallery-header, .gallery-search-row) button')]
+            .map((button) => button.getBoundingClientRect())
+            .filter((side) => side.width && side.top < field.bottom && side.bottom > field.top)
+            .map((side) => (side.right - field.left) / zoom)
+            .filter((reach) => reach <= WIDEST_SEARCH);
+        return Math.round(Math.max(0, ...ends));
     }
 
     // ------------------------------------------------------------------
@@ -645,6 +715,8 @@
                 if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
                 hideSuggest();
                 applySearch(input.value);
+                // The sentence is written: the field steps back from what stands beside it.
+                input.parentElement.classList.remove('is-wider');
             }
         });
         // A value the caret is still inside (tag:blu|) is not applied while it
@@ -653,15 +725,21 @@
         // the token is complete: a space, Enter, an accepted suggestion, or a
         // typed value that IS one of the suggestions (refreshSuggest).
         input.addEventListener('input', () => {
-            syncClearButton(input, clearBtn);
+            syncBox(input, clearBtn);
             renderSearchPreview(input.value, parseQuery(input.value));
             scheduleSuggest();
             if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
             if (midTokenContext(input)) return;
             scheduleApply(input.value);
         });
+        // Another window size, or a toolbar that went from two rows to one.
+        new ResizeObserver(() => syncBox(input, clearBtn)).observe(input.parentElement);
+        input.addEventListener('focus', () => window.GallerySearchWords?.prepare());
         // Caret moves without input (click / arrow keys) re-anchor suggestions.
-        input.addEventListener('click', scheduleSuggest);
+        input.addEventListener('click', () => {
+            syncBox(input, clearBtn);
+            scheduleSuggest();
+        });
         input.addEventListener('keyup', (event) => {
             if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') scheduleSuggest();
         });
@@ -682,7 +760,7 @@
             }
             clearBtn.addEventListener('click', () => {
                 input.value = '';
-                syncClearButton(input, clearBtn);
+                syncBox(input, clearBtn);
                 renderSearchPreview('', parseQuery(''));
                 hideSuggest();
                 applySearch('');
@@ -738,18 +816,26 @@
     }
 
     /**
-     * The box's text stops describing the gallery when everything it put into
-     * the filters is gone (a Quick view, Clear all, a saved preset): the text
-     * and its "parsed as" line are cleared, so the box never shows a search
-     * that is not applied (walkthrough 2026-11-09: "rain" stayed after 全部图片
-     * and after Clear all). Never while the user is typing in it.
+     * The box shows the search that is on, whatever changed the filters. When
+     * everything it put in is gone (a Quick view, Clear all), its text and the
+     * "parsed as" line go too (walkthrough 2026-11-09: "rain" stayed after
+     * 全部图片 and after Clear all); words that came another way (a saved preset)
+     * are written into it. Never while the user is typing in it.
      */
-    function dropStaleSearchText(filters) {
+    function syncBoxWithFilters(filters) {
         const input = document.getElementById('gallery-search-input');
-        if (!input || !input.value.trim() || document.activeElement === input) return;
+        if (!input || document.activeElement === input || searchTimer || isLookingUp) return;
+        const searched = String(filters.search || '').trim();
+        if (searched !== applied.search && searched) {
+            emptySearchBox(input);
+            applied = { text: searched, search: searched };
+            fillSearchBox(input);
+            return;
+        }
+        if (!input.value.trim()) return;
         const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
         const defaults = typeof app()?.createDefaultFilterState === 'function' ? app().createDefaultFilterState() : {};
-        const stillOn = Boolean(String(filters.search || '').trim())
+        const stillOn = Boolean(searched)
             || Object.keys(boxOwnedListValues).some((field) => [...boxOwnedListValues[field]]
                 .some((value) => (filters[field] || []).includes(value)))
             || [...boxOwnedScalars].some((field) => !same(filters[field], SCALAR_DEFAULTS[field]))
@@ -758,12 +844,48 @@
         emptySearchBox(input);
     }
 
+    /** The text last applied, with its "parsed as" line. */
+    function fillSearchBox(input) {
+        input.value = applied.text;
+        syncBox(input, document.getElementById('gallery-search-clear'));
+        renderSearchPreview(input.value, parseQuery(input.value));
+    }
+
+    /** What the box holds and what it put into the filters: saved with them (saveFilterState), so it outlives a reload like they do. */
+    function boxState() {
+        return {
+            ...applied,
+            lists: Object.fromEntries(Object.entries(boxOwnedListValues).map(([field, values]) => [field, [...values]])),
+            scalars: [...boxOwnedScalars],
+            narrows: [...boxOwnedNarrows],
+        };
+    }
+
+    /** The box as it was saved with the filters that are on now. */
+    function restoreBox(saved) {
+        const list = (values) => (Array.isArray(values) ? values : []);
+        applied = { text: String(saved?.text || ''), search: String(saved?.search || '') };
+        boxOwnedListValues = Object.assign(Object.create(null), Object.fromEntries(
+            Object.entries(saved?.lists || {}).map(([field, values]) => [field, new Set(list(values))])
+        ));
+        boxOwnedScalars = new Set(list(saved?.scalars));
+        boxOwnedNarrows = new Set(list(saved?.narrows));
+        applyTurn += 1;
+        isLookingUp = false;
+        const input = document.getElementById('gallery-search-input');
+        if (input) fillSearchBox(input);
+    }
+
     function emptySearchBox(input) {
         input.value = '';
+        applied = { text: '', search: '' };
+        // A search whose words are still being looked up is given up too.
+        applyTurn += 1;
+        isLookingUp = false;
         boxOwnedScalars = new Set();
         boxOwnedNarrows = new Set();
         boxOwnedListValues = Object.create(null);
-        syncClearButton(input, document.getElementById('gallery-search-clear'));
+        syncBox(input, document.getElementById('gallery-search-clear'));
         renderSearchPreview('', parseQuery(''));
         hideSuggest();
     }
@@ -785,7 +907,7 @@
 
     function syncFromFilters(filters) {
         if (!filters) return;
-        dropStaleSearchText(filters);
+        syncBoxWithFilters(filters);
         CHIPS.forEach((chip) => {
             const btn = document.getElementById(chip.id);
             if (!btn) return;
@@ -1028,10 +1150,14 @@
         wireMoreMenu();
         wireSearchBoxClearing();
         wireTagSelected();
+        const input = document.getElementById('gallery-search-input');
+        if (input) fillSearchBox(input);
         const a = app();
         if (a && a.AppState) syncFromFilters(a.AppState.filters);
     }
 
+    // Before anything saves the filters again, which would save an empty box with them.
+    if (typeof loadSavedFilterState === 'function') restoreBox(loadSavedFilterState()?.box);
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', boot);
     } else {
@@ -1043,7 +1169,7 @@
         const input = document.getElementById('gallery-search-input');
         if (!input) return;
         input.value = String(text || '');
-        syncClearButton(input, document.getElementById('gallery-search-clear'));
+        syncBox(input, document.getElementById('gallery-search-clear'));
         renderSearchPreview(input.value, parseQuery(input.value));
         applySearch(input.value);
     }
@@ -1055,5 +1181,8 @@
         consumeTagSelectionIds,
         disarmTagSelection,
         parseQuery,
+        wordsAndOtherFilters,
+        boxState,
+        restoreBox,
     };
 })();

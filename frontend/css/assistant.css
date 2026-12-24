@@ -8,7 +8,7 @@
     right: 0;
     bottom: 0;
     z-index: 900;
-    width: min(440px, 34vw);
+    width: min(440px, calc(34 * var(--ui-vw)));
     min-width: 380px;
     display: flex;
     flex-direction: column;

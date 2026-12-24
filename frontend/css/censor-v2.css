@@ -48,7 +48,7 @@
 }
 
 #view-censor .censor-workspace-v2 {
-    --censor-workspace-height: calc(var(--ui-viewport-below-nav, calc(100vh - var(--nav-height))) - 8px);
+    --censor-workspace-height: calc(var(--ui-viewport-below-nav) - 8px);
     display: flex !important;
     width: 100% !important;
     flex: 1 1 auto !important;
@@ -102,8 +102,8 @@
     background: var(--surface-1) !important;
     border-right: 1px solid var(--border) !important;
     padding: 10px !important;
-    height: var(--censor-workspace-height, var(--ui-viewport-below-nav, calc(100vh - var(--nav-height)))) !important;
-    max-height: var(--censor-workspace-height, var(--ui-viewport-below-nav, calc(100vh - var(--nav-height)))) !important;
+    height: var(--censor-workspace-height, var(--ui-viewport-below-nav)) !important;
+    max-height: var(--censor-workspace-height, var(--ui-viewport-below-nav)) !important;
     z-index: 20;
     overflow-y: auto !important;
     box-shadow: none;
@@ -143,9 +143,9 @@
     min-width: 0 !important;
     width: 100% !important;
     z-index: 10;
-    /* Don't use 100vh - it ignores the navbar and pushes toolbar off screen */
+    /* The whole window's height would ignore the top bar and push the toolbar off screen. */
     height: 100% !important;
-    max-height: var(--censor-workspace-height, var(--ui-viewport-below-nav, calc(100vh - var(--nav-height)))) !important;
+    max-height: var(--censor-workspace-height, var(--ui-viewport-below-nav)) !important;
 }
 
 /* v3.3.2 UX: empty editor (no image loaded) — hide the editing chrome so the
@@ -335,7 +335,7 @@ button.censor-batch-outcome-badge:focus-visible {
 /* Batch detection notes can be long (bilingual detector errors): keep the
    list inside the viewport and let file paths wrap. */
 #censor-batch-notes .guide-card {
-    max-height: calc(100vh - 64px);
+    max-height: calc(var(--ui-viewport-height) - 64px);
     overflow-y: auto;
 }
 
@@ -1177,13 +1177,14 @@ button.censor-batch-outcome-badge:focus-visible {
 
 .censor-detect-actions-inline {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
 }
 
 .censor-detect-action {
     min-height: 34px;
     justify-content: center;
+    white-space: nowrap;
 }
 
 /* 2-column filter slider grid */
@@ -1764,8 +1765,8 @@ button.censor-batch-outcome-badge:focus-visible {
 
 /* Queue Manager Modal */
 .queue-manager-shell {
-    width: min(1040px, 94vw);
-    max-height: 90vh;
+    width: min(1040px, calc(94 * var(--ui-vw)));
+    max-height: calc(90 * var(--ui-vh));
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -1852,7 +1853,7 @@ button.censor-batch-outcome-badge:focus-visible {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 10px;
-    max-height: min(56vh, 640px);
+    max-height: min(calc(56 * var(--ui-vh)), 640px);
     overflow-y: auto;
     padding: 4px;
 }
@@ -2234,7 +2235,7 @@ button.censor-batch-outcome-badge:focus-visible {
     .censor-main-v2 {
         height: auto !important;
         max-height: none !important;
-        min-height: 60vh !important;
+        min-height: calc(60 * var(--ui-vh)) !important;
     }
 
     .censor-toolbar-v2 {
@@ -2268,7 +2269,7 @@ button.censor-batch-outcome-badge:focus-visible {
         width: 100% !important;
         min-width: 100% !important;
         height: auto !important;
-        max-height: 50vh !important;
+        max-height: calc(50 * var(--ui-vh)) !important;
         border-left: none !important;
         border-top: 1px solid rgba(var(--censor-accent-rgb), 0.15) !important;
         z-index: 100 !important;
@@ -2446,7 +2447,7 @@ button.censor-batch-outcome-badge:focus-visible {
     }
 
     #view-censor .censor-sidebar-v2.right.mobile-visible {
-        max-height: 40vh !important;
+        max-height: calc(40 * var(--ui-vh)) !important;
     }
 
     .censor-queue-grid {
@@ -2545,18 +2546,49 @@ button.censor-batch-outcome-badge:focus-visible {
     color: var(--text);
 }
 
-.censor-capability-lines {
-    display: grid;
-    gap: 4px;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.82);
+.censor-capability-note {
+    color: var(--text-2);
+    line-height: 1.5;
 }
 
-.censor-capability-note {
-    margin-top: 8px;
-    
-    color: rgba(255, 255, 255, 0.68);
+/* The words people look for most with SAM3: a small list at its button. */
+.sam3-common-popup {
+    position: fixed;
+    z-index: 9100;
+    width: min(320px, calc(var(--ui-viewport-width) - 24px));
+    max-height: min(420px, calc(var(--ui-viewport-height) - 96px));
+    padding: 12px;
+    overflow-y: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-card);
+    background: var(--surface-2);
+    box-shadow: var(--shadow-float);
+    color: var(--text);
+}
+
+.sam3-words-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sam3-words-head p {
+    margin: 4px 0 0;
+    font-size: 12px;
     line-height: 1.5;
+    color: var(--text-2);
+}
+
+.sam3-common-popup h4 {
+    margin: 12px 0 6px;
+    font-size: 13px;
+}
+
+.sam3-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
 @media (max-width: 1024px) {
@@ -2572,7 +2604,7 @@ button.censor-batch-outcome-badge:focus-visible {
 
 @media (max-width: 768px) {
     .queue-manager-shell {
-        width: 96vw;
+        width: calc(96 * var(--ui-vw));
         gap: 12px;
     }
 
@@ -2704,7 +2736,7 @@ button.censor-batch-outcome-badge:focus-visible {
 .censor-block-auto {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     flex-shrink: 0;
     font-size: 11px;
     color: var(--text-muted, #767676);
@@ -2718,13 +2750,16 @@ button.censor-batch-outcome-badge:focus-visible {
 
 /* GIF / video auto-censor dialog (media-censor.js) */
 .media-censor-content {
-    width: min(760px, 94vw);
-    max-height: 90vh;
+    width: min(760px, calc(94 * var(--ui-vw)));
+    max-height: calc(90 * var(--ui-vh));
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 20px 22px;
+    --modal-pad-top: 20px;
+    --modal-pad-side: 22px;
+    --modal-pad-bottom: 20px;
+    --modal-gap: 8px;
+    gap: var(--modal-gap);
 }
 
 .media-censor-label {

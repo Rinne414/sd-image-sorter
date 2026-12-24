@@ -559,7 +559,7 @@ test('trainer controls stay visible and unclipped at supported desktop widths', 
       const selectorRect = selector.getBoundingClientRect()
       const settingsRect = settings.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         panelLeft: panelRect.left,
         panelRight: panelRect.right,
         selectorLeft: selectorRect.left,

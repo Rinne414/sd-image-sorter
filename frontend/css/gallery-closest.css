@@ -1,0 +1,149 @@
+/* The closest pictures under the Gallery's exact results (js/modules/gallery-closest.js).
+   Its sides line up with the grid above, in both looks. */
+.gallery-closest {
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    margin: 8px 0 24px;
+    padding: 20px 4px 0;
+}
+
+.gallery-closest[hidden] {
+    display: none;
+}
+
+/* Nothing stands above it: no line, and the first pictures sit high on the screen. */
+#gallery-grid:empty ~ .gallery-closest {
+    border-top: 0;
+    margin-top: 0;
+    padding-top: 0;
+}
+
+.gallery-closest-head {
+    align-items: center;
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.gallery-closest-head .btn {
+    flex-shrink: 0;
+}
+
+.gallery-closest-head h3 {
+    color: var(--text-primary);
+    font-size: 16px;
+    font-weight: 650;
+    margin: 0;
+}
+
+.gallery-closest-reading {
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 13px;
+    gap: 4px 20px;
+    line-height: 1.5;
+    margin: 4px 0 0;
+}
+
+.gallery-closest-reading[hidden] {
+    display: none;
+}
+
+.gallery-closest-reading b {
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+/* A word of a hundred letters wraps instead of running off the page. */
+.gallery-closest-head > div,
+#gallery-empty-reading {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#gallery-empty-reading {
+    justify-content: center;
+}
+
+/* Asked, not answered yet: one line, and only when the answer takes a while. */
+.gallery-closest.is-looking > :not(.gallery-closest-head),
+.gallery-closest.is-looking .gallery-closest-reading,
+.gallery-closest.is-looking .btn {
+    display: none;
+}
+
+.gallery-closest.is-looking {
+    animation: gallery-closest-wait 0.4s step-end;
+}
+
+@keyframes gallery-closest-wait {
+    from {
+        visibility: hidden;
+    }
+}
+
+/* No answer: what went wrong and a way to ask again. */
+.gallery-closest.is-failed > :not(.gallery-closest-head),
+.gallery-closest.is-failed #gallery-closest-open,
+.gallery-closest:not(.is-failed) #gallery-closest-retry {
+    display: none;
+}
+
+.gallery-closest-label {
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    margin: 0 0 10px;
+}
+
+.gallery-closest-grid:not([hidden]) + .gallery-closest-label {
+    margin-top: 28px;
+}
+
+#view-gallery .gallery-closest-grid {
+    padding: 0;
+}
+
+#view-gallery .gallery-closest-grid[hidden] {
+    display: none !important;
+}
+
+#gallery-closest-more {
+    align-self: center;
+    margin-top: 24px;
+    min-width: 200px;
+}
+
+/* The "no matches" card: not while the closest pictures are looked up, and not
+   when there are some. Its other ways on stand beside the search box. */
+#gallery-empty-state.is-looking {
+    visibility: hidden;
+}
+
+#gallery-empty-state.has-closest {
+    display: none !important;
+}
+
+/* The Professional look's grid: its inset, its corners, and room for the details panel. */
+html[data-look="pro"] #view-gallery .gallery-closest {
+    padding-inline: 14px;
+}
+
+html[data-look="pro"] .gallery-closest-grid .gallery-item {
+    border-radius: var(--pro-r-tile);
+}
+
+html[data-look="pro"] .gallery-closest-grid .gallery-item img {
+    border-radius: inherit;
+}
+
+html[data-look="pro"].pro-inspector-open #view-gallery .gallery-closest {
+    margin-right: var(--pro-inspector-w);
+}
+
+html[data-look-variant="b"] .gallery-closest-grid .gallery-item {
+    border-radius: 6px;
+}

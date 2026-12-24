@@ -20,14 +20,14 @@
 //   * Tracks every open list in a single registry the shared handlers
 //     consult, so adding/removing a dropdown no longer grows the
 //     listener count.
-//   * Removes the body-appended list node when the underlying select is
-//     taken out of the DOM (MutationObserver on view-dataset), so a
-//     dataset teardown doesn't leave orphan list nodes in <body>.
+//   * One observer for the whole page keeps every button to what its select
+//     says: new words (the page is translated after the first copy), new
+//     options, or the select gone and its list with it.
 (function () {
     'use strict';
 
     const OPEN_LISTS = new Set();        // currently-visible list nodes
-    const LIST_BY_SELECT = new Map();    // select -> { list, display, wrapper, observer }
+    const LIST_BY_SELECT = new Map();    // select -> { list, sync }
     let SHARED_LISTENERS_INSTALLED = false;
 
     function closeAllLists(except) {
@@ -160,21 +160,27 @@
 
         wrapper.append(display);
         sel.parentNode.insertBefore(wrapper, sel.nextSibling);
+        LIST_BY_SELECT.set(sel, { list, sync: syncFromSelect });
+    }
 
-        // Tear the body-appended list down when the underlying select
-        // leaves the DOM (e.g. the dataset view is rebuilt). Without
-        // this, orphan list nodes accumulated in <body> across view
-        // activations.
-        const observer = new MutationObserver(() => {
-            if (!document.body.contains(sel)) {
-                list.remove();
-                OPEN_LISTS.delete(list);
-                LIST_BY_SELECT.delete(sel);
-                observer.disconnect();
+    function followSelects(container) {
+        new MutationObserver((records) => {
+            const changed = new Set();
+            for (const { target } of records) {
+                const element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+                const sel = element?.closest('select');
+                if (sel) changed.add(sel);
             }
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-        LIST_BY_SELECT.set(sel, { list, display, wrapper, observer });
+            for (const [sel, { list, sync }] of LIST_BY_SELECT) {
+                if (!sel.isConnected) {
+                    list.remove();
+                    OPEN_LISTS.delete(list);
+                    LIST_BY_SELECT.delete(sel);
+                } else if (changed.has(sel)) {
+                    sync();
+                }
+            }
+        }).observe(container, { childList: true, subtree: true, characterData: true });
     }
 
     function initCustomDropdowns() {
@@ -182,6 +188,7 @@
         if (!container) return;
         const selects = container.querySelectorAll('.dataset-export-pane select, .dataset-card select');
         for (const sel of selects) wrapSelect(sel);
+        followSelects(container);
     }
 
     if (document.readyState === 'loading') {

@@ -557,7 +557,7 @@ test('findDuplicates renders the reason-specific empty message for insufficient_
           state: S.duplicateEmptyMessage,
           visible: rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight,
           rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
-          overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          overflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         }
       })
       tooManyResults.push({ lang, viewport, ...result })

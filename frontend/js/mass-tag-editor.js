@@ -436,6 +436,8 @@
                 };
             return {
                 ...request,
+                // A token is read page by page, so it needs an order that stays: random has none.
+                sortBy: request.sortBy === "random" ? "newest" : request.sortBy,
                 excludedImageIds: [],
                 chunkSize: 5000,
             };

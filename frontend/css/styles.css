@@ -281,6 +281,9 @@
 html {
     font-size: 16px;
     scroll-behavior: smooth;
+    /* The place of the scroll bar is kept on pages that need none, so the bar at
+       the top and the page under it stay where they are from page to page. */
+    scrollbar-gutter: stable;
 }
 
 body {
@@ -288,7 +291,8 @@ body {
     background: var(--bg-dark);
     color: var(--text-primary);
     line-height: 1.5;
-    min-height: 100vh;
+    /* The room for the bar at the top is the margin of .main-content, which stands outside this box. */
+    min-height: var(--ui-viewport-below-nav);
     overflow-x: hidden;
     overflow-y: auto;
     /* Wheel still works */
@@ -672,7 +676,7 @@ body::before {
     /* ===== Main Content ===== */
     .main-content {
         margin-top: var(--nav-height);
-        min-height: calc(100vh - var(--nav-height));
+        min-height: var(--ui-viewport-below-nav);
         overflow-x: hidden;
     }
 
@@ -693,7 +697,7 @@ body::before {
         top: var(--nav-height);
         left: 0;
         width: var(--sidebar-width);
-        height: calc(100vh - var(--nav-height));
+        height: var(--ui-viewport-below-nav);
         background: var(--glass-bg);
         border-right: 1px solid var(--glass-border);
         padding: 24px;
@@ -1747,7 +1751,7 @@ body::before {
     .autosep-overflow-modal-content {
         display: flex;
         flex-direction: column;
-        max-height: 80vh;
+        max-height: calc(80 * var(--ui-vh));
     }
 
     .autosep-overflow-modal-content .autosep-overflow-list {
@@ -1775,7 +1779,7 @@ body::before {
         justify-content: center;
         align-items: center;
         padding: 0 18px 24px;
-        min-height: calc(100vh - var(--nav-height));
+        min-height: var(--ui-viewport-below-nav);
         position: relative;
         overflow: hidden;
         width: min(100%, 1500px);
@@ -2286,7 +2290,7 @@ body::before {
            ~110px tall) never overlap the image being judged. At >=900px tall it
            stays the full 500px (no change for 1080/1440); at 768px it drops to
            ~368px, clearing both folder bands. */
-        --stack-size: min(500px, calc(100vh - 400px));
+        --stack-size: min(500px, calc(var(--ui-viewport-height) - 400px));
         width: var(--stack-size);
         height: var(--stack-size);
         position: relative;
@@ -2628,13 +2632,19 @@ body::before {
     }
 
     .modal-content {
+        /* A window with other space around its parts, or between them, sets these
+           and not padding/gap alone: its X reckons with them (ui-refresh.css). */
+        --modal-pad-top: 32px;
+        --modal-pad-side: 32px;
+        --modal-pad-bottom: 32px;
+        --modal-gap: 0px;
         position: relative;
         background: var(--bg-card-solid);
         border: 1px solid var(--glass-border);
         border-radius: var(--radius-3xl);
-        padding: 32px;
-        max-width: 90vw;
-        max-height: 90vh;
+        padding: var(--modal-pad-top) var(--modal-pad-side) var(--modal-pad-bottom);
+        max-width: calc(90 * var(--ui-vw));
+        max-height: calc(90 * var(--ui-vh));
         overflow-y: auto;
         animation: modalSlideIn 160ms ease;
     }
@@ -2703,8 +2713,8 @@ body::before {
     }
 
     .modal-image-workspace {
-        width: min(96vw, 1500px);
-        max-height: 94vh;
+        width: min(calc(96 * var(--ui-vw)), 1500px);
+        max-height: calc(94 * var(--ui-vh));
     }
 
     .modal-image-column {
@@ -2724,7 +2734,7 @@ body::before {
 
     .modal-image-container {
         flex: 1;
-        min-height: 70vh;
+        min-height: calc(70 * var(--ui-vh));
         background: #000;
         display: flex;
         align-items: center;
@@ -3340,6 +3350,13 @@ body::before {
         font-weight: 500;
         margin-bottom: 8px;
         color: var(--text-primary);
+    }
+
+    /* The rule above is for the words over a field. A tick box and its words
+       stay on one line in a form as well. */
+    .form-group .checkbox-label {
+        display: flex;
+        margin-bottom: 0;
     }
 
     .modal-description {
@@ -4119,7 +4136,7 @@ body::before {
 /* ===== Censored Edit View ===== */
 .censor-container {
     width: 100%;
-    height: calc(100vh - var(--nav-height));
+    height: var(--ui-viewport-below-nav);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -4315,7 +4332,7 @@ body::before {
 /* Censor Workspace Redesign */
 .censor-workspace {
     display: flex;
-    height: calc(100vh - 80px);
+    height: calc(var(--ui-viewport-height) - 80px);
     background: #121212;
     overflow: hidden;
 }
@@ -4471,7 +4488,7 @@ body::before {
 
 .censor-workspace {
     display: flex;
-    height: calc(100vh - var(--nav-height));
+    height: var(--ui-viewport-below-nav);
     background-color: var(--bg-100);
     overflow: hidden;
 }
@@ -4912,7 +4929,7 @@ kbd {
 }
 
 .modal-large .modal-content {
-    max-height: 85vh;
+    max-height: calc(85 * var(--ui-vh));
     overflow-y: auto;
 }
 
@@ -5038,8 +5055,20 @@ kbd {
     display: none;
     justify-content: center;
     align-items: center;
-    padding: 80px 24px;
+    flex: 1 0 auto;
+    padding: 20px 24px;
     width: 100%;
+}
+
+/* Nothing to show: the card stands in the middle of what the toolbar and the
+   notices leave of the screen. */
+.gallery-container:has(> #gallery-empty-state[style*="flex"]:not(.has-closest)) {
+    display: flex;
+    flex-direction: column;
+}
+
+.gallery-container:has(> #gallery-empty-state[style*="flex"]:not(.has-closest)) > #gallery-grid:empty {
+    padding-block: 0;
 }
 
 .empty-state-card {
@@ -5491,8 +5520,8 @@ kbd {
     top: 0;
     left: 0;
     width: 280px;
-    max-width: 85vw;
-    height: 100vh;
+    max-width: calc(85 * var(--ui-vw));
+    height: var(--ui-viewport-height);
     background: var(--bg-card-solid);
     border-right: 1px solid var(--glass-border);
     transform: translateX(-100%);
@@ -5722,8 +5751,8 @@ kbd {
     top: 0;
     left: 0;
     width: 280px;
-    max-width: 85vw;
-    height: 100vh;
+    max-width: calc(85 * var(--ui-vw));
+    height: var(--ui-viewport-height);
     transform: translateX(-100%);
     transition: transform var(--transition-slow);
     z-index: 1001;
@@ -5931,7 +5960,7 @@ kbd {
         bottom: 0;
         left: 0;
         right: 0;
-        max-height: 50vh !important;
+        max-height: calc(50 * var(--ui-vh)) !important;
         z-index: 100;
         border-top: 1px solid var(--glass-border) !important;
         border-left: none !important;
@@ -5956,7 +5985,7 @@ kbd {
         grid-template-columns: 1fr;
         grid-template-rows: auto 1fr auto;
         height: auto;
-        min-height: calc(100vh - var(--nav-height) - 32px);
+        min-height: calc(var(--ui-viewport-below-nav) - 32px);
     }
 
     .promptlab-browser,
@@ -6089,8 +6118,10 @@ kbd {
     /* Modals */
     .modal-content {
         width: 95%;
-        max-height: 90vh;
-        padding: 20px;
+        max-height: calc(90 * var(--ui-vh));
+        --modal-pad-top: 20px;
+        --modal-pad-side: 20px;
+        --modal-pad-bottom: 20px;
     }
 
     .modal-content h3 {
@@ -6354,7 +6385,7 @@ kbd {
     top: var(--nav-height);
     left: 0;
     width: var(--sidebar-width);
-    height: calc(100vh - var(--nav-height));
+    height: var(--ui-viewport-below-nav);
     padding: 24px;
     overflow: hidden;
 }
@@ -6411,7 +6442,7 @@ kbd {
     position: relative;
     width: 100%;
     max-width: 1200px;
-    max-height: 90vh;
+    max-height: calc(90 * var(--ui-vh));
     background: var(--bg-card-solid);
     border-radius: 20px;
     display: flex;
@@ -6793,13 +6824,11 @@ input[type="radio"] {
     *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        /* None, not a very short one: a duration alone gives EVERY element a
+           transition of every property, so a size read right after a change was
+           still the old one (the pro toolbar chose its rows by it). */
+        transition: none !important;
         scroll-behavior: auto !important;
-    }
-
-    /* Keep essential transitions for usability */
-    :focus {
-        transition: none;
     }
 
     /* Remove background animations */
@@ -7000,7 +7029,7 @@ input[type="radio"] {
     border-radius: 16px;
     max-width: 600px;
     width: 90%;
-    max-height: 80vh;
+    max-height: calc(80 * var(--ui-vh));
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -7544,7 +7573,7 @@ input[type="radio"] {
     display: none !important;
     width: 100%;
     min-width: 0;
-    padding: 18px 22px 28px;
+    padding: 12px 22px 14px;
     flex-direction: column;
     align-items: stretch;
     overflow-y: auto;
@@ -7610,10 +7639,10 @@ input[type="radio"] {
     border-radius: 10px;
     padding: 4px;
     min-width: 190px;
-    max-width: min(260px, calc(100vw - 16px));
+    max-width: min(260px, calc(var(--ui-viewport-width) - 16px));
     /* P3-6: keep the menu short enough that overflow is obvious, with a
        sticky bottom fade when more items remain (.has-more-below). */
-    max-height: min(420px, calc(100vh - 24px));
+    max-height: min(420px, calc(var(--ui-viewport-height) - 24px));
     overflow-y: auto;
     overscroll-behavior: contain;
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
@@ -7689,7 +7718,7 @@ input[type="radio"] {
 /* ===== Library Health View ===== */
 .health-view.active {
     display: block !important;
-    min-height: calc(100vh - var(--nav-height));
+    min-height: var(--ui-viewport-below-nav);
     padding: 28px;
     background: var(--bg-dark);
 }
@@ -7743,7 +7772,7 @@ input[type="radio"] {
 .health-hero h2 {
     margin: 0;
     color: var(--text-primary);
-    font-size: clamp(2rem, 4vw, 3.4rem);
+    font-size: clamp(2rem, calc(4 * var(--ui-vw)), 3.4rem);
     line-height: 1;
 }
 
@@ -8191,7 +8220,7 @@ input[type="radio"] {
     box-shadow: var(--shadow-card);
     cursor: pointer;
     aspect-ratio: 4 / 5;
-    max-height: 62vh;
+    max-height: calc(62 * var(--ui-vh));
     transition: transform 160ms ease, box-shadow 160ms ease, outline-color 160ms ease;
     outline: 3px solid transparent;
     outline-offset: -3px;
@@ -8454,7 +8483,7 @@ input[type="radio"] {
 }
 .cull-card img {
     max-width: 100%;
-    max-height: 56vh;
+    max-height: calc(56 * var(--ui-vh));
     object-fit: contain;
     border-radius: 10px;
     display: block;
@@ -8906,11 +8935,7 @@ html:lang(zh) :is(
     .promptlab-stat-label,
     .scan-diagnostics-meta dt,
     .gallery-item-rating,
-    .filter-modal-eyebrow,
-    .filter-panel-kicker,
-    .filter-modal-summary-label,
     .filter-presets-title,
-    .filter-stat-label,
     .selection-panel-section-title,
     .reconnect-result-path span,
     #view-censor .queue-action-group-title,

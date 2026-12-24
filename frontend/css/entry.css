@@ -33,6 +33,11 @@
     display: none !important;
 }
 
+/* The picture reaches the window's edge: nothing scrolls here, so no place is kept for a bar. */
+html:has(body.entry-active) {
+    scrollbar-gutter: auto;
+}
+
 body.entry-active {
     overflow: hidden;
 }
@@ -916,7 +921,7 @@ body.entry-active {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    max-height: min(62vh, 720px);
+    max-height: min(calc(62 * var(--ui-vh)), 720px);
     overflow-y: auto;
     padding-right: 4px;
 }
@@ -1023,7 +1028,7 @@ body.entry-active {
     /* No fixed 760px cap: the mosaic already starts 760px from the right
        edge, and the cap left the English privacy note wrapped into two
        ragged lines at 1920+ while the space beside it stood empty. */
-    max-width: calc(100vw - 760px);
+    max-width: calc(var(--ui-viewport-width) - 760px);
     /* content-box so the scrim padding below does NOT eat into the width the
        greeting/stat row had before — at 1366 that squeezed the hero line and
        wrapped the cover-mode switch labels onto two lines. */

@@ -45,7 +45,7 @@ function showModelSetupGuide(pr) {
     dialog.role = 'dialog';
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-labelledby', 'model-setup-guide-title');
-    dialog.style.cssText = 'background:var(--bg-card-solid,#1E1E1E);color:var(--text-primary,#FBF7F2);border:1px solid var(--glass-border,rgba(var(--accent-rgb), 0.18));border-radius:16px;padding:24px;max-width:560px;width:100%;max-height:calc(100vh - 48px);overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.5);';
+    dialog.style.cssText = 'background:var(--bg-card-solid,#1E1E1E);color:var(--text-primary,#FBF7F2);border:1px solid var(--glass-border,rgba(var(--accent-rgb), 0.18));border-radius:16px;padding:24px;max-width:560px;width:100%;max-height:calc(var(--ui-viewport-height) - 48px);overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.5);';
 
     const stepsHtml = steps
         .map((step, i) => `<li style="margin:6px 0;line-height:1.5;">${escapeHtml(String(step))}</li>`)
@@ -80,13 +80,6 @@ function showModelSetupGuide(pr) {
     backdrop.appendChild(dialog);
     document.body.appendChild(backdrop);
 
-    const getFocusableElements = () => Array.from(dialog.querySelectorAll(
-        'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
-    )).filter((el) => {
-        const style = window.getComputedStyle(el);
-        return style.display !== 'none' && style.visibility !== 'hidden';
-    });
-
     const close = ({ restoreFocus = true } = {}) => {
         document.removeEventListener('keydown', onKeydown);
         if (_modelSetupGuideCleanup === close) {
@@ -100,20 +93,7 @@ function showModelSetupGuide(pr) {
             e.preventDefault();
             close();
         } else if (e.key === 'Tab') {
-            const focusable = getFocusableElements();
-            if (focusable.length === 0) {
-                e.preventDefault();
-                return;
-            }
-            const first = focusable[0];
-            const last = focusable[focusable.length - 1];
-            if (e.shiftKey && document.activeElement === first) {
-                e.preventDefault();
-                last.focus();
-            } else if (!e.shiftKey && document.activeElement === last) {
-                e.preventDefault();
-                first.focus();
-            }
+            window.A11y.keepTabInside(e, backdrop);
         }
     };
 

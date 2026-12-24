@@ -94,7 +94,7 @@ for (const [lang, summary] of [
         const box = await page.locator('#model-manager-grid .model-card').first().boundingBox()
         return box ? box.y : 99999
       }, { message: `${width}x${height}` }).toBeLessThan(limit)
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
     }
   })
 }

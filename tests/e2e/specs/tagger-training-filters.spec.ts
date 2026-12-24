@@ -428,7 +428,7 @@ test('Dataset Maker waits for delayed modules before first activation', async ({
     const geometry = await page.locator('#btn-dataset-trait-pruner').evaluate((button) => {
       const rect = button.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         insideViewport: rect.left >= 0 && rect.right <= window.innerWidth
           && rect.top >= 0 && rect.bottom <= window.innerHeight,
       }

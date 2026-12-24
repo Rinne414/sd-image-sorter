@@ -1429,7 +1429,7 @@ Use this structure for future entries:
   Targeted Censor save overwrite/reconcile tests and JS syntax checks.
 
 ### ADR-AI-20260428-33: Gallery scope-narrowing operations must drop out-of-scope IDs
-- Status: active
+- Status: superseded by ADR-AI-20261223-119
 - Area: frontend selection semantics / destructive action safety
 - Evidence tier: Tier 1
 - Decision:
@@ -1922,7 +1922,7 @@ Use this structure for future entries:
 
 ### ADR-AI-20260429-56: Dynamic UI text must own its i18n binding state
 
-- Status: accepted
+- Status: superseded by ADR-AI-20261223-120
 - Area: frontend i18n / UI refresh stability
 - Context:
   Final E2E validation found dynamic labels being clobbered by the global `ui-refresh.js` / `I18n.applyToDOM()` replay cycle. Auto-Separate changed the execute button title/aria state to Copy but the visible label stayed Move after `ui-refresh` rebuilt the button. Queue Solitaire copied Gallery filters, then the filter summary reverted to the static idle text because the element still carried `data-i18n="queueSolitaire.filterSummaryIdle"`. Manual Sort's resume button also passed the DOM click event as the optional session payload, making the direct Resume path report no saved session.
@@ -3368,6 +3368,32 @@ A new "🎌 Apply Anime LoRA defaults" button in Step B re-applies these in one 
   SDXL (and no base model) counts with CLIP ViT-L/14 (`openai/clip-vit-large-patch14` tokenizer.json, MIT): SDXL's two text encoders share its vocabulary and merges, and the fast tokenizer counted the same as transformers' CLIPTokenizer with ftfy (what kohya's sd-scripts uses) on 4,000 generated captions, without start and end tokens (75 fit). FLUX counts with T5 v1.1 XXL (512). Krea 2 counts with Qwen3-0.6B's tokenizer: Qwen/Qwen3-VL-4B-Instruct's has the same vocabulary, merges, pre-tokenizer and added tokens and gave the same ids on 4,000 captions (krea/Krea-2-Raw's own copy is gated). The diffusers Krea2Pipeline (v0.42.1) prefixes a 34-token system prompt, truncates at 512 + 34 - 5 and drops the prefix, so 507 tokens of a caption are read. Status and downloads are per profile; `test_token_budgets_contract.py` holds both interfaces' limits to the backend's.
 - Do not regress:
   Do not put Krea 2 back at 512, and do not count another model with a tokenizer whose identity was not checked.
+
+### ADR-AI-20261223-119: One click changes one picture of a selection, and the scope name is never too narrow
+
+- Status: accepted, supersedes ADR-AI-20260428-33
+- Area: Gallery selection
+- Context:
+  ADR-33 made a click after "select all" or a Shift range throw away everything that was selected outside the page, because the label must not say "visible" while thousands of other pictures are selected. The label was right, but the work was lost: take one picture out of 300 and 299 were gone.
+- Decision:
+  Adding or taking out a picture keeps the others, and the selection keeps the widest scope it has pictures from (`updatePickedPictures` in `gallery/base.js`: visible < loaded < filtered). "Select all" of a big result stays a token; taking pictures out of it, or putting them back, changes the list of the ones left out. Another order of the same results keeps a selection. Other results drop the pictures that are no longer among them (`POST /api/images/selection-check`).
+- Do not regress:
+  Never show a scope name that is narrower than what is selected, and never read `selectedIds` as the selection while a token is held: then they are the pictures left out (`AppFilterAccess`, `isGalleryImageSelected`).
+- Evidence:
+  `tests/e2e/specs/manual-regression.spec.ts`, `tests/e2e/specs/gallery-closest.spec.ts`, `tests/e2e/specs/smoke.spec.ts` (filtered selections).
+
+### ADR-AI-20261223-120: The page's texts are written once; after that a text belongs to the script that changed it
+
+- Status: accepted, supersedes ADR-AI-20260429-56
+- Area: frontend i18n
+- Context:
+  A MutationObserver wrote every `[data-i18n]` text of the page again after every change of the page. Scrolling the Gallery caused 53 such rounds (764 ms, 56 of 258 frames late), and a status that a script had just written ("3 of 20 done") went back to its first text unless the script knew to lock it.
+- Decision:
+  `I18n.applyToDOM()` writes the whole page at the start and on a language change. In between, `I18n.translateNew(root)` writes only elements that were added and have no text in this language yet. `UIRefresh` hears `languageChanged` before everyone else, so a script that draws a text of its own (numbers, names, states) draws it again in its own `languageChanged` listener and has the last word. Fixed texts that a script writes carry their `data-i18n` key.
+- Do not regress:
+  Do not write texts of elements that were there already in answer to a change of the page, and do not add locks for new texts (`data-i18n-locked` only remains for old callers).
+- Evidence:
+  `tests/e2e/specs/page-texts-stay.spec.ts`; the same scrolling now causes no such round and 5 of 256 late frames.
 
 ### ADR-AI-20261224-121: The page runs the program's own script files and nothing else
 

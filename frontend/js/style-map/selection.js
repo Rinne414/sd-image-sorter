@@ -55,12 +55,8 @@ export class MapSelection {
     }
 
     /** The Gallery shows only these pictures (js/gallery-pin.js), all of them selected. */
-    async openInGallery() {
-        try {
-            await window.GalleryPin.open([...this.ids]);
-        } catch (error) {
-            app()?.showToast?.(formatError(error), 'error');
-        }
+    openInGallery() {
+        return window.GalleryPin.open([...this.ids], { source: 'stylemap' });
     }
 
     /**

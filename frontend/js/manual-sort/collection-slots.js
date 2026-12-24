@@ -61,7 +61,7 @@ function populateManualSortCollectionSelects() {
         .join('');
     selects.forEach((select) => {
         const key = select.dataset.key;
-        select.innerHTML = `<option value="">${escapeHtml(placeholder)}</option>${options}`;
+        select.innerHTML = `<option value="" data-i18n="manual.collectChoose">${escapeHtml(placeholder)}</option>${options}`;
         const assigned = ManualSortState.collectionSlots?.[key];
         select.value = isManualSortCollectionSlot(key) ? String(assigned) : '';
     });
@@ -77,17 +77,20 @@ function getBracketWinnerDest() {
     return '';
 }
 
+/** Where a winner or a kept picture can go: nowhere, Favorites, or one of the collections. */
+function collectionDestinationOptions() {
+    const fixed = (value, key, text) => `<option value="${value}" data-i18n="${key}">${escapeHtml(text)}</option>`;
+    return fixed('', 'manual.bracketWinnerNone', manualSortText('manual.bracketWinnerNone', "Don't save", '不收藏'))
+        + fixed('fav', 'manual.bracketWinnerFav', manualSortText('manual.bracketWinnerFav', 'Favorites', '收藏'))
+        + (ManualSortState.collectionsCache || [])
+            .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
+            .join('');
+}
+
 function populateBracketWinnerSelect() {
     const select = document.getElementById('bracket-winner-collection');
     if (!select) return;
-    const none = manualSortText('manual.bracketWinnerNone', "Don't save", '不收藏');
-    const fav = manualSortText('manual.bracketWinnerFav', 'Favorites', '收藏');
-    const options = (ManualSortState.collectionsCache || [])
-        .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
-        .join('');
-    select.innerHTML = `<option value="">${escapeHtml(none)}</option>`
-        + `<option value="fav">${escapeHtml(fav)}</option>`
-        + options;
+    select.innerHTML = collectionDestinationOptions();
     // Restore the saved choice if it still exists.
     const saved = getBracketWinnerDest();
     const valid = saved === '' || saved === 'fav'
@@ -110,14 +113,7 @@ function getCullDest(which) {
 function populateCullDestSelect(which) {
     const select = document.getElementById(which === 'reject' ? 'cull-reject-collection' : 'cull-keep-collection');
     if (!select) return;
-    const none = manualSortText('manual.bracketWinnerNone', "Don't save", '不收藏');
-    const fav = manualSortText('manual.bracketWinnerFav', 'Favorites', '收藏');
-    const options = (ManualSortState.collectionsCache || [])
-        .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
-        .join('');
-    select.innerHTML = `<option value="">${escapeHtml(none)}</option>`
-        + `<option value="fav">${escapeHtml(fav)}</option>`
-        + options;
+    select.innerHTML = collectionDestinationOptions();
     const saved = getCullDest(which);
     const valid = saved === '' || saved === 'fav'
         || (ManualSortState.collectionsCache || []).some((c) => String(c.id) === String(saved));

@@ -184,12 +184,17 @@
         const stats = this._sidecarCapabilityStats();
         if (stats.total <= 0) {
             status.textContent = this._t('dataset.sidecarSourceStatusEmpty',
-                'Same-name .txt beside originals: use Gallery or folder path scan.');
+                'On export a same-name .txt can go beside each picture, however it came in.');
             return;
         }
-        status.textContent = this._t('dataset.sidecarSourceStatus',
-            '{ready} can write beside originals; {cache} cache-only; {unknown} unknown.',
-            { ready: stats.besideReady, cache: stats.cacheOnly, unknown: stats.unknown });
+        // Only the kinds that are really there: "0 unknown" told nobody anything.
+        status.textContent = [
+            ['dataset.sidecarSourceStatus', '{count} pictures can get a .txt beside the original.', stats.besideReady],
+            ['dataset.sidecarSourceStatusCopies', 'Only as a copy inside the program: {count}. The .txt goes beside that copy.', stats.cacheOnly],
+            ['dataset.sidecarSourceStatusUnknown', 'No known place on disk: {count}. No .txt can go beside those.', stats.unknown],
+        ].filter(([, , count]) => count > 0)
+            .map(([key, text, count]) => this._t(key, text, { count }))
+            .join(this._t('dataset.sentenceGap', ' '));
     };
 
     DM._syncOutputModeUi = function () {

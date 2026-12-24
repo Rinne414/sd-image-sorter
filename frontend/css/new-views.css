@@ -10,7 +10,7 @@
     display: grid;
     grid-template-columns: minmax(220px, 280px) 1fr minmax(260px, 320px);
     gap: 18px;
-    min-height: calc(100vh - var(--nav-height) - 32px);
+    min-height: var(--ui-viewport-below-nav);
     padding: 18px;
     width: min(100%, 1680px);
     margin: 0 auto;
@@ -399,7 +399,7 @@
 .similar-container {
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - var(--nav-height) - 32px);
+    min-height: var(--ui-viewport-below-nav);
     padding: 18px;
     gap: 18px;
     width: min(100%, 1400px);
@@ -676,7 +676,7 @@
 }
 
 #similar-duplicates {
-    max-height: calc(100vh - 400px);
+    max-height: calc(var(--ui-viewport-height) - 400px);
     overflow-y: auto;
 }
 
@@ -735,15 +735,9 @@
 }
 
 .model-health-banner .model-health-details summary {
-    cursor: pointer;
-    list-style: none;
     color: inherit;
     font-size: 12px;
     font-weight: 700;
-}
-
-.model-health-banner .model-health-details summary::-webkit-details-marker {
-    display: none;
 }
 
 .model-health-banner .model-health-details ul {
@@ -779,7 +773,7 @@
 .artist-container {
     display: flex;
     flex-direction: column;
-    min-height: calc(100vh - var(--nav-height) - 32px);
+    min-height: var(--ui-viewport-below-nav);
     padding: 18px;
     gap: 18px;
     width: min(100%, 1400px);

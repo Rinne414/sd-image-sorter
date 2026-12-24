@@ -3,8 +3,9 @@
 .dup-cleaner-content {
     display: flex;
     flex-direction: column;
-    gap: 14px;
-    max-height: 86vh;
+    --modal-gap: 14px;
+    gap: var(--modal-gap);
+    max-height: calc(86 * var(--ui-vh));
 }
 
 .dup-cleaner-toolbar {

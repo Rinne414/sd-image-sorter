@@ -59,6 +59,8 @@ function loadSavedFilterState(libraryId) {
 function replaceGalleryFiltersForLibrary(libraryId) {
     const saved = loadSavedFilterState(libraryId);
     setAppFilters(saved || createDefaultFilterState());
+    window.GalleryToolbar?.restoreBox(saved?.box);
+    window.GalleryPin?.restore(saved?.pin);
     if (typeof updateFilterSummary === 'function') {
         updateFilterSummary();
     }
@@ -224,6 +226,9 @@ const AppState = {
     selectedImage: null,
     isLoading: false,
     galleryNeedsRefresh: false,
+    // Why the pictures of the current search could not be loaded, while the
+    // page says so in their place (showGalleryLoadProblem); null otherwise.
+    galleryLoadProblem: null,
     gallerySuppressNextAutoLoadMore: false,
 
     // Pagination state

@@ -76,10 +76,9 @@ Object.assign(window.Gallery, {
     },
 
     refreshLocalizedContent() {
-        const { AppState } = getGalleryAppContext();
-        document.querySelectorAll('#gallery-grid .gallery-item').forEach((item) => {
-            const imageId = item.dataset.id;
-            const image = AppState.images.find((entry) => String(entry.id) === String(imageId));
+        const images = new Map(galleryPageList().map((image) => [String(image.id), image]));
+        document.querySelectorAll('#view-gallery .gallery-item[data-id]').forEach((item) => {
+            const image = images.get(item.dataset.id);
             const generator = image?.generator || item.querySelector('.gallery-item-generator')?.dataset.generatorValue || 'unknown';
             const generatorLabel = this._formatGeneratorLabel(generator);
             const generatorEl = item.querySelector('.gallery-item-generator');

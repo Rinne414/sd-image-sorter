@@ -33,7 +33,7 @@
         .clip-tools-overlay{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;
             justify-content:center;background:rgba(14, 14, 14, 0.62);}
         .clip-tools-modal{background:var(--bg-elevated,#212121);border:1px solid rgba(255,255,255,0.12);
-            border-radius:14px;max-width:min(880px,92vw);max-height:88vh;overflow:auto;
+            border-radius:14px;max-width:min(880px,calc(92 * var(--ui-vw)));max-height:calc(88 * var(--ui-vh));overflow:auto;
             box-shadow:0 24px 64px rgba(0,0,0,0.5);padding:18px 20px;color:var(--text-primary,#FBF5EF);}
         .clip-tools-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
         .clip-tools-head h3{margin:0;font-size:15px;font-weight:700;flex:1;}

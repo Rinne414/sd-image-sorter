@@ -12,10 +12,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Make a set**: from new pictures to a finished set on one page. Pictures of the same prompt are shown side by side as one batch, so you keep the best of a roll with a click or a number key and go on with Enter; the large view flips between them in place. Then the program covers what it finds and you fix what it missed, drag the order, and export into a new dated folder without prompts or settings. It continues where you stopped, and pictures you did not keep are only left out: no file is deleted. On Home, in the More menu and in the function catalog.
   - **做一套图**：从新图片到能发布的一套，都在一页里做完。同一组提示词生成的图排在一起成一批，点一下或按数字键留下最好的，按回车看下一批；看大图时可以在同一位置来回切换对比。接着程序先打码，漏掉的自己补，拖动排好顺序，再导出到当天日期的新文件夹，提示词和参数都会去掉。中途离开会从停下的地方继续；没留的图只是不放进这套，不会删除文件。入口在首页、“更多”菜单和功能目录。
 
+- **Search with everyday words**: the search box only found what stands in a prompt word for word, so "girl reading under a tree" or 下雨天撑伞的女孩 found nothing. The exact results still come first; after the last one the Gallery now shows the pictures that come closest. Every word is looked for by itself in the tags and in the prompts, in Chinese (simplified or traditional), Japanese or English: first the pictures that have all of them, then those that have some. "Without glasses" and 没戴帽子 are understood too. The name of a series finds its characters: 原神 or "genshin impact" brings up everyone from it, although the pictures are only tagged with the character. It says how each word was read and which one no picture has. A slip of the keys still finds the word (umbrela), and when the library only has something more general than what you typed, it says so instead of calling it a match. Pictures that match every word count as results: the numbers and "select all" take them in, and they can be opened as one set. No model and no download; in a library of 10,540 pictures an answer usually takes 0.1 to 0.2 seconds.
+  - **用平常的话搜索**：以前搜索框只找提示词里一字不差的内容，“girl reading under a tree”或“下雨天撑伞的女孩”什么也找不到。现在完全符合的结果照样排在最前，后面接着显示最接近的图片：每个词分别到标签和提示词里找，简体、繁体中文、日文、英文都可以，先列每个词都有的，再列有其中一些词的；“没戴帽子”“without glasses”也看得懂。打作品名会找出里面的角色：图片只标了角色，搜“原神”或“genshin impact”照样都找得到。会说明每个词被当成哪个标签、哪个词没有任何图片。打错一个字母（umbrela）也找得到；图库里只有更笼统的标签时会直接说明，不会当成完全符合。每个词都符合的图片算进结果：张数和“全选”都包含它们，也可以当成一组打开。不需要模型，也不用下载；在一万张图的图库里通常 0.1 到 0.2 秒。
+- **Better Chinese names for tags**: the 8,700 most used tags and 3,500 series and characters now have the word people really say (umbrella is 伞, not a description of one), with other common words, Japanese and everyday English beside it. The tag suggestions show and find them, whole names first, the tags your library has before the others, and traditional characters find what simplified ones find; `tag:伞` in the Gallery search and the search in the tag library know them too. Your own `danbooru_zh.csv` still comes before all of them.
+  - **标签的中文名更自然**：最常用的约 8700 个标签和 3500 个作品、角色换成大家平常说的词（umbrella 就是“伞”，不再是一句解释），并附上其他常见说法、日文和口语英文。标签联想会显示这些词，也能用它们找到标签：整个词相同的排在前面，你图库里有的排在其他标签前面，输入繁体字也能找到简体的名称；图库搜索里的 `tag:伞` 和标签库的搜索也认得。你自己的 `danbooru_zh.csv` 仍然优先。
+
+### Changed / 变更
+
+- **Choose which models to download**: "Download recommended models" named a dozen files in one sentence and took all of them or none. It is a list now: what each model is for, how big it is, a tick box for each, and the total of what is ticked.
+  - **下载前先挑模型**：“下载推荐模型”以前把十几个文件写在一句话里，只能全要或全不要。现在是一张清单：每个模型做什么用、多大，逐个勾选，下面写出已勾选的总大小。
+- **A selection survives more**: another sort order keeps it, also for pictures further down than what is loaded; after "select all", a click takes out one picture instead of dropping all the others; and other results only drop the pictures that are no longer in them. "Select all" also works in random order, and the question that came up above 10,000 pictures is gone.
+  - **选中的图片不会轻易丢掉**：换排序方式后仍然选中，还没载入的图也一样；“全选”之后点一张，只会去掉那一张，不会把其他的都取消；搜索结果变了，也只去掉已经不在结果里的图。随机排序时也能“全选”，超过一万张时不再跳出询问。
+- **The search stays in the box**: after a reload, or the next day, the box shows the search that is still active, instead of being empty over a filtered Gallery.
+  - **搜索内容会留在搜索框里**：重新载入或第二天再打开时，框里会显示仍在生效的搜索，不会出现框是空的、图库却只显示一部分图片的情况。
+- **The filter window shows more filters at once**: the names at its top are buttons that jump to their part and say what is set there, dates, stars and typed words included, which it used to pass over. The filters have 530 of the window's 720 pixels on a small laptop instead of 380.
+  - **筛选窗口一次看到更多**：最上面一排名称可以点，直接跳到那一段，也写着那一段设了什么；日期、星级和输入的文字以前没算进去，会写成“没有限制”。在小笔记本上，窗口 720 像素里有 530 像素用来放筛选条件，以前只有 380。
+- **The detection settings are easier to read**: each detector says in a line or two what it finds and what it is good for, the sliders say their range, and the boxes for what to cover stand in even columns.
+  - **检测设置更好懂**：每个检测模型用一两句话说明能找出什么、适合什么图，滑杆写出范围，要遮的部位排成整齐的几列。
+
 ### Fixed / 修复
 
 - **A picture can no longer run code in the program**: names in a picture's data (LoRA, model, sampler) were put into the Read Image page in a way that let a quote in the name end the text and add code after it. A picture made for that could have run its code when the mouse passed over the name. Names are only ever text now, and the browser is told to run the program's own files and nothing else, so such code would not run even if a page got it wrong again.
   - **图片再也不能在程序里运行代码**：图片数据里的名称（LoRA、模型、采样器）放进“读图”页时，名称里的引号可以让后面的文字变成代码；别人特意做的图片，鼠标划过那个名称就可能运行它。现在名称永远只是文字，浏览器也只允许运行程序自己的文件，就算以后哪个页面又出错，这样的代码也不会运行。
+- **One crafted picture can no longer freeze the program**: 28 rules that read prompts and picture data took far longer the longer the text was, so a picture with a hundred thousand signs in its prompt could hold the whole program for minutes. Every rule reads each sign once now. On the way: words between `>_<` and a LoRA in the same prompt are found when you search for them.
+  - **一张特制的图片再也不能卡死程序**：读取提示词和图片数据的规则里，有 28 条遇到越长的文字会慢得越多，提示词里有十万个符号的图片能让整个程序停住几分钟。现在每条规则对每个字只看一次。顺带修好：同一段提示词里 `>_<` 和 LoRA 之间的词，搜索时找得到了。
+- **The filters count right after pictures leave a library**: after clearing a library or moving pictures to another one, the filter lists kept their old counts for up to a minute.
+  - **图片离开图库后，筛选里的数量马上正确**：清空图库或把图片移到另一个图库之后，筛选列表最多一分钟还显示旧的数量。
+- **Small windows stand in the middle of a low screen**: on a laptop 768 or 720 pixels high, short questions and forms stood at the top edge with empty space below them.
+  - **矮屏幕上，小窗口回到正中间**：在 768 或 720 像素高的笔记本上，简短的询问和表单以前贴在最上面，下面空着一大片。
+- **Pages fit big screens**: from 2,000 pixels up the program enlarges itself, but heights and widths were still worked out for the small size. Pages were taller than the screen with nothing at the end, some dialogs stuck out at the bottom, and the picture in the large view was cut. Every page now ends where the screen ends, on any size from 1280 up.
+  - **大屏幕上每一页都刚好**：屏幕宽 2000 像素以上时，程序会自动放大，但高度和宽度仍照没放大时计算：页面比屏幕长、拉到底却是空的，有些窗口伸出屏幕下缘，大图也被裁掉一截。现在从 1280 起，任何尺寸都刚好排满屏幕。
+- **Changing the page moves nothing sideways**: the bar at the top was laid out anew for each page, so the tab you had just clicked could jump up to 370 pixels away, and the scroll bar flashed for a moment. Both stay where they are now, also when the page is opened from the More menu.
+  - **切换页面时不再左右跳动**：以前每一页都重新排一次顶部栏，刚点的分页可能会跳到 370 像素以外，滚动条也会闪一下。现在都留在原位，从“更多”菜单打开的页面也一样。
+- **The first click after editing a caption counts**: in the export preview, leaving the text field built the whole preview again, so the click on the next picture was lost and Tab forgot where it was. The pictures in its list no longer overlap either.
+  - **改完标注后，第一次点击就有效**：导出预览里，以前一离开文字框就会重建整个预览，点下一张图会没反应，按 Tab 也会忘记刚才在哪里。左侧列表的图片也不再互相重叠。
+- **Folded sections and long windows look and work the same everywhere**: every folded row has the program's own arrow, the main buttons of a long window stay at its lower edge, and a tick box stands on one line with its words.
+  - **折叠区块和长窗口处处一致**：每个能展开的标题都用同一种箭头；较长的窗口里，主要按钮固定在下缘，不用拉到底；勾选框和它的文字排在同一行。
+- **The tabs at the top keep their words**: when space got tight, single tabs lost their word and showed only an icon. Now "More" gives up its word first, and the page tabs keep theirs from 1280 pixels up in Chinese and from 1366 in English.
+  - **上方的分页保留文字**：空间不够时，以前会有个别分页只剩图标。现在先收起“更多”的文字，中文界面从 1280 像素起、英文从 1366 像素起，每个分页都看得到名称。
+- **The censor page's buttons say what they do on a small laptop**: at 1366 pixels the three detection buttons were only icons, or had their words cut off in the Professional look. They have their words again in both languages, Settings stands beside the title, and the lists to choose from show their arrow again.
+  - **打码页的按钮在小笔记本上也看得懂**：在 1366 像素宽的屏幕上，三个检测按钮以前只剩图标，专业外观里文字会被切掉。现在中英文都看得到文字，“设置”移到标题旁边，下拉列表也重新显示箭头。
+- **Nothing is cut off on a low screen**: the Copy and Download buttons of the obfuscation preview were half outside the window, and an empty search result made the page a little taller than the screen.
+  - **屏幕较矮时不再切掉东西**：混淆预览里的“复制图片”和“下载图片”以前有一半在窗口外；搜索没有结果时，页面会比屏幕稍长一点。
+- **The caption window is plainer**: one line at its top says what the window is for, instead of a coloured box and a second note. When the preview cannot be made, it says why and which button tries again, in your language.
+  - **标注编辑窗口更干净**：顶部用一行字说明这个窗口做什么，不再是一个色块加上另一段说明。预览做不出来时，会用你的语言写出原因和该按哪个按钮再试。
+- **A status no longer goes back to its first text**: after every change on the page the program wrote all of its fixed texts again. "12 scored" turned back into "unavailable", a counter back into "Starting…", and scrolling the Gallery stuttered. Texts are written once now. Changing the language also reaches the parts that kept the old one until a reload.
+  - **状态文字不会再跳回最初的样子**：以前页面上一有变化，程序就把所有固定文字重写一遍：“已评 12 张”会变回“不可用”，进度会变回“正在开始”，滚动图库也会卡。现在每段文字只写一次。切换语言时，以前要重新载入才会换掉的地方，现在也会马上换。
+- **Dataset Maker names every picture of a big batch**: of more than 500 pictures added at once, only the first 500 got their file name; the others stayed nameless in the list, and the warning about equal names passed over them.
+  - **数据集制作一次加入很多图时，每张都有文件名**：以前一次加入超过 500 张，只有前 500 张有文件名，其余在列表里一直没有名称，“文件名重复”的提醒也会漏掉它们。
+- **A failed search says so**: when the pictures of a search could not be loaded, the Gallery went on showing those of the search before; when the closest pictures could not be read, it looked as if there were none. It now says what happened in words ("The program is not answering", not "Failed to fetch") and has a button to try again.
+  - **搜索失败会说清楚**：以前图片载入失败时，图库继续显示上一次搜索的图片；读不到最接近的图片时，看起来又像一张也没有。现在会用平常的话说明原因（“程序没有响应”，不再是“Failed to fetch”），并提供“再试一次”。
+- **An opened set is shown whole, and closing it takes you back**: a set opened from the Style Map, a description or a search was cut down by the filters that were still on, and closing it left you with other results than before. It now shows every picture of the set, also after a reload, and its × brings back the search you came from.
+  - **打开的一组图会完整显示，关掉就回到原来的地方**：从画风地图、描述或搜索打开的一组图，以前会被还开着的筛选条件筛掉一部分，关掉后看到的也不是原来的结果。现在整组都会显示，重新载入后也还在，点 × 就回到打开它之前的搜索。
+- **Windows keep the keyboard, and their ×**: the Tab key left several windows for the page behind them and never reached folded sections; closing a window opened from a menu lost your place. The × of a long window scrolled out of sight. Both stay now, and the menus in Settings are no longer cut off.
+  - **窗口会留住键盘操作和右上角的 ×**：以前在好几个窗口里按 Tab 会跑到后面的页面，折叠起来的部分又到不了；关掉从菜单打开的窗口后，键盘位置也丢了；长窗口往下拉就看不到 ×。现在都会留住，设置里的菜单也不会被切掉。
+- **Rows that go on to the side say so**: on a small window the sources and quick filters above the pictures ended in the middle of a word. An arrow at the end shows that there is more and moves the row.
+  - **还有内容的横排会显示箭头**：窗口较小时，图片上方的来源和快速筛选会在字中间被切断。现在末端有箭头，点一下就能看到后面的。
+- **Dataset Maker's lists are in your language**: in Chinese its 14 drop-down lists showed English words, and none of them had an arrow. The two buttons over the picture were a magnifying glass each; they say "Full size" and "Always full size" now, and the project menu says why its entries are grey.
+  - **数据集制作页的下拉列表跟着语言走**：以前中文界面里的 14 个下拉列表都显示英文，也没有箭头。图片上的两个按钮原本都是放大镜，现在直接写“原图”和“每张都看原图”；项目菜单里的选项变灰时，也会说明原因。
+- **Only one kind of number while picking**: in selection mode the pictures you had not picked showed their place in the list, in the same corner where the picked ones show 1, 2, 3. They show it only under the mouse now.
+  - **选图时只有一种数字**：选择模式里，没选的图片会显示自己排第几，和已选图片的 1、2、3 在同一个角落。现在只有鼠标移上去才显示。
+- **Batch tag editing works in random order**: with the Gallery sorted randomly, editing the tags of everything in the filter ended in an error.
+  - **随机排序时也能批量改标签**：图库按随机排序时，对“筛选结果里的全部图片”批量改标签以前会报错。
+- **A search with commas finds what has every piece**: only the first piece was really looked for, so a pasted prompt brought up thousands of pictures, and "red eyes, blue hair" also showed everything else with red eyes. Now every piece between the commas must be found, each wherever it stands: the prompt, a character's prompt, the file name, the model, a description or a note. Copy a whole prompt into the search box and you get the picture it belongs to.
+  - **用逗号隔开的搜索，每一段都要符合**：以前其实只找第一段，贴一整段提示词会出来几千张图，“red eyes, blue hair”也会把其他红眼睛的图都列出来。现在逗号之间的每一段都必须找到，出现在哪里都可以：提示词、角色提示词、文件名、模型、描述或备注。把整段提示词贴进搜索框，就能找到那张图。
+- **Names with brackets are found however they are written**: `sparkle \(honkai: star rail\)` and `sparkle (honkai: star rail)` are the same name, but a search found only the pictures written the same way, and with backslashes none at all.
+  - **带括号的名字，两种写法都找得到**：`sparkle \(honkai: star rail\)` 和 `sparkle (honkai: star rail)` 是同一个名字，以前只找得到写法相同的图，带反斜杠时更是一张也没有。
+- **The search box's × clears the search in the Professional look**: it lay under the "?" beside it, so a click opened the search help instead.
+  - **专业外观的搜索框，点 × 会清除搜索**：以前它被旁边的“?”盖住，点下去打开的是搜索说明。
+- **The buttons of the "no matches" card stay inside it**: with a long search, or in English, they stuck out of the card on both sides.
+  - **“没有符合的图片”卡片里的按钮不再超出卡片**：搜索内容较长或界面是英文时，按钮以前会伸出卡片两侧。
 - **Automatic censoring uses the graphics card**: the bundled detector ran almost entirely on the processor on Windows, about 2 seconds a picture. It now runs on an NVIDIA card, about seven times faster. Every picture is checked twice there, and when the two answers differ the processor decides, so a graphics card error cannot leave a picture uncovered.
   - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快约七倍。每张图会在显卡上检测两次，两次结果不一致时改由处理器重算，显卡出错也不会让图片漏掉打码。
 - **No usage reports from the libraries either**: the library that runs `.pt` detection models told Google Analytics each time it was used (an id made from this computer's network card, the processor name and version numbers; no pictures, names or settings), and the official Windows build of ONNX Runtime reports usage events to Microsoft through Windows. The README said there was no telemetry, so both are switched off now, together with the same switch of the Hugging Face library.

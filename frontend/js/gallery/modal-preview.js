@@ -160,8 +160,9 @@ ${String(value)}`)
         this._initSectionToggles();
         window.SendToGenerator?.close?.();
         window.CollectedSource?.hide?.();
-        const summaryImage = this.images.find(image => image.id === imageId) || window.App?.AppState?.images?.find(image => image.id === imageId);
-        this.currentPreviewIndex = this.images.findIndex(image => image.id === imageId);
+        const listed = galleryPageList();
+        this.currentPreviewIndex = listed.findIndex(image => image.id === imageId);
+        const summaryImage = listed[this.currentPreviewIndex];
         this._currentPreviewId = imageId;
         // FLOW-03: bind the modal handoff row once (delegated). The row sends the
         // currently-previewed image into the next pipeline step.
@@ -512,9 +513,7 @@ ${String(value)}`)
     _showDetailsFailure(imageId, error) {
         const state = document.querySelector('#modal-loading-state');
         if (!state) return;
-        const reason = window.ServerWatch?.isNetworkFailure(error)
-            ? this._t('server.noAnswer', null, 'the program is not answering')
-            : formatUserError(error, '');
+        const reason = window.ServerWatch.reasonOf(error);
         const message = document.createElement('span');
         message.textContent = this._t('modal.loadFailedReason', { reason }, 'Could not load the details: {reason}');
         const retry = document.createElement('button');
@@ -623,11 +622,22 @@ ${String(value)}`)
         this._extractColorDistribution($('#modal-image'));
     },
 
-    openAdjacentPreview(direction) {
-        if (!this.images.length || this.currentPreviewIndex < 0) return;
-        const nextIndex = this.currentPreviewIndex + direction;
-        if (nextIndex < 0 || nextIndex >= this.images.length) return;
-        this.openPreview(this.images[nextIndex].id);
+    /** The neighbour in the page's order: the results, their next page once the loaded ones end, then the closest pictures. */
+    async openAdjacentPreview(direction) {
+        const from = this._currentPreviewId;
+        if (this.currentPreviewIndex < 0) return;
+        const neighbour = () => {
+            const list = galleryPageList();
+            // The list may have changed under the open preview (new pictures on top).
+            const place = list.findIndex((image) => image.id === from);
+            return list[(place < 0 ? this.currentPreviewIndex : place) + direction];
+        };
+        if (direction > 0 && !neighbour()) {
+            await window.loadMoreImages?.();
+            if (this._currentPreviewId !== from) return;
+        }
+        const next = neighbour();
+        if (next) this.openPreview(next.id);
     },
 
 });

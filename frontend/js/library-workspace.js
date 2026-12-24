@@ -241,8 +241,6 @@
                 window.updateAppFilters((filters) => {
                     filters.scope = 'library';
                 });
-            } else if (window.AppState && window.AppState.filters) {
-                window.AppState.filters.scope = 'library';
             }
         } catch (_e) { /* boot order */ }
     }
@@ -503,9 +501,6 @@
                 const ids = window.AppFilterAccess.getSelectedImageIds();
                 if (Array.isArray(ids)) return ids.map(Number).filter((n) => n > 0);
             }
-            const sel = window.AppState?.selectedIds;
-            if (sel instanceof Set) return Array.from(sel).map(Number).filter((n) => n > 0);
-            if (Array.isArray(sel)) return sel.map(Number).filter((n) => n > 0);
         } catch (_e) { /* ignore */ }
         return [];
     }
@@ -918,7 +913,6 @@
         // The default library's name and the chip titles are written by script,
         // so the i18n pass over the markup never reaches them.
         document.addEventListener('languageChanged', () => refreshEntryHome());
-        document.addEventListener('i18n-applied', () => refreshEntryHome());
         // The gallery sidebar's and Settings' entrances run the library menu's clear (rule 11).
         for (const id of ['btn-sidebar-clear-library', 'btn-settings-clear-library']) {
             document.getElementById(id)?.addEventListener('click', () => {

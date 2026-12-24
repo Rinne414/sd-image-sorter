@@ -23,7 +23,7 @@ import { expect, test, type Page } from '../fixtures/click-ledger'
  *       window.updateAutoSepActionUi           (@1465)
  *       window.executeAutoSeparateWithProgress (@1977)
  *     plus a DOMContentLoaded → initAutoSeparate boot. The nav entry
- *     `window._switchSortingSub('autosep')` lives in index.html (not here) and
+ *     `window._switchSortingSub('autosep')` lives in modules/sorting-sub.js (not here) and
  *     calls maybeAdoptAutoSepFiltersFromGallery.
  *
  * These pins lock the OBSERVABLE window-surface + workbench behavior a verbatim
@@ -56,7 +56,7 @@ type AutoSepWin = typeof window & {
   App: any
   // The 5 window.* exports = autosep.js's ENTIRE cross-module contract. Consumed
   // by app/filter-modal-data.js, app/filter-summary.js, app/selection.js,
-  // ui-refresh.js, and the index.html sorting-sub-tab nav.
+  // ui-refresh.js, and the sorting-sub-tab nav (modules/sorting-sub.js).
   updateAutoSepSummary: () => void
   invalidateAutoSepPreview: () => void
   maybeAdoptAutoSepFiltersFromGallery: () => boolean

@@ -57,9 +57,7 @@ test('VLM captioning with nothing selected asks first, with the count and the co
   await page.route('**/api/images?**', (route) =>
     route.fulfill({ json: { images: [image], total: 1, has_more: false, next_cursor: null } }))
   let batchPosts = 0
-  await page.route('**/api/images/selection-token', async (route) => {
-    await route.fulfill({ json: { selection_token: 'e2e', total_estimate: 4321, exact_total: true, chunk_size: 2000 } })
-  })
+  await page.route('**/api/images/count', (route) => route.fulfill({ json: { count: 4321, exact: true } }))
   await page.route('**/api/vlm/caption-batch', async (route) => {
     if (route.request().method() !== 'POST') return route.continue()
     batchPosts += 1

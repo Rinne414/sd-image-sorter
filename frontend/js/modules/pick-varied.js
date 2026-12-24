@@ -72,7 +72,7 @@
             );
             return;
         }
-        await global.GalleryPin?.open?.(picked, { source: 'varied' });
+        if (!await global.GalleryPin.open(picked, { source: 'varied' })) return;
         const leftOut = Number(result.not_indexed || 0);
         api.showToast?.(
             leftOut > 0

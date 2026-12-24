@@ -82,17 +82,23 @@
     overflow: hidden;
     gap: 8px;
 }
+/* With pictures in the set, the ways to add more are one toolbar row of equal
+   height: the cards give up their frames, so no button stands alone in a box. */
 #view-dataset .dataset-maker[data-active-tab="import"] .dataset-tab-import-content:has(.dataset-import-gallery:not([hidden])) .dataset-import-actions {
     flex: 0 0 auto;
-    grid-template-columns: minmax(180px, 0.48fr) minmax(360px, 1.2fr) minmax(160px, 0.38fr);
+    grid-template-columns: auto minmax(360px, 1fr) auto;
     grid-template-areas: "gallery folder audit";
     gap: 8px;
 }
 #view-dataset .dataset-maker[data-active-tab="import"] .dataset-tab-import-content:has(.dataset-import-gallery:not([hidden])) .dataset-import-card {
-    padding: 6px 8px;
-    gap: 4px;
-    border-radius: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
     box-shadow: none;
+}
+#view-dataset .dataset-maker[data-active-tab="import"] .dataset-tab-import-content:has(.dataset-import-gallery:not([hidden])) .dataset-import-card > .btn {
+    flex: 1 1 auto;
 }
 #view-dataset .dataset-maker[data-active-tab="import"] .dataset-tab-import-content:has(.dataset-import-gallery:not([hidden])) .dataset-import-card-copy,
 #view-dataset .dataset-maker[data-active-tab="import"] .dataset-tab-import-content:has(.dataset-import-gallery:not([hidden])) .dataset-import-card-benefits,
@@ -236,6 +242,13 @@
     align-items: stretch;
     gap: 12px;
 }
+/* No pictures yet, so nothing to check: the two cards share one row and one
+   height instead of leaving a hole where the third would stand. The left one
+   holds one sentence and one button, so it is only as wide as those need. */
+.dataset-import-actions:has(> .dataset-import-card-audit[hidden]) {
+    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
+    grid-template-areas: "gallery folder";
+}
 .dataset-import-card {
     display: flex;
     min-width: 0;
@@ -285,10 +298,10 @@
     line-height: 1.45;
 }
 .dataset-import-card-benefits {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin: 8px 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 20px;
+    margin: 0 0 auto;
     padding: 0;
     list-style: none;
 }
@@ -306,9 +319,6 @@
     margin-right: 6px;
     color: var(--accent-primary);
     font-weight: 800;
-}
-.dataset-import-card-folder .dataset-folder-bar {
-    min-height: 78px;
 }
 .dataset-import-actions .btn-large {
     min-height: 50px;
@@ -331,6 +341,10 @@
     justify-self: stretch;
     white-space: nowrap;
 }
+/* The place the folder list opens in: without it, no empty second line. */
+.dataset-folder-browser-host:empty {
+    display: none;
+}
 .dataset-folder-bar-icon { font-size: 16px; flex-shrink: 0; }
 .dataset-folder-bar .form-input {
     flex: 1 1 auto;
@@ -345,7 +359,7 @@
 .dataset-folder-bar-subfolder {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 8px;
     font-size: 12px;
     color: var(--text-secondary);
     white-space: nowrap;
@@ -412,6 +426,10 @@
     text-overflow: ellipsis;
 }
 
+.dataset-folder-import-status:empty {
+    display: none;
+}
+
 .dataset-folder-import-status-row [hidden] {
     display: none !important;
 }
@@ -420,7 +438,7 @@
    at 1920x1080 for one line of text. */
 .dataset-dropzone {
     flex: 0 0 auto;
-    min-height: clamp(180px, 20vh, 240px);
+    min-height: clamp(180px, calc(20 * var(--ui-vh)), 240px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -479,7 +497,6 @@
     padding-left: 18px;
 }
 .dataset-sidecar-source-status {
-    margin-left: auto;
     color: var(--text-secondary);
     font-size: 12px;
 }
@@ -493,12 +510,11 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px;
-    padding: 8px 0;
+    /* 4px: level with the pictures below, whose grid keeps that much room for
+       the frame of a chosen one. Only the grid scrolls, so this row needs no
+       surface of its own. */
+    padding: 8px 4px;
     flex-shrink: 0;
-    position: sticky;
-    top: 0;
-    z-index: 4;
-    background: var(--surface-0, #1C1C1C);
 }
 .dataset-import-gallery-actions {
     display: flex;
@@ -639,10 +655,17 @@
     height: 24px;
     border: 0;
     border-radius: 50%;
+    display: grid;
+    place-items: center;
+    padding: 0;
     background: rgba(28, 28, 28, 0.82);
     color: var(--text-primary);
     cursor: pointer;
     line-height: 1;
+}
+.dataset-import-gallery-grid .import-thumb-remove .icon {
+    width: 13px;
+    height: 13px;
 }
 .dataset-import-gallery-grid .import-thumb-remove:hover {
     background: rgba(var(--danger-rgb), 0.86);
@@ -669,8 +692,8 @@
 }
 
 .dataset-audit-modal-card {
-    width: min(860px, calc(100vw - 28px));
-    max-height: min(760px, calc(100vh - 40px));
+    width: min(860px, calc(var(--ui-viewport-width) - 28px));
+    max-height: min(760px, calc(var(--ui-viewport-height) - 40px));
     overflow: auto;
 }
 .dataset-modal-head {
@@ -1537,18 +1560,22 @@ button.dataset-readiness-issue.severity-blocker:hover {
     gap: 4px;
     z-index: 2;
 }
-.dataset-fullres-btn {
-    font-size: 14px;
-    padding: 2px 6px;
-    min-width: unset;
-    opacity: 0.7;
-    background: rgba(0,0,0,0.4);
-    border-radius: 4px;
+/* They lie on the picture, which can be white. */
+#view-dataset .dataset-fullres-bar .btn.dataset-fullres-btn {
+    gap: 6px;
+    min-height: 0;
+    padding: 4px 9px;
+    border-color: rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    background: rgba(16, 16, 16, 0.78);
+    color: #fff;
+    font-size: 12px;
 }
-.dataset-fullres-btn:hover { opacity: 1; }
-.dataset-fullres-btn.active {
-    opacity: 1;
-    outline: 1.5px solid var(--accent-secondary);
+#view-dataset .dataset-fullres-bar .btn.dataset-fullres-btn:hover { background: rgba(48, 48, 48, 0.9); }
+#view-dataset .dataset-fullres-bar .btn.dataset-fullres-btn[aria-pressed="true"] {
+    border-color: transparent;
+    background: #f2f2f2;
+    color: #141414;
 }
 .dataset-editor-image-wrap { position: relative; }
 

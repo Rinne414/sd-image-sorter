@@ -209,9 +209,6 @@
         window.addEventListener('languagechange', () => {
             refreshZenButton();
         });
-        document.addEventListener('i18n-applied', () => {
-            refreshZenButton();
-        });
         document.addEventListener('languageChanged', () => {
             refreshZenButton();
         });

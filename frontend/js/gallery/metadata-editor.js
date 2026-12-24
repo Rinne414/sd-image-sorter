@@ -173,7 +173,7 @@ Object.assign(window.Gallery, {
     },
 
     _updateGalleryCardInPlace(imageId, updatedImage) {
-        const card = document.querySelector(`#gallery-grid .gallery-item[data-id="${imageId}"]`);
+        const card = document.querySelector(`#view-gallery .gallery-item[data-id="${imageId}"]`);
         if (!card) return;
 
         // Update prompt text if visible

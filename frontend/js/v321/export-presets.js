@@ -24,6 +24,7 @@ Object.assign(window.V321Integration, {
             const data = await r.json();
             this.presets = data.presets || [];
             this.renderPresetGrid();
+            document.addEventListener('languageChanged', () => this.renderPresetGrid());
         } catch (e) {
             console.warn('Failed to load export presets', e);
         }

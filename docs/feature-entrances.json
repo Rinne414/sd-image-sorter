@@ -2087,6 +2087,17 @@
       ]
     },
     {
+      "id": "gallery.closest",
+      "area": "gallery",
+      "en": "The closest pictures under the exact results of a word search: each word is read by itself in the tags and prompts, in Chinese, Japanese or English, best first, and all with every word open as one set",
+      "zh": "文字搜索的结果下面接着显示最接近的图片：每个词分别到标签和提示词里找，中文、日文、英文都可以，最接近的在前；每个词都有的可以当成一组打开",
+      "classic": [
+        "#gallery-closest-open",
+        "#gallery-closest-more",
+        "#gallery-closest-retry"
+      ]
+    },
+    {
       "id": "gallery.describe-search",
       "area": "gallery",
       "en": "Search by meaning instead: when a word search finds nothing, the same words find the closest pictures by meaning and open them as a set",

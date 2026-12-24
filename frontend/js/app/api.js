@@ -21,6 +21,9 @@ function _libraryFetchHeaders(extra) {
     return headers;
 }
 
+/** One empty list, so "nothing yet" is the same list every time it is asked for. */
+const NO_PICTURES = Object.freeze([]);
+
 const API = {
     async get(endpoint, options = {}) {
         const { signal, requestKey } = options;
@@ -315,8 +318,11 @@ const API = {
     },
 
     async createSelectionToken(filters = {}, chunkSize = FILTERED_SELECTION_CHUNK_SIZE, options = {}) {
+        const request = buildSelectionFilterRequest(filters);
         const payload = {
-            ...buildSelectionFilterRequest(filters),
+            ...request,
+            // A token is read page by page, so it needs an order that stays: random has none.
+            sortBy: request.sortBy === 'random' ? 'newest' : request.sortBy,
             chunkSize,
         };
         if (Array.isArray(options.excludedImageIds) && options.excludedImageIds.length > 0) {
@@ -331,6 +337,15 @@ const API = {
         params.set('offset', String(offset));
         params.set('limit', String(limit));
         return this.get(`/api/images/selection-chunk?${params.toString()}`);
+    },
+
+    /** Which of these pictures the filters still find. */
+    async stillFound(filters, imageIds) {
+        const answer = await this.post('/api/images/selection-check', {
+            filters: buildSelectionFilterRequest(filters),
+            image_ids: imageIds,
+        });
+        return normalizeSelectionImageIds(answer.image_ids);
     },
 
     async getSelectionData(imageIds) {
@@ -475,15 +490,16 @@ const API = {
     _thumbVersionCache: null,
 
     _getThumbnailVersion(id) {
-        const images = AppState.images;
-        if (!Array.isArray(images) || images.length === 0) return '';
+        const images = AppState.images || NO_PICTURES;
+        const closest = window.GalleryClosest?.pictures() || NO_PICTURES;
         // Gallery refreshes replace AppState.images with a new array, so the
         // array identity (plus length, guarding in-place appends) is a cheap
-        // staleness key for the id → mtime lookup map.
+        // staleness key for the id → mtime lookup map. The closest pictures
+        // under the results come as a new array too.
         let cache = this._thumbVersionCache;
-        if (!cache || cache.source !== images || cache.size !== images.length) {
+        if (!cache || cache.source !== images || cache.size !== images.length || cache.closest !== closest) {
             const map = new Map();
-            for (const image of images) {
+            for (const image of [...images, ...closest]) {
                 if (image?.id == null) continue;
                 let version = image.source_mtime_ns ?? image.source_file_mtime;
                 // A video's frame arrives once ffmpeg has read it: a new URL
@@ -491,7 +507,7 @@ const API = {
                 if (image.media_type === 'video' && version != null) version = `${version}-${image.video_probe_state || ''}`;
                 if (version != null && version !== '') map.set(Number(image.id), String(version));
             }
-            cache = { source: images, size: images.length, map };
+            cache = { source: images, size: images.length, closest, map };
             this._thumbVersionCache = cache;
         }
         return cache.map.get(Number(id)) || '';

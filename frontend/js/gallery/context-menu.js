@@ -51,13 +51,7 @@ Object.assign(window.Gallery, {
 
         const items = [
             { label: t('gallery.contextPreview', 'Preview'), icon: 'i-eye', action: () => this.openPreview(image.id) },
-            { label: isSelected ? t('gallery.contextDeselectImage', 'Deselect Image') : t('gallery.contextSelectImage', 'Select Image'), icon: isSelected ? 'i-close' : 'i-check', action: () => {
-                if (tokenActive) {
-                    this.toggleSelection(image.id);
-                    return;
-                }
-                this._setContextImageSelection(image.id, !isSelected);
-            } },
+            { label: isSelected ? t('gallery.contextDeselectImage', 'Deselect Image') : t('gallery.contextSelectImage', 'Select Image'), icon: isSelected ? 'i-close' : 'i-check', action: () => this._setContextImageSelection(image.id, !isSelected) },
             { type: 'separator' },
             { label: t('gallery.contextCopyTags', 'Copy Tags'), icon: 'i-tag', action: async () => {
                 const copy = window.TagCategoryCopy;

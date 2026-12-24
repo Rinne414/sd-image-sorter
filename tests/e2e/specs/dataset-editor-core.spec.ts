@@ -113,7 +113,12 @@ test('_setActive fills the editor, highlights the queue item, and updates the di
   await expect(page.locator('#dataset-editor-textarea')).toHaveValue('1girl, smile')
   await expect(page.locator('#dataset-editor-filename')).toHaveText('core-a.png')
   // Base _setActive injects the full-res button bar exactly once.
-  await expect(page.locator('#dataset-editor-image-wrap .dataset-fullres-bar .dataset-fullres-btn')).toHaveCount(2)
+  const fullSize = page.locator('#dataset-editor-image-wrap .dataset-fullres-bar .dataset-fullres-btn')
+  await expect(fullSize).toHaveText(['Full size', 'Always full size'])
+  await fullSize.nth(1).click()
+  await expect(fullSize.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await fullSize.nth(1).click()
+  await expect(fullSize.nth(1)).toHaveAttribute('aria-pressed', 'false')
   // 701 has no manual edit — the diff indicator stays hidden.
   await expect(page.locator('#dataset-caption-diff')).toBeHidden()
   await expect(page.locator('#dataset-queue-list .dataset-queue-item.active')).toHaveAttribute('data-image-id', '701')

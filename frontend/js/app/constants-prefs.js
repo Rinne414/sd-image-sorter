@@ -184,7 +184,6 @@ const TAG_ADVANCED_OPEN_KEY = 'sd-image-sorter-tag-advanced-open';
 const UI_SCALE_STORAGE_KEY = 'ui_scale_v1';
 const TAGGER_DEFAULTS_STORAGE_KEY = 'sd-image-sorter-tagger-defaults-v1';
 const ARTIST_DEFAULTS_STORAGE_KEY = 'sd-image-sorter-artist-defaults-v1';
-const FILTERED_SELECTION_CONFIRM_THRESHOLD = 10000;
 const FILTERED_SELECTION_CHUNK_SIZE = 2000;
 const EXPORT_PREVIEW_MAX_IMAGES = 2000;
 const EXPORT_PREVIEW_MAX_CHARS = 200000;

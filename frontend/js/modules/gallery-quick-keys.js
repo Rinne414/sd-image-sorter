@@ -28,7 +28,7 @@
 
     /** The first picture whose top edge is on screen (the grid may be scrolled). */
     function firstTileOnScreen() {
-        const tiles = [...document.querySelectorAll('#gallery-grid .gallery-item')];
+        const tiles = [...document.querySelectorAll('#view-gallery .gallery-item')];
         return tiles.find((tile) => {
             const box = tile.getBoundingClientRect();
             return box.width > 0 && box.bottom > 80 && box.top < window.innerHeight;

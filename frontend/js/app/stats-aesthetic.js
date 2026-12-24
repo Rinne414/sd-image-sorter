@@ -119,7 +119,14 @@ let _lastGeneratorTabCounts = null;
 
 function renderGeneratorTabCounts(genCounts, total, { resolving = false, filtered = false, title = '' } = {}) {
     _lastGeneratorTabCounts = { genCounts, total, state: { resolving, filtered, title } };
-    const counts = genCounts || {};
+    // Pictures that match every typed word, listed under the exact results.
+    const everyWord = window.GalleryClosest?.everyWordBySource() || {};
+    const counts = { ...genCounts };
+    let all = total;
+    Object.entries(everyWord).forEach(([gen, count]) => {
+        counts[gen] = (counts[gen] || 0) + count;
+        all += count;
+    });
     const libraryCounts = AppState.analytics?.generatorCounts || {};
     const resolvingTitle = appT(GENERATOR_TAB_RESOLVING_TITLE_KEY, GENERATOR_TAB_RESOLVING_TITLE);
     const badgeTitle = (count, libraryCount) => {
@@ -135,8 +142,8 @@ function renderGeneratorTabCounts(genCounts, total, { resolving = false, filtere
 
     const countAll = $('#count-all');
     if (countAll) {
-        countAll.textContent = String(total);
-        countAll.title = badgeTitle(total, AppState.analytics?.totalImages ?? total);
+        countAll.textContent = String(all);
+        countAll.title = badgeTitle(all, AppState.analytics?.totalImages ?? all);
     }
 
     ['nai', 'comfyui', 'forge', 'webui', 'unknown'].forEach(gen => {
@@ -172,7 +179,6 @@ function renderGeneratorTabCounts(genCounts, total, { resolving = false, filtere
     if (othersTab) othersTab.title = othersHint;
     // Before the library statistics arrive nothing is known to be empty.
     markEmptyGeneratorTabs(libraryCounts, resolving || !AppState.analytics?.generatorCounts);
-    syncGeneratorRailOverflow();
 }
 
 /**
@@ -192,12 +198,14 @@ function markEmptyGeneratorTabs(libraryCounts, resolving) {
     });
 }
 
-// The tab hints are text written by script: write them again in the new language.
-document.addEventListener('languageChanged', () => {
+/** The tabs once more: in a new language, or with the pictures now listed under the exact results. */
+function renderGeneratorTabCountsAgain() {
     if (_lastGeneratorTabCounts) {
         renderGeneratorTabCounts(_lastGeneratorTabCounts.genCounts, _lastGeneratorTabCounts.total, _lastGeneratorTabCounts.state);
     }
-});
+}
+
+document.addEventListener('languageChanged', renderGeneratorTabCountsAgain);
 
 // The tabs count what the current filters leave, so each one shows what
 // clicking it would show. The generator filters themselves are left out (the
@@ -360,6 +368,22 @@ function updateAestheticUi(nextState) {
 
 function refreshAestheticUi() {
     renderAestheticUi(_aestheticUiState);
+    renderAestheticSortOption();
+}
+
+/** The Gallery's order "Aesthetic Score" says how many pictures have one. */
+function renderAestheticSortOption() {
+    const option = $('#gallery-sort')?.querySelector('option[value="aesthetic"]');
+    const scored = _aestheticStatus.scored_count;
+    if (!option || scored === undefined) return; // not asked yet
+    option.disabled = !_aestheticStatus.available && scored === 0;
+    if (option.disabled) {
+        option.textContent = appT('sort.aestheticDisabled', 'Aesthetic Score (unavailable)');
+    } else if (scored === 0) {
+        option.textContent = appT('sort.aestheticNoScores', 'Aesthetic Score (no scores yet - score from AI Tag)');
+    } else {
+        option.textContent = appT('sort.aestheticScored', 'Aesthetic Score ({count} scored)', { count: scored.toLocaleString() });
+    }
 }
 
 async function readAestheticStatus() {
@@ -392,25 +416,6 @@ async function readAestheticStatus() {
 function publishAestheticStatus(status) {
     _aestheticStatus = { ...status };
     refreshAestheticUi();
-
-    // Update sort dropdown option availability
-    const sortDropdown = $('#gallery-sort');
-    if (sortDropdown) {
-        const aestheticOption = sortDropdown.querySelector('option[value="aesthetic"]');
-        if (aestheticOption) {
-            if (!_aestheticStatus.available && _aestheticStatus.scored_count === 0) {
-                aestheticOption.disabled = true;
-                aestheticOption.textContent = appT('sort.aestheticDisabled', 'Aesthetic Score (unavailable)');
-            } else if (_aestheticStatus.scored_count === 0) {
-                aestheticOption.disabled = false;
-                aestheticOption.textContent = appT('sort.aestheticNoScores', 'Aesthetic Score (no scores yet - score from AI Tag)');
-            } else {
-                aestheticOption.disabled = false;
-                aestheticOption.textContent = appT('sort.aesthetic', 'Aesthetic Score') +
-                    ` (${_aestheticStatus.scored_count} scored)`;
-            }
-        }
-    }
     return { ..._aestheticStatus };
 }
 

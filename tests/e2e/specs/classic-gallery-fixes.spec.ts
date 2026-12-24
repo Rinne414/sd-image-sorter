@@ -73,7 +73,7 @@ for (const lang of ['en', 'zh-CN'] as const) {
     expect(Math.abs(tools!.y - box!.y)).toBeLessThan(box!.height)
     await expect(page.locator('.media-quick-btn[data-media="video"]')).toBeInViewport()
     await expect(page.locator('#gallery-sort')).toBeInViewport()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   })
 
   // The row reads its own width (sidebar, language, a video library): it used to
@@ -92,7 +92,7 @@ for (const lang of ['en', 'zh-CN'] as const) {
           return {
             oneLine: Math.abs(rect('.gallery-search-tools').top - rect('.gallery-search-box').top) < rect('.gallery-search-box').height,
             sortInView: rect('#gallery-sort').right <= innerWidth,
-            pageOverflow: document.documentElement.scrollWidth - innerWidth > 0,
+            pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth > 0,
             // the chips scroll only as the last step: at 1280 (font metrics decide), never wider
             chipsScroll: chips.scrollWidth > chips.clientWidth,
           }

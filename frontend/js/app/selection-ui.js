@@ -64,18 +64,15 @@ function updateSelectionUI() {
         filterSidebar.classList.toggle('selection-mode', selectionPanelVisible);
     }
 
+    const nothingMatches = (AppState.pagination.total || 0) === 0 && !window.GalleryClosest?.everyWord();
     const selectAllBtn = $('#btn-select-all');
     if (selectAllBtn) {
-        selectAllBtn.disabled = tokenRefreshPending
-            || !selectionPanelVisible
-            || (AppState.pagination.total || 0) === 0;
+        selectAllBtn.disabled = tokenRefreshPending || !selectionPanelVisible || nothingMatches;
     }
 
     const invertFilteredBtn = $('#btn-invert-selection-filtered');
     if (invertFilteredBtn) {
-        invertFilteredBtn.disabled = tokenRefreshPending
-            || !selectionPanelVisible
-            || (AppState.pagination.total || 0) === 0;
+        invertFilteredBtn.disabled = tokenRefreshPending || !selectionPanelVisible || nothingMatches;
     }
 
     const clearSelectionBtn = $('#btn-clear-selection');

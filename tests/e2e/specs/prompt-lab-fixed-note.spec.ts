@@ -51,7 +51,7 @@ test('Generate from fixed slots says the prompt has no random part', async ({ pa
     await resizeAndSettleUiScale(page, viewport)
     await note.scrollIntoViewIfNeeded()
     await expect(note).toBeInViewport()
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
     expect(overflow).toBe(0)
     await page.screenshot({ path: `${SHOT_DIR}/promptlab-fixed-note-${viewport.width}.png` })
   }

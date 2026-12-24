@@ -156,9 +156,7 @@
 
         /** A refresh the user asked for failed: say why, and offer another try. */
         _explainRefreshFailure(error) {
-            const reason = window.ServerWatch?.isNetworkFailure(error)
-                ? t('server.noAnswer', 'the program is not answering')
-                : (typeof formatUserError === 'function' ? formatUserError(error) : String(error?.message || error));
+            const reason = window.ServerWatch.reasonOf(error);
             appRef().showToast?.(
                 t('folders.refreshFailed', 'Could not refresh the folders: {reason}', { reason }),
                 'error',

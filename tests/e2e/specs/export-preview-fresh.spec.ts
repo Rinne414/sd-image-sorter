@@ -262,10 +262,52 @@ test('an option change re-renders pictures beyond the first 50 too', async ({ pa
   expect(await captionOf(page, deep)).toContain('long_hair')
 })
 
+test('after typing in a caption the first click on another picture opens it, and Tab goes on from there', async ({ page }) => {
+  await selectFixtureAndOpenExport(page)
+  await renderPreview(page)
+  const field = page.locator('.export-preview-main-textarea')
+  const rows = page.locator('#export-preview-list .export-preview-queue-item')
+  const first = await rows.nth(0).getAttribute('data-image-id')
+  const third = await rows.nth(2).getAttribute('data-image-id')
+
+  await field.focus()
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.type('new_word_one, ')
+  // Leaving the field used to build the whole preview anew: the row under the
+  // mouse was gone before the button came up, and its click with it.
+  const box = (await rows.nth(2).boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await expect(page.locator(`.export-preview-queue-item[data-image-id="${first}"]`)).toHaveClass(/edited/)
+  await page.mouse.up()
+  await expect(page.locator(`.export-preview-queue-item[data-image-id="${third}"]`)).toHaveClass(/active/)
+  await expect(page.locator(`.export-preview-queue-item[data-image-id="${first}"] small`)).toHaveText('Edited')
+
+  await field.focus()
+  await page.keyboard.press('Control+Home')
+  await page.keyboard.type('new_word_two, ')
+  await page.keyboard.press('Tab')
+  const chip = page.locator('.export-preview-token').first()
+  await expect(chip).toBeFocused()
+  await expect(chip).toContainText('new_word_two')
+  await expect(page.locator('.export-preview-current-meta em')).toBeVisible()
+})
+
+test('the rows of the list stand one under the other', async ({ page }) => {
+  await selectFixtureAndOpenExport(page)
+  await renderPreview(page)
+  const overlaps = await page.evaluate(() => {
+    const boxes = [...document.querySelectorAll('#export-preview-list .export-preview-queue-item')].map((row) => row.getBoundingClientRect())
+    return boxes.slice(1).filter((box, i) => box.top < boxes[i].bottom - 0.5).length
+  })
+  expect(overlaps).toBe(0)
+})
+
 test('clicking a picture deep in the list keeps the list where it was', async ({ page }) => {
   await selectFixtureAndOpenExport(page)
   await renderPreview(page)
   await captionOf(page, await idAtPosition(page, DEEP))
+  await page.locator('#export-preview-list').evaluate((list) => list.scrollIntoView({ block: 'center' }))
   const before = await page.evaluate(() => (window as any).V321Integration._queueScrollContainer.scrollTop)
   expect(before).toBeGreaterThan(0)
   const next = await page.evaluate((i) => {

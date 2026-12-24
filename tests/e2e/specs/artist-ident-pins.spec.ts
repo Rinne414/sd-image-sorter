@@ -546,7 +546,7 @@ test('loadStats clears stale artist cards after a failed refresh', async ({ page
       return {
         artistActive: Boolean(view?.classList.contains('active')),
         galleryHidden: gallery ? getComputedStyle(gallery).display === 'none' : false,
-        pageOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        pageOverflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         viewOverflowX: view ? view.scrollWidth - view.clientWidth : -1,
         gridVisible: Boolean(gridRect && gridRect.width > 0 && gridRect.height > 0),
         failureVisible: Boolean(grid?.textContent?.includes('Failed to load stats')),
@@ -1439,7 +1439,7 @@ test('the vocabulary lookup answers "is my artist supported?" before a run is st
         inputWidth: inputRect?.width ?? 0,
         buttonWidth: buttonRect?.width ?? 0,
         overlaps: !!(inputRect && buttonRect && inputRect.right > buttonRect.left + 1),
-        pageOverflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        pageOverflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       }
     })
     expect(geometry.sectionVisible, `${viewport.width}x${viewport.height}`).toBe(true)

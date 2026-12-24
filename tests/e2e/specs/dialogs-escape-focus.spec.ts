@@ -92,4 +92,10 @@ test('the Privacy Tools preview takes focus, closes on Escape and hands focus ba
   await page.locator('#reader-tool-tab-obfuscation').click()
   await expectEscapeAndFocus(page, 'obfuscate-preview-modal', () => page.evaluate(
     (src) => (window as any).ImageObfuscator._openPreview(src, 0), PNG_1PX))
+
+  // From a picture in the list, with the keyboard alone, and back to that picture.
+  await page.locator('#obfuscate-file-input').setInputFiles({ name: 'small.png', mimeType: 'image/png', buffer: Buffer.from(PNG_1PX.split(',')[1], 'base64') })
+  const thumb = page.locator('.obfuscate-item .obfuscate-thumb').first()
+  await expect(thumb).toHaveAccessibleName('Look at small large')
+  await expectEscapeAndFocus(page, 'obfuscate-preview-modal', () => page.keyboard.press('Enter'), '.obfuscate-item .obfuscate-thumb')
 })

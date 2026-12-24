@@ -61,7 +61,7 @@ async function expectChipsFitTheirPanel(page: Page) {
         const scale = chip.getBoundingClientRect().width / chip.offsetWidth || 1
         return chip.offsetWidth > range.getBoundingClientRect().width / scale + frame + 1
       }).length,
-      pageOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      pageOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       // Each subheading sits as close to its controls as the other one does.
       headingGaps: [...document.querySelectorAll('#filter-modal .anime-aesthetic-heading')].map((heading) => {
         const next = heading.nextElementSibling!.getBoundingClientRect()

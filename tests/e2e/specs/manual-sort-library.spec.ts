@@ -73,7 +73,7 @@ test('a saved sort of another library says so and asks before resuming', async (
       await resizeAndSettleUiScale(page, viewport)
       await expect(line).toBeInViewport()
       await expect(page.locator('#btn-resume-sorting')).toBeInViewport()
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+      const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
       expect(overflow).toBe(0)
       await page.screenshot({ path: `${SHOT_DIR}/sort-library-banner-${viewport.width}.png` })
     }

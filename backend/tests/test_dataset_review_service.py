@@ -1745,7 +1745,7 @@ def test_sidecar_metadata_dependency_reports_only_persisted_extraction_evidence(
         if row["provider"] == "metadata_provenance"
     )
     assert provider["status"] == "available"
-    assert "saved sidecar fallback evidence" in provider["reason_en"].lower()
+    assert "came from a file beside it" in provider["reason_en"]
 
 
 def test_sidecar_metadata_dependency_marks_legacy_records_partial_without_guessing(
@@ -1805,7 +1805,7 @@ def test_sidecar_metadata_dependency_marks_legacy_records_partial_without_guessi
     )
     assert provider["status"] == "partial"
     assert "1" in provider["reason_en"]
-    assert "unevaluated" in provider["reason_en"].lower()
+    assert "it is not known whether" in provider["reason_en"]
     rendered = json.dumps(body).lower()
     assert "embedded" not in rendered
     assert "clean" not in rendered

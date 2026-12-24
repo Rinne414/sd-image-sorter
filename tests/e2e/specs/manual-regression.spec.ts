@@ -1312,7 +1312,7 @@ test('filtered gallery selection should clear when gallery filters change', asyn
   })
 })
 
-test('filtered gallery selection should drop offscreen IDs when switching to visible selection', async ({ page }) => {
+test('one more picture after a filtered selection keeps the others and says the wide scope', async ({ page }) => {
   await openMainPage(page)
 
   const state = await page.evaluate(() => {
@@ -1339,14 +1339,15 @@ test('filtered gallery selection should drop offscreen IDs when switching to vis
     return {
       selectedIds: Array.from(app.AppState.selectedIds).sort((a: any, b: any) => Number(a) - Number(b)),
       selectionScope: app.AppState.selectionScope,
-      selectionFilterKey: app.AppState.selectionFilterKey,
+      isOfThisFilter: app.AppState.selectionFilterKey === app.getSelectionFilterCacheKey(app.AppState.filters),
     }
   })
 
+  // Never a name that is narrower than what is selected: "visible" with a picture that is not on the page.
   expect(state).toEqual({
-    selectedIds: [123456],
-    selectionScope: 'visible',
-    selectionFilterKey: null,
+    selectedIds: [123456, 987654321],
+    selectionScope: 'filtered',
+    isOfThisFilter: true,
   })
 })
 
@@ -1485,12 +1486,9 @@ test('censor settings should open, explain model roles, and allow typing the pro
   await page.locator('#btn-open-detect-modal').click()
   await expect(page.locator('#detect-modal.visible')).toBeVisible()
 
-  await expect.poll(async () => {
-    return (await page.locator('#censor-capability-panel').textContent()) || ''
-  }, { timeout: 15000 }).toMatch(/Built-in NSFW body-part classes/)
-  await expect.poll(async () => {
-    return (await page.locator('#censor-capability-panel').textContent()) || ''
-  }, { timeout: 15000 }).toMatch(/Prompt-guided segmentation/)
+  const detectors = page.locator('#censor-capability-panel')
+  await expect(detectors).toContainText(/finds private parts/i, { timeout: 15000 })
+  await expect(detectors).toContainText('Finds what you describe in words')
 
   const promptInput = page.locator('#censor-text-prompt')
   await promptInput.evaluate((node) => {
@@ -1508,15 +1506,14 @@ test('censor settings should open, explain model roles, and allow typing the pro
   await expect(promptHelp).toContainText(/SAM3|精细工具|暂时跑不了 SAM3/i)
 
   await page.selectOption('#censor-model-type', 'nudenet')
-  await expect(page.locator('#censor-simple-guide')).toContainText('NudeNet')
-  await expect(page.locator('#censor-simple-guide')).toContainText('no prompt, no custom labels')
+  await expect(page.locator('#censor-target-region-help')).toHaveText('Only the parts you tick are censored.')
 
   await page.locator('#censor-model-file').evaluate((node) => {
     const details = node.closest('details') as HTMLDetailsElement | null
     if (details) details.open = true
   })
   const defaultOptionTexts = await page.locator('#censor-model-file option').allTextContents()
-  const hasAdvancedModelOptionBeforeToggle = defaultOptionTexts.some((text) => text.includes('Advanced test only'))
+  const hasAdvancedModelOptionBeforeToggle = defaultOptionTexts.some((text) => text.includes('For tests only'))
   expect(hasAdvancedModelOptionBeforeToggle).toBeFalsy()
   await page.locator('#censor-show-advanced-models').evaluate((node) => {
     const input = node as HTMLInputElement
@@ -1525,26 +1522,26 @@ test('censor settings should open, explain model roles, and allow typing the pro
   })
   const advancedHelp = page.locator('#censor-advanced-models-help')
   const advancedOptionTexts = await page.locator('#censor-model-file option').allTextContents()
-  const hasAdvancedModelOption = advancedOptionTexts.some((text) => text.includes('Advanced test only'))
+  const hasAdvancedModelOption = advancedOptionTexts.some((text) => text.includes('For tests only'))
 
   if (!hasAdvancedModelOption) {
-    await expect(advancedHelp).toContainText(/No extra general YOLO compatibility models were found locally|本地没有额外的通用 YOLO 兼容模型/i)
+    await expect(advancedHelp).toHaveText('No other local models on this computer.')
     return
   }
 
-  await expect(advancedHelp).toContainText(/advanced fixed-class YOLO|segmentation experiments/i)
+  await expect(advancedHelp).toContainText('Models for everyday objects also listed')
 
   const generalModelPath = await page.locator('#censor-model-file option').evaluateAll((options) => {
-    const match = options.find((option) => option.textContent?.includes('Advanced test only'))
+    const match = options.find((option) => option.textContent?.includes('For tests only'))
     return match?.getAttribute('value') || null
   })
 
   expect(generalModelPath).toBeTruthy()
   await page.selectOption('#censor-model-type', 'legacy')
   await page.selectOption('#censor-model-file', String(generalModelPath))
-  await expect(page.locator('#censor-simple-guide')).toContainText('general fixed-class segmentation model')
+  await expect(detectors).toContainText('Everyday objects')
   await expect(page.locator('#censor-target-region-group')).toBeVisible()
-  await expect(page.locator('#censor-target-region-help')).toContainText(/switches back to the recommended privacy detector|Wenaka and NudeNet privacy classes|换回推荐的隐私检测模型/i)
+  await expect(page.locator('#censor-target-region-help')).toContainText('uses the recommended model instead')
   await expect(page.locator('.target-region-check').first()).toBeEnabled()
 })
 
@@ -1811,7 +1808,7 @@ test('gallery folder tree stays usable above the selection footer on supported d
         return {
           viewportWidth: window.innerWidth,
           viewportHeight: window.innerHeight,
-          horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
           sidebarTop: sidebarBox.top,
           sidebarBottom: sidebarBox.bottom,
           rowTop: rowBox.top,
@@ -2217,7 +2214,7 @@ test('paused bracket keeps the server session authoritative across reload', asyn
       const bannerBox = banner.getBoundingClientRect()
       const buttonBox = resumeButton.getBoundingClientRect()
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         bannerInsideViewport: bannerBox.left >= 0
           && bannerBox.right <= window.innerWidth + 1
           && bannerBox.top >= 0
@@ -2513,7 +2510,7 @@ test('Keep/Reject cull should switch modes, keep/reject/skip, and route kept ima
         .map((right) => Math.max(left.left, right.left) - Math.min(left.right, right.right)))
 
       return {
-        horizontalOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        horizontalOverflow: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         cardInsideViewport: cardBox.left >= 0 && cardBox.right <= window.innerWidth + 1
           && cardBox.top >= 0 && cardBox.bottom <= window.innerHeight + 1,
         chipsInsideMetadata: chipBoxes.every((box) => box.left >= metadataBox.left - 1

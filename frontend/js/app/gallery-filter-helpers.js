@@ -80,8 +80,51 @@ function _syncWholeCollectionButton(emptyState, isNarrowed) {
     button.style.display = '';
 }
 
+/** "Try again", for pictures that could not be loaded. */
+function _syncLoadAgainButton(emptyState, isWanted) {
+    let button = emptyState.querySelector('#empty-state-retry-btn');
+    if (!button) {
+        if (!isWanted) return;
+        button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'empty-state-retry-btn';
+        button.className = 'btn btn-primary';
+        button.dataset.i18n = 'server.retry';
+        button.textContent = appT('server.retry', 'Try again');
+        button.addEventListener('click', () => loadImages());
+        emptyState.querySelector('.empty-actions').appendChild(button);
+    }
+    button.hidden = !isWanted;
+}
+
+/** The pictures could not be loaded: what happened, why, and "Try again". Nothing about empty libraries or filters. */
+function _applyGalleryLoadProblem(emptyState) {
+    ['no-matches', 'no-library', 'collection', 'all-missing']
+        .forEach((variant) => emptyState.classList.remove(`empty-state-${variant}`));
+    _syncGalleryLibraryEmpty(false);
+    _syncWholeCollectionButton(emptyState, false);
+    const title = emptyState.querySelector('h3');
+    title.dataset.i18n = 'gallery.loadImagesFailed';
+    title.textContent = appT('gallery.loadImagesFailed', 'Failed to load images');
+    const hint = emptyState.querySelector('p');
+    hint.removeAttribute('data-i18n');
+    hint.dataset.i18nLocked = '1';
+    hint.textContent = window.ServerWatch.reasonOf(AppState.galleryLoadProblem);
+    emptyState.querySelectorAll('#empty-state-scan-btn, #empty-state-clear-filters-btn, .onboarding-steps, .onboarding-tip')
+        .forEach((part) => { part.style.display = 'none'; });
+    emptyState.querySelector('#empty-state-describe-btn').hidden = true;
+}
+
 function _applyGalleryEmptyStateVariant(emptyState) {
     if (!emptyState) return;
+    const problem = AppState.galleryLoadProblem;
+    emptyState.classList.toggle('empty-state-load-failed', Boolean(problem));
+    _syncLoadAgainButton(emptyState, Boolean(problem));
+    if (problem) {
+        _applyGalleryLoadProblem(emptyState);
+        return;
+    }
+    delete emptyState.querySelector('p')?.dataset.i18nLocked;
     // Words that found nothing may still describe a picture: offer the meaning search.
     window.GalleryDescribe?.syncEmptyState?.();
     // v3.3.1 FEAT-COLLECTIONS: when the gallery is scoped to a collection
@@ -229,6 +272,11 @@ function clearFilteredSelectionIfFilterChanged(filters = AppState.filters) {
 
     const currentFilterKey = getSelectionFilterCacheKey(filters);
     if (!AppState.selectionFilterKey || AppState.selectionFilterKey === currentFilterKey) {
+        return false;
+    }
+    const withoutOrder = (key) => key.replace(/"sortBy":"[^"]*"/, '');
+    if (withoutOrder(AppState.selectionFilterKey) === withoutOrder(currentFilterKey)) {
+        keepFilteredSelectionInNewOrder(currentFilterKey);
         return false;
     }
 
@@ -390,7 +438,10 @@ function formatApiError(status, errorData = {}) {
         if (said) return said;
     }
 
-    // Use error detail if provided
+    // Use error detail if provided: a sentence sent in both languages in the page's own.
+    if (typeof errorData.detail === 'string' && errorData.detail) {
+        return window.pickUiLanguageHalf ? window.pickUiLanguageHalf(errorData.detail) : errorData.detail;
+    }
     if (errorData.detail) return errorData.detail;
     if (errorData.error) return errorData.error;
     if (errorData.message) return errorData.message;

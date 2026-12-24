@@ -46,7 +46,7 @@ test('the empty drop zone stays a 180-240 px band at desktop sizes', async ({ pa
         cssHeight: parseFloat(getComputedStyle(zone).height),
         windowShare: box.height / window.innerHeight,
         contentFits: content.top >= box.top && content.bottom <= box.bottom,
-        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        overflowX: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
       }
     })
     const at = `at ${viewport.width}x${viewport.height}`

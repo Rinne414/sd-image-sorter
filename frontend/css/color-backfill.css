@@ -72,32 +72,23 @@
 
 /* ---- Filter modal inline banner (v3.2.1 task #26) -------------------- */
 
+/* The button stands beside the words only where both fit; in a narrow column
+   it goes under them instead of squeezing them to one word a line. */
 .filter-color-backfill-banner {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px 12px;
-    margin: 0 0 14px;
-    padding: 10px 14px;
-    border-radius: var(--radius-md, 12px);
+    padding: 10px 12px;
+    border-radius: var(--r-ctl);
     background: rgba(var(--accent-primary-rgb), 0.08);
-    border: 1px dashed rgba(var(--accent-primary-rgb), 0.36);
+    border: 1px solid var(--border);
 }
 
 .filter-color-backfill-banner[hidden] { display: none; }
 
-.filter-color-backfill-icon {
-    width: 32px;
-    height: 32px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50%;
-    background: rgba(var(--accent-primary-rgb), 0.18);
-    font-size: 1.1rem;
-}
-
 .filter-color-backfill-copy {
+    flex: 1 1 220px;
     min-width: 0;
 }
 
@@ -162,7 +153,7 @@
     bottom: 20px;
     right: 20px;
     z-index: 9000;
-    width: min(360px, calc(100vw - 32px));
+    width: min(360px, calc(var(--ui-viewport-width) - 32px));
     padding: 14px 16px;
     border-radius: var(--radius-md);
     background: var(--bg-card);

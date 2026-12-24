@@ -1583,16 +1583,16 @@ def _sidecar_metadata_dependency_issues(
                 record=records.get(image_id),
                 kind=ReviewIssueKind.SIDECAR_METADATA_DEPENDENCY,
                 severity="medium",
-                title_en="Metadata depends on a sidecar fallback",
-                title_zh="元数据依赖 Sidecar 回退",
+                title_en="Generation info comes from a file beside the picture",
+                title_zh="生成信息来自图片旁边的文件",
                 detail_en=(
-                    "Stored extraction evidence shows that these fields became available "
-                    "only after sidecar fallback at parse time. Keep the sidecar with the "
-                    "source image or explicitly reparse after moving it."
+                    "These fields were not in the picture itself; they were read from the "
+                    "file named below. Keep that file beside the picture, and read the "
+                    "picture's info again after moving it."
                 ),
                 detail_zh=(
-                    "已存提取证据表明，这些字段在解析时仅于 Sidecar 回退后出现。"
-                    "请让 Sidecar 与源图片保持在一起，移动后应显式重新解析。"
+                    "这些内容不在图片里，是从旁边的文件读到的。"
+                    "请把那个文件和图片放在一起；移动图片之后要重新读取一次。"
                 ),
                 evidence=_sidecar_issue_evidence(state.evidence),
                 source_provider="metadata_provenance",
@@ -1767,12 +1767,12 @@ def _metadata_provenance_provider_state(
         partial_reasons_zh.append(scope_reason_zh)
     if sidecar_requested and unevaluated_sidecar_count:
         partial_reasons_en.append(
-            "Sidecar fallback evidence is unevaluated for "
-            f"{count_text(unevaluated_sidecar_count, 'image')}; no source was inferred."
+            f"For {count_text(unevaluated_sidecar_count, 'image')} it is not known whether "
+            "the generation info came from a file beside the picture."
         )
         partial_reasons_zh.append(
-            f"{unevaluated_sidecar_count} 张图片尚未评估 Sidecar 回退来源；"
-            "没有推断其来源。"
+            f"有 {unevaluated_sidecar_count} 张图片还不知道"
+            "生成信息是不是来自旁边的文件。"
         )
     writer_reason_en = ""
     writer_reason_zh = ""
@@ -1831,12 +1831,12 @@ def _metadata_provenance_provider_state(
             provider="metadata_provenance",
             status="available",
             reason_en=(
-                "Saved sidecar fallback evidence was checked for every Library "
-                "picture without reading source files or running an AI model."
+                "Checked for every Library picture whether its generation info came "
+                "from a file beside it. No picture was opened and no AI model was run."
             ),
             reason_zh=(
-                "已检查图库里每张图已存的 Sidecar 回退证据，"
-                "没有读取源文件或运行 AI 模型。"
+                "已检查图库里每张图的生成信息是不是来自旁边的文件；"
+                "没有打开原图，也没有运行 AI 模型。"
             ),
             observed_at=None,
         )
@@ -1859,13 +1859,13 @@ def _metadata_provenance_provider_state(
         provider="metadata_provenance",
         status="available",
         reason_en=(
-            "Saved metadata, caption fields, tag sources, and requested sidecar "
-            "fallback evidence were checked without reading source files or running an AI model. "
+            "Checked the saved generation info, captions, tag sources and files beside "
+            "the pictures. No picture was opened and no AI model was run. "
             f"{writer_reason_en}"
         ),
         reason_zh=(
-            "已检查已存元数据、caption 字段、标签来源和请求的 Sidecar 回退证据，"
-            f"没有读取源文件或运行 AI 模型。{writer_reason_zh}"
+            "已检查保存的生成信息、标注、标签来源，以及信息是不是来自旁边的文件；"
+            f"没有打开原图，也没有运行 AI 模型。{writer_reason_zh}"
         ),
         observed_at=None,
     )

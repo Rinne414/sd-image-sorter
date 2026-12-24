@@ -110,7 +110,7 @@ test('Exit from the A/B Showdown returns to the setup at its top, with Resume in
   await page.evaluate(() => (document.getElementById('btn-start-sorting') as HTMLButtonElement).click())
   await expect(page.locator('#bracket-progress-text')).toHaveText('0 / 4')
   // The showdown screen is a little taller than a 768 px window.
-  await scrollToBottom(page, 100)
+  await scrollToBottom(page, 60)
 
   await page.evaluate(() => (document.getElementById('bracket-btn-exit') as HTMLButtonElement).click())
 

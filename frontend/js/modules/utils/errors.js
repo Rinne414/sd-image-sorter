@@ -41,8 +41,8 @@ function pickUiLanguageHalf(text) {
 function getErrorMessageMap() {
     return {
         // Network errors
-        'Failed to fetch': localizeErrorText('Unable to connect to server. Please check if the server is running.', '无法连接到服务器。请检查软件是否已经启动。'),
-        'NetworkError': localizeErrorText('Network connection error. Please check your internet connection.', '网络连接异常。请检查当前网络。'),
+        'Failed to fetch': localizeErrorText('The program is not answering. Check that it is still running.', '程序没有响应。请看看它是否还在运行。'),
+        'NetworkError': localizeErrorText('The program is not answering. Check that it is still running.', '程序没有响应。请看看它是否还在运行。'),
         'Network request failed': localizeErrorText('Network request failed. Please try again.', '网络请求失败，请重试。'),
 
         // Server errors
@@ -88,8 +88,7 @@ function getErrorMessageMap() {
  */
 function getErrorPatterns() {
     return [
-        { pattern: /Failed to fetch/i, message: localizeErrorText('Unable to connect to server. Please check if the server is running.', '无法连接到服务器。请检查软件是否已经启动。') },
-        { pattern: /NetworkError/i, message: localizeErrorText('Network connection error. Please check your connection.', '网络连接异常。请检查当前网络。') },
+        { pattern: /Failed to fetch|NetworkError/i, message: localizeErrorText('The program is not answering. Check that it is still running.', '程序没有响应。请看看它是否还在运行。') },
         { pattern: /ENOENT.*no such file/i, message: localizeErrorText('File or folder not found.', '找不到文件或文件夹。') },
         { pattern: /EACCES|EPERM/i, message: localizeErrorText('Permission denied. Please check folder permissions.', '权限不足，请检查文件夹权限。') },
         { pattern: /ENOSPC/i, message: localizeErrorText('Not enough disk space for this operation.', '磁盘空间不足，无法完成此操作。') },
@@ -148,7 +147,8 @@ function formatUserError(error, context = '') {
     // contains (the patterns below match on model names). No part may hold a
     // path separator or a colon in the name, so a wrapped error that carries
     // a file path never passes through here.
-    const missingCopy = /^([^\\/:\n]+?): (The file in [^\\/\n]+? is gone or changed\. Rescan in Model Center[^\\/]*?) \/ ([^\\/]+)$/.exec(errorMsg);
+    const sentAs = typeof error?.apiData?.detail === 'string' ? error.apiData.detail : errorMsg;
+    const missingCopy = /^([^\\/:\n]+?): (The file in [^\\/\n]+? is gone or changed\. Rescan in Model Center[^\\/]*?) \/ ([^\\/]+)$/.exec(sentAs);
     if (missingCopy) {
         return withContext(`${missingCopy[1]}: ${isZhCn() ? missingCopy[3] : missingCopy[2]}`);
     }

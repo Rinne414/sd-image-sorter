@@ -90,7 +90,7 @@
             return;
         }
         // The earlier picture is "before": by the library's time when the Gallery has it, else by id.
-        const loaded = new Map((api.AppState?.images || []).map((image) => [Number(image.id), image]));
+        const loaded = new Map(global.galleryPageList().map((image) => [Number(image.id), image]));
         const when = (id) => Number(loaded.get(id)?.library_order_time ?? loaded.get(id)?.created_at ?? NaN);
         const [earlier, later] = [...ids].sort((a, b) => {
             const gap = when(a) - when(b);

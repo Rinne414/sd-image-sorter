@@ -497,7 +497,7 @@
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'import-thumb-remove';
-        remove.textContent = 'x';
+        remove.innerHTML = "<svg class=\"icon\" aria-hidden=\"true\"><use href=\"#i-close\"/></svg>";
         remove.title = this._t('dataset.removeFromDataset', 'Remove');
         remove.addEventListener('click', (event) => {
             event.stopPropagation();

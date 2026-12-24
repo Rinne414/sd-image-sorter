@@ -112,14 +112,14 @@ Object.assign(window.ArtistIdent, {
                     'The run finished, but nothing reached a confident match.',
                     '识别跑完了，但没有任何结果达到高置信度。'
                 )
-                : this.tKey('artist.emptyNoRunTitle', 'No artists identified yet.', '还没有识别到画师。');
+                : this.tKey('artist.noArtists', 'No artists identified yet.', '还没有识别到画师。');
             const emptyHint = hasRun
                 ? this.tKey(
                     'artist.emptyNoConfidentHint',
                     'Check whether the artist is in the model\u2019s vocabulary before running again \u2014 a name that is not in it can never be predicted.',
                     '再跑一次之前，先查一下这位画师在不在模型词表里 \u2014 不在词表里的名字永远不可能被预测出来。'
                 )
-                : this.tKey('artist.emptyNoRunHint', 'Click "Identify All Images" to start.', '点击“识别所有图片”开始。');
+                : this.tKey('artist.noArtistsHint', 'Click "Identify All" to start.', '点「识别全部」开始。');
             grid.innerHTML = `
                 <div class="empty-state">
                     <div class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg></div>

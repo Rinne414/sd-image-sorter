@@ -86,7 +86,7 @@ test('every conflict is listed with its own remove button and the real total', a
     const lastButton = panel.locator('[data-reconnect-remove-id="1022"]')
     await lastButton.scrollIntoViewIfNeeded()
     await expect(lastButton).toBeInViewport()
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
     expect(overflow).toBe(0)
     await page.screenshot({ path: `${SHOT_DIR}/reconnect-conflicts-${viewport.width}.png` })
   }

@@ -135,6 +135,36 @@ function _clearGalleryRefreshNotice() {
     $('#gallery-load-more')?.removeAttribute('aria-busy');
 }
 
+/**
+ * Pictures of another search, order or library did not load: the page says so,
+ * and why, where they would stand. The ones from before would look like the
+ * answer to what is asked now.
+ */
+function showGalleryLoadProblem(error) {
+    AppState.galleryLoadProblem = error;
+    AppState.images = [];
+    Object.assign(AppState.pagination, { cursor: null, offset: 0, hasMore: false, total: 0 });
+    _shownGalleryResultsKey = null;
+    resetSelectionDataCache();
+    window.GalleryClosest?.clear();
+    if (window.Gallery) Gallery.setImages([]);
+    applyGalleryCountLabel();
+    refreshGeneratorTabCounts();
+    clearFilteredSelectionIfFilterChanged();
+    updateSelectionUI();
+    showGalleryEmptyState();
+}
+
+/** The card in place of the pictures when there are none on the page. */
+function showGalleryEmptyState() {
+    const emptyState = $('#gallery-empty-state');
+    if (!emptyState) return;
+    const shouldShow = AppState.images.length === 0;
+    emptyState.style.display = shouldShow ? 'flex' : 'none';
+    if (shouldShow) _applyGalleryEmptyStateVariant(emptyState);
+    else _syncGalleryLibraryEmpty(false);
+}
+
 async function loadImages(appendMode = false, options = {}) {
     if (typeof appendMode === 'object') {
         options = appendMode;
@@ -194,6 +224,8 @@ async function loadImages(appendMode = false, options = {}) {
         : null;
 
     if (replacesGallery) {
+        AppState.galleryLoadProblem = null;
+        window.GalleryClosest?.hold();
         const emptyState = $('#gallery-empty-state');
         if (emptyState) emptyState.style.display = 'none';
 
@@ -224,6 +256,7 @@ async function loadImages(appendMode = false, options = {}) {
     if (imageCount && !appendMode && showsLoading) imageCount.textContent = appT('gallery.loading', 'Loading images...');
     let controller = null;
     let loadSucceeded = false;
+    let loadError = null;
 
     try {
         controller = RequestManager.createAbortController(IMAGE_LOAD_KEY);
@@ -249,6 +282,7 @@ async function loadImages(appendMode = false, options = {}) {
             return;
         }
 
+        AppState.galleryLoadProblem = null;
         // Update pagination
         AppState.pagination.cursor = result.next_cursor;
         AppState.pagination.hasMore = result.has_more;
@@ -279,33 +313,9 @@ async function loadImages(appendMode = false, options = {}) {
             refreshGeneratorTabCounts();
         }
 
-        // Clean stale selections on fresh load, but do not corrupt true filtered-result selection.
-        if (AppState.selectedIds && AppState.selectedIds.size > 0 && !appendMode) {
-            if (AppState.selectionScope === 'filtered') {
-                const currentFilterKey = getSelectionFilterCacheKey(AppState.filters);
-                if (AppState.selectionFilterKey && AppState.selectionFilterKey !== currentFilterKey) {
-                    updateSelectionState((selection) => {
-                        selection.selectedIds = new Set();
-                        selection.scope = 'visible';
-                        selection.filterKey = null;
-                        selection.selectionToken = null;
-                        selection.selectionTotal = 0;
-                    });
-                    if (typeof updateSelectionUI === 'function') updateSelectionUI();
-                    emitSelectionStateChanged();
-                }
-            } else {
-                const validIds = new Set(AppState.images.map(img => img.id));
-                const staleIds = [...AppState.selectedIds].filter(id => !validIds.has(id));
-                if (staleIds.length > 0) {
-                    mutateSelectedIds((selectedIds) => {
-                        staleIds.forEach((id) => selectedIds.delete(id));
-                    });
-                    if (typeof updateSelectionUI === 'function') updateSelectionUI();
-                    emitSelectionStateChanged();
-                }
-            }
-        }
+        if (!appendMode) clearFilteredSelectionIfFilterChanged();
+        // "Select all" is ready only while there is something to select: the total is another one now.
+        if (!appendMode && typeof updateSelectionUI === 'function') updateSelectionUI();
         if (window.Gallery) {
             if (appendMode) {
                 Gallery.appendImages(result.images);
@@ -328,33 +338,21 @@ async function loadImages(appendMode = false, options = {}) {
         window.dispatchEvent(new CustomEvent('gallery-images-loaded', {
             detail: { appendMode: Boolean(appendMode) },
         }));
+        if (!appendMode) {
+            unselectWhatLeftTheResults().catch((error) => Logger.warn('Could not compare the selection with the results:', error));
+        }
 
         // The listing marks the rows it cannot find: tell the banner before the
         // empty card is chosen, so a renamed folder is never "no images yet".
         window.UnreadableBanner?.afterGalleryLoad?.({ missingSkipped: result.missing_skipped });
 
-        const emptyState = $('#gallery-empty-state');
-        if (emptyState) {
-            const shouldShow = AppState.images.length === 0;
-            emptyState.style.display = shouldShow ? 'flex' : 'none';
-            if (shouldShow) {
-                // v3.2.2: differentiate "library is empty" from "filter
-                // returned 0 results". The original empty state was the
-                // onboarding card ("No images yet, import a folder") which
-                // was misleading when the user had a 71k-image library and
-                // had just tried a tag filter that returned nothing - they
-                // would think their entire library disappeared.
-                _applyGalleryEmptyStateVariant(emptyState);
-            } else {
-                _syncGalleryLibraryEmpty(false);
-            }
-        }
+        showGalleryEmptyState();
         loadSucceeded = true;
     } catch (error) {
         if (error.name === 'AbortError' || error.cancelled) {
             return;
         }
-        showToast(formatUserError(error, appT('gallery.loadImagesFailed', 'Failed to load images')), 'error');
+        loadError = error;
     } finally {
         if (controller) {
             RequestManager.complete(IMAGE_LOAD_KEY, controller);
@@ -375,25 +373,26 @@ async function loadImages(appendMode = false, options = {}) {
             return;
         }
 
-        if (!loadSucceeded && settledGalleryState && AppState.currentView === 'gallery') {
+        const isOnPage = AppState.currentView === 'gallery';
+        if (loadError && isOnPage && !appendMode && resultsKey !== _shownGalleryResultsKey) {
+            showGalleryLoadProblem(loadError);
+        } else if (loadError) {
+            showToast(formatUserError(loadError, appT('gallery.loadImagesFailed', 'Failed to load images')), 'error');
+            // Off the Gallery nothing shows it: the Gallery asks again when it is opened.
+            if (!isOnPage) AppState.galleryNeedsRefresh = true;
+        }
+
+        if (!loadSucceeded && settledGalleryState && isOnPage && !AppState.galleryLoadProblem) {
             AppState.images = settledGalleryState.images;
             Object.assign(AppState.pagination, settledGalleryState.pagination);
+            window.GalleryClosest?.release();
             if (window.Gallery) {
                 Gallery.setImages(AppState.images);
             }
             if (imageCount) {
                 applyGalleryCountLabel();
             }
-            const emptyState = $('#gallery-empty-state');
-            if (emptyState) {
-                const shouldShow = AppState.images.length === 0;
-                emptyState.style.display = shouldShow ? 'flex' : 'none';
-                if (shouldShow) {
-                    _applyGalleryEmptyStateVariant(emptyState);
-                } else {
-                    _syncGalleryLibraryEmpty(false);
-                }
-            }
+            showGalleryEmptyState();
         }
 
         // Show/hide "Load More" button based on pagination state
@@ -419,10 +418,25 @@ async function loadImages(appendMode = false, options = {}) {
     }
 }
 
-// Load next page of images
+// The program answers again: what could not be loaded is loaded now.
+document.addEventListener('server-watch:back', () => {
+    if (AppState.galleryLoadProblem && AppState.currentView === 'gallery') loadImages();
+});
+
+// The card's words are written by the page's own scripts: they follow the language.
+document.addEventListener('languageChanged', () => {
+    const emptyState = $('#gallery-empty-state');
+    if (emptyState && emptyState.style.display !== 'none') _applyGalleryEmptyStateVariant(emptyState);
+});
+
+let _loadingMoreImages = null;
+
+/** Load the next page. Resolves once it is on the page, also when it was on its way already. */
 function loadMoreImages() {
-    if (AppState.isLoading || !AppState.pagination.hasMore) return;
-    loadImages(true);
+    if (_loadingMoreImages) return _loadingMoreImages;
+    if (AppState.isLoading || !AppState.pagination.hasMore) return Promise.resolve();
+    _loadingMoreImages = loadImages(true).finally(() => { _loadingMoreImages = null; });
+    return _loadingMoreImages;
 }
 
 // Scroll-based infinite scroll — uses gallery grid bottom position for reliable detection

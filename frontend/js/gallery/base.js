@@ -79,19 +79,42 @@ function getRequiredGalleryAPI() {
     return API;
 }
 
-function selectionBaseForScope(selection, nextScope, { additive = true } = {}) {
-    if (!additive) return new Set();
+/** Every picture the page lists, in its order: the loaded results, then the closest pictures under them. */
+function galleryPageList() {
+    const { AppState } = getGalleryAppContext();
+    return [...(AppState.images || []), ...(window.GalleryClosest?.pictures() || [])];
+}
 
-    const currentScope = selection?.scope || selection?.selectionScope || 'visible';
-    if (currentScope === nextScope) {
-        return new Set(selection?.selectedIds || []);
-    }
+/** The listed picture with this id, or null. */
+function galleryPicture(imageId) {
+    const id = Number(imageId);
+    return galleryPageList().find((image) => Number(image.id) === id) || null;
+}
 
-    if (nextScope === 'visible' || currentScope === 'filtered') {
-        return new Set();
-    }
+/** What a selection is called, from single clicks up to "everything the filter finds". */
+const SELECTION_SCOPES = ['visible', 'loaded', 'filtered'];
 
-    return new Set(selection?.selectedIds || []);
+/**
+ * Pick or drop pictures by hand: `change` gets the ids picked so far. A range or
+ * "select all" keeps its pictures and its name when single ones are added or
+ * taken out. A selection held as a token names the pictures left OUT, so a pick
+ * starts afresh there; Gallery._changeFilteredSelection is the way to change it.
+ */
+function updatePickedPictures(change, { scope = 'visible', startOver = false } = {}) {
+    const { updateSelectionState } = getGalleryAppContext();
+    updateSelectionState((selection) => {
+        const goesOn = !startOver && !selection.selectionToken && selection.selectedIds.size > 0;
+        const isWider = SELECTION_SCOPES.indexOf(selection.scope) > SELECTION_SCOPES.indexOf(scope);
+        const picked = new Set(goesOn ? selection.selectedIds : []);
+        change(picked);
+        selection.selectedIds = picked;
+        if (!picked.size) selection.scope = 'visible';
+        else if (!goesOn || !isWider) selection.scope = scope;
+        const isAll = selection.scope === 'filtered';
+        selection.filterKey = isAll ? selection.filterKey : null;
+        selection.selectionToken = null;
+        selection.selectionTotal = isAll ? picked.size : 0;
+    });
 }
 
 function isGalleryImageSelected(AppState, imageId) {
@@ -99,6 +122,8 @@ function isGalleryImageSelected(AppState, imageId) {
     const numericId = Number(imageId);
     const idIsExcluded = AppState.selectedIds.has(numericId) || AppState.selectedIds.has(String(imageId));
     if (AppState.selectionScope === 'filtered' && AppState.selectionToken) {
+        // "Everything in this filter" is the results, never the closest pictures under them.
+        if (window.GalleryClosest?.find(numericId)) return false;
         const tokenStillValid = typeof app.isFilteredSelectionActiveForCurrentFilters === 'function'
             ? app.isFilteredSelectionActiveForCurrentFilters()
             : true;

@@ -194,7 +194,7 @@ Object.assign(window.VLMCaption, {
                     const previewModalOpen = document.getElementById('image-modal')
                         ?.classList.contains('visible');
                     if (previewModalOpen && window.Gallery?.openPreview) {
-                        const currentId = window.Gallery.images?.[window.Gallery.currentPreviewIndex]?.id;
+                        const currentId = window.Gallery._currentPreviewId;
                         if (currentId) window.Gallery.openPreview(currentId);
                     }
                     document.dispatchEvent(new CustomEvent('vlmBatchCompleted', {
@@ -337,15 +337,15 @@ Object.assign(window.VLMCaption, {
         let count = null;
         let exact = true;
         try {
-            const response = await fetch('/api/images/selection-token', {
+            const response = await fetch('/api/images/count', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(filters),
             });
             if (response.ok) {
                 const data = await response.json();
-                count = Number(data?.total_estimate);
-                exact = data?.exact_total !== false;
+                count = Number(data?.count);
+                exact = data?.exact !== false;
             }
         } catch (_e) { /* the question below still names the scope */ }
         const shown = Number.isFinite(count)

@@ -23,8 +23,8 @@
     const MAX_NUMBERED = 999;
 
     function refresh(appState) {
-        const grid = document.getElementById('gallery-grid');
-        if (!grid) return;
+        const view = document.getElementById('view-gallery');
+        if (!view) return;
 
         const ids = appState && appState.selectedIds;
         const tokenScoped = !!(appState && appState.selectionToken);
@@ -38,7 +38,7 @@
             });
         }
 
-        grid.querySelectorAll('.gallery-item').forEach((item) => {
+        view.querySelectorAll('.gallery-item').forEach((item) => {
             const label = order ? orderLabel(item, order) : null;
             if (label) {
                 item.dataset.selOrder = label;

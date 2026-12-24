@@ -102,7 +102,7 @@ for (const run of [
     await expect(page.locator('#count-all')).toHaveText(String(library.total))
     await expect(page.locator('#count-all')).not.toHaveAttribute('title', new RegExp(run.filteredTitle))
 
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
     expect(overflow).toBeLessThanOrEqual(0)
     expect(errors).toEqual([])
   })

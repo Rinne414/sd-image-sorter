@@ -77,7 +77,7 @@ for (const lang of ['en', 'zh-CN'] as const) {
     await expect(page.locator('#gallery-empty-state h3')).toHaveAttribute('data-i18n', 'gallery.allMissingTitle')
     await expect(page.locator('#gallery-empty-state h3 + p')).toContainText(String(SKIPPED))
     expect(await page.evaluate(() => (window as unknown as { __onboardingSeen: number }).__onboardingSeen)).toBe(0)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   })
 
   test(`Find Moved Files opens with the folder to search filled in, and starts nothing (${lang})`, async ({ page }) => {

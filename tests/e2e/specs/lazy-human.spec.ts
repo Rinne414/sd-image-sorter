@@ -63,7 +63,7 @@ async function dismissStartCards(page: Page) {
 }
 
 async function expectNoHorizontalOverflow(page: Page, allowance = 24) {
-  const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - window.innerWidth))
+  const overflow = await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth))
   expect(overflow).toBeLessThanOrEqual(allowance)
 }
 

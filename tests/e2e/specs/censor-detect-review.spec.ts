@@ -165,7 +165,7 @@ test('detect current: request wire format, region sort, box bake, processed mark
     model_path: '',
     model_type: 'nudenet',
     confidence_threshold: 0.5,
-    target_classes: ['breasts', 'pussy', 'dick', 'penis', 'anus', 'buttocks'],
+    target_classes: ['breasts', 'pussy', 'dick', 'anus', 'buttocks'],
     upright: true,
     // Face guard, region shape and edge growth (2026-09-28) at their defaults.
     face_guard: true,
@@ -188,6 +188,22 @@ test('detect current: request wire format, region sort, box bake, processed mark
   await expect.poll(() => isPixelBlack(page, 48, 48)).toBe(true)   // inside box 2
   await expect.poll(() => isPixelBlack(page, 12, 12)).toBe(true)   // inside box 1
   expect(await isPixelBlack(page, 2, 40)).toBe(false)              // outside both
+})
+
+test('a part unticked in the detection dialog is left alone', async ({ page }) => {
+  await stubCensorBackend(page)
+  const detectCalls = await stubDetect(page, [])
+  await seedCensorQueue(page)
+
+  await page.locator('#btn-open-detect-modal').click()
+  await expect(page.locator('#detect-modal')).toHaveClass(/visible/)
+  const part = page.locator('#detect-modal label', { has: page.locator('.target-region-check[value="dick"]') })
+  await part.click()
+  await expect(part.locator('input')).not.toBeChecked()
+  await page.locator('#btn-auto-detect-current-modal').click()
+
+  await expect.poll(() => detectCalls.length).toBe(1)
+  expect(detectCalls[0].target_classes).toEqual(['breasts', 'pussy', 'anus', 'buttocks'])
 })
 
 test('partial detector warnings are deduplicated and malformed warning contracts fail before bake', async ({ page }) => {

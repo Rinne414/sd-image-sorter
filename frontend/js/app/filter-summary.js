@@ -42,6 +42,10 @@ function saveFilterState() {
         const stateToSave = {
             ...cloneFilterState(AppState.filters),
             promptMatchMode: normalizePromptMatchMode(AppState.filters.promptMatchMode),
+            // What the search box holds goes with the filters it filled, and so
+            // does the opened set of pictures they stand for.
+            box: window.GalleryToolbar?.boxState(),
+            pin: window.GalleryPin?.state(),
         };
         localStorage.setItem(filterStateStorageKey(), JSON.stringify(stateToSave));
     } catch (e) {
@@ -176,8 +180,10 @@ function updateFilterSummary() {
  */
 function _galleryCountText() {
     const total = AppState.pagination.total;
-    if (typeof total === 'number' && total >= 0) return String(total);
-    return String(AppState.images.length) + (AppState.pagination.hasMore ? '+' : '');
+    // Pictures that match every typed word, listed under the exact results.
+    const everyWord = window.GalleryClosest?.everyWord() || 0;
+    if (typeof total === 'number' && total >= 0) return String(total + everyWord);
+    return String(AppState.images.length + everyWord) + (AppState.pagination.hasMore ? '+' : '');
 }
 
 /**
@@ -191,6 +197,11 @@ function _galleryCountText() {
 function applyGalleryCountLabel() {
     const imageCount = $('#image-count');
     if (!imageCount) return;
+    if (AppState.galleryLoadProblem) {
+        imageCount.removeAttribute('title');
+        imageCount.textContent = appT('gallery.imageCountNotLoaded', 'Not loaded');
+        return;
+    }
 
     const shown = _galleryCountText();
     // The All tab counts what the filters leave; the library total is kept
@@ -267,7 +278,9 @@ function refreshLocalizedDynamicUi() {
         renderModelSelectList();
     }
     refreshAestheticUi();
+    drawTaggerModelOptions();
     syncTaggerModelUi({ applyModelDefaults: false });
+    window.V321Integration?.syncVisibleTaggerCopy?.();
     window.Gallery?.refreshLocalizedContent?.();
 }
 

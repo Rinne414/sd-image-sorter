@@ -50,7 +50,7 @@ html[data-look="pro"] :is(.reader-tools-title, #view-sorting .panel-title, #view
 }
 
 html[data-look="pro"] :is(.reader-tools-subtitle, #view-sorting .panel-description, #view-reverse .reverse-lead) {
-    margin: 2px 0 0;
+    margin: 6px 0 0;
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-2);
@@ -121,35 +121,15 @@ html[data-look="pro"] .model-health-banner .model-health-title {
     color: var(--text);
 }
 
-/* The fold had no arrow, so "Technical details" read as a heading with
-   nothing under it. */
 html[data-look="pro"] .model-health-banner .model-health-details {
     padding: 0;
     border: 0;
 }
 
 html[data-look="pro"] .model-health-banner .model-health-details summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
     font-size: 12.5px;
     font-weight: 500;
     color: var(--text-2);
-    cursor: pointer;
-}
-
-html[data-look="pro"] .model-health-banner .model-health-details summary::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform 0.15s ease;
-}
-
-html[data-look="pro"] .model-health-banner .model-health-details[open] summary::before {
-    transform: rotate(45deg);
 }
 
 html[data-look="pro"] .model-health-banner .model-health-details summary:hover {
@@ -233,7 +213,7 @@ html[data-look="pro"] #view-reader .reader-tools-header {
    and it sits under the title instead of floating in the middle of the page. */
 html[data-look="pro"] #view-reader .reader-container:not(.reader-has-image) {
     align-content: start;
-    padding-top: clamp(32px, 11vh, 140px);
+    padding-top: clamp(32px, calc(11 * var(--ui-vh)), 140px);
 }
 
 html[data-look="pro"] #view-reader .reader-container:not(.reader-has-image) .reader-left {
@@ -480,6 +460,11 @@ html[data-look="pro"] #view-reverse .reverse-mode-option:has(input:checked) {
 html[data-look="pro"] #view-reverse .reverse-mode-name {
     font-size: 13px;
     font-weight: 500;
+}
+
+/* The dot stands level with the first line of its words. */
+html[data-look="pro"] #view-reverse .reverse-mode-option input {
+    margin-top: 3px;
 }
 
 html[data-look="pro"] #view-reverse .reverse-mode-help,
@@ -1002,35 +987,10 @@ html[data-look="pro"] #view-stylemap .stylemap-near-title {
     font-weight: 600;
 }
 
-/* The fold used the browser's triangle; it gets the same drawn arrow as the
-   other folds. */
 html[data-look="pro"] #view-stylemap .stylemap-help summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    list-style: none;
     font-size: 12.5px;
     font-weight: 500;
     color: var(--text-2);
-}
-
-html[data-look="pro"] #view-stylemap .stylemap-help summary::-webkit-details-marker {
-    display: none;
-}
-
-html[data-look="pro"] #view-stylemap .stylemap-help summary::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    margin-left: 2px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform 0.15s ease;
-}
-
-html[data-look="pro"] #view-stylemap .stylemap-help details[open] summary::before {
-    transform: rotate(45deg);
 }
 
 /* ---- Read Image: the result panel ----
@@ -1150,16 +1110,6 @@ html[data-look="pro"] #view-reader #reader-tool-panel-obfuscation :is(select, in
     border-radius: var(--pro-r-control);
     box-shadow: none;
     font-size: 13px;
-}
-
-/* A section's buttons sit together at its right end (they were spread across the row). */
-html[data-look="pro"] #view-reader .reader-section-header {
-    justify-content: flex-start;
-    gap: 6px;
-}
-
-html[data-look="pro"] #view-reader .reader-section-header > .reader-section-toggle {
-    margin-right: auto;
 }
 
 html[data-look="pro"] #view-reader .reader-compact-header .reader-section-title {
@@ -1523,7 +1473,7 @@ html[data-look="pro"] #view-censor .zoom-controls-v2 {
    the room between the four folder cards. */
 
 html[data-look="pro"] #sort-interface .image-stack {
-    --stack-size: min(calc(100vh - 424px), calc(100vw - 720px), 1100px);
+    --stack-size: min(calc(var(--ui-viewport-height) - 424px), calc(var(--ui-viewport-width) - 720px), 1100px);
 }
 
 html[data-look="pro"] #sort-interface .current-image-wrapper {
@@ -1723,7 +1673,7 @@ html[data-look="pro"] .page-head .page-title {
 
 html[data-look="pro"] .page-lead {
     display: block;
-    margin: 2px 0 0;
+    margin: 6px 0 0;
     font-size: 13px;
     line-height: 1.5;
     color: var(--text-2);
@@ -1814,6 +1764,11 @@ html[data-look="pro"] #view-manual .manual-sort-container {
     margin-inline: auto;
 }
 
+/* The switch above is lower in this look (34, no margin). */
+html[data-look="pro"] #view-sorting .autosep-shell {
+    --autosep-shell-height: calc(var(--ui-viewport-below-nav) - 61px);
+}
+
 /* A main button that is off is plainly off: neutral, not a muddy accent. */
 html[data-look="pro"] .btn.btn-primary:not(.btn-icon-only):not(#btn-toggle-select):disabled {
     border-color: var(--border);
@@ -1872,9 +1827,7 @@ html[data-look="pro"] #view-reverse .reverse-run-hint {
 
 /* ---- Round 20, second batch: empty areas and unlabeled buttons ---- */
 
-/* Censor: the three detect buttons say what they do. */
 html[data-look="pro"] #view-censor .censor-detect-label {
-    display: inline;
     font-size: 12.5px;
     font-weight: 500;
 }
@@ -1950,17 +1903,6 @@ html[data-look="pro"] #promptlab-mode-stats :is(.promptlab-tag-list, .promptlab-
    bottom only when the column is too short to show it). */
 html[data-look="pro"] #view-sorting .autosep-pane-action-body > #btn-execute-autosep {
     margin-top: 20px;
-}
-
-/* Three equal columns were too narrow for "Detect this" plus its key: each
-   button takes the room its words need. */
-html[data-look="pro"] #view-censor .censor-detect-actions-inline {
-    display: flex;
-    gap: 6px;
-}
-
-html[data-look="pro"] #view-censor .censor-detect-actions-inline .censor-detect-action {
-    flex: 1 1 auto;
 }
 
 /* ---- Round 21: no text under 12 px on these pages ----
@@ -2094,20 +2036,10 @@ html[data-look="pro"] #tag-modal .tagger-model-badge.is-warning {
 }
 
 /* ---- The filter dialog in the pro look ----
-   It still wore today's parts: accent kickers, 20 px headings, nine boxed
-   counts, 56 px tiles and 48 px fields. Same frame as the pages. */
+   Same frame as the pages. */
 
 html[data-look="pro"] #filter-modal .filter-modal-shell {
     border-radius: var(--pro-r-panel);
-}
-
-html[data-look="pro"] #filter-modal .filter-panel-kicker {
-    display: none;
-}
-
-html[data-look="pro"] #filter-modal .filter-panel-header :is(h4, h3) {
-    font-size: 14px;
-    font-weight: 600;
 }
 
 html[data-look="pro"] #filter-modal .filter-panel-help {
@@ -2115,72 +2047,7 @@ html[data-look="pro"] #filter-modal .filter-panel-help {
     color: var(--text-2);
 }
 
-html[data-look="pro"] #filter-modal .filter-section :is(h5, .filter-section-header h5) {
-    font-size: 13px;
-    font-weight: 600;
-}
-
-html[data-look="pro"] #filter-modal .anime-aesthetic-heading {
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--text-2);
-}
-
-/* The counts: a line of facts, not nine boxes. */
-html[data-look="pro"] #filter-modal .filter-modal-stat-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0;
-}
-
-html[data-look="pro"] #filter-modal .filter-stat-card {
-    flex: 0 0 auto;
-    min-width: 0;
-    padding: 0 20px;
-    border: 0;
-    border-left: 1px solid var(--pro-panel-line);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-}
-
-html[data-look="pro"] #filter-modal .filter-stat-card:first-child {
-    padding-left: 0;
-    border-left: 0;
-}
-
-html[data-look="pro"] #filter-modal .filter-stat-label {
-    font-size: 12px;
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--text-2);
-}
-
-html[data-look="pro"] #filter-modal .filter-stat-value {
-    font-size: 14px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-html[data-look="pro"] #filter-modal .filter-presets-bar {
-    padding: 0;
-    border: 0;
-    background: none;
-}
-
-html[data-look="pro"] #filter-modal .filter-presets-title {
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    color: var(--text-2);
-}
-
 html[data-look="pro"] #filter-modal .filter-panel {
-    padding: 16px;
     border: 1px solid var(--pro-panel-line);
     border-radius: var(--pro-r-panel);
     background: var(--pro-panel-bg);
@@ -2188,8 +2055,6 @@ html[data-look="pro"] #filter-modal .filter-panel {
 }
 
 html[data-look="pro"] #filter-modal .filter-toggle-grid .checkbox-label {
-    min-height: 36px;
-    padding: 0 10px;
     border: 1px solid var(--border);
     border-radius: var(--pro-r-control);
     background: transparent;
@@ -2198,11 +2063,6 @@ html[data-look="pro"] #filter-modal .filter-toggle-grid .checkbox-label {
 html[data-look="pro"] #filter-modal .filter-toggle-grid .checkbox-label:has(input:checked) {
     border-color: var(--border-strong);
     background: rgba(255, 255, 255, 0.05);
-}
-
-html[data-look="pro"] #filter-modal .filter-toggle-grid .checkbox-text {
-    font-size: 13px;
-    font-weight: 500;
 }
 
 html[data-look="pro"] #filter-modal :is(input.input-field, input[type="text"], input[type="number"], input[type="search"], select.input-field) {
@@ -2219,26 +2079,11 @@ html[data-look="pro"] #filter-modal .btn:not(.btn-icon-only) {
     border-radius: var(--pro-r-control);
 }
 
-html[data-look="pro"] #filter-modal .filter-modal-footer .btn,
-html[data-look="pro"] #filter-modal #btn-apply-filters-modal,
-html[data-look="pro"] #filter-modal #btn-reset-filters-modal {
-    min-height: 36px;
-    height: 36px;
-    flex: 0 0 auto;
-    min-width: 132px;
-}
-
-html[data-look="pro"] #filter-modal #btn-apply-filters-modal {
-    font-weight: 600;
-}
-
-html[data-look="pro"] #filter-modal :is(.filter-stat-label, .filter-presets-title, .dimension-field span, label) {
+html[data-look="pro"] #filter-modal :is(.dimension-field span, label) {
     letter-spacing: 0;
 }
 
 html[data-look="pro"] #filter-modal .filter-modal-actions .btn {
-    flex: 0 0 auto;
-    min-width: 132px;
     min-height: 36px;
     height: 36px;
 }
@@ -2247,7 +2092,7 @@ html[data-look="pro"] #filter-modal .filter-modal-actions .btn.btn-primary {
     font-weight: 600;
 }
 
-html[data-look="pro"] #filter-modal :is(h5, h6, .filter-subheading, .dimension-field > span, .filter-group-title) {
+html[data-look="pro"] #filter-modal :is(h5, .dimension-field > span) {
     font-size: 12px;
     letter-spacing: 0;
     text-transform: none;
@@ -2739,7 +2584,7 @@ html[data-look="pro"] #promptlab-mode-stats .btn.btn-secondary.btn-small[data-ac
    the run button spans its panel. */
 html[data-look="pro"] #view-reverse .reverse-columns {
     align-items: stretch;
-    min-height: calc(100vh - 236px);
+    min-height: calc(var(--ui-viewport-height) - 236px);
 }
 
 html[data-look="pro"] #view-reverse .reverse-results-pane {

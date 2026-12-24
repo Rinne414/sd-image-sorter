@@ -47,76 +47,54 @@ function announce(message, priority = 'polite') {
     }, 50);
 }
 
+/** What can be a stop for the Tab key. Links only: [href] alone also matches an icon's SVG <use href>. */
+const TAB_STOPS = [
+    'button', 'a[href]', 'area[href]', 'input', 'select', 'textarea',
+    'details > summary:first-of-type', '[contenteditable="true"]', '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
 /**
- * Get all focusable elements within a container.
- * Returns elements that can receive keyboard focus.
+ * What the Tab key reaches inside `root` right now, in its order: nothing that
+ * is switched off or out of sight, nothing in a closed fold (its content keeps a
+ * place on the page) and, of a group of radio buttons, only the chosen one.
  *
- * @param {HTMLElement} element - The container element to search within
- * @returns {NodeList} List of focusable elements
+ * @param {HTMLElement} root
+ * @returns {HTMLElement[]}
  */
-function getFocusableElements(element) {
-    if (!element) return [];
+function tabStops(root) {
+    const stops = Array.from(root.querySelectorAll(TAB_STOPS)).filter((element) => (
+        !element.matches(':disabled') && element.tabIndex >= 0 && element.checkVisibility({ checkVisibilityCSS: true })
+    ));
+    const chosen = new Set(stops.filter((stop) => stop.type === 'radio' && stop.checked).map((stop) => stop.name));
+    return stops.filter((stop) => stop.type !== 'radio' || stop.checked || !chosen.has(stop.name));
+}
 
-    const selector = [
-        'button:not([disabled])',
-        '[href]',
-        'input:not([disabled])',
-        'select:not([disabled])',
-        'textarea:not([disabled])',
-        '[tabindex]:not([tabindex="-1"])',
-        '[contenteditable="true"]'
-    ].join(', ');
-
-    return element.querySelectorAll(selector);
+/** Whether the open window `root` covers `element`: the page behind it does, a question above it does not. */
+function isBehind(element, root) {
+    if (root.contains(element) || element === document.body) return false;
+    const box = element.getBoundingClientRect();
+    const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return !onTop || root.contains(onTop);
 }
 
 /**
- * Trap focus within an element (typically a modal).
- * Prevents focus from leaving the element via Tab key.
+ * For every press of Tab while the window `root` is open: from its last stop on
+ * to the first one, and back, never to the page behind it.
  *
- * @param {HTMLElement} element - The element to trap focus within
- * @returns {Function} Cleanup function to remove the focus trap
+ * @param {KeyboardEvent} event
+ * @param {HTMLElement} root
  */
-function trapFocus(element) {
-    if (!element) return () => {};
-
-    const focusableElements = getFocusableElements(element);
-    const firstFocusable = focusableElements[0];
-    const lastFocusable = focusableElements[focusableElements.length - 1];
-
-    function handleKeyDown(e) {
-        if (e.key !== 'Tab') return;
-
-        const focusableNow = getFocusableElements(element);
-        const first = focusableNow[0];
-        const last = focusableNow[focusableNow.length - 1];
-
-        if (e.shiftKey) {
-            // Shift+Tab - focus previous element
-            if (document.activeElement === first || document.activeElement === element) {
-                e.preventDefault();
-                last?.focus();
-            }
-        } else {
-            // Tab - focus next element
-            if (document.activeElement === last) {
-                e.preventDefault();
-                first?.focus();
-            }
-        }
+function keepTabInside(event, root) {
+    const stops = tabStops(root);
+    const [edge, next] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+    const from = document.activeElement;
+    if (!stops.length || from === edge || isBehind(from, root)) {
+        event.preventDefault();
+        next?.focus();
+    } else if (from === document.body) {
+        // With no control in use the browser goes on from the last click, which may lead behind the window.
+        requestAnimationFrame(() => { if (isBehind(document.activeElement, root)) next.focus(); });
     }
-
-    element.addEventListener('keydown', handleKeyDown);
-
-    // Focus first focusable element
-    if (firstFocusable) {
-        setTimeout(() => firstFocusable.focus(), 50);
-    }
-
-    // Return cleanup function
-    return () => {
-        element.removeEventListener('keydown', handleKeyDown);
-    };
 }
 
 /**
@@ -151,78 +129,9 @@ function getOrCreateToastLiveRegion() {
     return region;
 }
 
-/**
- * Handle keyboard navigation for a grid of items.
- * Enables arrow key navigation within a grid container.
- *
- * @param {KeyboardEvent} event - The keyboard event
- * @param {HTMLElement} container - The grid container
- * @param {string} itemSelector - CSS selector for grid items
- * @param {Object} options - Additional options
- * @param {number} options.columns - Number of columns in the grid (for arrow key navigation)
- * @param {Function} options.onSelect - Callback when Enter is pressed on an item
- */
-function handleGridKeyboardNavigation(event, container, itemSelector, options = {}) {
-    const { columns = 4, onSelect, onNavigate, wrap = true } = options;
-    const items = Array.from(container.querySelectorAll(itemSelector));
-    if (items.length === 0) return;
-
-    const currentIndex = items.findIndex(item => item === document.activeElement || item.contains(document.activeElement));
-
-    let nextIndex = -1;
-
-    switch (event.key) {
-        case 'ArrowRight':
-            event.preventDefault();
-            nextIndex = currentIndex < items.length - 1 ? currentIndex + 1 : (wrap ? 0 : currentIndex);
-            break;
-        case 'ArrowLeft':
-            event.preventDefault();
-            nextIndex = currentIndex > 0 ? currentIndex - 1 : (wrap ? items.length - 1 : currentIndex);
-            break;
-        case 'ArrowDown':
-            event.preventDefault();
-            nextIndex = currentIndex + columns < items.length ? currentIndex + columns : currentIndex;
-            break;
-        case 'ArrowUp':
-            event.preventDefault();
-            nextIndex = currentIndex - columns >= 0 ? currentIndex - columns : currentIndex;
-            break;
-        case 'Enter':
-        case ' ':
-            if (onSelect && currentIndex >= 0) {
-                event.preventDefault();
-                onSelect(items[currentIndex], currentIndex);
-            }
-            return;
-        case 'Home':
-            event.preventDefault();
-            nextIndex = 0;
-            break;
-        case 'End':
-            event.preventDefault();
-            nextIndex = items.length - 1;
-            break;
-        default:
-            return;
-    }
-
-    if (nextIndex >= 0 && items[nextIndex]) {
-        items[nextIndex].focus();
-        if (typeof onNavigate === 'function') {
-            onNavigate(items[nextIndex], nextIndex);
-        }
-    }
-}
-
-// Export for ES modules (future use)
-// export { announce, getFocusableElements, trapFocus, getOrCreateToastLiveRegion, handleGridKeyboardNavigation };
-
-// Export to global namespace for current use (backward compatibility)
 window.A11y = {
     announce,
-    getFocusableElements,
-    trapFocus,
-    getOrCreateToastLiveRegion,
-    handleGridKeyboardNavigation
+    tabStops,
+    keepTabInside,
+    getOrCreateToastLiveRegion
 };

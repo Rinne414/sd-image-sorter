@@ -8,6 +8,8 @@
     if (!window.DatasetMaker) return;
     const DM = window.DatasetMaker;
     const CAPTION_FETCH_APPLIED = Object.freeze({ status: 'applied', error: '' });
+    // The most pictures /api/tags/export-preview takes at once.
+    const PREVIEW_BATCH = 500;
 
     const captionFetchFailure = (status, error) => Object.freeze({ status, error });
 
@@ -371,24 +373,33 @@
         this._saveSession?.();
     };
 
+    /** Keep the file name and thumbnail a preview row tells beside what is known already. */
+    function rememberFile(dataset, item) {
+        const id = Number(item.image_id);
+        dataset.meta.set(id, {
+            ...dataset.meta.get(id),
+            filename: item.filename || '',
+            thumbnail_path: item.thumbnail_path || '',
+        });
+    }
+
     DM._fetchMissingMeta = async function () {
         const missing = this.imageIds.filter(id => (
-            !this.isLocalId?.(id) && !this.meta.has(id)
+            !this.isLocalId?.(id) && !this.meta.get(id)?.filename
         ));
-        if (missing.length === 0) return;
         try {
-            const r = await (window.apiFetch || fetch)('/api/tags/export-preview', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ image_ids: missing.slice(0, 500), preset_id: 'custom' }),
-            });
-            if (!r.ok) return;
-            const data = await r.json();
-            for (const item of (data.results || [])) {
-                this.meta.set(Number(item.image_id), {
-                    filename: item.filename || '',
-                    thumbnail_path: item.thumbnail_path || '',
+            for (let start = 0; start < missing.length; start += PREVIEW_BATCH) {
+                const r = await (window.apiFetch || fetch)('/api/tags/export-preview', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        image_ids: missing.slice(start, start + PREVIEW_BATCH),
+                        preset_id: 'custom',
+                    }),
                 });
+                if (!r.ok) return;
+                const data = await r.json();
+                (data.results || []).forEach((item) => rememberFile(this, item));
                 // point 7 fix: do NOT seed ``captions`` here. This endpoint is
                 // called with a bare ``preset_id:'custom'`` (no trigger/append/
                 // blacklist), so its ``rendered`` is a stripped booru template.
@@ -405,7 +416,7 @@
             !this.isLocalId?.(id) && !this.captions.has(id)
         ));
         if (missing.length === 0) return CAPTION_FETCH_APPLIED;
-        return this._fetchCaptionsFor(missing, { limit: 500 });
+        return this._fetchCaptionsFor(missing);
     };
 
     DM._refreshAllCaptions = async function () {
@@ -455,13 +466,10 @@
             }
             throw error;
         }
-        const limit = Number.isFinite(Number(options.limit)) ? Math.max(0, Number(options.limit)) : ids.length;
-        const targetIds = ids.slice(0, limit || ids.length);
-        const batchSize = 500;
         const stagedResults = [];
         try {
-            for (let i = 0; i < targetIds.length; i += batchSize) {
-                const batch = targetIds.slice(i, i + batchSize);
+            for (let i = 0; i < ids.length; i += PREVIEW_BATCH) {
+                const batch = ids.slice(i, i + PREVIEW_BATCH);
                 const r = await (window.apiFetch || fetch)('/api/tags/export-preview', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -487,14 +495,14 @@
         } catch (e) {
             const error = (
                 'POST /api/tags/export-preview failed before a valid response; '
-                + `${captionFetchRequestSummary(targetIds)}; `
+                + `${captionFetchRequestSummary(ids)}; `
                 + `cause=${e instanceof Error ? e.message : String(e)}`
             );
             window.Logger?.error?.('dataset_caption_fetch_failed', {
                 endpoint: '/api/tags/export-preview',
                 error_type: e?.constructor?.name || typeof e,
                 message: e instanceof Error ? e.message : String(e),
-                image_ids: targetIds,
+                image_ids: ids,
             });
             return captionFetchFailure('failed', error);
         }
@@ -510,7 +518,7 @@
             if (triggerError) {
                 window.Logger?.error?.('dataset_caption_trigger_validation_failed', {
                     trigger: requiredTrigger,
-                    image_ids: targetIds,
+                    image_ids: ids,
                     message: triggerError,
                 });
                 return captionFetchFailure('failed', triggerError);
@@ -541,12 +549,7 @@
             // the image "both" and exported every tag twice.
             const nlText = String(item.nl_source || '').trim();
             if (nlText) this.nlCaptions.set(imageId, nlText);
-            if (!this.meta.has(imageId)) {
-                this.meta.set(imageId, {
-                    filename: item.filename || '',
-                    thumbnail_path: item.thumbnail_path || '',
-                });
-            }
+            if (!this.meta.get(imageId)?.filename) rememberFile(this, item);
         }
         return CAPTION_FETCH_APPLIED;
     };

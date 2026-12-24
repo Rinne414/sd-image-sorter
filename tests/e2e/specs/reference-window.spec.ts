@@ -73,7 +73,7 @@ test('without a way to stay on top it opens an ordinary window, says so, and the
   await expect.poll(() => picture.evaluate((node) => (node as HTMLElement).style.filter)).toBe('grayscale(1)')
 
   // Nothing runs off the small window, and Esc closes it.
-  expect(await reference.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+  expect(await reference.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   // The window may be gone before the key press reports back.
   const closed = reference.waitForEvent('close')
   await reference.keyboard.press('Escape').catch(() => {})

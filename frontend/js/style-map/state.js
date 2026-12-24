@@ -630,7 +630,6 @@ export function createStyleMap() {
         // The Gallery filter is the map's scope (not the ticked pictures);
         // rapid changes are debounced into one points request.
         window.addEventListener('gallery-filters-changed', onFilterChanged);
-        document.addEventListener('i18n-applied', repaint);
         document.addEventListener('languageChanged', repaint);
         // The view's `active` class is the only signal that the user left.
         new MutationObserver(() => {

@@ -3,8 +3,9 @@
 .publish-set-content {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    max-height: 88vh;
+    --modal-gap: 12px;
+    gap: var(--modal-gap);
+    max-height: calc(88 * var(--ui-vh));
 }
 
 .pub-toolbar {
@@ -34,7 +35,7 @@
 }
 
 .pub-empty {
-    padding: 16px 6px;
+    padding: 16px 0;
     color: var(--text-secondary);
     max-width: 72ch;
 }
@@ -54,6 +55,9 @@
     gap: 6px;
     min-height: 0;
     flex: 1 1 auto;
+    /* The scrollbar's room lies in the dialog's padding, so the rows end where
+       the toolbar above and the fields below them end. */
+    margin-right: -14px;
     padding-right: 4px;
     scrollbar-gutter: stable;
 }
@@ -208,11 +212,13 @@
     padding-top: 12px;
 }
 
+/* One grid for both rows of fields: every label starts at the same height and
+   every edge lines up with the row above. */
 .pub-export-grid {
     display: grid;
     grid-template-columns: minmax(260px, 2fr) minmax(140px, 1fr) 90px 110px;
     gap: 10px;
-    align-items: end;
+    align-items: start;
 }
 
 .pub-field {
@@ -227,28 +233,21 @@
     width: 100%;
 }
 
-.pub-export-row2 {
-    display: flex;
-    align-items: flex-end;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-
-.pub-caption-field {
-    flex: 1 1 320px;
-}
-
-.pub-caption-field textarea {
-    min-height: 52px;
+.pub-field textarea {
+    min-height: 0;
     resize: vertical;
 }
 
-.pub-suffix-field {
-    flex: 0 0 150px;
+.pub-metadata-field {
+    grid-column: span 2;
 }
 
-.pub-metadata-field {
-    flex: 0 0 170px;
+/* The one button that writes files comes last, after every choice it uses. */
+.pub-export-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
 }
 
 /* "These would go out uncensored" check, shown before anything is written. */
@@ -297,7 +296,6 @@
     gap: 6px;
     font-size: 0.85rem;
     color: var(--text-secondary);
-    padding-bottom: 8px;
     cursor: pointer;
 }
 
@@ -337,7 +335,6 @@
 }
 
 .pub-watermark-panel > summary {
-    cursor: pointer;
     color: var(--text-secondary);
 }
 
@@ -358,13 +355,13 @@
     display: grid;
     grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(96px, 1fr));
     gap: 10px;
-    align-items: end;
 }
 
+/* As high as the fields beside it. */
 .pub-watermark-color-field input[type="color"] {
+    flex: 1 1 auto;
     width: 100%;
     min-height: 34px;
-    padding: 2px;
 }
 
 /* On wide desktops the workbench would stretch the row across 1700px and

@@ -132,10 +132,29 @@ function _bulkFailureSummary(failures) {
         .join('; ');
 }
 
+/** The server looks at every model's files for the list (over a second); the button says so meanwhile. */
+async function _bulkBundleWithBusyButton() {
+    const button = $('#btn-bulk-download-models');
+    const before = button?.innerHTML;
+    if (button) {
+        button.setAttribute('aria-busy', 'true');
+        button.textContent = appT('models.bulkReading', 'Checking what is here…');
+    }
+    try {
+        return await API.getModelBulkBundle();
+    } finally {
+        if (button) {
+            button.removeAttribute('aria-busy');
+            button.innerHTML = before;
+        }
+    }
+}
+
 async function promptBulkDownloadModels() {
+    if ($('#btn-bulk-download-models')?.getAttribute('aria-busy') === 'true') return;
     let bundle;
     try {
-        bundle = await API.getModelBulkBundle();
+        bundle = await _bulkBundleWithBusyButton();
     } catch (err) {
         showToast(formatUserError(err, appT('models.bulkFetchFailed', 'Could not load the bulk download list. Please restart the app and try again.')), 'error');
         return;
@@ -146,174 +165,13 @@ async function promptBulkDownloadModels() {
     const pendingItems = items.filter((item) => item.status !== 'ready' && item.download_supported !== false);
     if (pendingItems.length === 0) {
         showToast(items.length
-            ? appT('models.bulkAllReady', 'All recommended models are already downloaded.')
+            ? appT('models.bulkAllReady', 'Every model on this list is already downloaded.')
             : appT('models.bulkEmpty', 'No models are configured for bulk download.'), 'success');
         return;
     }
 
-    // Older backend responses treated every missing item as recommended. New
-    // responses carry default_selected so gated optional models stay off.
-    const defaultSelectedIds = new Set(
-        pendingItems
-            .filter((item) => item.default_selected === true
-                || (item.default_selected == null && item.recommended !== false && !item.gated_download && !item.requires_auth))
-            .map((item) => item.id),
-    );
-    const featureLabel = (item) => {
-        const labels = {
-            tagging: appT('models.bulkFeatureTagging', 'Tagging'),
-            censor: appT('models.bulkFeatureCensor', 'Censor'),
-            similarity: appT('models.bulkFeatureSimilarity', 'Similarity'),
-            scoring: appT('models.bulkFeatureScoring', 'Scoring'),
-            artist_id: appT('models.bulkFeatureArtist', 'Artist ID'),
-            segmentation: appT('models.bulkFeatureSegmentation', 'Segmentation'),
-            natural_language_caption: appT('models.bulkFeatureCaption', 'Natural-language captions'),
-            training_masks: appT('models.bulkFeatureMasks', 'Training masks'),
-        };
-        return labels[item.feature_key] || item.group || appT('models.groupFallback', 'Feature');
-    };
-
-    const listHtml = items.map((item) => {
-        const isReady = item.status === 'ready';
-        const selectable = !isReady && item.download_supported !== false;
-        const selected = selectable && defaultSelectedIds.has(item.id);
-        const cls = isReady ? 'is-ready' : 'is-pending';
-        const pillText = isReady
-            ? appT('models.bulkAlreadyReady', 'already ready')
-            : item.gated_download || item.requires_auth
-                ? appT('models.bulkAuthRequired', 'HF authorization required')
-                : appT('models.bulkWillDownload', 'will download');
-        const authUrl = typeof item.auth_url === 'string' && /^https:\/\//i.test(item.auth_url)
-            ? `<a class="bulk-download-auth-link" href="${escapeHtml(item.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(appT('models.bulkAuthLink', 'Open authorization page'))}</a>`
-            : '';
-        const authNote = item.gated_download || item.requires_auth
-            ? `<span class="bulk-download-auth-note">${escapeHtml(appT('models.bulkAuthNote', 'Accept the official Hugging Face terms first.'))} ${authUrl}</span>`
-            : '';
-        return `
-            <div class="bulk-download-row ${cls}${selectable ? '' : ' is-disabled'}" data-model-id="${escapeHtml(item.id)}">
-                <label class="bulk-download-select">
-                    <input type="checkbox" class="bulk-download-checkbox" data-model-id="${escapeHtml(item.id)}" data-testid="bulk-download-select-${escapeHtml(item.id)}"${selected ? ' checked' : ''}${selectable ? '' : ' disabled'}>
-                    <span class="bulk-download-name"><strong>${escapeHtml(item.label || item.name || item.id)}</strong><small>${escapeHtml(featureLabel(item))}</small>${authNote}</span>
-                </label>
-                <span class="bulk-download-pill">${escapeHtml(pillText)}</span>
-                <span class="bulk-download-size">~${escapeHtml(_formatBulkBytes(item.size_bytes))}</span>
-            </div>
-        `;
-    }).join('');
-
-    const excludedItems = Array.isArray(bundle.excluded) ? bundle.excluded : [];
-    const excludedHtml = excludedItems.length ? `
-        <p class="model-card-hint" style="margin-top:8px;">
-            ${escapeHtml(appT('models.bulkExcludedNote', 'Skipped:'))} ${
-                excludedItems.map((item) => escapeHtml(item.id)).join(', ')
-            }
-        </p>
-    ` : '';
-    const bodyHtml = `
-        <p>${escapeHtml(appT(
-            'models.bulkConfirmIntro',
-            'Select the models to download. Recommended models are selected for you; optional models stay off until you choose them.',
-        ))}</p>
-        <div class="bulk-download-selection-controls" role="group" aria-label="${escapeHtml(appT('models.bulkSelectionLabel', 'Bulk model selection'))}">
-            <button type="button" class="btn btn-ghost btn-small" id="bulk-select-recommended">${escapeHtml(appT('models.bulkSelectRecommended', 'Select recommended'))}</button>
-            <button type="button" class="btn btn-ghost btn-small" id="bulk-select-all">${escapeHtml(appT('models.bulkSelectAll', 'Select all'))}</button>
-            <button type="button" class="btn btn-ghost btn-small" id="bulk-clear-selection">${escapeHtml(appT('models.bulkClearSelection', 'Clear'))}</button>
-        </div>
-        <div class="bulk-download-list" role="list">${listHtml}</div>
-        <div class="bulk-download-summary" id="bulk-download-selection-summary"></div>
-        ${excludedHtml}
-        <p class="model-card-hint" style="margin-top:10px;">${escapeHtml(appT(
-            'models.bulkConfirmNote',
-            'Sizes are estimates. Python packages may be installed before model files; restart the app when the result says so, then resume the remaining selections.',
-        ))}</p>
-    `;
-
-    const getSelectedItems = () => {
-        const selectedIds = new Set(
-            Array.from(document.querySelectorAll('#confirm-message .bulk-download-checkbox:checked'))
-                .map((input) => input.dataset.modelId)
-                .filter(Boolean),
-        );
-        return pendingItems.filter((item) => selectedIds.has(item.id));
-    };
-    let selectedItems = [];
-    const updateSelectionUi = () => {
-        const selected = getSelectedItems();
-        selectedItems = selected;
-        const totalBytes = selected.reduce((total, item) => total + (Number(item.size_bytes) || 0), 0);
-        const summary = document.getElementById('bulk-download-selection-summary');
-        if (summary) {
-            summary.textContent = appT(
-                'models.bulkSelectionSummary',
-                '{count} models selected · estimated download {size}',
-                { count: selected.length, size: _formatBulkBytes(totalBytes) },
-            );
-        }
-        const okButton = document.getElementById('btn-confirm-ok');
-        if (okButton) {
-            okButton.disabled = selected.length === 0;
-            okButton.textContent = appT('models.bulkConfirmOk', 'Download {count} models (~{size})', {
-                count: selected.length,
-                size: _formatBulkBytes(totalBytes),
-            });
-        }
-    };
-
-    showConfirm(
-        appT('models.bulkConfirmTitle', 'Choose models to download'),
-        '',
-        async () => {
-            unlockDynamicI18nText('#btn-confirm-ok', 'modal.yes', 'Yes, proceed');
-            const selected = selectedItems.slice();
-            if (selected.length === 0) {
-                showToast(appT('models.bulkNoSelection', 'Select at least one missing model.'), 'warning');
-                return;
-            }
-            await runBulkDownload(selected);
-        },
-        () => {
-            unlockDynamicI18nText('#btn-confirm-ok', 'modal.yes', 'Yes, proceed');
-            const messageEl = document.getElementById('confirm-message');
-            if (messageEl) {
-                messageEl.style.maxHeight = '';
-                messageEl.style.overflowY = '';
-                messageEl.style.textAlign = '';
-            }
-        },
-        { tone: 'primary' },
-    );
-
-    const messageEl = document.getElementById('confirm-message');
-    if (messageEl) {
-        // All dynamic registry values are escaped before entering this sink.
-        messageEl.innerHTML = bodyHtml;
-        messageEl.style.maxHeight = '60vh';
-        messageEl.style.overflowY = 'auto';
-        messageEl.style.textAlign = 'left';
-        messageEl.querySelectorAll('.bulk-download-checkbox').forEach((input) => {
-            input.addEventListener('change', updateSelectionUi);
-        });
-        messageEl.querySelector('#bulk-select-recommended')?.addEventListener('click', () => {
-            messageEl.querySelectorAll('.bulk-download-checkbox').forEach((input) => {
-                input.checked = defaultSelectedIds.has(input.dataset.modelId);
-            });
-            updateSelectionUi();
-        });
-        messageEl.querySelector('#bulk-select-all')?.addEventListener('click', () => {
-            messageEl.querySelectorAll('.bulk-download-checkbox:not(:disabled)').forEach((input) => {
-                input.checked = true;
-            });
-            updateSelectionUi();
-        });
-        messageEl.querySelector('#bulk-clear-selection')?.addEventListener('click', () => {
-            messageEl.querySelectorAll('.bulk-download-checkbox').forEach((input) => {
-                input.checked = false;
-            });
-            updateSelectionUi();
-        });
-    }
-    lockDynamicI18nText('#btn-confirm-ok', 'modal.yes');
-    updateSelectionUi();
+    const chosen = await window.ModelPicker.ask(items, _formatBulkBytes);
+    if (chosen?.length) await runBulkDownload(chosen);
 }
 
 async function runBulkDownload(items) {
@@ -484,7 +342,7 @@ async function runBulkDownload(items) {
     if (button) {
         button.disabled = false;
         button.innerHTML = originalLabel
-            || `<svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> <span>${escapeHtml(appT('models.bulkDownload', 'Download selected models'))}</span>`;
+            || `<svg class="icon" aria-hidden="true"><use href="#i-download"/></svg> <span>${escapeHtml(appT('models.bulkDownload', 'Choose models to download'))}</span>`;
     }
 
     const actionableFailure = failures.find((failure) => failure.guidance);

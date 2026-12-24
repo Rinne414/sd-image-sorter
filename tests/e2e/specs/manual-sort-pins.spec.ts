@@ -16,7 +16,7 @@ import { expect, test, type Page } from '../fixtures/click-ledger'
  *     six `window.*` exports (ManualSortState, updateManualSortFilterSummary,
  *     maybeAdoptManualSortFiltersFromGallery, refreshManualSortScopeCount,
  *     createTouchControls, redoLastAction) + a DOMContentLoaded → initManualSort
- *     boot. `window._switchSortingSub` (the nav entry) lives in index.html, not
+ *     boot. `window._switchSortingSub` (the nav entry) lives in modules/sorting-sub.js, not
  *     here, and calls two of those exports.
  *
  * These pins lock the OBSERVABLE setup-screen + window-surface behavior that a
@@ -277,7 +277,7 @@ test('manual-sort.js publishes its full cross-module window surface', async ({ p
     return {
       stateIsObject: !!w.ManualSortState && typeof w.ManualSortState === 'object',
       // Exported functions consumed by app/selection.js, app/filter-summary.js,
-      // app/filter-modal-data.js and the index.html sorting-sub-tab nav.
+      // app/filter-modal-data.js and the sorting-sub-tab nav (modules/sorting-sub.js).
       exportTypes: {
         updateManualSortFilterSummary: typeof w.updateManualSortFilterSummary,
         maybeAdoptManualSortFiltersFromGallery: typeof w.maybeAdoptManualSortFiltersFromGallery,
@@ -285,7 +285,7 @@ test('manual-sort.js publishes its full cross-module window surface', async ({ p
         createTouchControls: typeof w.createTouchControls,
         redoLastAction: typeof w.redoLastAction,
       },
-      // Defined in index.html inline, but the manual view integrates through it.
+      // Defined in modules/sorting-sub.js, but the manual view integrates through it.
       switchSortingSubType: typeof w._switchSortingSub,
       // ManualSortState keys the split must not lose (read by resume/apply paths).
       hasOperationMode: 'operationMode' in s,

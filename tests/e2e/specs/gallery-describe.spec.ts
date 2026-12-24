@@ -26,6 +26,10 @@ async function mockGallery(page: Page, answer: { status?: number; body: Record<s
     const images = url.searchParams.get('search') ? [] : library
     await route.fulfill({ json: { images, total: images.length, has_more: false, next_cursor: null } })
   })
+  // Nor does any picture have one of the words: there is nothing close to show in place of the empty page.
+  await page.route('**/api/images/closest', async (route) => {
+    await route.fulfill({ json: { images: [], image_ids: [], complete: 0, complete_by_generator: {}, words: [], left_out: 0 } })
+  })
   await page.route('**/api/similarity/search-text', async (route) => {
     asked.push(route.request().postDataJSON())
     await route.fulfill({ status: answer.status ?? 200, json: answer.body })

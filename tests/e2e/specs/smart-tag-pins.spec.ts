@@ -1432,7 +1432,7 @@ for (const viewport of [
     const overflow = await page.evaluate(() => {
       const content = document.querySelector('#smart-tag-modal .modal-content') as HTMLElement
       return {
-        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        page: Math.max(0, document.documentElement.scrollWidth - document.documentElement.clientWidth),
         modal: content.scrollWidth - content.clientWidth,
       }
     })

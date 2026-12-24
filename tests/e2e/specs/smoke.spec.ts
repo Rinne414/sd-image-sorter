@@ -3994,7 +3994,7 @@ test.describe('Smoke Tests', () => {
     await expect(secondCard).toHaveAttribute('aria-selected', 'true')
   })
 
-  test('filtered selection should require confirmation for very large result sets', async ({ page }) => {
+  test('select all takes a very large result at once, without a question and without loading its ids', async ({ page }) => {
     const loadedImages = [
       buildMockGalleryImage(11, { filename: 'large-filtered-1.png' }),
       buildMockGalleryImage(22, { filename: 'large-filtered-2.png' }),
@@ -4017,7 +4017,7 @@ test.describe('Smoke Tests', () => {
       })
     })
 
-    let selectionChunkRequests = 0
+    let idListRequests = 0
 
     await page.route('**/api/images/selection-token', async (route) => {
       await route.fulfill({
@@ -4031,7 +4031,7 @@ test.describe('Smoke Tests', () => {
     })
 
     await page.route('**/api/images/selection-chunk**', async (route) => {
-      selectionChunkRequests += 1
+      idListRequests += 1
       await route.fulfill({
         json: {
           image_ids: [11, 22, 33, 44],
@@ -4044,6 +4044,7 @@ test.describe('Smoke Tests', () => {
     })
 
     await page.route('**/api/images/selection-ids', async (route) => {
+      idListRequests += 1
       await route.fulfill({
         json: {
           image_ids: [11, 22, 33, 44],
@@ -4058,15 +4059,11 @@ test.describe('Smoke Tests', () => {
     await page.locator('#btn-toggle-select').click()
     await page.locator('#btn-select-all').click()
 
-    // The program's own dialog asks; it is not dangerous, so it starts on OK.
-    const ask = page.locator('#confirm-modal.visible')
-    await expect(ask.locator('#confirm-message')).toContainText('12000')
-    await expect(ask.locator('#btn-confirm-ok')).toBeFocused()
-    await ask.locator('#btn-confirm-cancel').click()
-    await expect(ask).toHaveCount(0)
-
-    await expect.poll(() => page.evaluate(() => window.App.AppState.selectedIds.size)).toBe(0)
-    expect(selectionChunkRequests).toBe(0)
+    // Selecting changes nothing on the disk: deleting or moving asks, with the number.
+    await expect.poll(() => page.evaluate(() => window.App.getSelectedGalleryCount())).toBe(12000)
+    await expect(page.locator('#confirm-modal.visible')).toHaveCount(0)
+    expect(await page.evaluate(() => window.App.AppState.selectionToken)).toBe('large-filtered-selection-token')
+    expect(idListRequests).toBe(0)
   })
 
   test('gallery batch actions should separate remove-from-gallery from move-to-trash', async ({ page }) => {
@@ -7373,7 +7370,6 @@ test.describe('Smoke Tests', () => {
     await expect(page.locator('#censor-model-type-help')).toBeVisible()
     await expect(page.locator('#censor-model-type-help')).toContainText('YOLO alone uses the local file below')
 
-    // censor-simple-guide is hidden in the redesigned UI (info moved to settings popup)
     await page.locator('#btn-open-detect-modal').click()
     await expect(page.locator('#detect-modal.visible')).toBeVisible()
     await expect(page.locator('#censor-model-type-status')).toContainText('Use this file: wenaka_yolov8s-seg.onnx')
@@ -7382,8 +7378,8 @@ test.describe('Smoke Tests', () => {
     // Open them to test their content
     const modelDetailsSection = page.locator('#detect-modal details').first()
     await modelDetailsSection.click()
-    await expect(page.locator('#censor-capability-panel')).toContainText('Built-in NSFW body-part classes')
-    await expect(page.locator('#censor-capability-panel')).toContainText('Prompt-guided segmentation')
+    await expect(page.locator('#censor-capability-panel')).toContainText('Private parts only')
+    await expect(page.locator('#censor-capability-panel')).toContainText('Finds what you describe in words')
 
     // SAM3 text prompt is in the pro segmentation details section
     const proSection = page.locator('#censor-pro-segmentation-group')
@@ -7416,9 +7412,9 @@ test.describe('Smoke Tests', () => {
     }, { timeout: 10000 }).not.toBe('')
     await page.selectOption('#censor-model-file', advancedLegacyModelPath)
     await expect(page.locator('#censor-model-type-status')).toContainText('Use this file: yolo26s-seg.onnx')
-    await expect(page.locator('#censor-simple-guide')).toContainText('general fixed-class segmentation model')
+    await expect(page.locator('#censor-capability-panel')).toContainText('Everyday objects')
     await expect(page.locator('.target-region-check').first()).toBeEnabled()
-    await expect(page.locator('#censor-target-region-help')).toContainText(/switches back to the recommended privacy detector|Wenaka and NudeNet privacy classes|换回推荐的隐私检测模型/i)
+    await expect(page.locator('#censor-target-region-help')).toContainText('uses the recommended model instead')
   })
 
   test('quick auto censor should auto-restore the privacy detector when a general legacy model is selected', async ({ page }) => {
@@ -7581,8 +7577,8 @@ test.describe('Smoke Tests', () => {
     await expect.poll(() => detectPayload, { timeout: 10000 }).not.toBeNull()
     expect(detectPayload.model_type).toBe('both')
     expect(detectPayload.model_path).toBe('C:/models/wenaka_yolov8s-seg.onnx')
-    expect(detectPayload.target_classes).toEqual(['breasts', 'pussy', 'dick', 'penis', 'anus', 'buttocks'])
-    await expect(page.locator('#toast-container')).toContainText(/switch(ed)? back to both mode|自动切回.*两者一起/i)
+    expect(detectPayload.target_classes).toEqual(['breasts', 'pussy', 'dick', 'anus', 'buttocks'])
+    await expect(page.locator('#toast-container')).toContainText('Quick Auto Censor used Both mode: the model you picked only knows everyday objects')
   })
 
   test('quick auto censor mixed geometry should affect only matched regions instead of the whole image', async ({ page }) => {

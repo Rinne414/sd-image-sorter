@@ -40,55 +40,82 @@ Object.assign(window.Gallery, {
     },
 
     /**
-     * Initialize keyboard navigation for gallery grid
-     * Enables arrow key navigation within the gallery grid
+     * Arrow keys walk over the cards: left and right in the order of the page,
+     * up and down to the nearest card on screen, from the results into the
+     * closest pictures under them and back. Enter and Space open a card through
+     * its own keydown.
      */
     initKeyboardNavigation() {
         if (this._keyboardNavInitialized) return;
         this._keyboardNavInitialized = true;
-
-        const grid = document.getElementById('gallery-grid');
-        if (!grid) return;
-
-        grid.addEventListener('keydown', (e) => {
-            // Only handle arrow keys when focus is on a gallery item.
-            if (!e.target.classList.contains('gallery-item')) return;
-            // Delegate the shared grid-navigation logic to the A11y utility so
-            // the switch/focus handling lives in one place. We keep the gallery
-            // semantics intact: clamp at edges (wrap:false), dynamic column
-            // count from the live layout, and a screen-reader position announce
-            // on each move. Enter/Space still open via the per-item keydown.
-            const a11y = window.A11y;
-            if (!a11y || typeof a11y.handleGridKeyboardNavigation !== 'function') return;
-
-            const total = grid.querySelectorAll('.gallery-item').length;
-            const gridStyle = window.getComputedStyle(grid);
-            const gridWidth = grid.offsetWidth;
-            const itemWidth = grid.querySelector('.gallery-item')?.offsetWidth || 200;
-            const columnGap = parseInt(gridStyle.columnGap) || 16;
-            const columns = Math.max(1, Math.floor((gridWidth + columnGap) / (itemWidth + columnGap)));
-
-            a11y.handleGridKeyboardNavigation(e, grid, '.gallery-item', {
-                columns,
-                wrap: false,
-                onNavigate: (_item, index) => this.announceImagePosition(index, total),
-            });
+        document.getElementById('view-gallery')?.addEventListener('keydown', (event) => {
+            const from = event.target;
+            if (!from.classList.contains('gallery-item') || event.ctrlKey || event.metaKey || event.altKey) return;
+            const next = this._cardForKey(event.key, from);
+            if (!next) return;
+            event.preventDefault();
+            next.focus();
+            this._announceCard(next);
         });
     },
 
-    /**
-     * Announce image position to screen readers
-     * @param {number} index - Current image index
-     * @param {number} total - Total number of images
-     */
-    announceImagePosition(index, total) {
-        const image = this.images[index];
-        if (!image) return;
-
-        const message = `Image ${index + 1} of ${total}: ${image.filename || 'Untitled'}`;
-        if (window.A11y && typeof window.A11y.announce === 'function') {
-            window.A11y.announce(message, 'polite');
+    _cardForKey(key, from) {
+        const cards = [...document.querySelectorAll('#view-gallery .gallery-item[data-id]')];
+        switch (key) {
+            case 'ArrowLeft': return this._cardBeside(cards, from, -1);
+            case 'ArrowRight': return this._cardBeside(cards, from, 1);
+            case 'ArrowUp': return this._cardInColumn(cards, from, -1);
+            case 'ArrowDown': return this._cardInColumn(cards, from, 1);
+            case 'Home': return this._outermostCard(cards, -1);
+            case 'End': return this._outermostCard(cards, 1);
+            default: return null;
         }
+    },
+
+    /** The pictures a card stands for: one, or every picture of a stacked run. */
+    _picturesOfCard(card) {
+        return (card.dataset.runIds || card.dataset.id).split(',').map(Number);
+    },
+
+    /** The card before (-1) or after (1) this one in the page's order; a long list draws only the cards near by. */
+    _cardBeside(cards, from, step) {
+        const own = this._picturesOfCard(from);
+        const edge = step > 0 ? own[own.length - 1] : own[0];
+        const list = galleryPageList();
+        const place = list.findIndex((image) => Number(image.id) === edge);
+        const beside = place < 0 ? null : list[place + step];
+        return beside ? cards.find((card) => this._picturesOfCard(card).includes(Number(beside.id))) : null;
+    },
+
+    /** The nearest card above (-1) or below (1), whatever the layout. */
+    _cardInColumn(cards, from, step) {
+        const start = from.getBoundingClientRect();
+        const distance = (card) => {
+            const box = card.getBoundingClientRect();
+            const gap = step > 0 ? box.top - start.bottom : start.top - box.bottom;
+            return gap < 0 ? Infinity : gap + 2 * Math.abs(box.left + box.width / 2 - start.left - start.width / 2);
+        };
+        const nearest = cards.reduce((best, card) => (distance(card) < distance(best) ? card : best), from);
+        return nearest === from ? null : nearest;
+    },
+
+    /** The first (-1) or last (1) card drawn, in the page's order. */
+    _outermostCard(cards, step) {
+        const places = new Map(galleryPageList().map((image, place) => [Number(image.id), place]));
+        const placeOf = (card) => places.get(Number(card.dataset.id)) ?? -1;
+        return cards.reduce((best, card) => ((placeOf(card) - placeOf(best)) * step > 0 ? card : best), cards[0]);
+    },
+
+    /** Tell screen readers which picture has the focus now. */
+    _announceCard(card) {
+        const list = galleryPageList();
+        const place = list.findIndex((image) => Number(image.id) === Number(card.dataset.id));
+        if (place < 0) return;
+        window.A11y?.announce?.(this._t(
+            'a11y.imagePosition',
+            { n: place + 1, total: list.length, name: list[place].filename || '' },
+            `Image ${place + 1} of ${list.length}: ${list[place].filename || ''}`
+        ), 'polite');
     },
 
     /**
@@ -107,8 +134,7 @@ Object.assign(window.Gallery, {
      * @param {boolean} selected - Whether the image is selected
      */
     announceSelection(imageId, selected) {
-        const image = this.images.find(img => img.id === imageId);
-        const filename = image?.filename || 'Image';
+        const filename = galleryPicture(imageId)?.filename || 'Image';
         const message = selected ? `${filename} selected` : `${filename} deselected`;
         if (window.A11y && typeof window.A11y.announce === 'function') {
             window.A11y.announce(message, 'polite');

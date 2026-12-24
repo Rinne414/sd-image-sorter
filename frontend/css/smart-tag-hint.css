@@ -83,8 +83,8 @@
     /* !important: the global ".modal.visible > .modal-content" viewport
        clamp in ui-refresh.css is itself !important; this value keeps the
        same viewport protection via min() while capping the modal width. */
-    max-width: min(1360px, calc(100vw - 32px)) !important;
-    max-height: calc(100vh - 40px);
+    max-width: min(1360px, calc(var(--ui-viewport-width) - 32px)) !important;
+    max-height: calc(var(--ui-viewport-height) - 40px);
     overflow-y: auto;
 }
 
@@ -222,6 +222,7 @@
 #smart-tag-modal .form-input {
     min-height: 32px;
     width: 100%;
+    padding: 4px 10px;
 }
 
 #smart-tag-modal .smart-tag-section {

@@ -3,10 +3,6 @@
 
     var UIRefresh = {
         _observer: null,
-        _applyScheduled: false,
-        _applying: false,
-        _observerSuspended: false,
-        _observerResumeHandle: null,
 
         _t: function (key, params, fallback) {
             if (window.I18n && typeof window.I18n.t === 'function') {
@@ -30,12 +26,6 @@
             var el = document.querySelector(selector);
             if (!el) return;
             if (el.dataset && el.dataset.i18nLocked === '1') return;
-            el.textContent = this._t(key, null, fallback);
-        },
-
-        _setStaticText: function (selector, key, fallback) {
-            var el = document.querySelector(selector);
-            if (!el || !el.hasAttribute('data-i18n')) return;
             el.textContent = this._t(key, null, fallback);
         },
 
@@ -201,7 +191,10 @@
             // hard-coding the no-images keys, otherwise this method
             // overwrites the variant-specific copy on every refresh.
             var emptyState = document.getElementById('gallery-empty-state');
-            if (emptyState && emptyState.classList.contains('empty-state-collection')) {
+            if (emptyState && emptyState.classList.contains('empty-state-load-failed')) {
+                // The pictures could not be loaded: app/gallery-load.js writes the reason itself.
+                this._setText('#gallery-empty-state h3', 'gallery.loadImagesFailed');
+            } else if (emptyState && emptyState.classList.contains('empty-state-collection')) {
                 // An empty collection (or Favorites) set its own copy: write the
                 // same keys again in the new language, never the "no matches" text.
                 var collectionTitle = emptyState.querySelector('h3');
@@ -263,8 +256,6 @@
             this._setPlaceholder('#autosep-destination', 'modal.folderPath');
             this._setText('#view-autosep .preview-section h4', 'autosep.preview');
             this._setText('#autosep-preview .stat-label', 'common.images', 'images');
-            // The sentence only: the empty state also holds its start button (autosep/preview.js).
-            this._setText('#autosep-preview-list .autosep-preview-empty-text', 'autosep.previewEmpty');
             this._setButton('#btn-preview-autosep', 'autosep.previewBtn', null, 'autosep.previewBtn');
             this._setButton('#btn-execute-autosep', 'autosep.moveBtn', 'i-folder', 'autosep.moveBtn');
             window.updateAutoSepActionUi?.();
@@ -280,8 +271,7 @@
             this._setText('#view-manual .filter-header-compact h4', 'filter.imagesToSort');
             this._setButton('#btn-manual-sort-filters', 'gallery.editFilters', 'i-search', 'gallery.editFilters');
             // v3.3.2 WB-S3: the start button reflects the selected Workbench mode
-            // (A/B Showdown vs slot sort). Read the persisted mode so the
-            // MutationObserver-driven re-apply keeps the right label.
+            // (A/B Showdown vs slot sort): read the persisted mode.
             var startSortKey = 'manual.startSorting';
             try {
                 var sortMode = localStorage.getItem('manual_sort_mode_v1');
@@ -315,10 +305,8 @@
             this._setPlaceholder('#similar-search-id', 'similar.searchById');
             this._setButton('#btn-similar-search', 'similar.searchById');
             this._setButton('#btn-similar-upload', 'similar.upload');
-            this._setStaticText('#similar-results .empty-state', 'similar.searchEmpty');
             this._setText('#panel-similar-duplicates label', 'similar.threshold');
             this._setButton('#btn-similar-duplicates', 'similar.findDuplicates');
-            this._setStaticText('#similar-duplicates .empty-state', 'similar.duplicatesEmpty');
         },
 
         _translatePromptLab: function () {
@@ -344,20 +332,16 @@
             this._setPlaceholder('#promptlab-output', 'promptlab.outputPlaceholder');
             this._setText('#view-promptlab .promptlab-presets-header h5', 'promptlab.presets');
             this._setButton('#btn-promptlab-save-preset', 'promptlab.savePreset', 'i-save', 'promptlab.savePreset');
-            this._setStaticText('#promptlab-categories .empty-state', 'promptlab.loadingCategories');
-            this._setStaticText('#promptlab-slots .empty-state', 'promptlab.loadingSlots');
-            this._setStaticText('#promptlab-presets .preset-empty', 'promptlab.noPresets');
         },
 
         _translateArtist: function () {
             // Five disjoint buckets, in DOM order. loadStats() rebuilds these
-            // cards from the same keys, so this re-apply must stay in step or
-            // the observer relabels the wrong bucket a frame later.
+            // cards from the same keys, so the two lists must stay in step.
             this._setTextAll('#artist-stats .stat-label', ['artist.totalImages', 'artist.confidentMatches', 'artist.unconfirmed', 'artist.noMatch', 'artist.artistsFound']);
             // The section headings are NOT set here. Each <h3> holds a sprite icon
             // plus its own `data-i18n` label span, so applyToDOM already
             // translates them; writing the heading's textContent would delete
-            // the icon on every re-apply.
+            // the icon.
             this._setTextAll('#view-artist .control-section label:not(.artist-threshold-label)', ['artist.modelSource', 'artist.localModelPath']);
             this._setText('.artist-threshold-label [data-i18n="artist.confidenceThreshold"]', 'artist.confidenceThreshold');
             this._setOptionText('#artist-model-source', {
@@ -373,8 +357,6 @@
             this._setButton('#btn-clear-artist-data', 'artist.clearPredictions', 'i-trash', 'artist.clearPredictions');
             this._setViewToggle('#view-artist .toggle-btn[data-view="grid"]', 'artist.grid');
             this._setViewToggle('#view-artist .toggle-btn[data-view="list"]', 'artist.list');
-            this._setText('#artist-results-grid .empty-state p', 'artist.noArtists');
-            this._setText('#artist-results-grid .empty-hint', 'artist.noArtistsHint');
             this._setText('#artist-detail-content .detail-placeholder', 'artist.selectArtist');
         },
 
@@ -419,7 +401,6 @@
             // Do NOT reset #scan-progress-text here while a scan is live.
             // The app removes data-i18n during active scans so progress polling
             // can own this field without MutationObserver/i18n clobbering it.
-            this._setStaticText('#scan-progress-text', 'modal.scanStarting');
 
             this._setText('#tag-modal-title', 'modal.tagTitle');
             this._setText('#tag-modal .modal-description', 'modal.tagDescription');
@@ -443,7 +424,6 @@
             // Do NOT reset #tag-progress-text here while tagging is live.
             // The app removes data-i18n during active runs so progress polling
             // can own this field without MutationObserver/i18n clobbering it.
-            this._setStaticText('#tag-progress-text', 'modal.tagLoadingModel');
             this._setButton('#btn-export-tags', 'modal.tagExport', 'i-upload', 'modal.tagExport');
             this._setButton('#btn-import-tags', 'modal.tagImport', 'i-download', 'modal.tagImport');
             this._setButton('#btn-cancel-tag', 'modal.tagCancel');
@@ -524,7 +504,6 @@
         },
 
         _translateSelectionAndFilters: function () {
-            this._setButton('#btn-open-library-from-filter', 'filter.browseLibrary', 'i-book', 'filter.browseLibrary');
             this._setText('#filter-modal-title', 'filter.filterImages');
             this._setText('#generator-filters-heading', 'filter.generators');
             // Order MUST match index.html #modal-generator-filters checkbox order.
@@ -551,10 +530,6 @@
             this._setPlaceholder('#filter-max-height', 'filter.heightMax');
             this._setButton('#btn-reset-filters', 'filter.reset');
             this._setButton('#btn-apply-modal-filters', 'filter.apply');
-            this._setText('#filter-modal .filter-column:nth-of-type(2) .filter-section:nth-of-type(1) h4', 'filter.tags');
-            this._setText('#filter-modal .filter-column:nth-of-type(2) .filter-section:nth-of-type(2) h4', 'filter.promptSearch');
-            this._setText('#filter-modal .filter-column:nth-of-type(2) .filter-section:nth-of-type(3) h4', 'filter.checkpoints');
-            this._setText('#filter-modal .filter-column:nth-of-type(2) .filter-section:nth-of-type(4) h4', 'filter.loras');
             this._setPlaceholder('#modal-tag-search', 'filter.searchTags');
             this._setPlaceholder('#modal-prompt-search', 'filter.searchPrompts');
             this._setPlaceholder('#modal-checkpoint-search', 'filter.searchCheckpoints');
@@ -580,61 +555,25 @@
             this._setAttr('#btn-language-toggle', 'aria-label', 'lang.switchLabel');
         },
 
-        _pauseObserver: function () {
-            this._observerSuspended = true;
-            if (this._observerResumeHandle != null) {
-                cancelAnimationFrame(this._observerResumeHandle);
-                this._observerResumeHandle = null;
-            }
-        },
-
-        _resumeObserverSoon: function () {
-            var self = this;
-            if (this._observerResumeHandle != null) {
-                cancelAnimationFrame(this._observerResumeHandle);
-            }
-            this._observerResumeHandle = requestAnimationFrame(function () {
-                self._observerSuspended = false;
-                self._observerResumeHandle = null;
-            });
-        },
-
+        /** Every general text of the page: at the start and after a change of language. */
         applyTranslations: function () {
-            if (this._applying) return;
-            this._applying = true;
-            this._pauseObserver();
-
-            try {
-                if (window.I18n && typeof window.I18n.applyToDOM === 'function') {
-                    window.I18n.applyToDOM();
-                }
-
-                this._translateGallery();
-                this._translateAutoSeparate();
-                this._translateManual();
-                this._translateSimilar();
-                this._translatePromptLab();
-                this._translateArtist();
-                this._translateImageModal();
-                this._translateModalForms();
-                this._translateLibraryAndExport();
-                this._translateSelectionAndFilters();
-                this._translateCommonState();
-            } finally {
-                this._applying = false;
-                this._resumeObserverSoon();
-            }
+            window.I18n.applyToDOM();
+            this._translateParts();
         },
 
-        scheduleApply: function () {
-            if (this._applyScheduled) return;
-            this._applyScheduled = true;
-
-            var self = this;
-            requestAnimationFrame(function () {
-                self._applyScheduled = false;
-                self.applyTranslations();
-            });
+        /** The texts that are not named in the markup. */
+        _translateParts: function () {
+            this._translateGallery();
+            this._translateAutoSeparate();
+            this._translateManual();
+            this._translateSimilar();
+            this._translatePromptLab();
+            this._translateArtist();
+            this._translateImageModal();
+            this._translateModalForms();
+            this._translateLibraryAndExport();
+            this._translateSelectionAndFilters();
+            this._translateCommonState();
         },
 
         updateLanguageButtons: function () {
@@ -671,44 +610,42 @@
             self.updateLanguageButtons();
         },
 
+        /**
+         * What a script adds to the page gets its general texts at once.
+         *
+         * Only what was added. Writing the whole page again on every change
+         * (until 2026-12) cost 14 ms for each row of pictures that scrolled in,
+         * and it put the general text back wherever a script had written a
+         * better one: "ready to use" under a model that was not set up.
+         */
         observeChanges: function () {
             if (this._observer || !window.MutationObserver) return;
-            var self = this;
-            var root = document.getElementById('app');
-            if (!root) return;
-
-            this._observer = new MutationObserver(function () {
-                if (!self._applying && !self._observerSuspended) {
-                    self.scheduleApply();
-                }
+            this._observer = new MutationObserver(function (records) {
+                records.forEach(function (record) {
+                    record.addedNodes.forEach(function (node) {
+                        if (node.nodeType === Node.ELEMENT_NODE && node.isConnected) window.I18n.translateNew(node);
+                    });
+                });
             });
-
-            this._observer.observe(root, {
-                childList: true,
-                subtree: true,
-                attributes: false
-            });
+            this._observer.observe(document.body, { childList: true, subtree: true });
         },
 
         init: function () {
-            if (window.I18n && typeof window.I18n.init === 'function' && !window.I18n._initialized) {
-                window.I18n.init();
-            }
+            if (!window.I18n._initialized) window.I18n.init();
 
-            document.documentElement.lang = window.I18n?.getLang?.() === 'zh-CN' ? 'zh-CN' : 'en';
+            document.documentElement.lang = window.I18n.getLang() === 'zh-CN' ? 'zh-CN' : 'en';
             this.initLanguageButtons();
             this.applyTranslations();
             this.observeChanges();
 
+            // I18n.setLang has written the named texts. These come next, before
+            // any other listener (capture), so that whoever writes a text of its
+            // own in the new language has the last word.
             var self = this;
             document.addEventListener('languageChanged', function () {
-                document.documentElement.lang = window.I18n?.getLang?.() === 'zh-CN' ? 'zh-CN' : 'en';
+                self._translateParts();
                 self.updateLanguageButtons();
-                self.scheduleApply();
-            });
-
-            setTimeout(function () { self.scheduleApply(); }, 120);
-            setTimeout(function () { self.scheduleApply(); }, 500);
+            }, true);
         }
     };
 

@@ -461,10 +461,7 @@ function updateManualSortFilterSummary() {
         const isSet = Number.isInteger(setId) && setId > 0;
         setRow.hidden = !isSet;
         if (isSet) {
-            const pinned = Number(window.GalleryPin?._state?.id) === setId
-                ? document.getElementById('gallery-pin-banner-title')?.textContent?.trim()
-                : '';
-            $('#manual-sort-summary-set').textContent = pinned
+            $('#manual-sort-summary-set').textContent = window.GalleryPin?.titleOf(setId)
                 || formatManualSortI18n('manual.summarySetCollection', 'the pictures of one collection');
         }
     }

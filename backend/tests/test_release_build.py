@@ -1586,7 +1586,8 @@ def test_frontend_i18n_and_censor_css_keep_safety_contracts():
 
     assert "innerHTML = this.t" not in i18n_js
     assert "height: calc(100vh - 60px);" not in styles_css
-    assert "height: calc(100vh - var(--nav-height))" in styles_css
+    # The screen below the top bar, in units that know the page scale (test_frontend_screen_units.py).
+    assert "height: var(--ui-viewport-below-nav);" in styles_css
     for hardcoded_accent in ("rgba(168, 85, 247", "rgba(124, 58, 237", "#a855f7", "#7c3aed", "#e9d5ff"):
         assert hardcoded_accent not in css_text
     assert "var(--censor-accent" in censor_css

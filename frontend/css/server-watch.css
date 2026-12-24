@@ -9,7 +9,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    max-width: min(760px, calc(100vw - 48px));
+    max-width: min(760px, calc(var(--ui-viewport-width) - 48px));
     padding: 12px 16px;
     border: 1px solid var(--warning);
     border-radius: 10px;

@@ -339,7 +339,7 @@ Object.assign(window.SimilarImages, {
             const detailsHtml = detailItems.length
                 ? `
                     <details class="model-health-details">
-                        <summary>${escapeHtml(this._t('similar.setupDetails', 'Technical details'))}</summary>
+                        <summary class="fold-row">${escapeHtml(this._t('similar.setupDetails', 'Technical details'))}</summary>
                         <ul>${detailItems.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
                     </details>
                 `
