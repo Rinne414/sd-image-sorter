@@ -115,6 +115,24 @@ def test_the_scan_tells_copies_from_pictures_that_are_only_alike(scanned):
     assert (summary["same_count"], summary["alike_count"], summary["redundant_count"]) == (2, 1, 2)
 
 
+def test_of_two_equal_files_the_one_named_as_a_copy_goes(scanned):
+    with scanned.get_db() as conn:
+        conn.execute("UPDATE images SET filename = 'umbrella (1).png', file_size = 500 WHERE id = 1")
+        conn.execute("UPDATE images SET filename = 'umbrella.png', file_size = 500 WHERE id = 2")
+    for keep in ("largest", "best"):
+        doubles.run_duplicate_scan(Job(), threshold=0.98, keep=keep)
+        assert [(2, True), (1, False)] in shown("same"), keep
+
+
+@pytest.mark.parametrize("name, is_copy", [
+    ("ComfyUI_05114_ (1).png", True), ("cat(2).webp", True), ("cat - Copy.png", True), ("cat - Copy (3).png", True),
+    ("cat copy 2.png", True), ("猫 - 副本.png", True), ("猫的副本.jpg", True), ("猫 - コピー.png", True),
+    ("ComfyUI_05114_.png", False), ("copycat.png", False), ("2024-05-01.png", False), ("photocopy.png", False), ("", False),
+])
+def test_what_a_copy_is_named(name, is_copy):
+    assert doubles._is_named_as_copy(name) is is_copy
+
+
 def test_when_the_one_that_stays_is_gone_the_next_one_stays(scanned):
     with scanned.get_db() as conn:
         conn.execute("DELETE FROM images WHERE id = 1")

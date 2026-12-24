@@ -16,7 +16,8 @@ This service runs as a bulk background job (progress + cancel via
    keeper that remains; transitive chains are never destructive suggestions.
 4. Enrich members with metadata and rank each group: highest
    (user_rating, aesthetic_score, resolution, file_size) first — that
-   member becomes the suggested keeper.
+   member becomes the suggested keeper. Of equal files one named as a copy
+   ("name (1).png") comes last.
 5. Among all candidates, find the files that are one picture (same_picture.py
    compares pixels): the groups of kind "same". What is left of a group of
    step 3 without those second files is of kind "alike".
@@ -33,6 +34,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -301,12 +303,21 @@ def _pairs_exact(
     return pairs
 
 
+# What Windows, browsers and macOS add to the name of a copy.
+_COPY_NAME = re.compile(r"(?:\(\d{1,4}\)|[ _-](?:copy|副本|コピー)(?: \(?\d{1,4}\)?)?|的副本)$", re.IGNORECASE)
+
+
+def _is_named_as_copy(filename: Optional[str]) -> bool:
+    return bool(_COPY_NAME.search(Path(filename or "").stem))
+
+
 def _rank_key(member: Dict[str, Any]) -> tuple:
     return (
         member.get("user_rating") or 0,
         member.get("aesthetic_score") or 0.0,
         (member.get("width") or 0) * (member.get("height") or 0),
         member.get("file_size") or 0,
+        not member.get("named_as_copy"),
         -(member.get("id") or 0),  # stable: older image wins final ties
     )
 
@@ -318,6 +329,7 @@ def _size_key(member: Dict[str, Any]) -> tuple:
         member.get("file_size") or 0,
         member.get("user_rating") or 0,
         member.get("aesthetic_score") or 0.0,
+        not member.get("named_as_copy"),
         -(member.get("id") or 0),
     )
 
@@ -356,6 +368,7 @@ def _load_metadata(
                     "file_size": row[5],
                     "aesthetic_score": row[6],
                     "user_rating": row[7],
+                    "named_as_copy": _is_named_as_copy(row[2]),
                 }
     return metadata
 

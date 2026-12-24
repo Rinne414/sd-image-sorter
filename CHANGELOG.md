@@ -56,6 +56,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **A comma between Chinese words in the search**: “绿发, 黄眼” took the comma for a part of the first word and found nothing; every word of such a list is read as its tag now, and each can be taken out alone. Beside a tag typed as tag:NAME the closest pictures are only looked for among the pictures with that tag.
+  - **搜索里用逗号隔开的中文词**：“绿发, 黄眼”会把逗号当成第一个词的一部分，结果一张也找不到；现在每个词都会认成标签，也可以单独去掉其中一个。写了 tag:名称 时，“最接近的图片”也只在有这个标签的图里找。
+- **Duplicates keep the original**: of two equal files the one with a copy's name (“name (1).png”, “name - Copy.png”) is the one suggested to go, even when it was imported first.
+  - **重复图会保留原文件**：两个文件完全一样时，建议清掉名字像副本的那个（“名称 (1).png”“名称 - 副本.png”），哪怕它先导入。
 - **Duplicate Cleanup no longer checks different pictures for the trash**: it grouped everything at least 95% alike and checked all but one, so different pictures of one prompt were among them. What the pictures show is compared now: the files of one picture (saved again, resized or in another format) are a list of their own, and only there the extra files are checked for you. Pictures that only look alike are a second list with nothing checked.
   - **“查重清理”不再替你勾上不同的图片**：以前只要相似度到 95% 就归成一组，除了一张全部勾好，同一组提示词出的不同图片也会混在里面。现在会比对画面内容：同一张图的多个文件（重新保存、缩放或换过格式）单独一列，只有这里会预先勾好多出来的文件；只是长得像的图片另成一列，一张都不勾。
 - **Another library starts empty**: after switching the library, the artist page, the similar pictures and Wander went on showing pictures of the last one, and an answer that was still on its way arrived in the new one. Building the similarity index also went through the pictures of every library, although the page counts only those of the open one.
