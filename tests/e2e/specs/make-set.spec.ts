@@ -220,6 +220,27 @@ test('a picture that could not be checked never goes out unseen', async ({ page 
   await expect(page.locator('#make-set-export')).toBeEnabled()
 })
 
+test('a picture is seen while it is still being checked, in the size it keeps', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, seed())
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/censor/detect', async (route) => { await held; await route.fallback() })
+  await page.keyboard.press('1')
+  await page.click('#make-set-to-censor')
+  const card = page.locator('.ms-check').first()
+  await expect(card).toContainText('Checking')
+  const drawn = () => card.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext('2d')!.getImageData(canvas.width >> 1, canvas.height >> 1, 1, 1)
+    return { alpha: data[3], shape: Math.round((100 * canvas.width) / canvas.height) }
+  })
+  await expect.poll(drawn).toEqual({ alpha: 255, shape: 75 })
+  const before = await card.boundingBox()
+  answer()
+  await expect(card).toContainText('Covered areas: 1')
+  await expect.poll(async () => Math.abs((await card.boundingBox())!.width - before!.width)).toBeLessThan(2)
+})
+
 test('a general model that finds no such parts counts as not checked, and holding Enter agrees with nothing', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await open(page, seed(), 200, ['person', 'car'])

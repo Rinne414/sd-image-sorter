@@ -10,7 +10,7 @@
     'use strict';
 
     const S = window.MakeSetState;
-    const { el, button, picture, t, full } = window.MakeSetDom;
+    const { el, button, picture, t, thumb, full } = window.MakeSetDom;
     const CARD_PIXELS = 900;
     const EDIT_PIXELS = 1800;
     const DRAG_PIXELS = 6;
@@ -61,6 +61,15 @@
             context.drawImage(small, x1 * scale, y1 * scale, w * scale, h * scale);
             context.imageSmoothingEnabled = true;
         });
+    }
+
+    /** The picture as it is, until it is checked: in the shape it keeps, so nothing jumps. */
+    async function paintWaiting(canvas, id) {
+        const image = await load(thumb(id));
+        if (boxesOf(id)) return;
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext('2d').drawImage(image, 0, 0);
     }
 
     function editor(id, changed) {
@@ -197,6 +206,8 @@
             const line = el('span', {}, words(id));
             const card = el('article', { class: `ms-check${isOk(id) ? ' is-ok' : ''}${needsLook(id) ? ' needs-look' : ''}`, 'data-image-id': id }, canvas,
                 el('div', {}, line, button(t('change', 'Change'), () => edit(id))));
+            // A picture without a thumbnail stays empty here; the check says what is wrong with it.
+            if (!boxesOf(id)) paintWaiting(canvas, id).catch(() => {});
             S.detect(id).then(() => {
                 if (!card.isConnected) return null;
                 line.textContent = words(id);
