@@ -6,7 +6,7 @@ and a text in a hundred languages into vectors that lie close together when the
 picture shows what the text says. On 2,863 real pictures and 620 searches the
 right picture came first in 56 % with the words alone and in 73 % with both.
 
-It is optional (about 660 MB, ONNX, no extra Python packages). Two halves:
+It is optional (about 660 MB, ONNX; the small ``tokenizers`` package comes with it). Two halves:
 
 * ``look_for``: a typed text -> its vector, on the processor;
 * ``PictureEncoder``: pictures -> their vectors, on the graphics card when it
@@ -20,6 +20,7 @@ without any error.
 
 from __future__ import annotations
 
+import importlib.util
 import logging
 import threading
 from functools import lru_cache
@@ -58,6 +59,7 @@ INPUT_SIZE = 224
 _OUTPUT = "pooler_output"
 _THREADS = 4
 _TOKENS = 64
+_WORD_READER = "tokenizers"
 _END = 1
 # Letters that are no words fall into many small pieces: "zxqwv" into four.
 _FEWEST_LETTERS_PER_PIECE = 2.2
@@ -114,7 +116,13 @@ def models_dir() -> Path:
 
 
 def is_installed() -> bool:
-    """Every file is there with exactly its pinned size (a cut-off download is not used)."""
+    """Every file is there with exactly its pinned size, and the package that reads words.
+
+    A cut-off download is not used. The first start of the program installs only
+    the core packages, and ``tokenizers`` is not one of them.
+    """
+    if importlib.util.find_spec(_WORD_READER) is None:
+        return False
     root = models_dir()
     try:
         return all(
@@ -150,7 +158,10 @@ def health() -> Dict[str, Any]:
 
 
 def prepare(download_file: Callable[..., Path]) -> Dict[str, str]:
-    """Download and verify the pinned files; verified copies are kept as they are."""
+    """Install what reads words, download and verify the pinned files; verified copies are kept."""
+    import optional_dependencies
+
+    optional_dependencies.ensure_imports([_WORD_READER])
     for name, file in FILES.items():
         pinned_download.fetch(
             file, models_dir() / name, download_file, model_name=MODEL_NAME

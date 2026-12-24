@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import importlib.util
+
 import numpy as np
 import pytest
 from PIL import Image
 
 import ai_runtime_guard
+import optional_dependencies
 import siglip2
 
 
@@ -41,6 +44,27 @@ def test_it_counts_as_there_only_when_every_file_has_its_exact_size(files):
     assert health["model_path"] is None
     assert health["message_key"] == "models.siglip2.missing"
     assert "658 MB" in health["message"]
+
+
+def test_without_the_package_that_reads_words_it_is_not_there(files, monkeypatch):
+    """The first start installs only the core packages; "ready" without this one was a lie."""
+    real = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *rest: None if name == "tokenizers" else real(name, *rest),
+    )
+    assert siglip2.is_installed() is False
+    assert siglip2.health()["message_key"] == "models.siglip2.missing"
+
+
+def test_prepare_also_installs_the_package_that_reads_words(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(siglip2, "models_dir", lambda: tmp_path)
+    monkeypatch.setattr(siglip2.pinned_download, "fetch", lambda *a, **k: None)
+    monkeypatch.setattr(optional_dependencies, "ensure_imports", asked.append)
+    siglip2.prepare(lambda *a, **k: None)
+    assert asked == [["tokenizers"]]
 
 
 def test_prepare_fetches_the_three_pinned_files(tmp_path, monkeypatch):

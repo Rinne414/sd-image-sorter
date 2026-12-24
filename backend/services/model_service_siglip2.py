@@ -8,7 +8,7 @@ import siglip2
 
 
 def siglip2_card(health: Dict[str, Any]) -> Dict[str, Any]:
-    """About 660 MB, no extra Python packages; the pictures are looked at in the background."""
+    """About 660 MB; the pictures are looked at in the background."""
     ready = bool(health.get("available"))
     megabytes = health.get("download_mb") or siglip2.download_megabytes()
     return {

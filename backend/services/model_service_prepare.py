@@ -390,7 +390,7 @@ def _prepare_model(service: Any, model_id: str, *, source: Optional[str] = None,
         }
 
     if normalized_model_id == "siglip2":
-        # onnxruntime and tokenizers are there already; three pinned files.
+        # onnxruntime is there already; the tokenizers package and three pinned files.
         import siglip2
         from services.sight_index import get_sight_index
 
