@@ -16,7 +16,7 @@ patched by tests/test_artist_diagnostics_legacy_path.py) keep affecting
 behavior. _svc().__file__ also keeps the legacy-artist anchor pointing at
 backend/model_health.py itself, so Path(...).parent.parent stays the repo
 root exactly as before the split. Lazy in-function imports (runtime_env,
-onnxruntime, ultralytics) stay in-function; os.environ and pathlib.Path are
+ultralytics) stay in-function; os.environ and pathlib.Path are
 process-global singletons, so direct stdlib imports here observe the same
 patches (e.g. model_health.Path.resolve).
 """
@@ -24,12 +24,16 @@ from __future__ import annotations
 
 import ast
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
 import model_external
 from model_download_sources import is_nonempty_model_file, missing_model_artifacts
+from onnx_notes import read_onnx_notes
+
+logger = logging.getLogger(__name__)
 
 
 CLIP_VISION_REQUIRED_FILES = (
@@ -101,6 +105,10 @@ def _parse_class_mapping(raw_names: Any) -> List[str]:
     return []
 
 
+# The class names of a .pt, by (path, size, time): asking opens the whole model, and the model list asks each time.
+_pt_class_names: Dict[tuple, List[str]] = {}
+
+
 def _load_yolo_class_names(model_path: Path) -> List[str]:
     candidates = []
     if model_path.suffix.lower() == ".onnx":
@@ -112,20 +120,12 @@ def _load_yolo_class_names(model_path: Path) -> List[str]:
 
     for candidate in candidates:
         try:
-            from runtime_env import prepare_onnxruntime_environment
-
-            prepare_onnxruntime_environment()
-            import onnxruntime as ort
-
-            with _svc().exclusive_ai_runtime("model-health-onnx-metadata"):
-                session = ort.InferenceSession(str(candidate), providers=["CPUExecutionProvider"])
-                metadata = session.get_modelmeta().custom_metadata_map or {}
-            raw_names = metadata.get("names")
-            if not raw_names:
-                continue
-            return _svc()._parse_class_mapping(raw_names)
-        except Exception:
+            raw_names = read_onnx_notes(candidate).get("names")
+        except (OSError, ValueError) as exc:
+            logger.info("The class names of %s could not be read: %s", candidate.name, exc)
             continue
+        if raw_names:
+            return _svc()._parse_class_mapping(raw_names)
 
     if model_path.suffix.lower() in {".pt", ".pth"} and _svc()._module_installed("ultralytics"):
         import model_roots
@@ -135,11 +135,16 @@ def _load_yolo_class_names(model_path: Path) -> List[str]:
         if not model_roots.is_under_allowed_model_root(model_path):
             return []
         try:
-            import runtime_env  # noqa: F401  (first: it switches the library's usage reports off)
-            from ultralytics import YOLO
+            state = model_path.stat()
+            asked = (str(model_path), state.st_size, state.st_mtime_ns)
+            if asked not in _pt_class_names:
+                import runtime_env  # noqa: F401  (first: it switches the library's usage reports off)
+                from ultralytics import YOLO
 
-            with _svc().exclusive_ai_runtime("model-health-ultralytics-metadata"):
-                return _svc()._parse_class_mapping(getattr(YOLO(str(model_path)), "names", {}))
+                with _svc().exclusive_ai_runtime("model-health-ultralytics-metadata"):
+                    names = _svc()._parse_class_mapping(getattr(YOLO(str(model_path)), "names", {}))
+                _pt_class_names[asked] = names
+            return list(_pt_class_names[asked])
         except Exception:
             return []
 

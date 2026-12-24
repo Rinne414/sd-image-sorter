@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **提示里不再有程序内部的话**：模型和 LoRA 是在哪里找到的、打标时自动调整了什么、模型为什么用不了，以前像日志（“活动子图回退”“自适应运行时”），现在都写成普通的话。中文里程序自己也只有一个叫法。
 - **Recent folders are folders again**: while a target folder was typed in Auto-Separate, the list of recent ones filled with every piece of the path (D:\\s, D:\\so, D:\\sor). A folder is remembered when it was picked or used, and pieces already in the list go away.
   - **“最近使用”里只有真正的文件夹**：在自动分类里输入目标文件夹时，打到一半的路径（D:\\s、D:\\so、D:\\sor）以前会一个个塞进“最近使用”。现在选过或用过的文件夹才会记下来，已经混进去的半截路径也会清掉。
+- **The pages answer sooner right after the start**: to list the models the program loaded every privacy detector each time it was asked (about 2 seconds, twice at the start, and everything else waited). It now reads only the names in the file (0.05 seconds), also while an AI job is running.
+  - **刚打开程序时，页面反应更快**：以前每次查询有哪些模型，都会把每个打码检测模型整个载入一遍（约 2 秒，启动时两次，其他请求都要等）。现在只读文件里的名称（0.05 秒），AI 正在工作时也不用等。
 - **Manual Sort offers the collections of the library that is open**: after switching to another library it went on listing those of the last one, and choosing one ended in an error.
   - **手动排序只列出当前图库的合集**：切换图库后，以前还会列着上一个图库的合集，选了就报错。
 - **A double click on a thumbnail opens the picture**: it opened it and closed it again, because the second click landed beside the window that had just appeared.

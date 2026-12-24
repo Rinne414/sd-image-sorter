@@ -349,6 +349,12 @@ class TestCensorModelPaths:
         assert opened == []
         assert model_health_paths._load_yolo_class_names(inside) == ["pussy"]
         assert opened == [str(inside)]
+        # Asked again it answers from memory; a changed file is opened anew.
+        assert model_health_paths._load_yolo_class_names(inside) == ["pussy"]
+        assert opened == [str(inside)]
+        inside.write_bytes(b"other weights")
+        assert model_health_paths._load_yolo_class_names(inside) == ["pussy"]
+        assert opened == [str(inside)] * 2
 
 
 class TestArtistModelConfig:
