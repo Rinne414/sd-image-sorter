@@ -63,7 +63,7 @@ _GROUP_CANCEL_CHECK_INTERVAL = 256
 # to any library, so its "remove the rest" suggestions are not trusted.
 # v5: groups of one picture (same_groups) next to the groups of what is alike.
 # v6: between equal files the older picture stays; before, the one imported first.
-# v7: of one picture the best file of each seed stays; before, only the best one.
+# v7: what was made with another seed is no file of the same picture, only alike.
 _RESULT_VERSION = 7
 KIND_SAME = "same"
 KIND_ALIKE = "alike"
@@ -675,6 +675,16 @@ def _build_groups(
     return None if groups is None else (groups, metadata)
 
 
+def _of_one_seed(members: List[Dict[str, Any]]) -> List[List[Dict[str, Any]]]:
+    """Files that look the same, best first, apart by their seed: with another one the picture was made on its own.
+    A file that does not say its seed goes with the best one that does."""
+    first = next((member["seed"] for member in members if member["seed"]), None)
+    apart: Dict[Optional[str], List[Dict[str, Any]]] = {}
+    for member in members:
+        apart.setdefault(member["seed"] or first, []).append(member)
+    return [files for files in apart.values() if len(files) > 1]
+
+
 def _groups_of_one_picture(metadata: Dict[int, Dict[str, Any]], handle, keep: str) -> Optional[List[Dict[str, Any]]]:
     """The files that are one picture, among all that is alike; the one that stays comes first."""
     from services.same_picture import groups_of_one_picture
@@ -687,11 +697,12 @@ def _groups_of_one_picture(metadata: Dict[int, Dict[str, Any]], handle, keep: st
     )
     if found is None:
         return None
+    found = [files for members in found for files in _of_one_seed(members)]
     return [
         {
             "group_id": index,
             "similarity": 1.0,
-            "members": _one_of_each_seed_stays(members),
+            "members": _first_stays(members),
         }
         for index, members in enumerate(sorted(found, key=len, reverse=True))
     ]
@@ -868,7 +879,7 @@ def load_result() -> Optional[Dict[str, Any]]:
         return None
 
 
-def _without_gone(groups: List[Dict[str, Any]], with_keepers: Callable[[List[Dict[str, Any]]], List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+def _without_gone(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The groups as they are now: a picture deleted or put into the bin since the scan is in none."""
     import database as db
     from library_context import current_library_sql
@@ -882,7 +893,7 @@ def _without_gone(groups: List[Dict[str, Any]], with_keepers: Callable[[List[Dic
         ).fetchall()
     here = {int(row[0]) for row in rows}
     left = [
-        {**group, "members": with_keepers([member for member in group.get("members") or [] if member["id"] in here])}
+        {**group, "members": _first_stays([member for member in group.get("members") or [] if member["id"] in here])}
         for group in groups
     ]
     return [group for group in left if len(group["members"]) > 1]
@@ -893,22 +904,9 @@ def _first_stays(members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return [{**member, "suggested_keep": place == 0} for place, member in enumerate(members)]
 
 
-def _one_of_each_seed_stays(members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Files of one picture, best first. Another seed means it was made on its own, so the best file of each seed stays;
-    a file that does not say its seed goes with the best one."""
-    seeds: set = set()
-    kept: List[Dict[str, Any]] = []
-    for place, member in enumerate(members):
-        seed = member.get("seed")
-        kept.append({**member, "suggested_keep": place == 0 or bool(seed and seeds and seed not in seeds)})
-        if seed:
-            seeds.add(seed)
-    return kept
-
-
 def _only_alike(groups: List[Dict[str, Any]], same_groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """The groups without the second files of a picture: what is left are different pictures."""
-    second = {member["id"] for group in same_groups for member in group["members"][1:]}
+    second = {member["id"] for group in same_groups for member in group["members"] if not member["suggested_keep"]}
     left = [{**group, "members": [member for member in group["members"] if member["id"] not in second]} for group in groups]
     return [group for group in left if len(group["members"]) > 1]
 
@@ -916,10 +914,10 @@ def _only_alike(groups: List[Dict[str, Any]], same_groups: List[Dict[str, Any]])
 def _of_kind(data: Dict[str, Any], kind: Optional[str]) -> List[Dict[str, Any]]:
     """One picture in several files, different pictures that are alike, or (kind None) both in one as in the scan."""
     if kind == KIND_SAME:
-        return _without_gone(data["same_groups"], _one_of_each_seed_stays)
+        return _without_gone(data["same_groups"])
     if kind == KIND_ALIKE:
-        return _without_gone(_only_alike(data["groups"], data["same_groups"]), _first_stays)
-    return _without_gone(data["groups"], _first_stays)
+        return _without_gone(_only_alike(data["groups"], data["same_groups"]))
+    return _without_gone(data["groups"])
 
 
 def get_groups_page(offset: int = 0, limit: int = 50, kind: Optional[str] = None) -> Dict[str, Any]:

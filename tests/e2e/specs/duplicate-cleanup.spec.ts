@@ -279,27 +279,6 @@ test('transitive similarity never sends the non-matching endpoint to trash', asy
   expect(deleteBody.image_ids).not.toContain(chainIds[2])
 })
 
-test('pictures made with different seeds are all kept, and nothing offers to trash the rest', async ({ page }) => {
-  const member = (place: number, seed: string, keeps: boolean) => ({
-    id: fixtureIds[place], path: `/v350-dup-${place + 1}.png`, filename: `v350-dup-${place + 1}.png`, width: 64, height: 64,
-    file_size: 900, aesthetic_score: null, user_rating: 0, seed, suggested_keep: keeps,
-  })
-  await page.route(/\/api\/duplicates\/groups/, (route) => route.fulfill({ json: {
-    available: true, offset: 0, limit: 20, has_more: false, total_groups: 1,
-    summary: { group_count: 1, redundant_count: 0, reclaimable_bytes: 0, same_count: 1, alike_count: 0, exact: true },
-    groups: [{ group_id: 0, similarity: 1, members: [member(0, '11', true), member(1, '22', true)] }],
-  } }))
-  await page.goto('/', { waitUntil: 'domcontentloaded' })
-  await expect(page.locator('#view-gallery')).toBeVisible()
-  await page.evaluate(() => (window as any).DupCleaner.open())
-
-  await expect(page.locator('.dup-keeper-badge')).toHaveText(['Keep', 'Keep: other seed'])
-  await expect(page.locator('.dup-groups input.dup-member-check:checked')).toHaveCount(0)
-  await expect(page.getByTestId('dup-keep-best')).toBeHidden()
-  await expect(page.locator('#btn-dup-apply-all')).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Trash checked' })).toBeVisible()
-})
-
 test('Escape closes the cleanup modal without leaving the gallery', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#view-gallery')).toBeVisible()

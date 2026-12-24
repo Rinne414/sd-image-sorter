@@ -62,8 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **搜索里用逗号隔开的中文词**：“绿发, 黄眼”会把逗号当成第一个词的一部分，结果一张也找不到；现在每个词都会认成标签，也可以单独去掉其中一个。写了 tag:名称 时，“最接近的图片”也只在有这个标签的图里找。
 - **The buttons that decide are in sight again**: on laptop screens the Keep / Skip / Reject buttons of Organize lay below the window's edge, and those of the A/B Showdown under the list of differences. The picture leaves room for them now, and the A/B buttons stand right under the pictures.
   - **做决定的按钮不再跑到屏幕外**：在笔记本屏幕上，“留/汰”的三个按钮落在窗口下缘外面，“A/B 擂台”的按钮还压在差异列表下面。现在图片会给按钮留出位置，A/B 的按钮就在图片正下方。
-- **Pictures made with different seeds are never suggested to go**: two pictures can look the same and still have been made on their own. Duplicate Cleanup keeps the best file of each seed now; only real copies are checked for the trash.
-  - **种子不同的图不会再被建议清掉**：两张图看起来一样，也可能是分别生成的。现在“查重清理”会为每个种子各留一张最好的，只有真正的副本才会被勾上。
+- **Pictures made with different seeds are never suggested to go**: two pictures can look the same and still have been made on their own. Duplicate Cleanup lists them as only alike now; only real copies are checked for the trash.
+  - **种子不同的图不会再被建议清掉**：两张图看起来一样，也可能是分别生成的。现在“查重清理”会把它们列在“只是长得像”里，只有真正的副本才会被勾上。
 - **Duplicates keep the original**: of two equal files the one with a copy's name (“name (1).png”, “name - Copy.png”) is the one suggested to go, and between equal names the older picture stays. Before, the one imported first stayed, which is usually the newest.
   - **重复图会保留原文件**：两个文件完全一样时，建议清掉名字像副本的那个（“名称 (1).png”“名称 - 副本.png”）；名字看不出来时留下较早的那张。以前留下的是先导入的，而导入时新图排在前面，留下的往往反而是最新的。
 - **Duplicate Cleanup no longer checks different pictures for the trash**: it grouped everything at least 95% alike and checked all but one, so different pictures of one prompt were among them. What the pictures show is compared now: the files of one picture (saved again, resized or in another format) are a list of their own, and only there the extra files are checked for you. Pictures that only look alike are a second list with nothing checked.
