@@ -18,7 +18,7 @@ const file = path.join(fixtureDir, 'info-webui.png')
 
 test.beforeEach(async ({ request }) => {
   fs.mkdirSync(fixtureDir, { recursive: true })
-  await createTestImage(fixtureDir, 'info-webui.png', { generator: 'webui', prompt: `${WORD}, 1girl`, color: 'red' })
+  await createTestImage(fixtureDir, 'info-webui.png', { generator: 'webui', prompt: `${WORD}, 1girl`, negativePrompt: 'bad hands', color: 'red' })
   await scanAndWait(request, fixtureDir)
 })
 
@@ -38,6 +38,35 @@ async function openPicture(page: Page) {
   await page.evaluate(() => document.getElementById('btn-edit-metadata')!.click())
   await expect(page.locator('#metadata-editor-modal')).toBeVisible()
 }
+
+/** The settings line of the file as it is on the disk. */
+const settings = () => fs.readFileSync(file).toString('latin1').match(/Steps: [^\0]*?Model: [\w.-]+/)?.[0]
+
+test('the form shows what the file says, and a new prompt changes nothing else', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await openPicture(page)
+  const shown = async (name: string) => page.locator(`#meta-edit-${name}`).inputValue()
+  expect([await shown('seed'), await shown('sampler'), await shown('steps'), await shown('cfg')])
+    .toEqual(['12345', 'DPM++ 2M', '30', '7.5'])
+  const before = settings()
+  expect(before).toContain('Seed: 12345')
+  const negative = await shown('negative')
+  expect(negative).toBe('bad hands')
+
+  await page.locator('#meta-edit-prompt').fill('blue sky')
+  await page.locator('#btn-meta-edit-save').click()
+  await expect(page.locator('#modal-prompt-text')).toContainText('blue sky')
+  expect(settings()).toBe(before)
+  expect(fs.readFileSync(file).toString('latin1')).toContain(`Negative prompt: ${negative}`)
+
+  // Nothing changed: the file is not written again.
+  const written = fs.statSync(file).mtimeMs
+  await page.evaluate(() => document.getElementById('btn-edit-metadata')!.click())
+  await expect(page.locator('#metadata-editor-modal')).toBeVisible()
+  await page.locator('#btn-meta-edit-save').click()
+  await expect(page.locator('#metadata-editor-modal')).toBeHidden()
+  expect(fs.statSync(file).mtimeMs).toBe(written)
+})
 
 test('an edit is saved, shown and taken back to the byte', async ({ page }) => {
   const errors: string[] = []

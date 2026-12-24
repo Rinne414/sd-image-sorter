@@ -133,6 +133,12 @@ EDITOR_FIELD_CHUNK_KEYS = frozenset(
 KNOWN_PARAMETER_LABELS = frozenset(label for _key, label in PARAMETER_EXPORT_ORDER)
 
 
+def edited_field_names(names: Iterable[str]) -> frozenset[str]:
+    """The editor's names of fields as this module spells them."""
+    spelled = (str(name or "").strip().lower().replace("-", "_") for name in names)
+    return frozenset(EDITED_METADATA_KEY_ALIASES.get(name, name) for name in spelled if name)
+
+
 def normalize_edited_metadata(metadata: Optional[dict[str, Any]]) -> dict[str, Any]:
     """Normalize metadata keys from the editor into a stable backend shape."""
     normalized: dict[str, Any] = {}

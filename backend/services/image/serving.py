@@ -21,7 +21,7 @@ import uuid
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -45,6 +45,7 @@ from services.image_metadata_writer import (
     exif_user_comment,
     harvest_source_text_chunks,
     has_generation_record,
+    edited_field_names,
     normalize_edited_metadata,
     restore_file_atomically,
     uncarried_chunk_warning,
@@ -57,6 +58,7 @@ from services.image_metadata_records import (
     build_nai_pnginfo,
     edited_user_comment,
     keep_unshown_parameter_settings,
+    with_unchanged_fields,
     nai_comment_record,
 )
 from thumbnail_cache import (
@@ -259,8 +261,9 @@ class ServingMixin:
         metadata: Optional[Dict[str, Any]],
         allow_overwrite: bool = False,
         quality: Optional[int] = None,
+        unchanged: Sequence[str] = (),
     ) -> Dict[str, Any]:
-        """Save a copy of an image with edited SD metadata."""
+        """Save a copy of an image with edited SD metadata; the file keeps its own words for the ``unchanged`` fields."""
         is_valid, error = validate_file_path(source_path, ALLOWED_IMAGE_EXTENSIONS)
         if not is_valid:
             raise PathValidationError(error or "Invalid source image path")
@@ -285,8 +288,8 @@ class ServingMixin:
             raise ValueError("Quality must be between 1 and 100")
 
         normalized_metadata = normalize_edited_metadata(metadata)
+        kept_fields = edited_field_names(unchanged)
         old_prompt = _prompt_in(str(source))
-        parameters_text = build_sd_parameters_text(normalized_metadata)
         warnings: List[str] = []
 
         pil_format = "PNG"
@@ -319,7 +322,12 @@ class ServingMixin:
                     save_kwargs["icc_profile"] = icc_profile
 
                 # Settings the editor does not show stay in the saved block.
-                record_text = keep_unshown_parameter_settings(parameters_text, source_chunks)
+                record_text = keep_unshown_parameter_settings(
+                    build_sd_parameters_text(
+                        with_unchanged_fields(normalized_metadata, kept_fields, source_chunks)
+                    ),
+                    source_chunks,
+                )
                 dropped_settings = dropped_parameter_settings_warning(source_chunks, record_text)
                 if dropped_settings:
                     warnings.append(dropped_settings)
@@ -329,7 +337,7 @@ class ServingMixin:
                     # A NovelAI PNG takes the edit in its own record, with no
                     # A1111 block that would make it read back as WebUI.
                     save_kwargs["pnginfo"] = build_nai_pnginfo(
-                        normalized_metadata, source_chunks, nai_record, warnings
+                        normalized_metadata, source_chunks, nai_record, warnings, kept_fields
                     )
                 elif pil_format == "PNG":
                     save_kwargs["pnginfo"] = build_pnginfo(
@@ -340,7 +348,7 @@ class ServingMixin:
                     )
                 else:
                     user_comment, keeps_record = edited_user_comment(
-                        exif_user_comment(image), normalized_metadata, record_text
+                        exif_user_comment(image), normalized_metadata, record_text, kept_fields
                     )
                     if keeps_record:
                         warnings.append(
@@ -380,7 +388,8 @@ class ServingMixin:
             edited_originals.drop(undo_token)
             raise
         warnings.extend(write_result.warnings)
-        if not any(code["code"] == "record_preserved" for code in warning_codes_for(warnings)):
+        is_record_left = any(code["code"] == "record_preserved" for code in warning_codes_for(warnings))
+        if not is_record_left and "prompt" not in kept_fields:
             if _still_tells(old_prompt, str(output.path), normalized_metadata.get("prompt")):
                 warnings.append(OLD_PROMPT_STILL_READ_WARNING)
 

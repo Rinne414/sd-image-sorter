@@ -54,6 +54,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Changing a picture's info no longer wipes the rest of it**: the form in the large view showed seed, sampler, steps and CFG as empty although the file has them. Saving any change then removed them from the file, with every other setting of a WebUI picture, and a NovelAI picture lost its negative prompt. The form now shows what the file says, and everything you did not change stays in the file to the letter.
+  - **修改图片信息不会再把其他内容抹掉**：大图里的修改表单，明明文件里有种子、采样器、步数和 CFG，却显示成空的；不管改了什么，一保存就会把它们从文件里删掉，WebUI 的图连其他参数也一起没了，NovelAI 的图会丢掉反向提示词。现在表单照文件里的内容填好，你没改的一个字都不会动。
 - **Messages in your language**: the messages of the AI description settings, of starting to tag, of adding files to a training set and of stopping an export were always English, and so was what the program says about your graphics card. They follow the language now and give the reason in words instead of a raw answer.
   - **提示跟着语言走**：AI 描述设置、开始打标、往训练集加文件、停止导出时的提示，以及程序对你的显卡的说明，以前一直是英文。现在会跟着界面语言，也会用文字说明原因，不再显示一串原始回应。
 

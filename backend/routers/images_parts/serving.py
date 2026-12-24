@@ -74,6 +74,7 @@ def save_edited_image_metadata(
             metadata=request.metadata,
             allow_overwrite=request.allow_overwrite,
             quality=request.quality,
+            unchanged=request.unchanged,
         )
     except FileExistsError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc

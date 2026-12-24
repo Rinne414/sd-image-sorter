@@ -282,6 +282,11 @@ class SaveEditedMetadataRequest(BaseModel):
     format: str = Field(default="png", min_length=1, description="Output format. Empty strings are rejected to avoid silent fallthrough to whatever default the writer picks; the caller must explicitly choose png/webp/jpg.")
     quality: Optional[int] = Field(default=None, ge=1, le=100)
     metadata: dict[str, Any] = Field(default_factory=dict)
+    unchanged: List[str] = Field(
+        default_factory=list,
+        max_length=64,
+        description="Fields nobody changed in the editor: the file keeps what it says about them, whatever `metadata` has.",
+    )
     allow_overwrite: bool = False
 
 

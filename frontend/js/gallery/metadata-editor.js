@@ -9,6 +9,38 @@ Object.assign(window.Gallery, {
     // The edit goes into the file itself, so the format is that of the file.
     _EDITABLE_FORMATS: { png: 'png', webp: 'webp', jpg: 'jpg', jpeg: 'jpg' },
 
+    // The names of the fields as the server knows them, and where they stand on the page.
+    _EDITED_FIELDS: {
+        prompt: '#meta-edit-prompt',
+        negative_prompt: '#meta-edit-negative',
+        seed: '#meta-edit-seed',
+        sampler: '#meta-edit-sampler',
+        steps: '#meta-edit-steps',
+        cfg_scale: '#meta-edit-cfg',
+        model: '#meta-edit-checkpoint',
+        loras: '#meta-edit-loras',
+    },
+
+    /** What the info of the picture says about each field of the form. */
+    _editedFieldsOf(image, params) {
+        const model = params.model || image.checkpoint;
+        return {
+            prompt: image.prompt,
+            negative_prompt: image.negative_prompt,
+            seed: params.seed ?? params.noise_seed,
+            sampler: params.sampler ?? params.sampler_name,
+            steps: params.steps,
+            cfg_scale: params.cfg_scale ?? params.cfg ?? params.scale,
+            model: Array.isArray(model) ? model[0] : model,
+            loras: Array.isArray(image.loras) ? image.loras.join(', ') : '',
+        };
+    },
+
+    _typedFields() {
+        return Object.fromEntries(Object.entries(this._EDITED_FIELDS)
+            .map(([name, selector]) => [name, document.querySelector(selector).value.trim()]));
+    },
+
     _editableFormat(path) {
         const extension = String(path || '').split('.').pop().toLowerCase();
         return this._EDITABLE_FORMATS[extension] || null;
@@ -26,19 +58,16 @@ Object.assign(window.Gallery, {
             return;
         }
 
-        // Populate form fields with current data
-        const parsedData = this._lastParsedData || {};
-        $('#meta-edit-prompt').value = image.prompt || '';
-        $('#meta-edit-negative').value = image.negative_prompt || '';
-        $('#meta-edit-seed').value = parsedData.seed || '';
-        $('#meta-edit-sampler').value = parsedData.sampler || '';
-        $('#meta-edit-steps').value = parsedData.steps || '';
-        $('#meta-edit-cfg').value = parsedData.cfg_scale || '';
-        $('#meta-edit-checkpoint').value = parsedData.model || image.checkpoint || '';
-        $('#meta-edit-loras').value = Array.isArray(image.loras) ? image.loras.join(', ') : '';
+        const params = this._lastParsedData?.generation_params || {};
+        Object.entries(this._editedFieldsOf(image, params)).forEach(([name, value]) => {
+            $(this._EDITED_FIELDS[name]).value = value ?? '';
+        });
 
         modal.dataset.imageId = image.id;
         modal.dataset.imagePath = image.path || '';
+        // The form has no field for the size, so it goes along as it is.
+        modal.dataset.size = params.size || (image.width && image.height ? `${image.width}x${image.height}` : '');
+        this._fieldsWhenOpened = this._typedFields();
         showModal('metadata-editor-modal');
     },
 
@@ -55,21 +84,17 @@ Object.assign(window.Gallery, {
             return;
         }
 
-        const typed = (id) => $(id).value.trim();
-        const metadata = {
-            prompt: typed('#meta-edit-prompt'),
-            negative: typed('#meta-edit-negative'),
-            seed: typed('#meta-edit-seed'),
-            sampler: typed('#meta-edit-sampler'),
-            steps: typed('#meta-edit-steps'),
-            cfg_scale: typed('#meta-edit-cfg'),
-            model: typed('#meta-edit-checkpoint'),
-            loras: typed('#meta-edit-loras')
-        };
+        const typed = this._typedFields();
+        const same = Object.keys(typed).filter((name) => typed[name] === this._fieldsWhenOpened[name]);
+        if (same.length === Object.keys(typed).length) {
+            hideModal('metadata-editor-modal');
+            return;
+        }
 
         let saved;
         try {
-            saved = await API.saveEditedMetadata(sourcePath, sourcePath, this._editableFormat(sourcePath), metadata, true);
+            saved = await API.saveEditedMetadata(sourcePath, sourcePath, this._editableFormat(sourcePath),
+                { ...typed, size: modal.dataset.size }, true, [...same, 'size']);
         } catch (error) {
             showToast?.(formatUserError(error, this._t('modal.editFailed', null, 'Failed to save metadata')), 'error');
             return;

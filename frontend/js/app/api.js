@@ -364,12 +364,14 @@ const API = {
         return this.post(`/api/images/${id}/reparse`);
     },
 
-    async saveEditedMetadata(sourcePath, outputPath, format, metadata, allowOverwrite = true) {
+    /** unchanged: the fields nobody touched; the file keeps its own words for them. */
+    async saveEditedMetadata(sourcePath, outputPath, format, metadata, allowOverwrite = true, unchanged = []) {
         return this.post('/api/image-metadata/save-edited', {
             source_path: sourcePath,
             output_path: outputPath,
             format: format,
             metadata: metadata,
+            unchanged,
             allow_overwrite: allowOverwrite
         });
     },
