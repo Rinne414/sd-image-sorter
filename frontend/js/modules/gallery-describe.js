@@ -39,6 +39,9 @@
         const api = app();
         const query = String(words || '').trim();
         if (!api || !query) return false;
+        // The answer can take long (a model to download first): whoever has searched for something else by then does not want it.
+        const asked = wordsInSearch();
+        const isStillWanted = () => wordsInSearch() === asked;
         let result;
         try {
             result = await api.API.post('/api/similarity/search-text', {
@@ -59,10 +62,12 @@
                 // The link says "search by meaning", not "download": say the size and ask first.
                 confirmBytes: megabytes * 1024 * 1024,
             });
+            if (!isStillWanted()) return false;
             if (outcome?.ok) return run(query);
             api.showToast?.(tr('describe.needsMultilingual', 'The installed text model reads English only, so it cannot search for "{words}". Describe it in English, or get the multilingual model on the Similar page.', { words: query }), 'info');
             return false;
         }
+        if (!isStillWanted()) return false;
         const ids = (Array.isArray(result?.results) ? result.results : []).map((row) => Number(row.id)).filter(Boolean);
         if (!ids.length) {
             api.showToast?.(

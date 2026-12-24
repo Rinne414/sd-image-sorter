@@ -161,6 +161,28 @@ test('a Chinese description is not answered by the English-only model: the multi
   expect(await page.evaluate(() => (window as any).__asked)).toEqual(['clip-multilingual', '490 MB', 490 * 1024 * 1024])
 })
 
+test('an answer that comes after the search was cleared changes nothing and says nothing', async ({ page }) => {
+  const gallery = await mockGallery(page, { body: {} })
+  await page.unroute('**/api/similarity/search-text')
+  let answer = () => {}
+  const held = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/similarity/search-text', async (route) => {
+    await held
+    await route.fulfill({ json: { query: 'x', results: [{ id: 61, filename: 'described-61.png', similarity: 0.3 }], count: 1, total: 1 } })
+  })
+  await searchFor(page, 'a lighthouse in the fog')
+  await page.locator('#empty-state-describe-btn').click()
+  await page.locator('#gallery-search-input').fill('')
+  await page.locator('#gallery-search-input').press('Enter')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const answered = page.waitForResponse('**/api/similarity/search-text')
+  answer()
+  await answered
+  await page.waitForTimeout(300)
+  expect(gallery.pinned()).toEqual([])
+  await expect(page.locator('#gallery-pin-banner')).toBeHidden()
+})
+
 test('the link beside the read-as chips searches by meaning even when the words found pictures, and an empty index leads to the Similar page', async ({ page }) => {
   const gallery = await mockGallery(page, { body: { query: 'book', results: [], count: 0, total: 0, has_more: false } })
   // This time the words are in the prompts: the text search has hits, so the empty page never shows.
