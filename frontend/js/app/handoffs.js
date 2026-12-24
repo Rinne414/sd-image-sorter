@@ -140,7 +140,7 @@ async function openSimilarFromImage(imageId) {
         // The answer stands under the page's own controls: bring it into sight.
         await window.SimilarImages.searchByImage(normalizedId);
         const answer = $('#similar-looking-note, #similar-results-bar, #similar-results');
-        if (AppState.currentView === 'similar') answer?.scrollIntoView({ block: 'start' });
+        if (AppState.currentView === 'similar') landViewOn(answer);
         return true;
     }
     return false;

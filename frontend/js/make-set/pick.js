@@ -162,7 +162,7 @@
         return true;
     }
 
-    const scrollToCurrent = () => { if (current > 0) sections[current].scrollIntoView({ block: 'start' }); };
+    const scrollToCurrent = () => { if (current > 0) landViewOn(sections[current]); };
 
     window.MakeSetPick = Object.freeze({ view, key, undo, left, scrollToCurrent });
 })();

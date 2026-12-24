@@ -209,3 +209,23 @@ test('a user scroll after the new view has settled at the top is left alone', as
     y: Math.round(window.scrollY),
   }), RESET_LADDER_SPAN_MS)).toEqual({ pastLadder: true, y: landed.y })
 })
+
+test('a program jump right after the switch stays where it lands', async ({ page }) => {
+  // "Find Similar" with an answer that is there at once: the reset steps still to come used to pull the page back up.
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await mockLongGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await page.evaluate(() => {
+    ;(window as any).switchView('sorting')
+    ;(window as any)._switchSortingSub('manual')
+    const part = document.createElement('p')
+    part.id = 'far-down'
+    part.style.cssText = 'margin-top: 1500px; height: 1500px'
+    document.getElementById('view-sorting')!.append(part)
+    ;(window as any).landViewOn(part)
+  })
+  await page.waitForTimeout(RESET_LADDER_SPAN_MS)
+  await expect(page.locator('#far-down')).toBeInViewport()
+})

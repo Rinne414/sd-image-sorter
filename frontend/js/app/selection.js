@@ -573,6 +573,13 @@ function resetViewScrollPosition() {
 
 let viewScrollResetToken = 0;
 
+/** Show a page from this part on: takes the place of the return to its top that a page switch still has running. */
+function landViewOn(element) {
+    if (!element) return;
+    viewScrollResetToken += 1;
+    element.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 function hasViewScrollMoved() {
     const mainContent = document.getElementById('main-content');
     return Math.max(
