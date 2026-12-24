@@ -305,7 +305,7 @@ test('tagging progress and finish text read in Chinese and survive a translation
     message_key: 'gpu_load_failed',
     message_args: { reason: 'The ONNX runtime has no GPU provider on this machine.', reason_key: 'no_gpu_provider' },
   })
-  await expect(progressText).toContainText('GPU 载入失败，改用 CPU 继续：这台电脑上的 ONNX 运行时没有可用的 GPU 提供方。', { timeout: 15000 })
+  await expect(progressText).toContainText('GPU 载入失败，改用 CPU 继续：这台电脑上的 ONNX 不支持用显卡。', { timeout: 15000 })
 
   payload = tagProgress({
     status: 'running',
@@ -314,7 +314,7 @@ test('tagging progress and finish text read in Chinese and survive a translation
     message_args: { notice: 'Auto runtime is using the highest batched throughput.' },
     runtime_notice: 'Auto runtime is using the highest batched throughput.',
   })
-  await expect(progressText).toContainText('正在应用本次运行的运行时设置', { timeout: 15000 })
+  await expect(progressText).toContainText('正在按这台电脑调整设置', { timeout: 15000 })
   await expect(progressText).toHaveAttribute('title', 'Auto runtime is using the highest batched throughput.')
 
   // The advisory stays one hover away for the whole run, not only while it is the current message.
@@ -366,7 +366,7 @@ test('a failed tagging run reads in Chinese', async ({ page }, testInfo) => {
     message: 'Tagger worker crashed unexpectedly. The app stayed alive, but this tagging run was stopped.',
     message_key: 'worker_crashed',
   })
-  const failToast = page.locator('.toast', { hasText: '标注进程意外停止' }).first()
+  const failToast = page.locator('.toast', { hasText: '打标意外停止了' }).first()
   await expect(failToast).toBeVisible({ timeout: 15000 })
   expect(await failToast.textContent()).not.toContain('crashed')
   await page.screenshot({ path: shotPath(testInfo, 'tag-failed-zh-1366.png') })

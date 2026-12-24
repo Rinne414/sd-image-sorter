@@ -47,7 +47,7 @@ function busy(jobs: Array<Record<string, unknown>>) {
   }
 }
 
-// The names are the server's own ones (backend/tests/test_ai_job_names.py); the screen never shows them.
+// The names are the server's own ones (backend/tests/test_names_for_the_screen.py); the screen never shows them.
 const WD14_JOB = {
   label: 'wd14-tagger', tier: 'vram', priority: 20,
   estimated_vram_mb: 1400, elapsed_seconds: 12.4, stuck: false,

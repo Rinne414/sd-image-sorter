@@ -111,10 +111,10 @@ def test_an_unexpected_error_shows_only_the_generic_failure():
         (
             "zh-CN",
             "no_gpu_provider",
-            ["GPU 载入失败，改用 CPU 继续", "没有可用的 GPU 提供方"],
+            ["GPU 载入失败，改用 CPU 继续", "不支持用显卡"],
         ),
         ("zh-CN", "cuda_unavailable", ["CUDA", "CPU 版 PyTorch"]),
-        ("en", "no_gpu_provider", ["Continuing on CPU", "no GPU provider"]),
+        ("en", "no_gpu_provider", ["Continuing on CPU", "cannot use the graphics card"]),
         ("en", "cuda_unavailable", ["CUDA is unavailable"]),
     ],
 )

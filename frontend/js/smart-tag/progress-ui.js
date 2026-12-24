@@ -257,7 +257,7 @@
             case 'consensus': return smartTagT('smartTag.msg.consensus', 'Running consensus...');
             case 'captioning_progress': return smartTagT('smartTag.stageVlm', 'VLM captioning');
             case 'processing_progress': return smartTagT('smartTag.msg.processing', 'Processing');
-            case 'vram_refresh': return smartTagT('smartTag.msg.vramRefresh', 'VRAM pressure: the runtime session was refreshed.');
+            case 'vram_refresh': return smartTagT('smartTag.msg.vramRefresh', 'Video memory was nearly full. It was cleared, and the work goes on.');
             case 'memory_critical': return fill('smartTag.msg.memoryCritical', 'Memory pressure is high. Pausing briefly and reducing the batch to {chunk}.', { chunk: args.chunk || 1 });
             case 'ram_high': return fill('smartTag.msg.ramHigh', 'High RAM usage. Reducing the batch to {chunk}.', { chunk: args.chunk || 1 });
             case 'loading_captioner': return fill('smartTag.msg.loadingCaptioner', 'Loading the {captioner} natural-language model...', { captioner: args.captioner || '' });

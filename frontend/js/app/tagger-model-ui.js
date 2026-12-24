@@ -222,28 +222,28 @@ function describeTaggerRuntime(options = {}) {
     } = options;
 
     if (gpuLocked) {
-        return appT('tagger.runtimeAdaptiveMax', 'Adaptive max-throughput mode is active. The app uses GPU first, then falls back only if the GPU provider fails.');
+        return appT('tagger.runtimeAdaptiveMax', 'Adjusts by itself, as fast as possible.');
     }
 
     if (isCustom) {
         if (gpuEnabled) {
-            return appT('tagger.runtimeCustomGpu', 'Custom model on GPU.');
+            return appT('tagger.runtimeCustomGpu', 'Custom model on the graphics card: faster, and it needs more video memory.');
         }
-        return appT('tagger.runtimeCustomCpu', 'Custom model is set to CPU only.');
+        return appT('tagger.runtimeCustomCpu', 'Custom model on the CPU.');
     }
 
     if (riskyGpu) {
-        return appT('tagger.runtimeRiskyGpu', 'GPU mode is enabled. Automatic hardware limits still apply.');
+        return appT('tagger.runtimeRiskyGpu', 'You chose the graphics card: faster, and it needs more video memory.');
     }
 
     if (gpuEnabled) {
         const focus = meta?.best_for
             ? I18n.format(appT('tagger.bestForPrefix', ' Best for: {bestFor}.'), { bestFor: meta.best_for })
             : '';
-        return `${appT('tagger.runtimeAdaptiveGpu', 'Adaptive GPU mode is active. The app is already using the recommended fast path for this hardware.')}${focus}`;
+        return `${appT('tagger.runtimeAdaptiveGpu', 'On the graphics card; the speed adjusts by itself.')}${focus}`;
     }
 
-    return appT('tagger.runtimeCpuSafe', 'CPU mode is active. GPU acceleration is off for this run.');
+    return appT('tagger.runtimeCpuSafe', 'On the CPU, without the graphics card.');
 }
 
 function getTaggerHardwareRecommendation(modelName = null, options = {}) {
@@ -660,7 +660,7 @@ function syncTaggerRuntimeChunkUi(options = {}) {
     }
 
     if (gpuLocked) {
-        batchHelp.textContent = appT('tagger.chunkHelpAdaptive', 'This model already uses adaptive runtime limits. Only change chunk size if you are stress-testing.');
+        batchHelp.textContent = appT('tagger.chunkHelpAdaptive', 'The app chooses the batch size by itself.');
         return;
     }
 

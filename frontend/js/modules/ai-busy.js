@@ -38,7 +38,7 @@
     const BUSY_POLL_MS = 1500;
 
     // What a job is called on the screen, by how the server's name for it begins; the first line that fits counts.
-    // backend/tests/test_ai_job_names.py: every job of the server has a line here.
+    // backend/tests/test_names_for_the_screen.py: every job of the server has a line here.
     const NAMES = [
         ['model-health-', 'aiBusy.jobUpkeep', 'Checking the models'],
         ['model-idle-release:', 'aiBusy.jobUpkeep', 'Checking the models'],

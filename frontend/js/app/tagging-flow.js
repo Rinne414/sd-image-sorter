@@ -535,14 +535,14 @@ function tagStatusText(progress) {
         case 'first_download': return appT(`tagger.msg.firstDownload.${args.model}`, 'First-time model download. This runs once; keep the program open until it completes.');
         case 'loading_backend': return fill('tagger.msg.loadingBackend', 'Loading {model} on {device}...', { model: args.model || '', device });
         case 'loading_model': return fill('tagger.msg.loadingModel', 'Loading model on {device}...', { device });
-        case 'runtime_notice': return appT('tagger.msg.runtimeNotice', 'Applying the runtime settings for this run...');
+        case 'runtime_notice': return appT('tagger.msg.runtimeNotice', 'Adjusting the settings to this computer...');
         case 'gpu_load_failed': return withReason('tagger.msg.gpuLoadFailed', 'GPU load failed. Continuing on CPU instead.', args.reason_key);
         case 'collecting': return appT('tagger.msg.collecting', 'Collecting the image list...');
         case 'videos_skipped': return fill('tagger.msg.videosSkipped', 'Skipped {count} videos: videos are not tagged.', { count: args.count ?? '' });
         case 'tagging_started': return fill('tagger.msg.taggingStarted', 'Model loaded. Images to tag: {total}', { total });
         case 'skipped_unreadable': return fill('tagger.msg.skippedUnreadable', 'Skipped an unreadable image: {item}', { item: args.item || '' });
         case 'skipped_changed': return fill('tagger.msg.skippedChanged', 'Skipped a changed or unverifiable image: {item}', { item: args.item || '' });
-        case 'memory_refresh': return appT('tagger.msg.memoryRefresh', 'VRAM pressure: the runtime session was refreshed.');
+        case 'memory_refresh': return appT('tagger.msg.memoryRefresh', 'Video memory was nearly full. It was cleared, and the work goes on.');
         case 'memory_critical': return args.free !== undefined
             ? fill('tagger.msg.memoryCriticalDetail', 'Memory pressure is critical ({free} of {total} GB RAM free, {pct}% used). Pausing briefly and reducing the chunk size.', args)
             : appT('tagger.msg.memoryCritical', 'Memory pressure is critical. Pausing briefly and reducing the chunk size.');
@@ -551,7 +551,7 @@ function tagStatusText(progress) {
             : fill('tagger.msg.memoryHigh', 'High RAM usage detected. Chunk size reduced to {chunk}.', args);
         case 'tagging_batch': return fill('tagger.msg.taggingBatch', 'Tagging images {start}-{end}/{total}: {first} ... {last}', { ...args, total });
         case 'tagging_one': return fill('tagger.msg.taggingOne', 'Tagging image {start}/{total}: {first}', { ...args, total });
-        case 'runtime_adjusted': return appT('tagger.msg.runtimeAdjusted', 'The runtime was adjusted automatically to keep the run stable.');
+        case 'runtime_adjusted': return appT('tagger.msg.runtimeAdjusted', 'The settings were adjusted so that it keeps running.');
         // The generic inference_failed reason only restates this sentence.
         case 'gpu_inference_failed': return withReason('tagger.msg.gpuInferenceFailed', 'GPU inference failed. Continuing on CPU...', args.reason_key === 'inference_failed' ? '' : args.reason_key);
         case 'image_done': return args.item || '';
@@ -567,11 +567,11 @@ function tagStatusText(progress) {
             });
             return errors > 0 ? base + fill('tagger.progressErrorSuffix', ', {errors} failed', { errors }) : base;
         }
-        case 'worker_crashed': return appT('tagger.msg.workerCrashed', 'The tagger process stopped unexpectedly. The program is still running, but this tagging run was stopped.');
+        case 'worker_crashed': return appT('tagger.msg.workerCrashed', 'Tagging stopped unexpectedly. The app is still running; only this run is unfinished.');
         case 'cpu_memory_short': return appT('tagger.msg.stoppedBecause', 'Tagging stopped: {reason}', { reason: taggerCpuMemoryShortText(args, progress.message) });
         case 'setup_failed': return appT('tagger.msg.setupFailed', 'Tagging could not start. Check available system resources and the log, then try again.');
         case 'schedule_failed': return withCause(appT('tagger.msg.scheduleFailed', 'Could not schedule the tagging task.'), args.detail);
-        case 'monitor_error': return withCause(appT('tagger.msg.monitorError', 'Lost track of the tagging process. This tagging run was stopped.'), args.detail);
+        case 'monitor_error': return withCause(appT('tagger.msg.monitorError', 'Lost contact with the tagging job. This run was stopped.'), args.detail);
         case 'torii_loading': return fill('tagger.msg.toriiLoading', 'ToriiGate is still loading. Elapsed: {seconds} s. This stage can use a lot of RAM/VRAM before the first image starts.', { seconds: Number(args.seconds || 0) });
         case 'error': {
             const failed = appT('tagger.msg.failed', 'Tagging failed');

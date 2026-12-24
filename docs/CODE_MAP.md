@@ -887,6 +887,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `errors.js`: @fileoverview User-friendly error message utilities
 - `filters.js`: SD Image Sorter - Filter Summary Utilities
 - `hsv-palette.js`: The program's one way to find a picture's main colours, in HSV.
+- `model-source.js`: Where the model and the LoRAs of a picture were found, in words for the screen.
 - `popup-position.js`: Viewport-safe positioning for fixed popups under the app's root UI zoom.
 - `scroll-cue.js`: "More below" cue for fixed-height side panels, "more to the right" for rows.
 

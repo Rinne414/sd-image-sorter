@@ -1019,7 +1019,7 @@ def test_prepare_flow_frontend_warns_when_restart_is_needed():
     assert "/api/updates/restart" in app_js
     assert "models.restartAfterInstallWithPackages" in en_js
     assert "models.restartNowAndContinue" in en_js
-    assert "使用这个功能前请重启应用" in zh_js
+    assert "使用这个功能前请重启程序" in zh_js
     assert "立即重启并继续" in zh_js
 
 

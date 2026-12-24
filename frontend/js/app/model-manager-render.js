@@ -375,7 +375,7 @@ function renderModelManager(models = []) {
                             return;
                         }
                         if (pr.status === 'warning') {
-                            showToast(withRestartReminder(pr.message || appT('models.needsRuntimeToast', 'Model files are present, but runtime setup is incomplete.'), pr), 'warning');
+                            showToast(withRestartReminder(pr.message || appT('models.needsRuntimeToast', 'The model files are there; the app is checking the packages they need.'), pr), 'warning');
                             const refreshed = await API.getModelStatus();
                             renderModelManager(refreshed.models || []);
                             document.dispatchEvent(new CustomEvent('model-status-changed', { detail: { modelId } }));

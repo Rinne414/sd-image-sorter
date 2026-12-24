@@ -36,14 +36,6 @@ Object.assign(window.Gallery, {
 
         const t = (key, fallback) => this._t(key, null, fallback);
         const blocks = [];
-        const humanizeSource = (value) => {
-            if (!value) return '';
-            if (value === 'activity_subgraph_fallback') return t('modal.modelAssetsSourceActivity', 'Active subgraph fallback');
-            if (value === 'global_candidate_fallback') return t('modal.modelAssetsSourceGlobal', 'Global candidate fallback');
-            if (value === 'global_graph_fallback') return t('modal.modelAssetsSourceGraph', 'Full graph fallback');
-            if (value === 'fast_path') return t('modal.modelAssetsSourceFastPath', 'Fast path');
-            return String(value).replace(/_/g, ' ');
-        };
         const humanizeConfidence = (value) => {
             if (value === 'high') return t('modal.modelAssetsConfidenceHigh', 'High confidence');
             if (value === 'medium') return t('modal.modelAssetsConfidenceMedium', 'Medium confidence');
@@ -81,7 +73,7 @@ Object.assign(window.Gallery, {
                     <div class="model-asset-candidate-list">
                         ${uniqueItems.map((item) => {
                             const metaParts = [
-                                humanizeSource(item?.source_mode),
+                                window.modelSourceText(item?.source_mode),
                                 item?.node_id ? `${t('modal.modelAssetsNode', 'Node')} ${item.node_id}` : '',
                                 item?.class_type ? String(item.class_type) : '',
                                 item?.key_path ? String(item.key_path) : (item?.input_key ? String(item.input_key) : ''),
@@ -115,12 +107,12 @@ Object.assign(window.Gallery, {
         if (assets.source) {
             blocks.push(`
                 <div class="model-asset-block">
-                    <div class="param-item"><span class="param-label">${window.escapeHtml(t('modal.modelAssetsSource', 'Parser Source'))}</span><span class="param-value">${window.escapeHtml(humanizeSource(assets.source))}</span></div>
+                    <div class="param-item"><span class="param-label">${window.escapeHtml(t('modal.modelAssetsSource', 'Parser Source'))}</span><span class="param-value">${window.escapeHtml(window.modelSourceText(assets.source))}</span></div>
                 </div>
             `);
         }
         if (Array.isArray(assets.sources) && assets.sources.length > 1) {
-            addListBlock(t('modal.modelAssetsSources', 'All Sources'), assets.sources.map((value) => humanizeSource(value)));
+            addListBlock(t('modal.modelAssetsSources', 'All Sources'), assets.sources.map((value) => window.modelSourceText(value)));
         }
 
         addListBlock(t('modal.modelAssetsCheckpoints', 'Checkpoint Candidates'), (assets.checkpoint_candidates || []).map((item) => item.name));

@@ -37,14 +37,6 @@ Object.assign(window.ImageReader, {
             }
 
             const blocks = [];
-            const humanizeSource = (value) => {
-                if (!value) return '';
-                if (value === 'activity_subgraph_fallback') return this._t('reader.modelAssetsSourceActivity', 'Active subgraph fallback');
-                if (value === 'global_candidate_fallback') return this._t('reader.modelAssetsSourceGlobal', 'Global candidate fallback');
-                if (value === 'global_graph_fallback') return this._t('reader.modelAssetsSourceGraph', 'Full graph fallback');
-                if (value === 'fast_path') return this._t('reader.modelAssetsSourceFastPath', 'Fast path');
-                return String(value).replace(/_/g, ' ');
-            };
             const humanizeConfidence = (value) => {
                 if (value === 'high') return this._t('reader.modelAssetsConfidenceHigh', 'High confidence');
                 if (value === 'medium') return this._t('reader.modelAssetsConfidenceMedium', 'Medium confidence');
@@ -83,7 +75,7 @@ Object.assign(window.ImageReader, {
                             ${uniqueItems.map((item) => {
                                 const confidence = String(item?.confidence || 'low').toLowerCase();
                                 const metaParts = [
-                                    humanizeSource(item?.source_mode),
+                                    window.modelSourceText(item?.source_mode),
                                     item?.node_id ? `${this._t('reader.modelAssetsNode', 'Node')} ${item.node_id}` : '',
                                     item?.class_type ? String(item.class_type) : '',
                                     item?.key_path ? String(item.key_path) : (item?.input_key ? String(item.input_key) : ''),
@@ -118,12 +110,12 @@ Object.assign(window.ImageReader, {
                 blocks.push(`
                     <div class="reader-model-asset-block">
                         <div class="reader-model-asset-title">${this._escapeHtml(this._t('reader.modelAssetsSource', 'Parser Source'))}</div>
-                        <div class="reader-model-asset-value">${this._escapeHtml(humanizeSource(assets.source))}</div>
+                        <div class="reader-model-asset-value">${this._escapeHtml(window.modelSourceText(assets.source))}</div>
                     </div>
                 `);
             }
             if (Array.isArray(assets.sources) && assets.sources.length > 1) {
-                addListBlock('reader.modelAssetsSources', 'All Sources', assets.sources.map((value) => humanizeSource(value)));
+                addListBlock('reader.modelAssetsSources', 'All Sources', assets.sources.map((value) => window.modelSourceText(value)));
             }
 
             addListBlock('reader.modelAssetsCheckpoints', 'Checkpoint Candidates', (assets.checkpoint_candidates || []).map((item) => item.name));

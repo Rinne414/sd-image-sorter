@@ -112,7 +112,7 @@ function syncTaggerModelUi(options = {}) {
 
     if (runtimeSummary) {
         let summary = modelDisabled
-            ? (meta?.disabled_reason || appT('tagger.modelUnavailable', 'This model is currently unavailable in the app runtime.'))
+            ? (meta?.disabled_reason || appT('tagger.modelUnavailable', 'This model cannot be used right now.'))
             : describeTaggerRuntime({
             isCustom,
             gpuLocked,
@@ -190,7 +190,7 @@ function syncTaggerModelUi(options = {}) {
                     ? appT('tag.providerUnknown', 'Provider unknown')
                 : (isToriiGate
                     ? ((window.__taggerSystemInfo?.system_info?.torch_cuda_available && gpuEnabled) ? appT('tagger.chipPytorchCuda', 'PyTorch CUDA') : appT('tagger.chipPytorchCpu', 'PyTorch CPU'))
-                    : ((providerState.hasCuda || providerState.hasDml || providerState.hasTorchCuda) ? providerState.label : appT('tagger.chipCpuRuntime', 'CPU Runtime')))));
+                    : ((providerState.hasCuda || providerState.hasDml || providerState.hasTorchCuda) ? providerState.label : appT('tagger.chipCpuRuntime', 'On the CPU')))));
         const providerTone = modelDisabled
             ? 'is-danger'
             : (hasLiveRuntime
@@ -246,7 +246,7 @@ function syncTaggerModelUi(options = {}) {
         } else if (!hardwareProbeLoaded) {
             gpuHelp.textContent = appT('tagger.gpuHelpPendingProbe', 'Hardware probe is still loading. GPU remains enabled by default while the runtime check finishes.');
         } else if (gpuLocked) {
-            gpuHelp.textContent = appT('tagger.gpuHelpAdaptive', 'Adaptive runtime is active for this model. The app prefers GPU throughput.');
+            gpuHelp.textContent = appT('tagger.gpuHelpAdaptive', 'The app adjusts the speed by itself to make full use of the graphics card.');
         } else if (!gpuEnabled) {
             gpuHelp.textContent = isCustom
                 ? appT('tagger.gpuHelpCustomCpu', 'CPU mode is active for the custom model. Switch GPU back on if you want acceleration.')
