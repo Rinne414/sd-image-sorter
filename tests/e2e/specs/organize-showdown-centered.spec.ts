@@ -79,3 +79,29 @@ for (const [width, height] of [[1366, 768], [1920, 1080], [2560, 1440]]) {
     expect(geometry.overflowX, detail).toBeLessThanOrEqual(0)
   })
 }
+
+/**
+ * The three buttons that decide lay below the edge of a laptop's window: under the A/B Showdown came the list of
+ * differences first, and the picture of Keep / Reject was too tall.
+ */
+for (const [width, height] of [[1280, 720], [1366, 768], [1920, 970]]) {
+  test(`the buttons that decide are in the window at ${width}x${height}`, async ({ page }) => {
+    await openShowdown(page, width, height)
+    const cut = (selector: string) => page.evaluate((sel) => {
+      const screen = document.querySelector(sel) as HTMLElement
+      return Math.round(screen.querySelector('.bracket-actions')!.getBoundingClientRect().bottom - window.innerHeight)
+    }, selector)
+    expect(await cut('#sort-bracket-interface'), 'pixels of the A/B buttons below the window').toBeLessThanOrEqual(0)
+
+    // Keep / Reject with the tallest usual picture and a full row of facts.
+    await page.evaluate((svg) => {
+      document.getElementById('sort-bracket-interface')!.style.display = 'none'
+      document.getElementById('sort-cull-interface')!.style.display = 'flex'
+      ;(document.getElementById('cull-image') as HTMLImageElement).src = `data:image/svg+xml,${encodeURIComponent(svg)}`
+      document.getElementById('cull-meta')!.innerHTML = ['CFG 5', 'Steps 25', 'Seed 941903352', '832x1216'].map((text) => `<span class="bchip">${text}</span>`).join('')
+      document.getElementById('cull-name')!.textContent = 'ComfyUI_04608_.png'
+    }, IMAGE_SVG.replace('width="1024" height="1280"', 'width="832" height="1216"'))
+    await expect.poll(() => page.evaluate(() => (document.getElementById('cull-image') as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    expect(await cut('#sort-cull-interface'), 'pixels of the Keep / Reject buttons below the window').toBeLessThanOrEqual(0)
+  })
+}

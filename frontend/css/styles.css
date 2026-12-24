@@ -8483,7 +8483,8 @@ input[type="radio"] {
 }
 .cull-card img {
     max-width: 100%;
-    max-height: calc(56 * var(--ui-vh));
+    /* As tall as the lines around it leave room for: the buttons below have to be in the window. */
+    max-height: max(220px, min(calc(56 * var(--ui-vh)), calc(var(--ui-viewport-height) - 390px)));
     object-fit: contain;
     border-radius: 10px;
     display: block;
