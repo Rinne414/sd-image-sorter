@@ -140,6 +140,8 @@
         const image = document.createElement('img');
         image.alt = info.filename || '';
         image.draggable = false;
+        // Decoded together with the frame: else every step of the wheel shows a black frame first.
+        image.decoding = 'sync';
         image.addEventListener('load', () => show(place));
         image.src = app()?.API?.getThumbnailUrl?.(info.id, 512) || `/api/image-thumbnail/${info.id}?size=512`;
         const whole = new Image();
