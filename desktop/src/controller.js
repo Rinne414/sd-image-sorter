@@ -47,6 +47,7 @@ class DesktopController {
             getPort: () => this.port,
             shouldHideOnClose: () => this.settings.get().closeToTray,
             onHiddenFirstTime: () => this.showCloseNotice(),
+            askToLeave: (win) => this.askToLeave(win),
         });
     }
 
@@ -303,9 +304,25 @@ class DesktopController {
         return this.describeSettings();
     }
 
-    /** Quit the shell; a backend it started sees it gone and shuts down gracefully. */
-    quit() {
-        this.windows.closeAll();
+    /** The page holds unsaved work: true when the user leaves without saving it. */
+    askToLeave(win) {
+        if (!win.isVisible()) win.show();
+        const STAY = 0;
+        const LEAVE = 1;
+        return dialog.showMessageBoxSync(win, {
+            type: 'warning',
+            title: this.t('unsavedTitle'),
+            message: this.t('unsavedAsk'),
+            buttons: [this.t('unsavedStay'), this.t('unsavedLeave')],
+            defaultId: STAY,
+            cancelId: STAY,
+            noLink: true,
+        }) === LEAVE;
+    }
+
+    /** Quit the shell, unless the user stays for unsaved work; a backend it started sees it gone and shuts down gracefully. */
+    async quit() {
+        if (!(await this.windows.closeAll())) return;
         globalShortcut.unregisterAll();
         this.tray.destroy();
         this.backend?.release();

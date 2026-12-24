@@ -4,12 +4,13 @@
  * The main window (the program's own web UI), the small always-on-top
  * Quick collect window and the always-on-top reference windows. Closing the main window hides it to the tray; after
  * HIDDEN_RELEASE_MS hidden, the page is released to give its memory back
- * and is loaded again on the next open.
+ * and is loaded again on the next open, unless it holds unsaved work (leaving.js).
  */
 
 const path = require('node:path');
 const { BrowserWindow, shell } = require('electron');
 
+const { LeaveGuard } = require('./leaving');
 const { isBackendUrl, isStatusPageUrl } = require('./paths');
 
 const HIDDEN_RELEASE_MS = 10 * 60 * 1000;
@@ -39,12 +40,14 @@ function guardNavigation(win, getPort) {
 }
 
 class WindowManager {
-    constructor({ icon, getPort, shouldHideOnClose, onHiddenFirstTime }) {
+    constructor({ icon, getPort, shouldHideOnClose, onHiddenFirstTime, askToLeave }) {
         this.icon = icon;
         this.getPort = getPort;
         this.shouldHideOnClose = shouldHideOnClose;
         this.onHiddenFirstTime = onHiddenFirstTime;
+        this.askToLeave = askToLeave;
         this.main = null;
+        this.guard = null;
         this.quick = null;
         this.references = new Map();
         this.quitting = false;
@@ -60,6 +63,7 @@ class WindowManager {
         });
         win.removeMenu();
         guardNavigation(win, this.getPort);
+        this.guard = new LeaveGuard({ win, ask: this.askToLeave });
         win.once('ready-to-show', () => { if (show) win.show(); });
         win.on('close', (event) => this.handleClose(event, win));
         win.on('show', () => this.cancelRelease());
@@ -69,13 +73,19 @@ class WindowManager {
     }
 
     handleClose(event, win) {
-        if (this.quitting || !this.shouldHideOnClose()) return;
+        if (this.quitting || this.guard.isClosing || !this.shouldHideOnClose()) return;
         event.preventDefault();
         win.hide();
         this.onHiddenFirstTime();
+        this.releaseLater(win);
+    }
+
+    /** Give the page's memory back when it stays hidden; with unsaved work it is kept and looked at again later. */
+    releaseLater(win) {
         this.cancelRelease();
-        this.releaseTimer = setTimeout(() => {
-            if (this.main === win && !win.isVisible()) win.destroy();
+        this.releaseTimer = setTimeout(async () => {
+            if (this.main !== win || win.isVisible()) return;
+            if (!(await this.guard.close({ isQuiet: true })) && this.main === win && !win.isVisible()) this.releaseLater(win);
         }, HIDDEN_RELEASE_MS);
     }
 
@@ -147,10 +157,13 @@ class WindowManager {
         return win;
     }
 
-    closeAll() {
+    /** Close every window for good; false when the user stays because of unsaved work. */
+    async closeAll() {
+        if (this.main && !(await this.guard.close())) return false;
         this.quitting = true;
         this.cancelRelease();
         for (const win of BrowserWindow.getAllWindows()) win.destroy();
+        return true;
     }
 }
 
