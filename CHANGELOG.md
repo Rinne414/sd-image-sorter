@@ -42,6 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **图片离开图库后，筛选里的数量马上正确**：清空图库或把图片移到另一个图库之后，筛选列表最多一分钟还显示旧的数量。
 - **Small windows stand in the middle of a low screen**: on a laptop 768 or 720 pixels high, short questions and forms stood at the top edge with empty space below them.
   - **矮屏幕上，小窗口回到正中间**：在 768 或 720 像素高的笔记本上，简短的询问和表单以前贴在最上面，下面空着一大片。
+- **Esc after "Add to collection"**: the next press of Esc did nothing after that menu was closed with Esc. Now every press closes one thing, and the menu can be used with the keyboard as soon as it opens.
+  - **“加入合集”之后的 Esc**：用 Esc 关掉这个菜单后，下一次按 Esc 没有反应。现在每按一次就关掉一层，菜单一打开也能直接用键盘操作。
 - **Pages fit big screens**: from 2,000 pixels up the program enlarges itself, but heights and widths were still worked out for the small size. Pages were taller than the screen with nothing at the end, some dialogs stuck out at the bottom, and the picture in the large view was cut. Every page now ends where the screen ends, on any size from 1280 up.
   - **大屏幕上每一页都刚好**：屏幕宽 2000 像素以上时，程序会自动放大，但高度和宽度仍照没放大时计算：页面比屏幕长、拉到底却是空的，有些窗口伸出屏幕下缘，大图也被裁掉一截。现在从 1280 起，任何尺寸都刚好排满屏幕。
 - **Changing the page moves nothing sideways**: the bar at the top was laid out anew for each page, so the tab you had just clicked could jump up to 370 pixels away, and the scroll bar flashed for a moment. Both stay where they are now, also when the page is opened from the More menu.

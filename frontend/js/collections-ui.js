@@ -455,7 +455,6 @@
             document.body.appendChild(menu);
             this._positionPickerAtPointer(menu);
             this._bindPickerDismiss(menu);
-            menu.querySelector('.context-menu-item')?.focus();
         },
 
         _pickerItem(icon, labelText, onClick) {
@@ -491,7 +490,10 @@
             });
         },
 
+        /** The keyboard goes into the menu; Escape closes it and goes back to where it was. */
         _bindPickerDismiss(menu) {
+            const cameFrom = document.activeElement;
+            menu.querySelector('.context-menu-item')?.focus({ preventScroll: true });
             const close = () => {
                 menu.remove();
                 document.removeEventListener('click', close);
@@ -499,9 +501,15 @@
             };
             const onKey = (event) => {
                 if (event.key !== 'Escape') return;
+                // Another menu took its place: this key belongs to that one.
+                if (!menu.isConnected) {
+                    close();
+                    return;
+                }
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 close();
+                if (cameFrom?.isConnected) cameFrom.focus({ preventScroll: true });
             };
             document.addEventListener('keydown', onKey, true);
             // Defer outside-click binding so the originating click doesn't immediately close it.
@@ -543,15 +551,6 @@
     // near the cursor even though it's triggered from a menu callback.
     document.addEventListener('pointerdown', (event) => {
         window._lastPointerEvent = { clientX: event.clientX, clientY: event.clientY };
-    }, true);
-
-    document.addEventListener('keydown', (event) => {
-        if (event.key !== 'Escape') return;
-        const menus = document.querySelectorAll('.collections-picker-menu');
-        if (menus.length === 0) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        menus.forEach((menu) => menu.remove());
     }, true);
 
     window.CollectionsUI = CollectionsUI;

@@ -167,6 +167,24 @@ test('Move to... offers only places the collection may go, and moves it', async 
   expect(await parentOf(page, b)).toBe(a)
 })
 
+test('one Esc closes the "Add to collection" menu, the next one closes the picture', async ({ page }) => {
+  await open(page)
+  await page.locator(`#gallery-grid .gallery-item[aria-label^="${PREFIX}01.png"]`).click()
+  const large = page.locator('#image-modal')
+  await expect(large).toHaveClass(/visible/)
+  const menu = page.locator('.collections-picker-menu')
+  await large.locator('#modal-tools-menu > summary').click()
+  await large.locator('#modal-tools-menu button').filter({ hasText: /collection/i }).click()
+  // The keyboard is in the menu, so it can be used without the mouse.
+  await expect(menu.locator('.context-menu-item').first()).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(large).toHaveClass(/visible/)
+  await page.keyboard.press('Escape')
+  await expect(large).not.toHaveClass(/visible/)
+})
+
 test('dragging pictures onto a collection adds them; a picked picture brings every pick', async ({ page }) => {
   const target = await make(page, 'Drop')
   await open(page)
