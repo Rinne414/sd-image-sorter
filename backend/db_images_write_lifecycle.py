@@ -35,6 +35,7 @@ from db_core import (
     _invalidate_facet_caches,
     _invalidate_tags_cache,
 )
+from db_favorite_paths import carry_favorite
 from db_helpers import (
     _normalize_indexed_image_path,
     _path_query_match_clause,
@@ -55,6 +56,7 @@ def reconnect_image_source_path(
     filename = os.path.basename(normalized_path)
     with get_db() as conn:
         cursor = conn.cursor()
+        carry_favorite(cursor, image_id, normalized_path)
         cursor.execute(
             """
             UPDATE images
@@ -196,6 +198,7 @@ def update_image_path(image_id: int, new_path: str):
             "(SELECT image_id FROM image_path_identities WHERE path_key = ?)",
             (image_id, indexed_image_path_casefold(normalized_path)),
         )
+        carry_favorite(cursor, image_id, normalized_path)
         cursor.execute(
             """
             UPDATE images

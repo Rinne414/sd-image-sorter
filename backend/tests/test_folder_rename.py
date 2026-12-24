@@ -44,6 +44,7 @@ def test_the_folder_and_every_picture_under_it_take_the_new_name(test_db, tmp_pa
     )
     assert "sketches-old" in _path_of(test_db, outside)
     assert test_db.get_image_by_id(top)["user_rating"] == 4
+    assert test_db.get_favorite_source_ids() == [deep]
     folders = [f.replace("\\", "/") for f in test_db.get_library_folders()]
     assert not any(f.endswith("/sketches") or "/sketches/" in f for f in folders)
 

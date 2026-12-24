@@ -47,6 +47,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `db_core.py`: Foundation layer for the SQLite database modules.
 - `db_dataset_projects.py`: Transactional persistence for named Dataset Maker projects.
 - `db_facets.py`: Library facet, checkpoint, and health-report read operations.
+- `db_favorite_paths.py`: The anchors of kept pictures (Favorites): the file path a heart hangs on, and taking it along when that...
 - `db_gallery_session.py`: Short-lived Gallery membership stored separately from the permanent library.
 - `db_generation_search.py`: Search by sampler, steps and CFG: terms carried inside the search text.
 - `db_helpers.py`: Pure helper functions for the database layer.
@@ -1049,9 +1050,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 567 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 568 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 258 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
-- `desktop/test/`: 3 files for the Electron shell.
+- `tests/e2e/specs/*.spec.ts`: 259 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

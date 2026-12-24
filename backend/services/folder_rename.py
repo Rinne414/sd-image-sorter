@@ -19,6 +19,7 @@ import sqlite3
 from typing import Any, Dict, List, Tuple
 
 from db_core import get_db
+from db_favorite_paths import carry_favorite
 from db_helpers import _normalize_indexed_image_path
 from db_images_write import _sync_image_path_identity
 from db_images_write_lifecycle import _invalidate_facet_caches, delete_images_by_ids
@@ -133,6 +134,7 @@ def _repoint_pictures(
 ) -> None:
     for image_id, old_path in pictures:
         new_path = _normalize_indexed_image_path(_new_path(old_path, old, new))
+        carry_favorite(cursor, image_id, new_path)
         cursor.execute(
             "UPDATE images SET path = ? WHERE id = ?",
             (new_path, image_id),
