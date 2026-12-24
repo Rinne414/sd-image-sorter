@@ -124,6 +124,18 @@ def test_of_two_equal_files_the_one_named_as_a_copy_goes(scanned):
         assert [(2, True), (1, False)] in shown("same"), keep
 
 
+def test_of_two_equal_files_the_older_one_stays_whichever_was_imported_first(scanned):
+    # An import takes the newest file first, so the smaller id is often the later picture.
+    with scanned.get_db() as conn:
+        conn.execute("UPDATE images SET file_size = 500, library_order_time = NULL, created_at = '2026-12-24 14:42:58' WHERE id = 1")
+        conn.execute("UPDATE images SET file_size = 500, library_order_time = NULL, created_at = '2026-10-17 19:55:14' WHERE id = 2")
+    for keep in ("largest", "best"):
+        doubles.run_duplicate_scan(Job(), threshold=0.98, keep=keep)
+        assert [(2, True), (1, False)] in shown("same"), keep
+    made = {one["id"]: one["made"] for group in doubles.get_groups_page(kind="same")["groups"] for one in group["members"]}
+    assert (made[1], made[2]) == ("2026-12-24 14:42:58", "2026-10-17 19:55:14")
+
+
 @pytest.mark.parametrize("name, is_copy", [
     ("ComfyUI_05114_ (1).png", True), ("cat(2).webp", True), ("cat - Copy.png", True), ("cat - Copy (3).png", True),
     ("cat copy 2.png", True), ("猫 - 副本.png", True), ("猫的副本.jpg", True), ("猫 - コピー.png", True),

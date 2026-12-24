@@ -204,6 +204,7 @@ def _write_duplicate_state(
                     "threshold": 0.95,
                 },
                 "groups": groups,
+                "same_groups": [],
             }
         ),
         encoding="utf-8",

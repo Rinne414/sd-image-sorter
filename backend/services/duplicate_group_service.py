@@ -17,7 +17,7 @@ This service runs as a bulk background job (progress + cancel via
 4. Enrich members with metadata and rank each group: highest
    (user_rating, aesthetic_score, resolution, file_size) first — that
    member becomes the suggested keeper. Of equal files one named as a copy
-   ("name (1).png") comes last.
+   ("name (1).png") comes last, then the older one stays.
 5. Among all candidates, find the files that are one picture (same_picture.py
    compares pixels): the groups of kind "same". What is left of a group of
    step 3 without those second files is of kind "alike".
@@ -42,6 +42,8 @@ from typing import Any, Callable, Dict, List, Optional, TypeAlias
 
 import numpy as np
 
+from db_query_columns import _LIBRARY_ORDER_SQL_UNQUALIFIED
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_THRESHOLD = 0.95
@@ -59,7 +61,8 @@ _GROUP_CANCEL_CHECK_INTERVAL = 256
 # v4: the result records the library it was scanned in. A v3 result may belong
 # to any library, so its "remove the rest" suggestions are not trusted.
 # v5: groups of one picture (same_groups) next to the groups of what is alike.
-_RESULT_VERSION = 5
+# v6: between equal files the older picture stays; before, the one imported first.
+_RESULT_VERSION = 6
 KIND_SAME = "same"
 KIND_ALIKE = "alike"
 # Files of one picture are looked for among everything this alike, whatever is asked for the groups.
@@ -311,6 +314,12 @@ def _is_named_as_copy(filename: Optional[str]) -> bool:
     return bool(_COPY_NAME.search(Path(filename or "").stem))
 
 
+def _older_first(member: Dict[str, Any]) -> tuple:
+    """The last word between equal files. Not the id alone: an import takes the newest file first."""
+    moment = re.sub(r"\D", "", member.get("made") or "")[:14]
+    return (-int(moment.ljust(14, "0")) if moment else -(10**14), -(member.get("id") or 0))
+
+
 def _rank_key(member: Dict[str, Any]) -> tuple:
     return (
         member.get("user_rating") or 0,
@@ -318,7 +327,7 @@ def _rank_key(member: Dict[str, Any]) -> tuple:
         (member.get("width") or 0) * (member.get("height") or 0),
         member.get("file_size") or 0,
         not member.get("named_as_copy"),
-        -(member.get("id") or 0),  # stable: older image wins final ties
+        *_older_first(member),
     )
 
 
@@ -330,7 +339,7 @@ def _size_key(member: Dict[str, Any]) -> tuple:
         member.get("user_rating") or 0,
         member.get("aesthetic_score") or 0.0,
         not member.get("named_as_copy"),
-        -(member.get("id") or 0),
+        *_older_first(member),
     )
 
 
@@ -354,7 +363,7 @@ def _load_metadata(
             for row in conn.execute(
                 f"""
                 SELECT id, path, filename, width, height, file_size,
-                       aesthetic_score, user_rating
+                       aesthetic_score, user_rating, {_LIBRARY_ORDER_SQL_UNQUALIFIED}
                 FROM images WHERE id IN ({placeholders})
                 """,
                 batch,
@@ -368,6 +377,7 @@ def _load_metadata(
                     "file_size": row[5],
                     "aesthetic_score": row[6],
                     "user_rating": row[7],
+                    "made": str(row[8] or "")[:19],
                     "named_as_copy": _is_named_as_copy(row[2]),
                 }
     return metadata
