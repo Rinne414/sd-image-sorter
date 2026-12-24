@@ -5894,7 +5894,7 @@ window.I18nLang_en = {
     'recentMoves.moved': 'Moved {n} files',
     'recentMoves.copied': 'Copied {n} files',
     'recentMoves.undone': 'Undone',
-    'recentMoves.none': 'No move or copy has been made yet.',
+    'recentMoves.none': 'No picture has been moved or copied with this program yet.',
     'recentMoves.catalogDesc': 'The last moves and copies, each with Undo: put the files of a run back after its message is gone',
     'manual.cullNextMore': 'Kept {kept}, rejected {rejected}. Anything else for them?',
     'describe.needsMultilingual': 'The installed text model reads English only, so it cannot search for "{words}". Describe it in English, or get the multilingual model on the Similar page.',
