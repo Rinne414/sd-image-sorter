@@ -47,6 +47,13 @@ test('sampler, steps and cfg are shown as chips and sent on inside the search te
   await expect.poll(() => gallery.searches().at(-1)).toBe('rain sampler:"Euler a" steps>=28 cfg:5..7')
   expect(await page.evaluate(() => (window as any).App.AppState.filters.search)).toBe('rain sampler:"Euler a" steps>=28 cfg:5..7')
 
+  // Another language: the line under the box is said in it, for the same words.
+  await page.evaluate(() => (window as any).I18n.setLang('zh-CN'))
+  await expect(page.locator('#gallery-search-preview .gsq-preview-label')).toHaveText('查的是：')
+  await expect(chips.last()).toHaveText(/文字.*rain$/)
+  await page.evaluate(() => (window as any).I18n.setLang('en'))
+  await expect(page.locator('#gallery-search-preview .gsq-preview-label')).toHaveText('Searched:')
+
   // A value that is not a number is refused with the reason and sent nowhere.
   await input.fill('steps:many')
   await expect(chips.first()).toContainText('expects a number')

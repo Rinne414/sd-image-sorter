@@ -340,7 +340,11 @@
         return chip;
     }
 
+    /** What the line under the search was last drawn for. */
+    let previewOf = null;
+
     function renderSearchPreview(raw, typed) {
+        previewOf = [raw, typed];
         const host = document.getElementById('gallery-search-preview');
         if (!host) return;
         // Words the tag-name table knows are shown as the tags they are read as;
@@ -695,6 +699,7 @@
         // own window "languagechange" never fires for in-app switches.
         document.addEventListener('languageChanged', () => {
             helpRendered = false;
+            if (previewOf) renderSearchPreview(...previewOf);
             // Re-render immediately if the modal is open right now.
             const modal = document.getElementById('search-help-modal');
             if (modal && modal.classList.contains('visible')) renderSearchHelp();
