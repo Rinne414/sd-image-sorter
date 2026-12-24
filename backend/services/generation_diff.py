@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 # Settings compared, in the order shown. Each: (key shown, names it may have in parsed data).
 _SETTINGS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
@@ -33,6 +33,7 @@ _OPENERS = frozenset("([{")
 _OPENER_OF = {")": "(", "]": "[", "}": "{"}
 # LoRA tags, and the marks of a prompt written in parts: <danbooru_tags> ... </danbooru_tags>
 _MARKUP = re.compile(r"<lora:[^<>]+>|</?[a-z_][\w.-]*>", re.IGNORECASE)
+_SINGLE_WORD = re.compile(r"\w+")
 
 
 def _parsed(image: Dict[str, Any]) -> Dict[str, Any]:
@@ -115,6 +116,18 @@ def _text_change(before: Optional[str], after: Optional[str]) -> Dict[str, List[
         "added": [word for word in new if _word_key(word) not in old_keys],
         "removed": [word for word in old if _word_key(word) not in new_keys],
     }
+
+
+def _in_common(first: Set[str], second: Set[str]) -> float:
+    return len(first & second) / max(len(first), len(second), 1)
+
+
+def is_similar(first: Optional[str], second: Optional[str]) -> bool:
+    """Whether two prompts are tries at one idea: half of what stands between the commas is the same, or most
+    single words are (a prompt written in sentences)."""
+    pieces_of = [{_word_key(word) for word in words(text)} for text in (first, second)]
+    words_of = [set(_SINGLE_WORD.findall(str(text or "").lower())) for text in (first, second)]
+    return _in_common(*pieces_of) >= 0.5 or _in_common(*words_of) >= 0.7
 
 
 def _number(value: Any) -> Any:

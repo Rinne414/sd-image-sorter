@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * The picture viewer's "Changed from the picture before": only the
+ * The picture viewer's "Changed since the last try": only the
  * differences, the compared picture one click away, and no section at all
  * when there is nothing to compare.
  */
@@ -66,6 +66,22 @@ test('the viewer lists what changed from the picture before and opens that pictu
   // Nothing sticks out of the info column.
   const fits = await section.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)
   expect(fits).toBe(true)
+
+  // Both side by side with one press; closing that comes back to the picture.
+  const both = page.locator('#compare-two-modal')
+  await section.getByRole('button', { name: 'Side by side' }).click()
+  await expect(both).toHaveClass(/visible/)
+  await expect(both.locator('.compare-two-name')).toHaveText(['try-5002.png', 'try-5001.png'])
+  await page.keyboard.press('Escape')
+  await expect(both).not.toHaveClass(/visible/)
+  await expect(page.locator('#modal-filename')).toHaveText('try-5001.png')
+
+  // Opened from there, a picture stands in the window that was under the comparison.
+  await section.getByRole('button', { name: 'Side by side' }).click()
+  await both.locator('.compare-two-open').last().click()
+  await expect(both).not.toHaveClass(/visible/)
+  await expect(page.locator('#modal-filename')).toHaveText('try-5001.png')
+  await expect(section).toBeVisible()
 
   // The compared picture is one click away; it has the same recipe.
   await section.locator('.modal-change-link').click()

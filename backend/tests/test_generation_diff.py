@@ -194,6 +194,31 @@ def test_the_endpoint_compares_with_the_picture_made_just_before(
     )
 
 
+def test_two_tries_at_one_idea_are_similar_and_two_ideas_are_not():
+    first = "masterpiece, 1girl, rain, umbrella, street"
+    assert generation_diff.is_similar(first, "masterpiece, 1girl, rain, (red umbrella:1.2), street")
+    assert not generation_diff.is_similar(first, "masterpiece, 1girl, beach, summer dress, sunset")
+    # Written in sentences there are hardly any commas: the single words tell.
+    sentence = "An old man mends a net on the pier while the fog lifts over the boats."
+    assert generation_diff.is_similar(sentence, sentence.replace("old", "young"))
+    assert not generation_diff.is_similar(sentence, "A kitchen with fruit on the counter and a note on the fridge.")
+    assert not generation_diff.is_similar("", "")
+
+
+def test_another_idea_made_in_between_is_passed_over(test_client, test_db, tmp_path):
+    from PIL import Image
+
+    ids = []
+    for n, prompt in enumerate(["1girl, rain, umbrella", "castle, no humans, sunset", "1girl, rain, hat"]):
+        path = tmp_path / f"{n}.png"
+        Image.new("RGB", (8, 8)).save(path)
+        ids.append(test_db.add_image(path=str(path), filename=path.name, prompt=prompt))
+
+    assert test_client.get(f"/api/images/{ids[2]}/changes").json()["before"]["id"] == ids[0]
+    alone = test_client.get(f"/api/images/{ids[1]}/changes").json()
+    assert alone["before"] is None and alone["comparable"] is False
+
+
 def test_the_picture_before_is_one_of_the_same_library(test_client, test_db, tmp_path):
     """Two libraries filling up side by side: another library's picture is not "the one before"."""
     from PIL import Image

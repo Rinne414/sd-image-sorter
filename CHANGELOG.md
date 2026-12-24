@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **What changed since the last try**: the large view compared a picture with the one just before it, even when that had nothing to do with it, and listed two whole prompts as a change. It now takes the nearest earlier picture with a similar prompt, and "Side by side" shows both pictures at once. The buttons over the color chart say Separate and Brightness.
+  - **比上一次改了什么**：大图里以前拿紧挨着的前一张来比，哪怕两张毫不相干，结果列出两整段提示词。现在找最近一张提示词相近的图来比，点“并排看”可以同时看两张。颜色分布上方的按钮改成“分开”和“明暗”。
 - **Send to generator puts the picture's own generator first**: for a picture made in ComfyUI, "Run again" stands at the top. What cannot be done is said in a line instead of a grey button, and letters typed over the window no longer change the Gallery behind it.
   - **送回生成器先显示图片自己的生成器**：ComfyUI 出的图，“再跑一次”排在最上面。做不到的事写成一句说明，不再是一个灰色按钮；窗口开着时按字母键，也不会再改动后面的图库。
 - **AI on a PC without a usable NVIDIA card is faster**: the full Windows version always brings the graphics card support, and when no card starts (none in the PC, a driver that does not fit), the models went on with the processor but kept the two threads meant for a card. Finding what to cover now takes about half as long, and same character, anime grading and tagging use the processor as intended.
@@ -58,6 +60,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **The color chart belongs to the picture you see**: going on to the next picture, the chart was often still drawn from the one before.
+  - **颜色分布就是眼前这张图的**：翻到下一张时，画出来的常常还是上一张的颜色分布。
 - **A comma between Chinese words in the search**: “绿发, 黄眼” took the comma for a part of the first word and found nothing; every word of such a list is read as its tag now, and each can be taken out alone. Beside a tag typed as tag:NAME the closest pictures are only looked for among the pictures with that tag.
   - **搜索里用逗号隔开的中文词**：“绿发, 黄眼”会把逗号当成第一个词的一部分，结果一张也找不到；现在每个词都会认成标签，也可以单独去掉其中一个。写了 tag:名称 时，“最接近的图片”也只在有这个标签的图里找。
 - **The buttons that decide are in sight again**: on laptop screens the Keep / Skip / Reject buttons of Organize lay below the window's edge, and those of the A/B Showdown under the list of differences. The picture leaves room for them now, and the A/B buttons stand right under the pictures.

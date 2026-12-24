@@ -635,7 +635,7 @@ Object.assign(window.Gallery, {
         if (!tagsList) return;
 
         if (tags.length === 0) {
-            tagsList.textContent = this._t('modal.noTags', null, 'No tags. Run WD14 tagger first.');
+            tagsList.textContent = this._t('modal.noTags', null, 'No tags yet. AI Tag lets the program recognize what is on it.');
             tagsList.style.color = 'var(--text-muted)';
             return;
         }

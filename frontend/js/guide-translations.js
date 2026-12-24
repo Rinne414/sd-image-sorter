@@ -186,7 +186,7 @@
 
         'modal.character': 'Character',
         'modal.negativeShort': 'Neg',
-        'modal.noTags': 'No tags. Run WD14 tagger first.',
+        'modal.noTags': 'No tags yet. AI Tag lets the program recognize what is on it.',
         'modal.loadingTags': 'Loading tags…',
         'modal.loadingPrompt': 'Loading prompt…',
         'modal.loadingNegative': 'Loading…',
@@ -387,7 +387,7 @@
 
         'modal.character': '角色',
         'modal.negativeShort': '负向',
-        'modal.noTags': '暂无标签，请先运行 WD14 标记。',
+        'modal.noTags': '还没有标签。用“AI 打标”让程序认一认画面。',
         'modal.loadingTags': '正在加载标签…',
         'modal.loadingPrompt': '正在加载提示词…',
         'modal.loadingNegative': '正在加载…',

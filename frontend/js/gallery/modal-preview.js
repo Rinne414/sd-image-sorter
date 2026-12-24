@@ -234,10 +234,13 @@ ${String(value)}`)
             }
         };
         if (isRenavigation) {
+            // The picture before stays in sight until this one is decoded; its pixels are not the ones asked about.
+            modalImgEl.dataset.awaits = String(imageId);
             const preload = new Image();
             preload.src = nextImageUrl;
             const applyPreloaded = () => {
                 if (requestId !== this.currentPreviewRequestId) return; // user moved on
+                delete modalImgEl.dataset.awaits;
                 modalImgEl.src = nextImageUrl;
             };
             if (typeof preload.decode === 'function') {
@@ -247,6 +250,7 @@ ${String(value)}`)
                 preload.onerror = applyPreloaded;
             }
         } else {
+            delete modalImgEl.dataset.awaits;
             modalImgEl.src = nextImageUrl;
         }
         window.VideoViewer?.show?.(summaryImage, imageId);

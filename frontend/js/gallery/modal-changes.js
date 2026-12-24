@@ -1,9 +1,9 @@
 /**
- * The viewer's "Changed from the picture before" section.
+ * The viewer's "Changed since the last try" section.
  *
  * While iterating, the question is what was changed between two tries. The
- * section lists only the differences from the picture made just before this
- * one (the nearest earlier picture that has generation data): prompt words
+ * section lists only the differences from the last earlier picture made with
+ * a similar prompt, and shows both side by side with one press: prompt words
  * added and removed, settings that differ, LoRAs added, removed or
  * re-weighted. The seed is told in one quiet line, since it differs on almost
  * every try. Nothing to compare with: the section is not shown at all.
@@ -104,12 +104,15 @@
             return;
         }
         const head = el('p', 'modal-change-head');
-        head.append(`${tr('changes.comparedWith', 'Compared with')} `);
+        head.append(el('span', '', tr('changes.comparedWith', 'Compared with')));
         const link = el('button', 'modal-change-link', data.before.filename || `#${data.before.id}`);
         link.type = 'button';
-        link.title = tr('changes.openBefore', 'Open that picture');
+        link.title = `${tr('changes.openBefore', 'Open that picture')}: ${link.textContent}`;
         link.addEventListener('click', () => global.Gallery?.openPreview?.(data.before.id));
-        head.appendChild(link);
+        const both = el('button', 'btn btn-small btn-secondary modal-change-both', tr('changes.sideBySide', 'Side by side'));
+        both.type = 'button';
+        both.addEventListener('click', () => global.CompareTwo?.run?.([data.before.id, data.after.id], { inOrder: true }));
+        head.append(link, both);
         body.appendChild(head);
         drawRows(body, data, ROOM.side);
     }

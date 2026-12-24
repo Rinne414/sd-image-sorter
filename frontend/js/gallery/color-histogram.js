@@ -105,10 +105,12 @@ Object.assign(window.Gallery, {
             }
         };
 
-        if (imgEl.complete && imgEl.naturalWidth > 0) {
+        if (!imgEl.dataset.awaits && imgEl.complete && imgEl.naturalWidth > 0) {
             extract();
         } else {
             imgEl.addEventListener('load', extract, { once: true });
+            // A picture that does not open has no colours; those of the one before are not its own.
+            imgEl.addEventListener('error', () => { container.style.display = 'none'; }, { once: true });
         }
     },
 

@@ -1737,8 +1737,8 @@
                                     </div>
                                     <div class="modal-color-mode-switch">
                                         <button type="button" class="modal-color-mode-btn active" data-reader-histogram-mode="rgb">RGB</button>
-                                        <button type="button" class="modal-color-mode-btn" data-reader-histogram-mode="split">Split</button>
-                                        <button type="button" class="modal-color-mode-btn" data-reader-histogram-mode="luma">Luma</button>
+                                        <button type="button" class="modal-color-mode-btn" data-reader-histogram-mode="split" data-i18n="modal.histogramSplit">Separate</button>
+                                        <button type="button" class="modal-color-mode-btn" data-reader-histogram-mode="luma" data-i18n="modal.histogramLuma">Brightness</button>
                                     </div>
                                 </div>
                                 <div class="reader-color-histogram"><canvas id="reader-color-histogram-canvas"></canvas></div>
@@ -6681,9 +6681,9 @@
                         </div>
                     </div>
 
-                    <!-- What differs from the picture made just before this one (js/gallery/modal-changes.js); hidden when there is nothing to compare. -->
+                    <!-- What differs from the last earlier picture made with a similar prompt (js/gallery/modal-changes.js); hidden when there is nothing to compare. -->
                     <div class="modal-section modal-changes" id="modal-changes-section" hidden>
-                        <h4 class="section-toggle" data-target="modal-changes-body" data-collapse-key="changes"><span class="section-toggle-label" data-i18n="modal.changes">Changed from the picture before</span> <span class="collapse-icon">▼</span></h4>
+                        <h4 class="section-toggle" data-target="modal-changes-body" data-collapse-key="changes"><span class="section-toggle-label" data-i18n="modal.changes">Changed since the last try</span> <span class="collapse-icon">▼</span></h4>
                         <div id="modal-changes-body" class="modal-changes-body"></div>
                     </div>
 
@@ -6743,8 +6743,8 @@
                             <div class="modal-color-toolbar">
                                 <div class="modal-color-mode-group" role="group" aria-label="Histogram mode" data-i18n-aria="a11y.histogramMode">
                                     <button type="button" class="modal-color-mode-btn active" data-histogram-mode="rgb">RGB</button>
-                                    <button type="button" class="modal-color-mode-btn" data-histogram-mode="split">Split</button>
-                                    <button type="button" class="modal-color-mode-btn" data-histogram-mode="luma">Luma</button>
+                                    <button type="button" class="modal-color-mode-btn" data-histogram-mode="split" data-i18n="modal.histogramSplit">Separate</button>
+                                    <button type="button" class="modal-color-mode-btn" data-histogram-mode="luma" data-i18n="modal.histogramLuma">Brightness</button>
                                 </div>
                                 <div class="modal-color-note" data-i18n="modal.colorHint">Palette can be used for visual analysis now. Filtering support comes next.</div>
                             </div>

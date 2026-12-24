@@ -20,6 +20,8 @@
     );
     const app = () => global.App || null;
     let modal = null;
+    // Asked for from an open picture: that window lies under this one.
+    let isOverViewer = false;
 
     // What a click enlarges to, and the most the wheel gives.
     const CLICK_ZOOM = 3;
@@ -212,8 +214,11 @@
         const line = el('figcaption', 'compare-two-line');
         const open = el('button', 'btn btn-small btn-secondary compare-two-open', tr('compareTwo.open', 'Open this picture'));
         open.type = 'button';
-        // Over this window: closing the picture comes back to the comparison.
-        open.addEventListener('click', () => global.Gallery?.openPreview?.(info.id));
+        // Over this window: closing the picture comes back to the comparison. An open picture is under it: that one shows it.
+        open.addEventListener('click', () => {
+            if (isOverViewer) app()?.hideModal?.(MODAL_ID);
+            global.Gallery?.openPreview?.(info.id);
+        });
         const words = el('div', 'compare-two-words');
         words.append(el('span', 'compare-two-label', label), el('span', 'compare-two-name', info.filename || `#${info.id}`));
         words.title = info.filename || '';
@@ -238,8 +243,8 @@
         }
     }
 
-    /** Compare the two selected pictures, or the two given (the right-click menu names them). */
-    async function run(given) {
+    /** Compare the two selected pictures, or the two given (the right-click menu names them); `inOrder`: the earlier one is first. */
+    async function run(given, { inOrder = false } = {}) {
         const api = app();
         if (!api) return;
         const picked = Array.isArray(given) ? given : (typeof global.getSelectedGalleryIds === 'function' ? global.getSelectedGalleryIds() : []);
@@ -251,7 +256,7 @@
         // The earlier picture is "before": by the library's time when the Gallery has it, else by id.
         const loaded = new Map(global.galleryPageList().map((image) => [Number(image.id), image]));
         const when = (id) => Date.parse(String(loaded.get(id)?.library_order_time ?? loaded.get(id)?.created_at ?? '').replace(' ', 'T'));
-        const [earlier, later] = [...ids].sort((a, b) => {
+        const [earlier, later] = inOrder ? ids : [...ids].sort((a, b) => {
             const gap = when(a) - when(b);
             return Number.isFinite(gap) && gap !== 0 ? gap : a - b;
         });
@@ -263,6 +268,8 @@
             return;
         }
         if (!modal) build();
+        isOverViewer = Boolean(document.getElementById('image-modal')?.classList.contains('visible'));
+        modal.classList.toggle('is-over-viewer', isOverViewer);
         modal.querySelector('#compare-two-title').textContent = tr('compareTwo.title', 'What differs between these two');
         modal.querySelector('.compare-two-hint').textContent = tr('compareTwo.hint', 'Click a picture or turn the wheel to enlarge; both show the same place.');
         modal.querySelector('#compare-two-close').setAttribute('aria-label', tr('common.close', 'Close'));

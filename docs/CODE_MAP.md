@@ -742,7 +742,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `metadata-editor.js`: gallery/metadata-editor.js — change the info inside a picture file from the large view, with an exact undo.
 - `metadata-parse.js`: gallery/metadata-parse.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `modal-analysis.js`: gallery/modal-analysis.js — gallery.js decomposition (verbatim Object.assign mixin).
-- `modal-changes.js`: The viewer's "Changed from the picture before" section.
+- `modal-changes.js`: The viewer's "Changed since the last try" section.
 - `modal-edit.js`: gallery/modal-edit.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `modal-note.js`: The viewer's Note: a few words the user writes on a picture (why it was
 - `modal-preview.js`: gallery/modal-preview.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -1051,7 +1051,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 567 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 257 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 258 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

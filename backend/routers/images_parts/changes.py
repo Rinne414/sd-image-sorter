@@ -15,28 +15,33 @@ from routers.images import router
 from services import generation_diff
 
 
-def _picture_before(image_id: int) -> Optional[Dict[str, Any]]:
-    """The picture made just before this one: the nearest earlier one that carries a prompt."""
+# So many earlier pictures are looked through; between two tries at one idea others may have been made.
+LOOK_BACK = 60
+
+
+def _try_before(image: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The try before this one: the nearest earlier picture made with a similar prompt."""
     # The picture's own time is read in the same query, in the form the column stores it.
     # A picture with no recorded time counts as the oldest, so ids alone order such pictures.
     when = f"COALESCE({_LIBRARY_ORDER_SQL}, 0)"
     own_time = f"(SELECT {when} FROM images i WHERE i.id = :id)"
     conn = db.get_connection()
     try:
-        row = conn.execute(
+        rows = conn.execute(
             f"""
-            SELECT i.id FROM images i
+            SELECT i.id, i.prompt FROM images i
             WHERE COALESCE(i.prompt, '') != ''
               AND i.library_id = (SELECT library_id FROM images WHERE id = :id)
               AND ({when} < {own_time} OR ({when} = {own_time} AND i.id < :id))
             ORDER BY {when} DESC, i.id DESC
-            LIMIT 1
+            LIMIT :most
             """,
-            {"id": image_id},
-        ).fetchone()
+            {"id": image["id"], "most": LOOK_BACK},
+        ).fetchall()
     finally:
         conn.close()
-    return db.get_image_by_id(int(row[0])) if row else None
+    before = next((row[0] for row in rows if generation_diff.is_similar(row[1], image.get("prompt"))), None)
+    return db.get_image_by_id(int(before)) if before else None
 
 
 @router.get(
@@ -49,13 +54,13 @@ def get_image_changes(
         default=None,
         ge=1,
         le=2_147_483_647,
-        description="The picture to compare with; left out: the picture made just before this one",
+        description="The picture to compare with; left out: the last earlier one made with a similar prompt",
     ),
 ):
     """Prompt words, settings and LoRAs that differ between two pictures.
 
-    ``previous`` is false with no ``before`` when there is no earlier picture
-    with generation data to compare with.
+    ``before`` is null and ``comparable`` false when no earlier picture was
+    made with a similar prompt.
     """
     image = db.get_image_by_id(image_id)
     if not image:
@@ -67,7 +72,7 @@ def get_image_changes(
                 status_code=404, detail="The picture to compare with was not found"
             )
     else:
-        other = _picture_before(image_id)
+        other = _try_before(image)
         if other is None:
             return {
                 "after": {"id": image["id"], "filename": image.get("filename")},

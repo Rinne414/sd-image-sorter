@@ -14134,7 +14134,7 @@ html:not([data-look-variant="b"]) #pro-library-views {
     font-weight: 600;
 }
 
-/* Picture viewer: "Changed from the picture before". One row per difference:
+/* Picture viewer: "Changed since the last try". One row per difference:
    a fixed-width label, then what changed. Added and removed carry a + or - as
    well as their colour. */
 .modal-changes-body {
@@ -14152,6 +14152,17 @@ html:not([data-look-variant="b"]) #pro-library-views {
     line-height: 1.5;
 }
 
+.modal-change-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.modal-change-both {
+    flex: none;
+    margin-left: auto;
+}
+
 .modal-change-same {
     color: var(--text, #E8E8EA);
 }
@@ -14162,7 +14173,12 @@ p.modal-change-seed {
 }
 
 .modal-change-link {
+    min-width: 0;
+    overflow: hidden;
     padding: 0;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     border: 0;
     background: none;
     color: var(--text, #E8E8EA);
@@ -14489,6 +14505,11 @@ p.modal-change-seed {
    A picture opened from here stands over it, and closing that one comes back. */
 #compare-two-modal {
     z-index: 2990;
+}
+
+/* Asked for from an open picture, it stands over that one. */
+#compare-two-modal.is-over-viewer {
+    z-index: 3010;
 }
 
 #compare-two-modal .compare-two-content {
