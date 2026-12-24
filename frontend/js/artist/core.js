@@ -70,6 +70,9 @@ const ArtistIdent = {
         if (raw === 'Kaloscope runtime is ready.') {
             return this.tText(raw, 'Kaloscope 运行环境已就绪。');
         }
+        if (raw.startsWith('Kaloscope checkpoint files are missing.')) {
+            return this.tText(raw, '画师模型的文件还没有下载。');
+        }
         if (raw === 'Artist identification still needs the LSNet runtime, Kaloscope files, or Python dependencies.') {
             return this.tText(raw, '还缺少 LSNet / Kaloscope / Python 依赖。');
         }

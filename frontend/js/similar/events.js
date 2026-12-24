@@ -25,8 +25,13 @@ Object.assign(window.SimilarImages, {
             this.currentSearchId = null;
             this.currentSearchMode = null;
             this.loadStats();
-            this.renderResults?.();
-            this.renderDuplicates?.();
+            // What was found belongs to the other library: an answer on its way is dropped too.
+            this.beginSearchRequest();
+            this.beginDuplicateRequest();
+            this.searchHasMore = false;
+            this.renderSearchMessage(this._t('similar.searchEmpty', 'Type a few words, enter an image ID, or drop a picture to find similar ones.'));
+            this.renderDuplicateMessage(this._t('similar.duplicatesEmpty', 'Click "Find Duplicates" to scan for duplicate images.'));
+            window.SimilarToGallery?.show(document.getElementById('similar-results'), []);
         });
     },
 

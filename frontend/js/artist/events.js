@@ -49,9 +49,6 @@ Object.assign(window.ArtistIdent, {
         this.refreshVocabularyState();
         this.resumeBatchProgress();
         this.showFirstUseGuide();
-        window.addEventListener('library-workspace-changed', () => {
-            this.loadStats();
-        });
     },
 
     // ============== Event Binding ==============
@@ -130,6 +127,11 @@ Object.assign(window.ArtistIdent, {
                 });
                 this.renderArtistGrid(this.stats.artist_counts || {}, nextMode);
             }
+        });
+
+        window.addEventListener('library-workspace-changed', () => {
+            this.forgetSelectedArtist();
+            this.loadStats();
         });
 
         document.addEventListener('selection-state-changed', () => {

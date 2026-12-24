@@ -421,11 +421,12 @@ class SimilarityIndex(_IndexCoreMixin, _VectorCacheMixin, _TopKMixin):
         self._ann_lock = threading.Lock()
         self._ann = None
 
-    def embed_batch(self, image_ids: Optional[List[int]] = None):
+    def embed_batch(self, image_ids: Optional[List[int]] = None, library_id: Optional[str] = None):
         """
         Embed images in batch.
 
-        If image_ids is None, embeds all images without embeddings.
+        If image_ids is None, embeds all images without embeddings: those of one
+        library when library_id is given, those of every library otherwise.
         """
         with _embed_lock:
             if self._progress["running"]:
@@ -464,8 +465,10 @@ class SimilarityIndex(_IndexCoreMixin, _VectorCacheMixin, _TopKMixin):
                         image_ids,
                     )
                 else:
+                    in_library = " AND library_id = ?" if library_id else ""
                     cursor.execute(
-                        "SELECT id, path, content_fingerprint FROM images WHERE embedding IS NULL AND COALESCE(is_readable, 1) = 1 AND media_type = 'image'"
+                        f"SELECT id, path, content_fingerprint FROM images WHERE embedding IS NULL AND COALESCE(is_readable, 1) = 1 AND media_type = 'image'{in_library}",
+                        (library_id,) if library_id else (),
                     )
 
                 rows = cursor.fetchall()

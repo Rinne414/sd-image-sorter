@@ -101,7 +101,7 @@ function buildAutoSepConfigPayload(name) {
 }
 
 async function createAutoSepConfig() {
-    const suggestedName = `Config ${AutoSepState.configs.length + 1}`;
+    const suggestedName = I18n.format(tKey('autosep.configName', 'Config {n}', '配置 {n}'), { n: AutoSepState.configs.length + 1 });
     const name = await window.App.showInputModal(
         tKey('autosep.newConfigTitle', 'New Auto-Separate Config', '新建自动分类配置'),
         tKey('autosep.newConfigMessage', 'Enter a name for this config:', '请输入这个配置的名称：'),

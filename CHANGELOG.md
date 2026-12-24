@@ -56,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Another library starts empty**: after switching the library, the artist page, the similar pictures and Wander went on showing pictures of the last one, and an answer that was still on its way arrived in the new one. Building the similarity index also went through the pictures of every library, although the page counts only those of the open one.
+  - **换图库后从头开始**：切换图库后，画师页、相似图和“漫游”以前还留着上一个图库的图，还没回来的结果也会跑进新图库。建立相似索引时，也会把所有图库的图都算一遍，而页面上数的只是当前图库的。
 - **Changing a picture's info no longer wipes the rest of it**: the form in the large view showed seed, sampler, steps and CFG as empty although the file has them. Saving any change then removed them from the file, with every other setting of a WebUI picture, and a NovelAI picture lost its negative prompt. The form now shows what the file says, and everything you did not change stays in the file to the letter.
   - **修改图片信息不会再把其他内容抹掉**：大图里的修改表单，明明文件里有种子、采样器、步数和 CFG，却显示成空的；不管改了什么，一保存就会把它们从文件里删掉，WebUI 的图连其他参数也一起没了，NovelAI 的图会丢掉反向提示词。现在表单照文件里的内容填好，你没改的一个字都不会动。
 - **Messages in your language**: the messages of the AI description settings, of starting to tag, of adding files to a training set and of stopping an export were always English, and so was what the program says about your graphics card. They follow the language now and give the reason in words instead of a raw answer.

@@ -15,7 +15,7 @@ from services import sight
 from services.sight_index import get_sight_index
 from utils.source_paths import resolve_existing_indexed_image_path
 from ai_runtime_guard import AiRuntimeBusyError
-from library_context import current_library_sql
+from library_context import current_library_sql, get_current_library_id
 from model_health import get_model_health
 from similarity import (
     SimilarityEmbeddingMissingError,
@@ -44,7 +44,8 @@ class SimilarityService:
         Start embedding images in the background.
 
         Generates CLIP embeddings for images to enable similarity search
-        and duplicate detection.
+        and duplicate detection. Without image_ids: the pictures of the open
+        library that wait, the ones the page has just counted.
         """
         index = get_similarity_index(db)
         progress = index.get_progress()
@@ -64,7 +65,10 @@ class SimilarityService:
         except Exception as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-        background_tasks.add_task(index.embed_batch, image_ids)
+        if image_ids:
+            background_tasks.add_task(index.embed_batch, image_ids)
+        else:
+            background_tasks.add_task(index.embed_batch, None, get_current_library_id())
 
         return {"status": "started", "message": "Embedding started in background"}
 

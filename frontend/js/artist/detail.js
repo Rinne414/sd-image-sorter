@@ -36,7 +36,8 @@ Object.assign(window.ArtistIdent, {
         const imagesPreview = document.getElementById('artist-images-preview');
         if (!detailContent || !imagesPreview) return;
 
-        detailContent.innerHTML = `<p class="loading">Loading images for ${escapeHtml(this.formatArtistName(safeArtist))}...</p>`;
+        const loadingText = I18n.format(this.tText('Loading images for {artist}...', '正在加载 {artist} 的图片…'), { artist: this.formatArtistName(safeArtist) });
+        detailContent.innerHTML = `<p class="loading">${escapeHtml(loadingText)}</p>`;
 
         try {
             // Get count from stats. artist_counts is confident-only since
@@ -161,10 +162,28 @@ Object.assign(window.ArtistIdent, {
             }
 
         } catch (e) {
+            if (requestToken !== this.artistRequestToken) return;
             detailContent.innerHTML = `<p class="error">${this.tText('Failed to load artist details', '加载画师详情失败')}</p>`;
         }
     },
 
+
+    /** Another library: the open artist's pictures are of the one before. */
+    forgetSelectedArtist() {
+        this.artistRequestToken += 1;
+        this.selectedArtist = null;
+        this.selectedArtistOffset = 0;
+        this.selectedArtistHasMore = false;
+        this.selectedArtistImages = [];
+        const placeholder = document.createElement('p');
+        placeholder.className = 'detail-placeholder';
+        placeholder.dataset.i18n = 'artist.selectArtist';
+        placeholder.textContent = this.tKey('artist.selectArtist', 'Select an artist to view their images.', '选择画师查看其作品。');
+        document.getElementById('artist-detail-content')?.replaceChildren(placeholder);
+        document.getElementById('artist-images-preview')?.replaceChildren();
+        const loadMoreBtn = document.getElementById('btn-artist-load-more');
+        if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+    },
 
     filterGalleryByArtist(artist) {
         if (!window.App?.AppState?.filters) return;

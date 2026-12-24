@@ -425,6 +425,38 @@ def test_embed_batch_already_running_guard(tmp_path, monkeypatch):
     assert result == {"error": "Embedding already in progress"}
 
 
+def test_embedding_everything_means_the_open_library(tmp_path, monkeypatch):
+    """The page counts the pictures of one library that wait; the job takes those and no others."""
+    from library_context import reset_current_library_id, set_current_library_id
+    from services.similarity_service import SimilarityService
+
+    db = _make_db(tmp_path, [(n, f"/img/{n}.png", f"{n}.png", None, 1) for n in range(1, 6)])
+    with db.get_db() as conn:
+        conn.execute("UPDATE images SET library_id = 'lib_b' WHERE id IN (4, 5)")
+        conn.commit()
+
+    def no_model():
+        raise RuntimeError("no model in this test")
+
+    monkeypatch.setattr(similarity_module, "_get_embed_model", no_model)
+    index = similarity_module.SimilarityIndex(db)
+    assert index.embed_batch(None, "lib_b")["total"] == 2
+    assert index.embed_batch(None, "main")["total"] == 3
+    assert index.embed_batch(None)["total"] == 5
+
+    asked = []
+    monkeypatch.setattr("services.similarity_service.get_similarity_index", lambda _db: index)
+    monkeypatch.setattr("services.similarity_service.ensure_clip_model_ready", lambda: "/models/clip")
+    tasks = type("Tasks", (), {"add_task": lambda _self, _job, *args: asked.append(args)})()
+    token = set_current_library_id("lib_b")
+    try:
+        SimilarityService().embed_images(tasks)
+        SimilarityService().embed_images(tasks, [1])
+    finally:
+        reset_current_library_id(token)
+    assert asked == [(None, "lib_b"), ([1],)]
+
+
 def test_ensure_clip_model_ready_returns_local_path(monkeypatch):
     # Dual-tower prepare must never import fastembed / download models in CI.
     monkeypatch.setattr(similarity_module, "_get_embed_model", lambda: object())

@@ -19,7 +19,7 @@
     const app = () => global.App || null;
     const byId = (id) => document.getElementById(id);
 
-    const walk = { seen: [], nextStart: null, busy: false };
+    const walk = { seen: [], nextStart: null, busy: false, turn: 0 };
 
     const el = (tag, className, text) => {
         const node = document.createElement(tag);
@@ -83,6 +83,7 @@
         const grid = byId('wander-results');
         if (!api || !grid || walk.busy) return;
         walk.busy = true;
+        const mine = walk.turn;
         syncButtons();
         say(tr('wander.loading', 'Looking around...'));
         if (fresh) {
@@ -93,6 +94,7 @@
         grid.querySelector('.wander-more-tile')?.remove();
         try {
             const body = await api.API.post('/api/similarity/wander', { start_id: startId, seen_ids: walk.seen, count: BATCH });
+            if (mine !== walk.turn) return;
             const images = body.images || [];
             if (fresh && body.start) {
                 grid.appendChild(card(body.start, true));
@@ -112,11 +114,27 @@
                 say(tr('wander.count', '{n} seen so far, {left} not yet.', { n: walk.seen.length, left: Number(body.left || 0) }));
             }
         } catch (error) {
-            say(error?.message || String(error), 'error');
+            if (mine !== walk.turn) return;
+            // Nothing to go by yet: the page's own words for it, in its language.
+            if (error?.apiStatus === 409) say(tr('similar.searchBlockedNeedsIndex', 'Similarity search is waiting for indexing. Start indexing first.'));
+            else say(error?.message || String(error), 'error');
         } finally {
-            walk.busy = false;
-            syncButtons();
+            if (mine === walk.turn) {
+                walk.busy = false;
+                syncButtons();
+            }
         }
+    }
+
+    /** Another library: the pictures seen belong to the one before, and so does a batch on its way. */
+    function forget() {
+        walk.turn += 1;
+        walk.seen = [];
+        walk.nextStart = null;
+        walk.busy = false;
+        byId('wander-results')?.replaceChildren();
+        say('');
+        syncButtons();
     }
 
     function fromSelection() {
@@ -136,6 +154,7 @@
             if (walk.seen.length) global.GalleryPin?.open?.([...walk.seen], { source: 'wander' });
         });
         document.addEventListener('languageChanged', syncButtons);
+        global.addEventListener('library-workspace-changed', forget);
         syncButtons();
     }
 
