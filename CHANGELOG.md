@@ -50,6 +50,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Editing a picture's info really changes the file**: emptying the prompt of a JPG or WebP left the old one inside, where every other program still read it, and NovelAI and WebUI pictures kept a hidden copy in their pixels. Both are changed now. After saving, the program reads the file again and says when something is left, such as the workflow of a ComfyUI picture. The change can be undone, and the file is then the same as before to the last byte.
   - **改图片信息会真的改到文件**：以前清空 JPG 或 WebP 的提示词，旧的仍留在文件里，别的程序照样读得到；NovelAI 和 WebUI 的图还在像素里藏了一份。现在两处都会改。保存后程序会重新读一次文件，还有东西留下时会说明，例如 ComfyUI 图里的工作流。改完可以撤销，文件会恢复到和原来完全相同。
+- **Find similar and duplicates without the model file**: with a finished index, a missing CLIP model shut the whole page, although comparing indexed pictures does not need it. Both work now; only new pictures, a dropped picture and a description still need the model.
+  - **没有模型文件也能找相似、查重复**：索引已经建好时，只要 CLIP 模型不在，整页就用不了，其实比较看过的图并不需要它。现在两样都能用；只有新加的图、拖进来的图和按描述找还需要模型。
 - **"Choose models to download" at once**: right after opening the Model Center a press on the button did nothing until the list below had loaded.
   - **“选要下载的模型”马上有反应**：以前刚打开模型中心时，要等下面的列表载入完，按这个按钮才有用。
 - **Leftover English in the Chinese interface**: the translation services in the training page, the Civitai heading in the large view and the line about loaded models in Settings.

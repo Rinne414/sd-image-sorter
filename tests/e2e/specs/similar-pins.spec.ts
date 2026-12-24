@@ -736,11 +736,12 @@ test('updateActionAvailability gates search on >=1 embedding, duplicates on >=2,
   expect(two.search).toBe(false)
   expect(two.duplicates).toBe(false)
 
-  // Model missing: search and duplicates wait for CLIP, but building the index
-  // stays available because its first run downloads CLIP with progress.
+  // Model missing: what the index holds is still compared; words need CLIP, and
+  // building the index stays available because its first run downloads it.
   const noModel = await evalActions(false, 50)
-  expect(noModel.search).toBe(true)
-  expect(noModel.duplicates).toBe(true)
+  expect(noModel.search).toBe(false)
+  expect(noModel.duplicates).toBe(false)
+  expect(noModel.searchText).toBe(true)
   expect(noModel.embed).toBe(false)
 })
 
@@ -854,4 +855,28 @@ test('"Find Similar" on a picture brings the answer into sight, also without an 
   await page.evaluate(() => (window as any).App.openSimilarFromImage(1))
   await expect(page.locator('#similar-results')).toContainText('90.0%')
   await expect(page.locator('#similar-results img').first()).toBeInViewport({ ratio: 0.9 })
+})
+
+test('without the model file, what the index holds is still compared', async ({ page }) => {
+  await page.route('**/api/similarity/stats**', (route) => route.fulfill({ json: {
+    total_images: 40, embedded_count: 38, pending_count: 2, unreadable_count: 0,
+  } }))
+  await page.route('**/api/similarity/model-status**', (route) => route.fulfill({ json: { available: false } }))
+  await page.route('**/api/similarity/progress**', (route) => route.fulfill({ json: { running: false, total: 0, processed: 0 } }))
+  await page.route('**/api/similarity/search/**', (route) => route.fulfill({ json: {
+    query_image_id: 1, count: 1, total: 1, has_more: false, offset: 0, limit: 60, waiting: 0,
+    results: [{ id: 2, path: '/tmp/2.png', filename: '2.png', similarity: 0.9 }],
+  } }))
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await page.waitForFunction(() => typeof (window as any).App?.openSimilarFromImage === 'function')
+  await page.evaluate(() => (window as any).App.openSimilarFromImage(1))
+  await expect(page.locator('#similar-results')).toContainText('90.0%')
+  await expect(page.locator('#similar-results')).toBeVisible()
+  await expect(page.locator('#btn-similar-search')).toBeEnabled()
+  // Words and a picture from outside have to be looked at first.
+  await expect(page.locator('#similar-search-text')).toBeDisabled()
+  await expect(page.locator('#similar-workflow-badge')).toHaveText('Works for the 38 indexed pictures')
+  await page.locator('#view-similar .similar-tab[data-target="panel-similar-duplicates"]').click()
+  await expect(page.locator('#btn-similar-duplicates')).toBeEnabled()
 })

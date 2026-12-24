@@ -1820,6 +1820,8 @@ window.I18nLang_zhCN = {
     'similar.notIndexedYet': '这张图片还不在相似索引里。先点上面的“建立相似索引”，建好后再搜一次。',
     'similar.statusByLooking': '已经可以用图片找相似的图片',
     'similar.statusByLookingDetail': '查重、拖一张图进来找、按描述找，还要先建立索引。',
+    'similar.statusModelGone': '看过的 {embedded} 张图可以直接比',
+    'similar.statusModelGoneDetail': '新加的图、拖进来的图和按描述找，要重新下载 CLIP 模型（约 580 MB）。',
     'similar.searchEmptyByLooking': '填图片 ID，或在图库里右键一张图片，选“找相似图片”。',
     'similar.searchEmpty': '写几个词、填图片 ID，或拖一张图进来，就能找相似的图片。',
     'similar.duplicatesEmpty': '点击「查找重复」扫描重复图片。',

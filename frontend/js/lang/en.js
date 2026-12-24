@@ -1809,6 +1809,8 @@ window.I18nLang_en = {
     'similar.notIndexedYet': 'This picture is not in the similarity index yet. Press "Build Similarity Index" above, then search again.',
     'similar.statusByLooking': 'Pictures like one of yours can be found already',
     'similar.statusByLookingDetail': 'Duplicates, a dropped picture and a description still need the similarity index.',
+    'similar.statusModelGone': 'Works for the {embedded} indexed pictures',
+    'similar.statusModelGoneDetail': 'New pictures, a dropped picture and a description need the CLIP model again, about 580 MB.',
     'similar.searchEmptyByLooking': 'Enter an image ID, or right-click a picture in the Gallery and choose "Find Similar".',
     'similar.searchEmpty': 'Type a few words, enter an image ID, or drop a picture to find similar ones.',
     'similar.duplicatesEmpty': 'Click "Find Duplicates" to scan for duplicate images.',
