@@ -590,9 +590,13 @@ class ArtistIdentifier:
             ext = Path(path).suffix.lower()
             if ext == ".onnx":
                 import onnxruntime as ort  # type: ignore
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = 4  # without a number it takes every core of the computer
                 with exclusive_ai_runtime("artist-onnx-load"):
                     self._session = ort.InferenceSession(
-                        path, providers=_onnx_providers_for(ort, use_gpu=self.use_gpu)
+                        path,
+                        sess_options=options,
+                        providers=_onnx_providers_for(ort, use_gpu=self.use_gpu),
                     )
                 self._model = "onnx"
                 self._backend = "onnx"

@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **AI on a PC without a usable NVIDIA card is faster**: the full Windows version always brings the graphics card support, and when no card starts (none in the PC, a driver that does not fit), the models went on with the processor but kept the two threads meant for a card. Finding what to cover now takes about half as long, and same character, anime grading and tagging use the processor as intended.
+  - **没有可用的 NVIDIA 显卡时，AI 更快**：Windows 完整版一律带显卡支持；显卡用不了（没装显卡，或驱动对不上）时，模型会改用处理器，但一直只用给显卡准备的两个线程。现在找要打码的地方只要大约一半的时间，同角色、动漫评分和打标也会正常使用处理器。
 - **The busy sign speaks plainly**: while the AI worked, the sign at the top and the message of a refused job named it like the log does ("clip-text-inference is using the AI runtime"). It says what is being done now ("The AI is busy: Searching by words"). The short check of the model files at the start no longer looks like work.
   - **忙碌提示说人话**：AI 在忙时，顶部的提示和“现在不能跑”的消息以前写的是日志里的代号（“clip-text-inference 正在占用 AI 运行时”），现在写清楚在做什么（“AI 正忙：按文字找图”）。刚打开程序时检查模型文件的那一下，不再显示成有任务在跑。
 - **Messages without the insides of the program**: where a model or LoRA was found, what tagging adjusts while it runs and why a model cannot be used read like log lines ("Active subgraph fallback", "Adaptive runtime is active"). They say it in plain words now. In Chinese the program has one name everywhere.

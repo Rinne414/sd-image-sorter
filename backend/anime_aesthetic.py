@@ -25,6 +25,7 @@ import numpy as np
 import model_external
 import pinned_download
 from ai_runtime_guard import claim_gpu_residency, forget_gpu_residency
+from onnx_card import is_on_card
 
 logger = logging.getLogger(__name__)
 
@@ -259,6 +260,9 @@ def _load_locked(*, use_gpu: bool) -> None:
             forget_gpu_residency(_RESIDENT)
         try:
             _session = _open_session(files_in_use()[0], use_gpu=on_gpu)
+            if on_gpu and not is_on_card(_session):
+                forget_gpu_residency(_RESIDENT)
+                _session = _open_session(files_in_use()[0], use_gpu=False)
         except Exception:
             forget_gpu_residency(_RESIDENT)
             raise

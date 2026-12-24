@@ -333,6 +333,8 @@ class _FakeOrt:
             "sess_options": sess_options,
             "providers": providers,
         }
+        if self._session is not None:
+            self._session.get_providers = lambda: list(providers)
         return self._session
 
 

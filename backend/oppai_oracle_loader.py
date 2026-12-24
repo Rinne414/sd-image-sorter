@@ -256,6 +256,13 @@ class _LoaderMixin:
                 return _svc().ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
             raise RuntimeError(f"Failed to load OppaiOracle ONNX model: {error_msg}") from exc
 
+    def _start_on_processor(self, model_path: str) -> None:
+        self.session = None
+        self.session = self._create_session(
+            model_path, self._build_session_options(gpu_enabled=False), ["CPUExecutionProvider"]
+        )
+        self.use_gpu = False
+
     def _session_uses_gpu(self) -> bool:
         if self.session is None:
             return False
@@ -361,17 +368,15 @@ class _LoaderMixin:
         except RuntimeError as exc:
             if gpu_attempted:
                 logger.warning("OppaiOracle GPU load failed (%s); falling back to CPU.", exc)
-                self.session = self._create_session(
-                    model_path,
-                    self._build_session_options(gpu_enabled=False),
-                    ["CPUExecutionProvider"],
-                )
-                self.use_gpu = False
+                self._start_on_processor(model_path)
             else:
                 raise
 
         if not self._session_uses_gpu():
             self.use_gpu = False
+            if gpu_attempted:
+                # The card did not start, and the session has the settings meant for it (onnx_card.py).
+                self._start_on_processor(model_path)
 
         self._load_tags(tags_path)
 

@@ -124,6 +124,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `network_proxy.py`: One proxy setting for everything that goes online. (tests: `test_network_proxy.py`)
 - `nudenet_detector.py`: NudeNet v3 detector for the SD Image Sorter censor pipeline. (tests: `test_nudenet_detector.py`)
 - `obfuscation.py`: Reference-compatible image obfuscation helpers. (tests: `test_routers/test_obfuscation.py`, `test_obfuscation_client_engine_parity.py`, `test_obfuscation_metadata_roundtrip.py` and 1 more)
+- `onnx_card.py`: Whether an ONNX session really runs on the graphics card.
 - `onnx_notes.py`: The notes an ONNX file carries (its ``metadata_props``), read without loading the model. (tests: `test_onnx_notes.py`)
 - `onnx_opset.py`: Let the GPU run ONNX models saved in opset 22. (tests: `test_onnx_opset.py`)
 - `oppai_oracle_inference.py`: Inference mixin for OppaiOracleTagger (split from oppai_oracle_tagger.py, 2026-07).
@@ -218,7 +219,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `make_set.py`: `/api/make-set`, 4 routes; Make a set: the page's saved progress and its export (services/make_set_service.py). (tests: `test_make_set.py`)
 - `masks.py`: `/api`, 6 routes; Masked-training mask endpoints (Phase 4 mask editor).
 - `metadata_repair.py`: `/api`, 3 routes; Metadata L3 repair endpoints: parse-health counts + bulk recovery job. (tests: `test_metadata_repair.py`, `test_metadata_repair_readable_guard.py`)
-- `models.py`: `/api/models`, 11 routes; Unified model inventory + preparation endpoints. (tests: `test_routers/test_models_sources.py`, `test_models_status_off_event_loop.py`)
+- `models.py`: `/api/models`, 11 routes; Unified model inventory + preparation endpoints. (tests: `test_routers/test_models_sources.py`, `test_models_status_off_event_loop.py`, `test_models_without_a_card.py`)
 - `network.py`: `/api/network`, 3 routes; The network proxy setting (see network_proxy.py). (tests: `test_network_proxy.py`)
 - `obfuscation.py`: `/api/obfuscate`, 4 routes; Image obfuscation endpoints for SD Image Sorter. (tests: `test_routers/test_obfuscation.py`, `test_obfuscation_client_engine_parity.py`, `test_obfuscation_metadata_roundtrip.py` and 1 more)
 - `output_folders.py`: `/api/output-folders`, 3 routes; Where save flows write when their folder field is left blank, and "Open folder". (tests: `test_output_folders.py`)
@@ -437,7 +438,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `engine.py`: The two streaming engine functions: export_dataset + preview_dataset_export.
 - `folder_layout.py`: Where an export's pairs land: flat, or kohya's ``<repeats>_<concept>`` folder.
 - `kohya_contract.py`: Strict Kohya sd-scripts dataset contract and TOML writer.
-- `models.py`: Pydantic request/response models for the dataset export service. (tests: `test_routers/test_models_sources.py`, `test_models_status_off_event_loop.py`)
+- `models.py`: Pydantic request/response models for the dataset export service. (tests: `test_routers/test_models_sources.py`, `test_models_status_off_event_loop.py`, `test_models_without_a_card.py`)
 - `output_folder.py`: What an export folder already holds, so the confirm can say so.
 - `package_integrity.py`: Streaming inventory and integrity verification for trainer export packages.
 - `planning.py`: Pure planning / path-safety helpers for the dataset export service.
@@ -1047,7 +1048,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 565 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 566 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 255 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.

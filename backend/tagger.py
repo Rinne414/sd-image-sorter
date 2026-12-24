@@ -527,18 +527,15 @@ class WD14Tagger(
                     self.model_name,
                     e,
                 )
-                self._ensure_cpu_memory("gpu_start_failed")
-                cpu_providers = ["CPUExecutionProvider"]
-                cpu_options = self._build_session_options(gpu_enabled=False)
-                self.session = self._create_session(
-                    model_path, tags_path, cpu_options, cpu_providers
-                )
-                self.use_gpu = False
+                self._start_on_processor(model_path, tags_path)
             else:
                 raise
 
         if self.session is not None and not self._session_uses_gpu():
             self.use_gpu = False
+            if session_uses_gpu:
+                # The card did not start, and the session has the settings meant for it (onnx_card.py).
+                self._start_on_processor(model_path, tags_path)
 
         # Load tags
         self._load_tags(tags_path)
@@ -546,6 +543,15 @@ class WD14Tagger(
 
         self._loaded = True
         logger.info(f"Model loaded. Using providers: {self.session.get_providers()}")
+
+    def _start_on_processor(self, model_path: str, tags_path: str) -> None:
+        self.session = None
+        self._ensure_cpu_memory("gpu_start_failed")
+        cpu_options = self._build_session_options(gpu_enabled=False)
+        self.session = self._create_session(
+            model_path, tags_path, cpu_options, ["CPUExecutionProvider"]
+        )
+        self.use_gpu = False
 
     def _fallback_to_cpu_session(self, error: Exception) -> None:
         """Rebuild the active ONNX session on CPU."""
@@ -833,6 +839,8 @@ class WD14Tagger(
             )
             if self.session is not None and not self._session_uses_gpu():
                 self.use_gpu = False
+                if session_uses_gpu:
+                    self._start_on_processor(self._resolved_model_path, self._resolved_tags_path)
             self._refresh_session_metadata()
             self._images_since_session_create = 0
             self._successful_gpu_batch_runs = 0

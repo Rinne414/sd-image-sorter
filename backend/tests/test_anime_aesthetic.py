@@ -11,6 +11,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -190,7 +191,8 @@ def test_a_gpu_session_takes_its_turn_among_resident_gpu_models(
     models_dir: Path, monkeypatch
 ) -> None:
     claims, forgets = [], []
-    monkeypatch.setattr(anime, "_open_session", lambda _path, *, use_gpu: object())
+    on_card = SimpleNamespace(get_providers=lambda: ["CUDAExecutionProvider"])
+    monkeypatch.setattr(anime, "_open_session", lambda _path, *, use_gpu: on_card)
     monkeypatch.setattr(anime, "_load_samples", lambda _path: (None, None))
     monkeypatch.setattr(
         anime, "claim_gpu_residency", lambda owner, release, *, label: claims.append(label)

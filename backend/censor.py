@@ -96,8 +96,9 @@ def _open_on_processor(model_path: str):
 
 def open_onnx_session(model_path: str, sess_options, providers: List[str]):
     """Open a detector model. On the GPU an opset 22 file goes in marked 21 (onnx_opset.py)
-    and every answer is checked (checked_session.py)."""
+    and every answer is checked (checked_session.py); a card that does not start leaves it to the processor."""
     from checked_session import CheckedSession
+    from onnx_card import is_on_card
     from onnx_opset import as_opset_21
 
     if "CUDAExecutionProvider" not in providers:
@@ -111,6 +112,9 @@ def open_onnx_session(model_path: str, sess_options, providers: List[str]):
             logger.info("Opset 21 mark refused for %s, opening the file as it is: %s", model_path, exc)
     if session is None:
         session = ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)
+    if not is_on_card(session):
+        logger.info("The graphics card does not start: the processor runs %s", os.path.basename(model_path))
+        return _open_on_processor(model_path)
     return CheckedSession(session, lambda: _open_on_processor(model_path))
 
 

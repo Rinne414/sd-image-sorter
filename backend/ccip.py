@@ -247,8 +247,13 @@ class CCIPModel:
             # CPU-only in v1: the purity job is an offline advisory task and
             # onnxruntime-gpu wiring (provider fallback, OOM guard) is what
             # tagger.py exists for — not duplicated here.
+            options = ort.SessionOptions()
+            options.intra_op_num_threads = 4  # without a number it takes every core of the computer
+            options.add_session_config_entry("session.intra_op.allow_spinning", "0")
             session = ort.InferenceSession(
-                str(model_path), providers=["CPUExecutionProvider"]
+                str(model_path),
+                sess_options=options,
+                providers=["CPUExecutionProvider"],
             )
             self._sessions[filename] = session
             return session

@@ -42,6 +42,9 @@ def test_a_damaged_file_is_left_to_onnx_runtime(tmp_path, data):
     assert as_opset_21(_write(tmp_path, data)) is None
 
 
+ON_CARD = SimpleNamespace(get_providers=lambda: ["CUDAExecutionProvider"])
+
+
 @pytest.mark.parametrize("providers, marked", [
     (["CUDAExecutionProvider", "CPUExecutionProvider"], True),
     (["CPUExecutionProvider"], False),
@@ -51,10 +54,10 @@ def test_the_detector_hands_the_marked_model_to_the_gpu_only(tmp_path, monkeypat
 
     path = _write(tmp_path, _model((b"", 22)))
     seen = []
-    monkeypatch.setattr(censor, "ort", SimpleNamespace(InferenceSession=lambda source, **_kwargs: seen.append(source) or "session"))
+    monkeypatch.setattr(censor, "ort", SimpleNamespace(InferenceSession=lambda source, **_kwargs: seen.append(source) or ON_CARD))
 
     opened = censor.open_onnx_session(path, None, providers)
-    assert getattr(opened, "_session", opened) == "session"
+    assert getattr(opened, "_session", opened) is ON_CARD
     assert seen == [_model((b"", 21)) if marked else path]
 
 
@@ -66,8 +69,8 @@ def test_a_model_that_refuses_the_mark_opens_as_it_is(tmp_path, monkeypatch):
     def session(source, **_kwargs):
         if isinstance(source, bytes):
             raise RuntimeError("bfloat16 needs opset 22")
-        return "session"
+        return ON_CARD
 
     monkeypatch.setattr(censor, "ort", SimpleNamespace(InferenceSession=session))
 
-    assert censor.open_onnx_session(path, None, ["CUDAExecutionProvider"])._session == "session"
+    assert censor.open_onnx_session(path, None, ["CUDAExecutionProvider"])._session is ON_CARD
