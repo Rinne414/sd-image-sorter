@@ -507,3 +507,29 @@ test('the filter summary renders saved tags and strips data-i18n defaults', asyn
   expect(probe.tags).toBe(false)
   expect(probe.generators).toBe(false)
 })
+
+// ---------------------------------------------------------------------------
+// 11. The list of last used folders holds folders, not what is being typed
+// ---------------------------------------------------------------------------
+test('typing a destination does not fill the list of recent folders with half-typed paths', async ({ page }) => {
+  await gotoAutosep(page, {
+    autosep_destination_mru_v1: JSON.stringify(['D:\\sort', 'D:\\sor', 'D:\\so', 'D:\\s', 'E:\\kept']),
+  })
+  const recent = page.locator('#autosep-destination-mru .autosep-mru-chip')
+
+  // Pieces an older version wrote down go, real folders stay.
+  await expect(recent).toHaveText(['D:\\sort', 'E:\\kept'])
+
+  const destination = page.locator('#autosep-destination')
+  await destination.fill('')
+  await destination.pressSequentially('F:\\new place')
+  await destination.blur()
+  await expect(recent).toHaveText(['D:\\sort', 'E:\\kept'])
+
+  // A folder picked in the folder browser is written into the field by a script: that one was chosen.
+  await destination.evaluate((input: HTMLInputElement) => {
+    input.value = 'G:\\chosen'
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await expect(recent).toHaveText(['G:\\chosen', 'D:\\sort', 'E:\\kept'])
+})

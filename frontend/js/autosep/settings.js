@@ -27,7 +27,6 @@ function persistAutoSepDestination(value) {
     if (!AutoSepState.settings.rememberDestination) return;
     if (value) {
         localStorage.setItem(AUTOSEP_DESTINATION_KEY, value);
-        rememberAutoSepDestinationMru(value);
     } else {
         localStorage.removeItem(AUTOSEP_DESTINATION_KEY);
     }
@@ -37,12 +36,18 @@ function getSavedAutoSepDestination() {
     return localStorage.getItem(AUTOSEP_DESTINATION_KEY) || '';
 }
 
-/** B3: recent destinations MRU (local only; max AUTOSEP_DESTINATION_MRU_LIMIT). */
+/** Lists written while every typed letter counted as a folder: of "D:\s", "D:\so", "D:\sor" only the last one stays. */
+function withoutTypedPieces(paths) {
+    const longer = (path) => paths.find((other) => other.length === path.length + 1 && other.startsWith(path));
+    return paths.filter((path) => !longer(path) || !(longer(longer(path)) || paths.includes(path.slice(0, -1))));
+}
+
+/** B3: recent destinations MRU (local only; max AUTOSEP_DESTINATION_MRU_LIMIT): folders that were used or chosen, never what is being typed. */
 function getAutoSepDestinationMru() {
     try {
         const raw = JSON.parse(localStorage.getItem(AUTOSEP_DESTINATION_MRU_KEY) || '[]');
         if (!Array.isArray(raw)) return [];
-        return raw.map((item) => String(item || '').trim()).filter(Boolean).slice(0, AUTOSEP_DESTINATION_MRU_LIMIT);
+        return withoutTypedPieces(raw.map((item) => String(item || '').trim()).filter(Boolean)).slice(0, AUTOSEP_DESTINATION_MRU_LIMIT);
     } catch (_) {
         return [];
     }

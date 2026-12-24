@@ -604,6 +604,10 @@ async function executeAutoSeparateWithProgress() {
                     );
                 }
 
+                if (AutoSepState.settings.rememberDestination) {
+                    rememberAutoSepDestinationMru(destination);
+                    renderAutoSepDestinationMru();
+                }
                 const expectedTotal = startResult.total || total;
                 updateAutosepMoveProgress({ current: 0, total: expectedTotal, moved: 0, errors: 0 }, expectedTotal);
                 await pollAutosepMoveProgress(expectedTotal, destination);

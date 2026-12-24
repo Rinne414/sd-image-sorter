@@ -115,13 +115,13 @@ function initAutoSeparate() {
         updateAutoSepSettingsSummary();
         renderAutoSepDestinationMru();
     });
-    // When the folder browser selects a path it writes input.value then blur —
-    // also capture change so MRU updates without requiring another keystroke.
+    // The folder browser writes the path and sends its own change event: that folder was chosen.
+    // The browser's event after typing is a trusted one: a typed folder is remembered when it is used.
     $('#autosep-destination')?.addEventListener('change', (event) => {
         const value = String(event.target.value || '').trim();
         if (!value) return;
         persistAutoSepDestination(value);
-        rememberAutoSepDestinationMru(value);
+        if (!event.isTrusted) rememberAutoSepDestinationMru(value);
         updateAutoSepSettingsSummary();
         renderAutoSepDestinationMru();
     });
