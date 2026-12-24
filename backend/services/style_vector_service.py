@@ -267,6 +267,7 @@ class StyleVectorService:
         space: str,
         model_version: str,
         image_ids: Optional[List[int]],
+        pictures_only: bool = False,
     ) -> list[PendingRow]:
         library_sql, library_params = current_library_sql("i.library_id")
         with db.get_db() as conn:
@@ -276,13 +277,17 @@ class StyleVectorService:
                 model_version=model_version,
                 library_sql=library_sql,
                 library_params=library_params,
-                image_ids=image_ids,
+                image_ids=image_ids, pictures_only=pictures_only,
             )
+
+    # What a job with a model of its own (services.sight_index) does its own way.
+    _version_of = staticmethod(space_model_version)
+    _prepare_row = staticmethod(prepare_picture)
 
     def get_stats(self, space: str, model_path: Optional[str] = None) -> Dict[str, Any]:
         """Coverage of ``space`` over the current library (no model is built or loaded)."""
         normalized = self._require_space(space)
-        model_version = space_model_version(normalized, model_path)
+        model_version = self._version_of(normalized, model_path)
         library_sql, library_params = current_library_sql("i.library_id")
         with db.get_db() as conn:
             counts = style_vector_counts(
@@ -318,7 +323,7 @@ class StyleVectorService:
         is the row an identify-batch at the same setting would write).
         """
         normalized = self._require_space(space)
-        model_version = space_model_version(normalized, model_path)
+        model_version = self._version_of(normalized, model_path)
         if normalized == csd_weights.CSD_SPACE:
             with_artist = False  # CSD has no artist classifier
         if selection_token:
@@ -639,7 +644,7 @@ class StyleVectorService:
         )
         # One task per picture, so _PREPARE_THREADS pictures are prepared at once.
         submit = lambda rows: [  # noqa: E731
-            executor.submit(prepare_picture, row, model_version, identifier)
+            executor.submit(self._prepare_row, row, model_version, identifier)
             for row in rows
         ]
         ahead: List[Future] = []

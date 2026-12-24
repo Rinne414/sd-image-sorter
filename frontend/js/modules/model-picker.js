@@ -20,6 +20,7 @@
         'censor-nudenet': t('models.pick.nudenet', 'Finds the parts to censor'),
         clip: t('models.pick.clip', 'Finds similar pictures'),
         'clip-multilingual': t('models.pick.clipMultilingual', 'Finds pictures you describe in Chinese or 50 other languages'),
+        siglip2: t('models.pick.siglip2', 'Lets the search look at the pictures, not only at tags and prompts'),
         aesthetic: t('models.pick.aesthetic', 'Rates how good a picture looks'),
         'aesthetic-waifu': t('models.pick.aestheticWaifu', 'Rates anime pictures (1.7 GB more if the rating model is missing)'),
         'aesthetic-anime': t('models.pick.aestheticAnime', 'Grades anime pictures (1.7 GB more if the rating model is missing)'),

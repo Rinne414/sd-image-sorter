@@ -320,6 +320,15 @@ BULK_MODEL_BUNDLE: list[dict[str, object]] = [
         "restart_after_install": False,
     },
     {
+        "id": "siglip2",
+        "size_bytes": 689_609_066,
+        "label": "Search by what pictures show (everyday words, ~658 MB)",
+        "feature_key": "similarity",
+        "recommended": False,
+        "default_selected": False,
+        "restart_after_install": False,
+    },
+    {
         "id": "aesthetic",
         "size_bytes": int(1.7 * 1024 * 1024 * 1024),
         "label": "Aesthetic predictor (CLIP ViT-L/14 + LAION head)",

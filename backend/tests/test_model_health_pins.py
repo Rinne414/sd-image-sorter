@@ -664,6 +664,7 @@ def test_health_top_level_and_censor_key_sets(monkeypatch, tmp_path):
         "aesthetic_waifu",
         "csd",
         "clip_multilingual",
+        "siglip2",
         "aesthetic_anime",
         "video_ffmpeg",
         "umap",

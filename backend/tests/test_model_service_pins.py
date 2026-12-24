@@ -821,6 +821,7 @@ def test_get_status_wraps_inventory_and_health(monkeypatch):
         "tipo",
         "clip",
         "clip-multilingual",
+        "siglip2",
         "aesthetic",
         "aesthetic-waifu",
         "aesthetic-anime",

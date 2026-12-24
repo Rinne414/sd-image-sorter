@@ -3407,3 +3407,16 @@ A new "🎌 Apply Anime LoRA defaults" button in Step B re-applies these in one 
   Do not add `unsafe-inline`, `unsafe-eval` or another host to make something work, and do not write `onclick="..."` into HTML or a template: the browser refuses it without a word to the user.
 - Evidence:
   `backend/tests/test_page_runs_own_scripts.py`, `tests/e2e/specs/page-runs-own-scripts.spec.ts` (a real PNG with planted names; every page opened without a refusal).
+
+### ADR-AI-20261224-122: Looking at the pictures orders the everyday-word search, it never claims a match
+
+- Status: accepted
+- Area: search, models
+- Context:
+  The everyday-word search reads tags and prompts, so a picture without either is invisible to it. Measured on 2,863 pictures and 620 searches (the right picture first / in the first 10): words alone 56 / 82 %, looking alone 47 / 78 %, both 73 / 93 %.
+- Decision:
+  SigLIP 2 base 224 (Apache-2.0) is an optional model. Words and looking are put on one scale (standard deviations over the library) and looking counts twice. A picture with none of the words comes only from 2.5 deviations up, and looking alone never makes a picture count as one that has every word: a likeness is a guess, and the counts and "select all" must stay true. Indexing starts after the download or with a search, never when the program starts, and stands back for everything the user started. The vectors are rows of `image_style_vectors` (space `siglip2`), so no table was added.
+- Do not regress:
+  Do not switch to the half-precision picture file to save room: ONNX Runtime 1.21 answers wrong vectors with it on the card and reports no error. `PictureEncoder` compares one drawn picture with a stored vector before it trusts the card; keep that check.
+- Evidence:
+  `backend/tests/test_siglip2.py`, `test_closest_sight.py`, `test_sight_index.py`, `tests/e2e/specs/gallery-closest-sight.spec.ts`. Card and processor give the same vectors (likeness 0.999999 on 32 pictures).

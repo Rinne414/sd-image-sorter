@@ -2089,12 +2089,13 @@
     {
       "id": "gallery.closest",
       "area": "gallery",
-      "en": "The closest pictures under the exact results of a word search: each word is read by itself in the tags and prompts, in Chinese, Japanese or English, best first, and all with every word open as one set",
-      "zh": "文字搜索的结果下面接着显示最接近的图片：每个词分别到标签和提示词里找，中文、日文、英文都可以，最接近的在前；每个词都有的可以当成一组打开",
+      "en": "The closest pictures under the exact results of a word search: each word is read by itself in the tags and prompts, in Chinese, Japanese or English, best first, and all with every word open as one set. With an optional model the search also looks at the pictures themselves (get it, pause it, go on)",
+      "zh": "文字搜索的结果下面接着显示最接近的图片：每个词分别到标签和提示词里找，中文、日文、英文都可以，最接近的在前；每个词都有的可以当成一组打开。装上可选的模型后也看画面本身（可以在这里下载、暂停、继续）",
       "classic": [
         "#gallery-closest-open",
         "#gallery-closest-more",
-        "#gallery-closest-retry"
+        "#gallery-closest-retry",
+        "#gallery-sight-btn"
       ]
     },
     {

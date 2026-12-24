@@ -389,6 +389,20 @@ def _prepare_model(service: Any, model_id: str, *, source: Optional[str] = None,
             "paths": paths,
         }
 
+    if normalized_model_id == "siglip2":
+        # onnxruntime and tokenizers are there already; three pinned files.
+        import siglip2
+        from services.sight_index import get_sight_index
+
+        paths = siglip2.prepare(_svc()._direct_download_file)
+        get_sight_index().start(again=True)
+        return {
+            "status": "ok",
+            "model_id": normalized_model_id,
+            "message": "Ready. The program now looks at your pictures in the background; the search already uses what it has seen. / 已就绪。程序正在后台逐张看图，看过的图片马上就能搜到。",
+            "paths": paths,
+        }
+
     if normalized_model_id == "csd":
         # CSD runs on torch + open_clip (the Aesthetic runtime group); the
         # 2.44 GB pinned file is fetched once the runtime is in place.

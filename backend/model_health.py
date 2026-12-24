@@ -59,6 +59,7 @@ import rembg_model
 import anime_censor_models
 import aesthetic
 import clip_multilingual
+import siglip2
 import csd_weights
 import anime_aesthetic
 from cl_tagger_v2 import CL_TAGGER_V2_REQUIRED_MODULES
@@ -729,6 +730,7 @@ def get_model_health() -> Dict[str, Any]:
         "aesthetic_waifu": aesthetic.waifu_health(),
         "csd": csd_weights.health(),
         "clip_multilingual": clip_multilingual.health(),
+        "siglip2": siglip2.health(),
         "aesthetic_anime": anime_aesthetic.health(),
         "video_ffmpeg": _video_ffmpeg_health(),
         "umap": _umap_health(),

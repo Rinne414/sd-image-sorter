@@ -153,6 +153,36 @@ def _csd_release() -> None:
         encoder.release()
 
 
+# Looking at the pictures for a search (SigLIP 2) ----------------------------------
+
+
+def _sight_words_probe() -> Optional[str]:
+    siglip2, sight = _module("siglip2"), _module("services.sight")
+    loaded = getattr(siglip2, "_text_encoder", None) is not None
+    return "cpu" if loaded or (sight is not None and sight.is_loaded()) else None
+
+
+def _sight_words_release() -> None:
+    siglip2, sight = _module("siglip2"), _module("services.sight")
+    if siglip2 is not None:
+        siglip2.release_text()
+    if sight is not None:
+        sight.release()
+
+
+def _sight_pictures_probe() -> Optional[str]:
+    encoder = getattr(_module("siglip2"), "picture_encoder", None)
+    if encoder is None or not encoder.model_loaded:
+        return None
+    return "gpu" if encoder.on_card else "cpu"
+
+
+def _sight_pictures_release() -> None:
+    encoder = getattr(_module("siglip2"), "picture_encoder", None)
+    if encoder is not None:
+        encoder.release()
+
+
 # Censor detection (YOLO, NudeNet) ------------------------------------------------
 
 
@@ -238,6 +268,18 @@ def register_default_slots(residency: ModelResidency) -> None:
         ModelSlot("aesthetic", ("aesthetic",), _aesthetic_probe, _aesthetic_release),
         ModelSlot("artist", ("artist-",), _artist_probe, _artist_release),
         ModelSlot("style", ("csd-",), _csd_probe, _csd_release),
+        ModelSlot(
+            "sight-words",
+            ("siglip2-text",),
+            _sight_words_probe,
+            _sight_words_release,
+        ),
+        ModelSlot(
+            "sight-pictures",
+            ("siglip2-pictures", "siglip2-load"),
+            _sight_pictures_probe,
+            _sight_pictures_release,
+        ),
         ModelSlot("censor", ("censor-",), _censor_probe, _censor_release),
         ModelSlot("nudenet", ("nudenet",), _nudenet_probe, _nudenet_release),
         ModelSlot("toriigate", ("toriigate",), _toriigate_probe, _toriigate_release),

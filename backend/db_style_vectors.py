@@ -13,6 +13,7 @@ the scan no longer knows.
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from typing import Iterable, Optional, Sequence
 
@@ -97,6 +98,9 @@ _PENDING_CLAUSE = """
 """
 
 
+_NO_VIDEO = "AND COALESCE(i.media_type, 'image') = 'image'"
+
+
 def pending_style_vector_rows(
     cursor: sqlite3.Cursor,
     *,
@@ -105,6 +109,7 @@ def pending_style_vector_rows(
     library_sql: str,
     library_params: Sequence,
     image_ids: Optional[Iterable[int]] = None,
+    pictures_only: bool = False,
 ) -> list[
     tuple[
         int,
@@ -122,7 +127,7 @@ def pending_style_vector_rows(
     ``stored_*`` describe the vector the image already has (None when it has
     none) so the worker can keep it when the pixels turn out unchanged; the
     image's own fingerprint and source stat let the worker skip re-hashing a
-    file the scanner would call unchanged.
+    file the scanner would call unchanged. ``pictures_only`` leaves out videos.
     """
     base = f"""
         SELECT i.id, i.path, v.content_fingerprint, v.model_version,
@@ -132,6 +137,7 @@ def pending_style_vector_rows(
         WHERE {library_sql}
           AND COALESCE(i.is_readable, 1) = 1
           AND {_PENDING_CLAUSE}
+          {_NO_VIDEO if pictures_only else ""}
     """
     params: list = [str(space), *library_params, str(model_version)]
 
@@ -163,6 +169,45 @@ def pending_style_vector_rows(
         ).fetchall()
         out.extend(pending_row(row) for row in rows)
     return out
+
+
+def pictures_without_vector(
+    cursor: sqlite3.Cursor,
+    *,
+    space: str,
+    model_version: str,
+    library_sql: str,
+    library_params: Sequence,
+    leave_out: Iterable[int] = (),
+) -> int:
+    """How many pictures (no videos) of the library have no vector yet, without ``leave_out``.
+
+    Quick enough for every search. The pictures without one are found first, in
+    the indexes; only their own rows are read, which are long.
+    """
+    row = cursor.execute(
+        f"""
+        WITH unseen AS MATERIALIZED (
+            SELECT i.id
+            FROM images i
+            LEFT JOIN image_style_vectors v ON v.image_id = i.id AND v.space = ?
+            WHERE {library_sql} AND (v.image_id IS NULL OR v.model_version != ?)
+        )
+        SELECT COUNT(*)
+        FROM unseen
+        JOIN images i ON i.id = unseen.id
+        WHERE COALESCE(i.is_readable, 1) = 1
+          {_NO_VIDEO}
+          AND i.id NOT IN (SELECT value FROM json_each(?))
+        """,
+        (
+            str(space),
+            *library_params,
+            str(model_version),
+            json.dumps([int(image_id) for image_id in leave_out]),
+        ),
+    ).fetchone()
+    return int(row[0])
 
 
 def style_vector_counts(

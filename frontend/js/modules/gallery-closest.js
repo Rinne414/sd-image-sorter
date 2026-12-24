@@ -8,6 +8,9 @@
  * best first: the pictures that match every word, then those with some of them.
  * The section says how each word was read and which ones it could not use.
  *
+ * An optional model also looks at the pictures themselves. One quiet line offers
+ * it when the words alone found little, and says how far it is while it looks.
+ *
  * Pictures that match every word are results like the exact ones: the numbers
  * above the grid, "select all" and "invert" take them in from the start, also
  * while more exact results wait to be loaded. Everything a card can do works
@@ -21,6 +24,21 @@
     const MOST = 500;
     /** A pasted prompt has more words than anybody reads back. */
     const LISTED = 12;
+    /** How often the page asks how far looking at the pictures is. */
+    const LOOK_AGAIN_MS = 3000;
+    /** What looking at the pictures does: what the line says, and its button. */
+    const LOOKING = {
+        running: ['closest.sightRunning', 'Looking at your pictures too: {n} to go. Results get better as it goes.', 'pause'],
+        waiting: ['closest.sightWaiting', 'Looking at your pictures too: {n} to go. It goes on when the other work is done.', 'pause'],
+        paused: ['closest.sightPaused', 'Looking at your pictures is paused: {n} to go.', 'resume'],
+        stopped: ['closest.sightStopped', 'Looking at your pictures stopped with an error: {n} to go.', 'retry'],
+    };
+    const SIGHT_BUTTONS = {
+        get: ['closest.sightGet', 'Download the model'],
+        pause: ['closest.sightPause', 'Pause'],
+        resume: ['closest.sightResume', 'Go on'],
+        retry: ['closest.retry', 'Try again'],
+    };
     /** Headings for the pictures that match every word: [one picture, several]. */
     const TITLES = {
         word: [
@@ -68,6 +86,8 @@
     /** Two of the Gallery's virtual lists, made for `mode`: every word, some of the words. */
     let lists = [null, null];
     let mode = '';
+    /** The next question how far looking at the pictures is. */
+    let nextLook = 0;
 
     // ------------------------------------------------------------------
     // Asking
@@ -292,6 +312,7 @@
         drawReading(!state && !exact && current()?.answer, byId('gallery-empty-reading'));
         // A slow answer (a whole prompt) says what it is doing.
         if (state === 'looking') byId('gallery-closest-title').textContent = tr('closest.looking', 'Looking for the closest pictures…');
+        drawSight(state, exact);
         countAgain();
     }
 
@@ -315,15 +336,22 @@
         fill(1, pictures.slice(all), grown);
         // No number here: the list stops at the closest few hundred, it does not count them.
         // Without a first group the title above says what these are.
-        byId('gallery-closest-some').hidden = !all || pictures.length <= all;
+        const some = byId('gallery-closest-some');
+        some.hidden = !all || pictures.length <= all;
+        some.textContent = answer.looking?.took_part
+            ? tr('closest.someLooked', 'Some of the words, or a picture that looks like them, the closest first')
+            : tr('closest.some', 'Some of the words, the closest first');
         drawButtons(exact, all, !ended && pictures.length < answer.image_ids.length);
         follow();
     }
 
     /** What the first pictures of the section are. */
-    function titleFor({ complete, words }, exact) {
+    function titleFor({ complete, words, looking }, exact) {
         if (!complete) {
             if (exact) return tr('closest.titleAlso', 'These pictures come close too');
+            if (looking?.took_part && words.length === 1 && !words[0].pictures) {
+                return tr('closest.titleLooks', 'No tag or prompt says “{word}”. These pictures look most like it', { word: words[0].word });
+            }
             return words.length === 1
                 ? tr('closest.titleNoneWord', 'No picture matches “{word}”. These come closest', { word: words[0].word })
                 : tr('closest.titleNone', 'No picture matches every word. These come closest');
@@ -376,20 +404,116 @@
     function drawReading(answer, line) {
         line.hidden = !answer;
         if (!answer) return;
-        const { words, left_out: leftOut } = answer;
+        const { words, left_out: leftOut, looking } = answer;
         const wanted = words.filter((word) => word.known && !word.without);
-        const isHere = (word) => word.pictures && !word.nearest;
+        const missing = wanted.filter((word) => !isHere(word)).map(asMissing);
+        const unknown = words.filter((word) => !word.known).map(asRead);
         const read = wanted.filter(isHere).map(asRead);
         // One word read as itself is in the title already.
         const isPlain = words.length === 1 && read[0] === words[0].word;
         line.replaceChildren(...[
             readingPart('closest.readAs', 'Read as: {words}', isPlain ? [] : read),
             readingPart('closest.without', 'Without: {words}', words.filter((word) => word.known && word.without).map(asRead)),
-            readingPart('closest.notHere', 'Not in your library: {words}', wanted.filter((word) => !isHere(word)).map(asMissing)),
-            readingPart('closest.unknown', 'Not understood: {words}', words.filter((word) => !word.known).map(asRead)),
+            // The pictures were looked at for these words all the same.
+            ...(looking?.took_part ? [
+                readingPart('closest.notWritten', 'In no tag or prompt: {words}', [...missing, ...unknown]),
+            ] : [
+                readingPart('closest.notHere', 'Not in your library: {words}', missing),
+                readingPart('closest.unknown', 'Not understood: {words}', unknown),
+            ]),
             readingPart('closest.leftOut', 'Not looked at: the last {words} words', leftOut ? [count(leftOut)] : []),
         ].filter(Boolean));
         line.hidden = !line.childElementCount;
+    }
+
+    /** A picture has this word, and not only something near it. */
+    const isHere = (word) => word.pictures && !word.nearest;
+
+    /** Nothing matches everything, or a word was found nowhere: looking at the pictures could help. */
+    function isWeak({ complete, words }, exact) {
+        return !(exact || complete) || words.some((word) => !word.without && !isHere(word));
+    }
+
+    /** What the line about looking at the pictures says, and what its button does; null for no line. */
+    function sightLine(answer, exact) {
+        const { installed, waiting, state, download_mb: size } = answer.looking || {};
+        if (installed === false) {
+            return isWeak(answer, exact) ? {
+                text: tr('closest.sightOffer', 'Only tags and prompts were searched. A model ({size} MB) can also look at the pictures themselves.', { size }),
+                action: 'get',
+            } : null;
+        }
+        if (!waiting || !LOOKING[state]) return null;
+        const [key, fallback, action] = LOOKING[state];
+        return { text: tr(key, fallback, { n: count(waiting) }), action };
+    }
+
+    /** One quiet line under the reading, or in the "no matches" card when nothing came close. */
+    function drawSight(state, exact) {
+        global.clearTimeout(nextLook);
+        const line = byId('gallery-sight');
+        const answer = current()?.answer;
+        const isCard = !state && !exact;
+        const says = answer && (state === 'found' || isCard) ? sightLine(answer, exact) : null;
+        line.hidden = !says;
+        if (!says) return;
+        const reading = byId(isCard ? 'gallery-empty-reading' : 'gallery-closest-reading');
+        if (reading.nextElementSibling !== line) reading.after(line);
+        line.querySelector('span').textContent = says.text;
+        const button = byId('gallery-sight-btn');
+        button.dataset.action = says.action;
+        button.textContent = tr(...SIGHT_BUTTONS[says.action]);
+        if (says.action === 'pause') nextLook = global.setTimeout(lookAgain, LOOK_AGAIN_MS);
+    }
+
+    /** How far is it? Once every picture was looked at, the search is asked again. */
+    async function lookAgain() {
+        if (document.hidden) {
+            nextLook = global.setTimeout(lookAgain, LOOK_AGAIN_MS);
+            return;
+        }
+        const asked = found;
+        try {
+            sayHowFar(asked, await app().API.get('/api/images/closest/looking'));
+        } catch (error) {
+            // The program is busy or gone (its own notice says so): the line stays as it is.
+            if (asked === found) nextLook = global.setTimeout(lookAgain, LOOK_AGAIN_MS);
+        }
+    }
+
+    function sayHowFar(asked, status) {
+        if (asked !== found || !current()) return;
+        if (status.state === 'idle') {
+            refresh();
+            return;
+        }
+        const looking = { ...found.answer.looking, ...status };
+        found = { ...found, answer: { ...found.answer, looking } };
+        drawSight(stateNow(), app().AppState.images.length);
+    }
+
+    /** The line's button: get the model, pause, go on, try again. */
+    async function pressSight() {
+        const button = byId('gallery-sight-btn');
+        const { action } = button.dataset;
+        const asked = found;
+        button.disabled = true;
+        try {
+            if (action === 'get') {
+                const outcome = await global.ensureFeatureModel?.('siglip2', {
+                    label: tr('closest.sightModel', 'Search by what pictures show'),
+                    sizeHint: `${asked.answer.looking.download_mb} MB`,
+                });
+                if (outcome?.ok) refresh();
+            } else {
+                const what = action === 'pause' ? 'pause' : 'resume';
+                sayHowFar(asked, await app().API.post(`/api/images/closest/looking/${what}`, {}));
+            }
+        } catch (error) {
+            app().showToast?.(global.ServerWatch.reasonOf(error), 'error');
+        } finally {
+            button.disabled = false;
+        }
     }
 
     /** One part of the line, the words in it brighter than what is said about them. */
@@ -479,6 +603,7 @@
         byId('gallery-closest-more').addEventListener('click', showMore);
         byId('gallery-closest-open').addEventListener('click', openAsSet);
         byId('gallery-closest-retry').addEventListener('click', refresh);
+        byId('gallery-sight-btn').addEventListener('click', pressSight);
         global.addEventListener('gallery-images-loaded', ({ detail }) => {
             if (!detail?.appendMode) refresh();
             // The last page of the exact results: now the section has its place under them.

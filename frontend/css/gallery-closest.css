@@ -68,9 +68,30 @@
     justify-content: center;
 }
 
+/* What looking at the pictures does, or the offer to get the model for it. */
+.gallery-sight {
+    align-items: center;
+    color: var(--text-secondary);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 13px;
+    gap: 6px 12px;
+    line-height: 1.5;
+    margin: 8px 0 0;
+}
+
+.gallery-sight[hidden] {
+    display: none;
+}
+
+#gallery-empty-state .gallery-sight {
+    justify-content: center;
+}
+
 /* Asked, not answered yet: one line, and only when the answer takes a while. */
 .gallery-closest.is-looking > :not(.gallery-closest-head),
 .gallery-closest.is-looking .gallery-closest-reading,
+.gallery-closest.is-looking .gallery-sight,
 .gallery-closest.is-looking .btn {
     display: none;
 }

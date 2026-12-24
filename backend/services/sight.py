@@ -1,0 +1,91 @@
+"""How much each picture looks like a typed text, for the everyday-word search.
+
+The optional SigLIP 2 model (``siglip2``) turns the text into a vector; the
+pictures' own vectors lie in ``image_style_vectors`` (``services.sight_index``
+puts them there). How well a text fits is only comparable between pictures: the
+likeness itself says little, how far it lies above the library's average says
+which pictures show it.
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+from typing import Dict, Optional, Tuple
+
+import numpy as np
+
+import database as db
+import siglip2
+from db_style_vectors import STYLE_VECTOR_DTYPE, vector_signature
+from library_context import current_library_sql
+
+logger = logging.getLogger(__name__)
+
+_Vectors = Tuple[np.ndarray, np.ndarray]
+_kept: Optional[Tuple[tuple, _Vectors]] = None
+_lock = threading.Lock()
+
+
+def look(text: str) -> Optional[Dict[int, float]]:
+    """Picture -> how much more than the library's average it looks like ``text``.
+
+    Counted in standard deviations, for the pictures of the open library the
+    model has looked at. None when there is nothing to go by: no model, no
+    vectors, a text that is no words, or a model that failed (the search then
+    answers from tags and prompts alone).
+    """
+    if not text.strip() or not siglip2.is_installed():
+        return None
+    try:
+        ids, vectors = _library_vectors()
+        wanted = siglip2.look_for(text) if len(ids) else None
+    except Exception:  # noqa: BLE001 - the words alone are an answer too
+        logger.warning("Could not look at the pictures for a search", exc_info=True)
+        return None
+    if wanted is None:
+        return None
+    return dict(zip(ids.tolist(), above_average(vectors @ wanted).tolist()))
+
+
+def above_average(values: np.ndarray) -> np.ndarray:
+    """``values`` as standard deviations above their mean; all 0 when they are all the same."""
+    spread = float(values.std())
+    return (values - values.mean()) / spread if spread > 1e-9 else np.zeros(len(values))
+
+
+def _library_vectors() -> _Vectors:
+    """The open library's picture ids and their vectors, read again only when a vector changed."""
+    global _kept
+    in_library, library = current_library_sql("i.library_id")
+    with _lock, db.get_db() as conn:
+        signature = vector_signature(
+            conn.cursor(), space=siglip2.SPACE, model_version=siglip2.MODEL_VERSION
+        )
+        key = (db.DATABASE_PATH, library, signature)
+        if _kept is None or _kept[0] != key:
+            rows = conn.execute(
+                "SELECT v.image_id, v.vector FROM image_style_vectors v "
+                "JOIN images i ON i.id = v.image_id "
+                f"WHERE v.space = ? AND v.model_version = ? AND {in_library} "
+                "ORDER BY v.image_id",
+                (siglip2.SPACE, siglip2.MODEL_VERSION, *library),
+            ).fetchall()
+            ids = np.array([row[0] for row in rows], dtype=np.int64)
+            # 77 MB for 25,000 pictures. Kept in half precision they would take half
+            # of it, and every search 0.1 s more.
+            vectors = np.empty((len(ids), siglip2.DIM), dtype=np.float32)
+            for at, (_id, packed) in enumerate(rows):
+                vectors[at] = np.frombuffer(packed, dtype=STYLE_VECTOR_DTYPE)
+            _kept = (key, (ids, vectors))
+        return _kept[1]
+
+
+def is_loaded() -> bool:
+    return _kept is not None
+
+
+def release() -> None:
+    """Forget the vectors; the next search reads them again."""
+    global _kept
+    _kept = None

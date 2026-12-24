@@ -84,3 +84,11 @@ derived from StoryAura (MIT). A present child collapses its (transitive)
 parents at export when the user enables the toggle. Extend or override by
 dropping a CSV at `data/danbooru_implications.csv` (same 2-column format;
 all three files are merged). Keep the graph acyclic.
+
+## siglip2_check.npy (bundled)
+
+The vector SigLIP 2 (`siglip2.py`, Apache-2.0) gives the picture that
+`siglip2.check_picture()` draws, computed on the processor: 768 half-precision
+numbers. A graphics card has to answer the same (cosine above 0.999) before
+the program trusts it with the pictures. Make it again only when the pinned
+model changes.

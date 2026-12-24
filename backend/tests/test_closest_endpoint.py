@@ -139,3 +139,91 @@ def test_no_words_find_nothing(test_client, pictures):
             [],
             0,
         )
+
+
+# --------------------------------------------- the model that looks at the pictures
+@pytest.fixture
+def looking(monkeypatch):
+    """The model is there: it sees an umbrella on the picture of the cat, and looks at pictures when told to."""
+    import numpy as np
+
+    import siglip2
+    from services import sight, sight_index
+    from tests.test_sight_index import AtOnce, FakeEncoder
+
+    class Encoder(FakeEncoder):
+        def extract_style_vectors_and_identifications(self, items, *, priority=0):
+            super().extract_style_vectors_and_identifications(items)
+            axes = np.eye(siglip2.DIM, dtype=np.float32)
+            return [(axes[0 if "four" in path else 1], None) for path, _ in items]
+
+    index = sight_index.SightIndex(encoder=Encoder(), busy=lambda: [], tasks=AtOnce)
+    monkeypatch.setattr(siglip2, "is_installed", lambda: True)
+    monkeypatch.setattr(
+        siglip2, "look_for", lambda text: np.eye(siglip2.DIM, dtype=np.float32)[0]
+    )
+    sight_index.set_sight_index(index)
+    sight.release()
+    yield index
+    sight_index.set_sight_index(None)
+    sight.release()
+
+
+def test_without_the_model_the_answer_says_so_and_nothing_starts(test_client, pictures):
+    answer = closest(test_client, "umbrella")
+
+    assert answer["looking"] == {
+        "installed": False,
+        "download_mb": 658,
+        "waiting": 0,
+        "state": "idle",
+        "took_part": False,
+    }
+
+
+def test_a_search_starts_looking_and_the_next_one_uses_it(
+    test_client, pictures, looking, monkeypatch
+):
+    from services import closest_search
+
+    monkeypatch.setattr(closest_search, "SHOWS_IT", 1.5)  # there are only four pictures
+    first = closest(test_client, "umbrella")
+    assert first["looking"]["took_part"] is False
+    assert first["looking"]["waiting"] == 4
+    assert pictures["cat"] not in first["image_ids"]
+
+    second = closest(test_client, "umbrella")
+
+    assert second["looking"] == {
+        "installed": True,
+        "download_mb": 658,
+        "waiting": 0,
+        "state": "idle",
+        "took_part": True,
+    }
+    assert second["image_ids"][-1] == pictures["cat"]
+    assert second["complete"] == first["complete"] == 2
+
+
+def test_asking_how_far_it_is_starts_nothing(test_client, pictures, looking):
+    for _ in range(2):
+        answer = test_client.get("/api/images/closest/looking").json()
+        assert answer == {
+            "installed": True,
+            "download_mb": 658,
+            "waiting": 4,
+            "state": "idle",
+        }
+
+
+def test_pause_and_go_on(test_client, pictures, looking, monkeypatch):
+    calls = []
+    monkeypatch.setattr(looking, "request_pause", lambda: calls.append("pause"))
+    monkeypatch.setattr(looking, "request_resume", lambda: calls.append("resume"))
+
+    assert test_client.post("/api/images/closest/looking/pause").status_code == 200
+    answer = test_client.post("/api/images/closest/looking/resume").json()
+
+    # Nothing was paused: "go on" starts it (also after the model failed).
+    assert calls == ["pause", "resume"]
+    assert answer["waiting"] == 0

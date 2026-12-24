@@ -3,14 +3,16 @@
 The Gallery's search box is exact. This is what it shows after the last exact
 result: every picture that has all the words by itself, in its tags or in its
 prompt, then the ones that have some of them (services/closest_search.py). What
-the words ask not to have ("without glasses") is on none of them.
+the words ask not to have ("without glasses") is on none of them. With the
+optional model that looks at the pictures (services/sight.py) those that show
+what was typed come up too; a search starts it on the pictures it has not seen.
 
 Registers on the shared ``router`` of routers/images.py (import the facade,
 not this module).
 """
 
 from collections import Counter
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from fastapi import Depends
 from pydantic import BaseModel, Field
@@ -18,8 +20,9 @@ from pydantic import BaseModel, Field
 import database as db
 from routers.images import SelectionIdsRequest, get_image_service, router
 from routers.images_parts.export import _filter_payload_kwargs
-from services import closest_search
+from services import closest_search, sight
 from services.image_service import ImageService
+from services.sight_index import get_sight_index
 
 # The source tabs above the Gallery choose the source: each shows its own number.
 _ANY_SOURCE = {"generators": None, "exclude_generators": None}
@@ -60,6 +63,26 @@ class ClosestWord(BaseModel):
     )
 
 
+class Looking(BaseModel):
+    """The optional model that looks at the pictures themselves."""
+
+    installed: bool = Field(description="False: the model is not downloaded.")
+    download_mb: int = Field(description="How big the download is.")
+    waiting: int = Field(
+        description="Pictures of the open library it has not looked at yet (0 without the model)."
+    )
+    state: Literal["idle", "running", "waiting", "paused", "stopped"] = Field(
+        description="What it does now. `waiting`: it lets something the user started go first. "
+        "`stopped`: the model failed."
+    )
+
+
+class LookingInSearch(Looking):
+    took_part: bool = Field(
+        description="True: this order also comes from what the pictures show."
+    )
+
+
 class ClosestResponse(BaseModel):
     images: List[Dict[str, Any]] = Field(description="Rows as in GET /api/images.")
     image_ids: List[int] = Field(description="Every picture found, best first.")
@@ -73,6 +96,7 @@ class ClosestResponse(BaseModel):
     left_out: int = Field(
         description="Words at the end of a very long text that were not looked at."
     )
+    looking: LookingInSearch
 
 
 @router.post(
@@ -84,9 +108,11 @@ def find_closest_images(
     request: ClosestRequest,
     service: ImageService = Depends(get_image_service),
 ) -> ClosestResponse:
-    """Rank the pictures the filters allow by the typed words, without any model."""
+    """Rank the pictures the filters allow by the typed words."""
     everywhere = _not_shown_yet(service, request, **_ANY_SOURCE)
-    found = closest_search.rank(request.words, everywhere, partly=len(everywhere))
+    found = closest_search.rank(
+        request.words, everywhere, partly=len(everywhere), look=sight.look
+    )
     complete, partly = found.ids[: found.complete], found.ids[found.complete :]
     every_source = complete
     if request.filters.generators or request.filters.excludeGenerators:
@@ -119,7 +145,52 @@ def find_closest_images(
             for w in found.words
         ],
         left_out=found.left_out,
+        looking=LookingInSearch(took_part=found.looked, **_look_at_the_rest()),
     )
+
+
+@router.get(
+    "/images/closest/looking",
+    response_model=Looking,
+    summary="How far looking at the pictures is",
+)
+def get_looking() -> Looking:
+    """How many pictures of the open library still have to be looked at, and whether it goes on."""
+    return Looking(**get_sight_index().status())
+
+
+@router.post(
+    "/images/closest/looking/pause",
+    response_model=Looking,
+    summary="Pause looking at the pictures",
+)
+def pause_looking() -> Looking:
+    """It stops after the pictures it is at, until it is told to go on or the program starts anew."""
+    get_sight_index().request_pause()
+    return get_looking()
+
+
+@router.post(
+    "/images/closest/looking/resume",
+    response_model=Looking,
+    summary="Go on looking at the pictures",
+)
+def resume_looking() -> Looking:
+    """Go on after a pause, or try again after the model failed."""
+    index = get_sight_index()
+    if not index.request_resume():
+        index.start(again=True)
+    return get_looking()
+
+
+def _look_at_the_rest() -> Dict[str, Any]:
+    """How far looking at the pictures is; it starts when there are pictures it has not seen."""
+    index = get_sight_index()
+    status = index.status()
+    if status["waiting"]:
+        index.start()
+        status["state"] = index.state()
+    return status
 
 
 def _not_shown_yet(

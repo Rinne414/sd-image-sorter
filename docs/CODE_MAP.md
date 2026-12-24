@@ -145,6 +145,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `scan_state.py`: Process-wide scan-activity signal.
 - `set_order.py`: Show a set of pictures in the order the set was made. (tests: `test_set_order.py`)
 - `sidecar_fingerprint.py`: Fingerprint the caption sidecars sitting next to an image. (tests: `test_sidecar_fingerprint.py`)
+- `siglip2.py`: SigLIP 2 (base, 224): pictures and words in one space, so words can be compared with pictures. (tests: `test_siglip2.py`)
 - `similarity.py`: Image similarity search using FastEmbed CLIP embeddings. (tests: `test_routers/test_similarity_compare_near.py`, `test_routers/test_similarity_embed_body.py`, `test_similarity_ann.py` and 3 more)
 - `similarity_ann.py`: Optional hnswlib ANN index for fast approximate top-k similarity. (tests: `test_similarity_ann.py`)
 - `similarity_errors.py`: Exception hierarchy for the similarity workflow (split from similarity.py, 2026-07).
@@ -243,7 +244,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 `backend/routers/images_parts/`: Decomposed images-router endpoint groups (split from routers/images.py).
 
 - `changes.py`: no prefix of its own, 1 route; GET /images/{image_id}/changes: what changed from another picture.
-- `closest.py`: no prefix of its own, 1 route; POST /images/closest: the pictures closest to a few typed words, best first.
+- `closest.py`: no prefix of its own, 4 routes; POST /images/closest: the pictures closest to a few typed words, best first.
 - `counting.py`: no prefix of its own, 1 route; Query-param count endpoint: GET /images/count (decomposed from routers/images.py).
 - `detail.py`: no prefix of its own, 2 routes; Single-image endpoints: GET /images/{image_id} · PATCH caption (decomposed from routers/images.py).
 - `export.py`: no prefix of its own, 5 routes; Selection payload endpoints: export-data · selection-ids · POST count (decomposed from routers/images.py).
@@ -353,6 +354,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `model_service_helpers.py`: Pure helpers for the model service (split from services/model_service.py, 2026-07).
 - `model_service_inventory.py`: Model-inventory branch table (split from services/model_service.py, 2026-07).
 - `model_service_prepare.py`: prepare_model routing table (split from services/model_service.py, 2026-07).
+- `model_service_siglip2.py`: The Model Center card of the optional model that looks at the pictures for a search.
 - `model_sources_service.py`: Model sources: detect roots, match pinned models, persist the choice (MS1a).
 - `new_pictures_marker.py`: Where "New pictures" left off, per library, kept by the program itself.
 - `output_registry.py`: Files the save flows wrote while this server runs.
@@ -361,6 +363,8 @@ Business logic between the routers and the database. Several top-level modules a
 - `publish_service.py`: Publish-set workbench backend (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_service.py`)
 - `service_provider.py`: Small lazy-service holder for FastAPI router dependencies. (tests: `test_service_provider.py`)
 - `shell_compat.py`: Which desktop shell versions a release works with.
+- `sight.py`: How much each picture looks like a typed text, for the everyday-word search. (tests: `test_sight_index.py`)
+- `sight_index.py`: Shows every picture to SigLIP 2 once, so a search can look at them. (tests: `test_sight_index.py`)
 - `similarity_service.py`: Similarity service for SD Image Sorter.
 - `single_image_tag_service.py`: Synchronous WD14 tagging of ONE arbitrary file — no database row involved.
 - `smart_tag_service.py`: Compatibility facade for the Smart Tag service (decomposed 2026-07). (tests: `test_smart_tag_service.py`)
@@ -718,7 +722,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `trainer-selector.js`: Dataset Maker verified trainer contract selector.
 - `vocab.js`: Dataset Maker — tag vocabulary panel (POST /api/dataset/vocab): render, refresh, common/blacklist toggles,...
 
-### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-work.spec.ts`, `gallery-closest.spec.ts` and 26 more)
+### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-sight.spec.ts`, `gallery-closest-work.spec.ts` and 27 more)
 
 - `base.js`: gallery/base.js — gallery.js decomposition (family base; MUST LOAD FIRST).
 - `card-markup.js`: gallery/card-markup.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -1038,9 +1042,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 556 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 559 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 252 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 253 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

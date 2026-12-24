@@ -1465,6 +1465,11 @@
                             <div aria-live="polite">
                                 <h3 id="gallery-closest-title"></h3>
                                 <p class="gallery-closest-reading" id="gallery-closest-reading" hidden></p>
+                                <!-- The optional model that looks at the pictures; the script moves this line into the "no matches" card when that is what shows. -->
+                                <p class="gallery-sight" id="gallery-sight" aria-live="off" hidden>
+                                    <span></span>
+                                    <button type="button" class="btn btn-small btn-secondary" id="gallery-sight-btn"></button>
+                                </p>
                             </div>
                             <button type="button" class="btn btn-secondary" id="gallery-closest-open">
                                 <svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg> <span></span>
@@ -1472,7 +1477,7 @@
                             <button type="button" class="btn btn-secondary" id="gallery-closest-retry" data-i18n="closest.retry">Try again</button>
                         </div>
                         <div class="gallery-grid gallery-closest-grid" id="gallery-closest-first" role="grid" aria-labelledby="gallery-closest-title"></div>
-                        <h4 class="gallery-closest-label" id="gallery-closest-some" data-i18n="closest.some">Some of the words, the closest first</h4>
+                        <h4 class="gallery-closest-label" id="gallery-closest-some"></h4>
                         <div class="gallery-grid gallery-closest-grid" id="gallery-closest-rest" role="grid" aria-labelledby="gallery-closest-some"></div>
                         <button type="button" class="btn btn-secondary" id="gallery-closest-more" data-i18n="closest.more" hidden>Show more</button>
                     </section>

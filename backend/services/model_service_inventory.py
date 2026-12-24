@@ -19,6 +19,7 @@ from typing import Any, Dict, List
 from text_counts import count_text
 
 from services.model_service_clip_multilingual import clip_multilingual_card
+from services.model_service_siglip2 import siglip2_card
 from services.model_service_csd import csd_card
 
 
@@ -578,6 +579,7 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
             ],
         },
         clip_multilingual_card(health.get("clip_multilingual", {})),
+        siglip2_card(health.get("siglip2", {})),
         {
             "id": "aesthetic",
             "name": "Aesthetic Predictor",

@@ -74,7 +74,10 @@ def _file_moves() -> List[str]:
 def _ai_runtime_jobs() -> List[str]:
     from ai_runtime_guard import get_ai_jobs_snapshot
 
-    return ["ai"] if get_ai_jobs_snapshot().get("jobs") else []
+    # Looking at the pictures for the search is the program's own idea: it stands back
+    # for these jobs itself (services.sight_index) and goes on after a restart.
+    labels = [str(job["label"]) for job in get_ai_jobs_snapshot().get("jobs") or []]
+    return ["ai"] if any("siglip2" not in label for label in labels) else []
 
 
 def _bulk_jobs() -> List[str]:
