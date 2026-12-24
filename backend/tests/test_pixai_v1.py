@@ -198,7 +198,8 @@ class _PixAIV1Session:
     batches: List[int] = []
 
     def __init__(self, *_args, providers: Any = None, **_kwargs):
-        self._providers = list(providers or [])
+        # Asked for with their options, told by name, as ONNX Runtime does.
+        self._providers = [one if isinstance(one, str) else one[0] for one in providers or []]
 
     def get_providers(self):
         return list(self._providers)

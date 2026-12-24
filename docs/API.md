@@ -728,6 +728,9 @@ A `location_unreachable` group is never cleared. Naming one explicitly returns `
 #### POST /api/image-metadata/save-edited
 Save an image copy with edited metadata fields. The edit is written in the image's own format: a NovelAI PNG gets it inside its `Comment` record (plus `Description` and `Source`), with no A1111 `parameters` block, and a warning names fields a NovelAI record has no place for (LoRAs); an A1111/Forge block keeps every setting the editor does not show, verbatim (a `Model hash` whose model was changed is dropped and named in the warnings). A ComfyUI graph is kept as it is next to the edited `parameters` block and still reads back as ComfyUI. Returns `{ "output_path", "format", "warnings", "warning_codes" }`: `warnings` are English sentences; `warning_codes` names the same warnings in the same order as `{ "code", "params" }` for a client to translate. Codes: `jpeg_limited`, `webp_limited`, `jpeg_alpha_flattened`, `record_preserved` (`keys`), `chunks_not_carried` (`format`, `keys`), `animation_flattened` (`format`, `frames`), `settings_dropped` (`keys`), `nai_fields_unsaved` (`keys`), `library_refresh_failed`, and `other` (`text`) for a warning without a code.
 
+#### POST /api/image-metadata/undo-edit
+Put a picture back as it was before its info was edited in place. Body: `{ "undo_token" }`, the token `save-edited` answered when it replaced a file. The kept original goes back byte for byte. 404 when it is no longer kept, 403 when the file is open elsewhere or may not be written.
+
 #### POST /api/open-folder
 Open an image's containing folder in the host file explorer.
 
