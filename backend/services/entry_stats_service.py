@@ -154,8 +154,8 @@ def get_entry_summary(
 
     # "还没看过" = indexed after the client's last gallery visit. The client
     # stores the ``server_now`` watermark we hand back, so the comparison uses
-    # one clock (the DB's) end to end.
-    unviewed = 0
+    # one clock (the DB's) end to end. Without a watermark nobody can say: None.
+    unviewed: Optional[int] = None
     if last_seen:
         try:
             unviewed = int(
@@ -165,7 +165,7 @@ def get_entry_summary(
                 ).fetchone()[0]
             )
         except Exception:  # noqa: BLE001 — malformed watermark is not an error
-            unviewed = 0
+            unviewed = None
 
     summary: Dict[str, Any] = {
         "library_total": library_total,

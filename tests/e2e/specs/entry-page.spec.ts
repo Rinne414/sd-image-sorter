@@ -28,7 +28,7 @@ const backendPythonCandidates = process.platform === 'win32'
 interface EntrySummary {
   library_total: number
   added_today: number
-  unviewed: number
+  unviewed: number | null
   streak_days: number
   today_touched: number
 }
@@ -432,7 +432,7 @@ test.describe('Entry page (opted in)', () => {
       expect(await summaryResponse.json()).toMatchObject({
         library_total: 0,
         added_today: 0,
-        unviewed: 0,
+        unviewed: null,
         streak_days: 0,
         today_touched: 0,
       })

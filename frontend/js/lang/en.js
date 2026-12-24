@@ -5724,6 +5724,7 @@ window.I18nLang_en = {
     'entry.tileGalleryMissing': '{count} more cannot be opened: their files were moved or deleted. Find them in the gallery',
     'entry.tileGalleryEmpty': 'The library is empty: import a folder of pictures first.',
     'entry.tileSort': 'Manual Sort',
+    'entry.tileGallerySubAdded': '{added} new today',
     'entry.tileSortSub': 'Left from last time · pick it back up',
     'entry.tileSortIdle': 'Sort a batch with WASD',
     'entry.tileCensor': 'Censor Editor',

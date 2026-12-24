@@ -174,6 +174,10 @@ class TestLibraryCounts:
         summary = entry_stats_service.get_entry_summary(last_seen=watermark)
         assert summary["unviewed"] == 1
 
+    def test_before_the_first_visit_nobody_claims_to_know_what_was_seen(self, test_db):
+        _add_image(test_db, "/lib/new.png", "new.png")
+        assert entry_stats_service.get_entry_summary()["unviewed"] is None
+
     def test_malformed_watermark_is_not_an_error(self, test_db):
         summary = entry_stats_service.get_entry_summary(last_seen="not-a-date")
         assert summary["unviewed"] == 0

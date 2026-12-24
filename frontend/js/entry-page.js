@@ -400,7 +400,8 @@
             // JS-owned: strip the data-i18n default so applyToDOM can't reset it.
             gallerySub.removeAttribute('data-i18n');
             const added = Number(summary.added_today || 0);
-            const unviewed = Number(summary.unviewed || 0);
+            // Before the first visit to the gallery nobody can say what was seen: then only what came in is told.
+            const unviewed = summary.unviewed;
             const total = Number(summary.library_total || 0);
             if (total === 0) {
                 // Empty library: the line says what to do and the main button
@@ -413,7 +414,9 @@
                 gallerySub.textContent = missing > 0
                     ? t('entry.tileGalleryMissing', { count: missing }, '{count} more cannot be opened: their files were moved or deleted. Find them in the gallery')
                     : (added > 0 || unviewed > 0)
-                    ? t('entry.tileGallerySub', { added, unviewed }, '{added} new today · {unviewed} not seen yet')
+                    ? typeof unviewed === 'number'
+                        ? t('entry.tileGallerySub', { added, unviewed }, '{added} new today · {unviewed} not seen yet')
+                        : t('entry.tileGallerySubAdded', { added }, '{added} new today')
                     : t('entry.tileGallerySubQuiet', {}, 'Browse, filter, and pick images');
             }
             const enter = el('entry-fn-gallery');
