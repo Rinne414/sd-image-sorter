@@ -9,9 +9,13 @@ from fastapi import HTTPException, UploadFile, BackgroundTasks
 from starlette.concurrency import run_in_threadpool
 
 import database as db
+import siglip2
 from PIL import Image
+from services import sight
+from services.sight_index import get_sight_index
 from utils.source_paths import resolve_existing_indexed_image_path
 from ai_runtime_guard import AiRuntimeBusyError
+from library_context import current_library_sql
 from model_health import get_model_health
 from similarity import (
     SimilarityEmbeddingMissingError,
@@ -134,6 +138,10 @@ class SimilarityService:
         if allowed_ids is not None and not allowed_ids:
             return self._empty_search_result(image_id, limit, offset)
 
+        looked = self._by_looking(image_id, threshold, limit, offset, allowed_ids)
+        if looked is not None:
+            return looked
+
         index = get_similarity_index(db)
         try:
             result = index.search_by_id(
@@ -158,6 +166,81 @@ class SimilarityService:
             "offset": result["offset"],
             "limit": result["limit"],
         }
+
+    def _by_looking(
+        self,
+        image_id: int,
+        threshold: float,
+        limit: int,
+        offset: int,
+        allowed_ids: Optional[set],
+    ) -> Optional[dict]:
+        """The answer of the model that looks at the pictures (``services.sight``), or None.
+
+        It needs no similarity index. The index answers instead while it holds
+        this picture and more of the library than that model has seen.
+        """
+        if not siglip2.is_installed():
+            return None
+        indexed = self._pictures_indexed(image_id)
+        if indexed > sight.pictures_seen(image_id):
+            return None
+        looking = get_sight_index().status()
+        if looking["waiting"]:
+            get_sight_index().start()
+        found = sight.alike(image_id)
+        if found is None:
+            return None
+        likeness = {
+            int(other): float(value)
+            for other, value in zip(*found)
+            if value >= threshold and (allowed_ids is None or int(other) in allowed_ids)
+        }
+        page_offset, page_limit = max(0, int(offset)), max(1, int(limit))
+        page = list(likeness)[page_offset : page_offset + page_limit]
+        with db.get_db() as conn:
+            rows = {
+                row["id"]: row
+                for row in conn.execute(
+                    f"SELECT id, path, filename FROM images WHERE id IN ({','.join('?' * len(page))})",
+                    page,
+                )
+            }
+        results = [
+            {
+                "id": other,
+                "path": rows[other]["path"],
+                "filename": rows[other]["filename"],
+                "similarity": round(likeness[other], 4),
+            }
+            for other in page
+            if other in rows
+        ]
+        return {
+            "query_image_id": image_id,
+            "results": results,
+            "count": len(results),
+            "total": len(likeness),
+            "has_more": page_offset + len(page) < len(likeness),
+            "offset": page_offset,
+            "limit": page_limit,
+            # Pictures it has not seen yet, which can therefore not be among the results.
+            "waiting": looking["waiting"],
+        }
+
+    @staticmethod
+    def _pictures_indexed(image_id: int) -> int:
+        """How many pictures of the open library the similarity index holds; 0 when this one is not among them."""
+        lib_sql, lib_params = current_library_sql()
+        with db.get_db() as conn:
+            own = conn.execute(
+                "SELECT 1 FROM images WHERE id = ? AND embedding IS NOT NULL", (image_id,)
+            ).fetchone()
+            if own is None:
+                return 0
+            return conn.execute(
+                f"SELECT COUNT(*) FROM images WHERE embedding IS NOT NULL AND {lib_sql}", lib_params
+            ).fetchone()[0]
 
     @staticmethod
     def _query_embedding(image_id: int, row) -> "object":
@@ -239,6 +322,9 @@ class SimilarityService:
             ).fetchone()
         if row is None:
             raise HTTPException(status_code=404, detail=f"Image {image_id} not found")
+        looked = self._by_looking(image_id, -1.0, limit, 0, allowed_ids)
+        if looked is not None:
+            return {name: looked[name] for name in ("query_image_id", "results", "count", "waiting")}
         index = get_similarity_index(db)
         query_emb = self._query_embedding(image_id, row)
         results = index.top_k_similar(
@@ -409,8 +495,6 @@ class SimilarityService:
 
     def get_stats(self) -> dict:
         """Get statistics about embeddings."""
-        from library_context import current_library_sql
-
         lib_sql, lib_params = current_library_sql()
         with db.get_db() as conn:
             cursor = conn.cursor()
@@ -438,6 +522,8 @@ class SimilarityService:
             "pending_count": total - embedded,
             "unreadable_count": unreadable,
             "coverage": round(embedded / total * 100, 1) if total > 0 else 0,
+            # Pictures like a given one are found without the index too.
+            "finds_by_looking": siglip2.is_installed(),
         }
 
     def get_model_status(self) -> dict:

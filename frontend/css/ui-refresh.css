@@ -14093,6 +14093,13 @@ html:not([data-look-variant="b"]) #pro-library-views {
     line-height: 1.5;
 }
 
+/* Brought into sight after "Find Similar" on a picture: below the header. */
+#similar-looking-note,
+#similar-results-bar,
+#similar-results {
+    scroll-margin-top: calc(var(--nav-height) + 12px);
+}
+
 .similar-language-note > span {
     flex: 1 1 320px;
 }

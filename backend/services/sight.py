@@ -1,4 +1,4 @@
-"""How much each picture looks like a typed text, for the everyday-word search.
+"""How much each picture looks like a typed text, or like another picture.
 
 The optional SigLIP 2 model (``siglip2``) turns the text into a vector; the
 pictures' own vectors lie in ``image_style_vectors`` (``services.sight_index``
@@ -14,15 +14,24 @@ import threading
 from typing import Dict, Optional, Tuple
 
 import numpy as np
+from PIL import Image
 
 import database as db
 import siglip2
+from ai_runtime_guard import PRIORITY_INTERACTIVE
 from db_style_vectors import STYLE_VECTOR_DTYPE, vector_signature
 from library_context import current_library_sql
+from utils.source_paths import resolve_existing_indexed_image_path
 
 logger = logging.getLogger(__name__)
 
 _Vectors = Tuple[np.ndarray, np.ndarray]
+
+# The likeness of two pictures, put on the scale of the similarity index (CLIP),
+# so that one threshold and one percentage mean the same whoever looked. Fitted
+# on the pairs of 881 real pictures: half of them lie under 0.75 here and under
+# 0.71 there, 99 of 100 under 0.86 and 0.85; the same picture is 1 in both.
+_STEEPER = 1.15
 _kept: Optional[Tuple[tuple, _Vectors]] = None
 _lock = threading.Lock()
 
@@ -46,6 +55,60 @@ def look(text: str) -> Optional[Dict[int, float]]:
     if wanted is None:
         return None
     return dict(zip(ids.tolist(), above_average(vectors @ wanted).tolist()))
+
+
+def alike(image_id: int) -> Optional[_Vectors]:
+    """The library's other pictures and how alike each is to this one (at most 1), the most alike first.
+
+    None when there is nothing to go by: no model, or no other picture it has
+    seen. A picture it has not seen itself is looked at now, and not written down:
+    that stays the job's work (``services.sight_index``).
+    """
+    if not siglip2.is_installed():
+        return None
+    ids, vectors = _library_vectors()
+    others = ids != image_id
+    if not others.any():
+        return None
+    own = vectors[~others][0] if not others.all() else _look_at(image_id)
+    if own is None:
+        return None
+    likeness = 1 - _STEEPER * (1 - vectors[others] @ own)
+    order = np.argsort(-likeness, kind="stable")
+    return ids[others][order], np.minimum(likeness[order], 1.0)
+
+
+def pictures_seen(image_id: int) -> int:
+    """How many pictures of the open library the model has seen; 0 when this one is not among them."""
+    if not siglip2.is_installed():
+        return 0
+    ids, _vectors = _library_vectors()
+    return len(ids) if image_id in ids else 0
+
+
+def _look_at(image_id: int) -> Optional[np.ndarray]:
+    """The vector of one picture, None when its file does not open."""
+    with db.get_db() as conn:
+        row = conn.execute(
+            "SELECT path FROM images WHERE id = ?", (image_id,)
+        ).fetchone()
+    path = row and resolve_existing_indexed_image_path(
+        row[0] or "", backend_file=__file__
+    )
+    if not path:
+        return None
+    try:
+        with Image.open(path) as picture:
+            prepared = siglip2.picture_input(picture.convert("RGB"))
+    except OSError:
+        logger.warning("Could not open picture %s to look at it", image_id)
+        return None
+    ((vector, _artist),) = (
+        siglip2.picture_encoder.extract_style_vectors_and_identifications(
+            [(path, prepared)], priority=PRIORITY_INTERACTIVE
+        )
+    )
+    return vector
 
 
 def above_average(values: np.ndarray) -> np.ndarray:

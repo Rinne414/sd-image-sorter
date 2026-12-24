@@ -65,7 +65,12 @@ Object.assign(window.SimilarImages, {
     getSimilarPhase() {
         const { embedded } = this.getEmbeddingStats();
         const modelReady = this.modelStatus ? this.modelStatus.available !== false : true;
-        return modelReady && embedded > 0 ? 'ready' : 'prepare';
+        return (modelReady && embedded > 0) || this._findsByLooking() ? 'ready' : 'prepare';
+    },
+
+    /** Whether pictures like one of the library's are found without the similarity index. */
+    _findsByLooking() {
+        return Boolean(this.stats?.finds_by_looking) && this.getEmbeddingStats().total > 0;
     },
 
     refreshContentVisibility() {
@@ -172,7 +177,21 @@ Object.assign(window.SimilarImages, {
         cta.disabled = false;
         cta.textContent = this._t('similar.startIndexing', 'Start Indexing');
 
-        if (!modelReady) {
+        // Pictures like a given one are found without the index too, by the model that looks at them.
+        const findsByLooking = !running && embedded === 0 && this._findsByLooking();
+        const isOnlyAsking = this.isCheckingEmbeddingStatus && !this.isEmbedding && !progress.running;
+        if (isOnlyAsking) {
+            // Whether an index is being built is not known yet: do not say that one is.
+            badge.textContent = this._t('common.loading', 'Loading...');
+            meta.textContent = '';
+            detail.textContent = '';
+            cta.hidden = true;
+        } else if (findsByLooking) {
+            // One button for the index: the row below has it, unless the index model is missing.
+            cta.hidden = modelReady;
+            badge.textContent = this._t('similar.statusByLooking', 'Pictures like one of yours can be found already');
+            detail.textContent = this._t('similar.statusByLookingDetail', 'Duplicates, a dropped picture and a description still need the similarity index.');
+        } else if (!modelReady) {
             badge.textContent = this._t('similar.statusModelMissing', 'CLIP will download on first index');
             detail.textContent = setupNeedsDetail;
             card.classList.add('is-warning');
@@ -226,7 +245,10 @@ Object.assign(window.SimilarImages, {
         // stayed on screen over a complete index (written while the numbers
         // were still loading).
         if (this.searchResults.length === 0 && !this.currentSearchMode) {
-            if (!modelReady) {
+            if (findsByLooking) {
+                this.renderSearchMessage(this._t('similar.searchEmptyByLooking', 'Enter an image ID, or right-click a picture in the Gallery and choose "Find Similar".'));
+                this._searchBlockedShown = true;
+            } else if (!modelReady) {
                 this.renderSearchMessage(setupNeedsDetail);
                 this._searchBlockedShown = true;
             } else if (embedded === 0) {
@@ -269,6 +291,7 @@ Object.assign(window.SimilarImages, {
         // being searched; the status card says the results are partial.
         const disableSearchActions = embedded === 0 || !modelReady;
         const disableDuplicateActions = embedded < 2 || !modelReady;
+        const disableById = disableSearchActions && !this._findsByLooking();
         const searchInput = document.getElementById('similar-search-id');
         const btnSearch = document.getElementById('btn-similar-search');
         const btnUpload = document.getElementById('btn-similar-upload');
@@ -281,8 +304,8 @@ Object.assign(window.SimilarImages, {
         const btnEmbed = document.getElementById('btn-similar-embed');
         if (btnEmbed) btnEmbed.disabled = indexRunning;
 
-        if (searchInput) searchInput.disabled = disableSearchActions;
-        if (btnSearch) btnSearch.disabled = disableSearchActions;
+        if (searchInput) searchInput.disabled = disableById;
+        if (btnSearch) btnSearch.disabled = disableById;
         const semanticInput = document.getElementById('similar-search-text');
         const btnSemantic = document.getElementById('btn-similar-search-text');
         if (semanticInput) semanticInput.disabled = disableSearchActions;

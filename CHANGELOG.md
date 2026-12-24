@@ -44,6 +44,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **矮屏幕上，小窗口回到正中间**：在 768 或 720 像素高的笔记本上，简短的询问和表单以前贴在最上面，下面空着一大片。
 - **Esc after "Add to collection"**: the next press of Esc did nothing after that menu was closed with Esc. Now every press closes one thing, and the menu can be used with the keyboard as soon as it opens.
   - **“加入合集”之后的 Esc**：用 Esc 关掉这个菜单后，下一次按 Esc 没有反应。现在每按一次就关掉一层，菜单一打开也能直接用键盘操作。
+- **Find similar pictures without building an index**: with the optional "search by what pictures show" model installed, "Find Similar" and "Find near-duplicates" work at once, also for a picture that was only just added. In a comparison on 881 real pictures its matches shared more tags with the picture than those of the index (0.094 against 0.081 for the first twelve). Finding duplicates, a dropped picture and a description still use the index.
+  - **不用先建索引也能找相似图片**：装了“按画面内容找”的可选模型后，“找相似图片”和“近似/重复图”马上就能用，刚加进来的图也可以。在 881 张真实图片上比较，它找到的图和原图共同的标签更多（前 12 张 0.094，对比索引的 0.081）。查重、拖图进来找、按描述找仍然使用索引。
 - **A search that takes a moment says so**: right after a start the first search needs a few seconds to load its word lists, and until then the old pictures stood there as if nothing had happened. They stand back now and the line under the box says "Searching…".
   - **搜索要等一下时会说明**：程序刚启动后的第一次搜索要花几秒载入词表，这段时间画面还是原来的图片，像是没有反应。现在原来的图片会变淡，搜索框下面写着“正在搜索…”。
 - **"Search by meaning" asks before it downloads**: with words in Chinese the link started a model download at once. It says the size and asks first now, and the progress shows the file's name without internal endings.

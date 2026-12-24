@@ -363,7 +363,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `publish_service.py`: Publish-set workbench backend (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_service.py`)
 - `service_provider.py`: Small lazy-service holder for FastAPI router dependencies. (tests: `test_service_provider.py`)
 - `shell_compat.py`: Which desktop shell versions a release works with.
-- `sight.py`: How much each picture looks like a typed text, for the everyday-word search. (tests: `test_sight_index.py`)
+- `sight.py`: How much each picture looks like a typed text, or like another picture. (tests: `test_sight_index.py`)
 - `sight_index.py`: Shows every picture to SigLIP 2 once, so a search can look at them. (tests: `test_sight_index.py`)
 - `similarity_service.py`: Similarity service for SD Image Sorter.
 - `single_image_tag_service.py`: Synchronous WD14 tagging of ONE arbitrary file — no database row involved.
@@ -1042,7 +1042,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 559 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 560 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 253 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 3 files for the Electron shell.

@@ -14,6 +14,7 @@
  */
 Object.assign(window.SimilarImages, {
     beginSearchRequest() {
+        document.getElementById('similar-looking-note')?.remove();
         this.requestSequence += 1;
         this.activeSearchToken = this.requestSequence;
         return this.activeSearchToken;
@@ -72,10 +73,15 @@ Object.assign(window.SimilarImages, {
             this.searchHasMore = Boolean(result.has_more);
             this.totalSearchCount = Number(result.total || this.searchResults.length);
             this.renderSearchResults();
+            this._renderStillLooking(Number(result.waiting) || 0);
         } catch (e) {
             if (requestToken !== this.activeSearchToken) return;
-            const message = String(e?.message || this._t('similar.searchFailed', 'Similarity search failed'));
-            if (message.includes('was not found') || message.includes('has no embedding yet')) {
+            const raw = String(e?.message || this._t('similar.searchFailed', 'Similarity search failed'));
+            const isMissing = raw.includes('has no embedding yet');
+            const message = isMissing
+                ? this._t('similar.notIndexedYet', 'This picture is not in the similarity index yet. Press "Build Similarity Index" above, then search again.')
+                : raw;
+            if (isMissing || raw.includes('was not found')) {
                 this.searchResults = [];
                 this.searchEmptyMessage = message;
                 this.renderSearchResults();
@@ -85,6 +91,19 @@ Object.assign(window.SimilarImages, {
             resultsContainer.innerHTML = `<div class="empty-state">${escapeHtml(this._t('similar.searchFailedMessage', 'Search failed: {message}', { message }))}</div>`;
             showToast(this._t('similar.searchFailed', 'Similarity search failed'), 'error');
         }
+    },
+
+    /** Pictures the model has not looked at yet cannot be among the results: say how many. */
+    _renderStillLooking(waiting) {
+        document.getElementById('similar-looking-note')?.remove();
+        const results = document.getElementById('similar-results');
+        if (!results || !waiting) return;
+        const note = document.createElement('p');
+        note.id = 'similar-looking-note';
+        note.className = 'similar-language-note';
+        note.setAttribute('role', 'status');
+        note.textContent = this._t('similar.stillLooking', '{n} pictures have not been looked at yet and can be missing here. The program goes on in the background; search again later.', { n: waiting });
+        results.before(note);
     },
 
     // A description in Chinese (or another non-Latin script) read by the

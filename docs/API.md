@@ -1813,7 +1813,7 @@ Body: `{image_ids, count}`. From the given pictures, choose `count` that differ 
 Compute the CLIP cosine similarity (0.0-1.0) between two stored, embedded images (query params `id_a`, `id_b`).
 
 #### GET /api/similarity/near/{image_id}
-Return the top-K most similar images to one image (highest cosine first, no threshold, ANN-accelerated) — a one-click "find this image's closest matches" action.
+Return the top-K most similar images to one image (highest first, no threshold): a one-click "find this image's closest matches" action. This and `/api/similarity/search/{image_id}` work without the similarity index when the optional `siglip2` model is installed: it answers unless the index holds this picture and more of the library than that model has seen. Its likeness is put on the index's scale, and the answer then has `waiting`: pictures of the library it has not looked at yet.
 
 ### Prompt Lab
 

@@ -588,12 +588,38 @@ test('findDuplicates renders the reason-specific empty message for insufficient_
 // 11. searchByImage error branches — "no embedding" warning vs generic failure.
 // ---------------------------------------------------------------------------
 
-test('searchByImage shows the raw backend detail for a missing embedding and a generic failure message otherwise', async ({ page }) => {
+test('without an index, pictures like one of yours are found by the model that looks at them', async ({ page }) => {
+  await page.route('**/api/similarity/search/**', (route) => route.fulfill({ json: {
+    query_image_id: 1, count: 1, total: 1, has_more: false, offset: 0, limit: 60, waiting: 7,
+    results: [{ id: 2, path: '/tmp/b.png', filename: 'b.png', similarity: 0.94 }],
+  } }))
+  const seen = await page.evaluate(async () => {
+    const S = (window as any).SimilarImages
+    S.isEmbedding = false
+    S.isCheckingEmbeddingStatus = false
+    S.modelStatus = { available: false }
+    S.stats = { total_images: 9, embedded_count: 0, pending_count: 9, unreadable_count: 0, finds_by_looking: true }
+    S.updateActionAvailability()
+    S.refreshWorkflowStatus()
+    const isOff = (id: string) => (document.getElementById(id) as HTMLButtonElement).disabled
+    const buttons = { byPicture: isOff('btn-similar-search'), byText: isOff('btn-similar-search-text'), duplicates: isOff('btn-similar-duplicates') }
+    await S.searchByImage(1)
+    return { buttons, text: document.getElementById('similar-results')?.textContent ?? '', note: document.getElementById('similar-looking-note')?.textContent ?? '' }
+  })
+  expect(seen.buttons).toEqual({ byPicture: false, byText: true, duplicates: true })
+  expect(seen.text).toContain('94.0%')
+  // Seven pictures were not looked at yet: said, not hidden.
+  expect(seen.note).toContain('7')
+  await page.evaluate(() => (window as any).SimilarImages.beginSearchRequest())
+  await expect(page.locator('#similar-looking-note')).toHaveCount(0)
+})
+
+test('searchByImage says what to do for a picture without an index entry and gives a generic failure message otherwise', async ({ page }) => {
   let errorResponse: { status: number; body: unknown } = { status: 500, body: {} }
   await page.route('**/api/similarity/search/**', (route) =>
     route.fulfill({ status: errorResponse.status, contentType: 'application/json', body: JSON.stringify(errorResponse.body) }))
 
-  // "has no embedding yet" -> the empty-state shows the exact backend detail.
+  // "has no embedding yet" -> the empty-state names the button that helps, not the server's English.
   errorResponse = { status: 400, body: { detail: 'Image 999 has no embedding yet' } }
   const noEmbedding = await page.evaluate(async () => {
     const S = (window as any).SimilarImages
@@ -605,8 +631,8 @@ test('searchByImage shows the raw backend detail for a missing embedding and a g
       state: S.searchEmptyMessage,
     }
   })
-  expect(noEmbedding.rendered).toBe('Image 999 has no embedding yet')
-  expect(noEmbedding.state).toBe('Image 999 has no embedding yet')
+  expect(noEmbedding.rendered).toBe(await page.evaluate(() => (window as any).I18n.t('similar.notIndexedYet')))
+  expect(noEmbedding.state).toBe(noEmbedding.rendered)
 
   // A generic (500) failure -> the "Search failed: <server message>" empty-state.
   errorResponse = { status: 500, body: {} }
@@ -810,4 +836,22 @@ test('a finished snapshot while the job is still committing re-reads the counts 
     const ended = events.indexOf('progress:ended')
     return ended >= 0 && events.slice(ended + 1).includes('stats')
   }, { timeout: 10000 }).toBe(true)
+})
+
+test('"Find Similar" on a picture brings the answer into sight, also without an index', async ({ page }) => {
+  await page.route('**/api/similarity/stats**', (route) => route.fulfill({ json: {
+    total_images: 40, embedded_images: 0, embedded_count: 0, pending: 40, pending_count: 40, unreadable_count: 0, coverage: 0, finds_by_looking: true,
+  } }))
+  await page.route('**/api/similarity/model-status**', (route) => route.fulfill({ json: { available: true } }))
+  await page.route('**/api/similarity/progress**', (route) => route.fulfill({ json: { running: false, total: 0, processed: 0 } }))
+  await page.route('**/api/similarity/search/**', (route) => route.fulfill({ json: {
+    query_image_id: 1, count: 30, total: 30, has_more: false, offset: 0, limit: 60, waiting: 0,
+    results: Array.from({ length: 30 }, (_, n) => ({ id: n + 2, path: `/tmp/${n}.png`, filename: `${n}.png`, similarity: 0.9 })),
+  } }))
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await page.waitForFunction(() => typeof (window as any).App?.openSimilarFromImage === 'function')
+  await page.evaluate(() => (window as any).App.openSimilarFromImage(1))
+  await expect(page.locator('#similar-results')).toContainText('90.0%')
+  await expect(page.locator('#similar-results img').first()).toBeInViewport({ ratio: 0.9 })
 })
