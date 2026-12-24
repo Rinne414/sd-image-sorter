@@ -1925,9 +1925,14 @@ html.gallery-comfort-room .filter-sidebar {
 
 /* "No matches" with its longest text (the offer of the model that looks at the
    pictures) fits a 1366 x 768 screen. */
-#gallery-empty-state .empty-state-card:not(.empty-state-onboarding) {
+#gallery-empty-state:not(.empty-state-no-library) .empty-state-card {
     gap: clamp(8px, calc(1.5 * var(--ui-vh)), 16px);
     padding-block: clamp(16px, calc(3 * var(--ui-vh)), 48px);
+}
+
+/* The gap parts the lines here; their own margins came on top of it. */
+#gallery-empty-state:not(.empty-state-no-library) .empty-state-card > :is(.empty-icon, h3, p) {
+    margin-block: 0;
 }
 
 /* No single character left alone on the hint's last line. */
