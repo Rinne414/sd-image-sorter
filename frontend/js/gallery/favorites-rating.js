@@ -41,7 +41,24 @@ Object.assign(window.Gallery, {
             + `<span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></span></button>`;
     },
 
+    /** Shown are the favorites (browse one collection: collections-ui.js). */
+    showsFavorites() {
+        const favorites = window.CollectionsUI?._favoritesId;
+        return favorites != null && Number(window.App?.AppState?.filters?.collectionId) === Number(favorites);
+    },
+
+    /**
+     * Pictures on this page that are no favorite any more. They stay, faded, until the page is
+     * read again: the heart is where it was, and one more click brings the picture back.
+     */
+    leftFavoritesCount() {
+        if (!this.showsFavorites()) return 0;
+        return (window.App.AppState.images || []).filter((image) => !this.favoriteIds.has(Number(image.id))).length;
+    },
+
     _applyFavoriteStateToDom() {
+        document.getElementById('gallery-grid')?.toggleAttribute('data-shows-favorites', this.showsFavorites());
+        if (this.showsFavorites() && !window.App.AppState.isLoading) window.applyGalleryCountLabel?.();
         document.querySelectorAll('#view-gallery .gallery-item[data-id]').forEach((item) => {
             const id = Number(item.dataset.id);
             const btn = item.querySelector('.gallery-item-fav');
@@ -67,6 +84,8 @@ Object.assign(window.Gallery, {
             this._applyFavoriteStateToDom();
             // v3.3.1 FEAT-COLLECTIONS: refresh the sidebar Favorites count.
             window.CollectionsUI?.notifyChanged?.();
+            // The source tabs count what is shown: one favorite more or less here.
+            if (this.showsFavorites()) window.refreshGeneratorTabCounts?.({ force: true });
         } catch (error) {
             // Roll back.
             if (next) this.favoriteIds.delete(id); else this.favoriteIds.add(id);

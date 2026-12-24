@@ -11969,6 +11969,16 @@ html.lang-zh #view-censor .queue-action-btn span {
     color: var(--pink);
 }
 
+/* A favorite has a full heart, here as in the picture viewer; the outline is what a click would make. */
+.gallery-item-fav.is-favorited .icon {
+    fill: currentColor;
+}
+
+/* No favorite any more, on the page of the favorites: it stays until the page is read again. */
+#gallery-grid[data-shows-favorites] .gallery-item:has(.gallery-item-fav:not(.is-favorited)) :is(img, canvas) {
+    opacity: 0.35;
+}
+
 /* Aesthetic score is AI output -> purple, not action-blue. */
 .gallery-item-aesthetic {
     color: var(--purple);

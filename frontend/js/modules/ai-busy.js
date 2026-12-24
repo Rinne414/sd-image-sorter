@@ -117,6 +117,8 @@
         // likely to be the one in the user's way.
         const lead = jobs[0];
         const elapsed = seconds(lead.elapsed_seconds);
+        // For a layout that names the job beside its sign.
+        element.dataset.job = jobName(lead.label);
         const label = document.getElementById('nav-ai-busy-label');
         const stuck = jobs.some((job) => job.stuck === true);
         if (label) {

@@ -330,6 +330,8 @@ async function loadImages(appendMode = false, options = {}) {
             } else {
                 Gallery.setImages(AppState.images);
             }
+            // The page of the favorites fades what is none any more.
+            if (!appendMode) Gallery._applyFavoriteStateToDom();
         }
 
         // Smart Folders v1: additive hook so sidebar facets (pinned preset

@@ -107,6 +107,8 @@
             resume: null,
             dayKey: _todayKey(),
             day: { favorites: 0, loads: 0 },
+            // The pictures behind day.favorites: one taken back does not count.
+            dayFavoriteIds: [],
             lastResumeToastAt: 0,
         };
     }
@@ -133,6 +135,7 @@
                 favorites: Math.max(0, Number(raw.day.favorites) || 0),
                 loads: Math.max(0, Number(raw.day.loads) || 0),
             };
+            state.dayFavoriteIds = Array.isArray(raw.dayFavoriteIds) ? raw.dayFavoriteIds.map(Number) : [];
         }
         state.lastResumeToastAt = Number(raw.lastResumeToastAt) || 0;
         return state;
@@ -470,6 +473,7 @@
         if (state.dayKey !== today) {
             state.dayKey = today;
             state.day = { favorites: 0, loads: 0 };
+            state.dayFavoriteIds = [];
         }
         const n = Math.max(0, Number(amount) || 0);
         if (field === 'favorites') state.day.favorites += n || 1;
@@ -750,8 +754,19 @@
         _refreshRibbon();
     }
 
-    function onFavoriteToggled() {
-        bumpDay('favorites', 1);
+    /** One more favorite today, or one of today's taken back. */
+    function onFavoriteToggled(imageId) {
+        const isFavorite = Boolean(window.Gallery?.isFavorited?.(imageId));
+        const state = _read();
+        const ids = state.dayKey === _todayKey() ? state.dayFavoriteIds : [];
+        if (isFavorite === ids.includes(imageId)) return;
+        if (isFavorite) {
+            bumpDay('favorites', 1);
+            _write({ ..._read(), dayFavoriteIds: [...ids, imageId] });
+            return;
+        }
+        _write({ ...state, day: { ...state.day, favorites: Math.max(0, state.day.favorites - 1) }, dayFavoriteIds: ids.filter((id) => id !== imageId) });
+        _refreshRibbon();
     }
 
     function _isGalleryActive() {
@@ -782,8 +797,8 @@
             const fav = e.target.closest?.('.gallery-item-fav');
             if (!fav) return;
             if (!e.target.closest?.('#gallery-grid, #gallery-closest')) return;
-            // Count optimistic intent; exact on/off not required for comfort stats.
-            setTimeout(onFavoriteToggled, 0);
+            // The heart shows the new state at once, before the server has answered.
+            setTimeout(() => onFavoriteToggled(Number(fav.dataset.favId)), 0);
         }, true);
 
         // Wrap switchView (classic global) so leaving/entering gallery stays cozy.

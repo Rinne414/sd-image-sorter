@@ -353,6 +353,7 @@ async function handleManualScanProgress(progress, retryCount, scheduleNext, iden
             AppState.galleryNeedsRefresh = true;
             AppState.gallerySuppressNextAutoLoadMore = true;
         }
+        countLibraryDuringImport();
     }
 
     if (SCAN_TERMINAL_STATUSES.has(progress.status)) {

@@ -269,7 +269,9 @@ function initBootListenersShell() {
 
     // Modal backdrops
     $$('.modal-backdrop').forEach(backdrop => {
-        backdrop.addEventListener('click', () => {
+        backdrop.addEventListener('click', (event) => {
+            // The second half of the double click that opened this window: it lands here and would close it again.
+            if (event.detail > 1) return;
             const modal = backdrop.parentElement;
             // For tag-modal, use cancelTagging logic to minimize to background
             if (modal && modal.id === 'tag-modal') {

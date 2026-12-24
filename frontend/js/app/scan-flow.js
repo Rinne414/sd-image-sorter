@@ -361,6 +361,27 @@ function _refreshScanDrivenViews(force = false, options = {}) {
     window.LibraryWorkspace?.refreshFromServer?.();
 }
 
+// The first pictures of an import stay as they are until it is over, but the numbers of the library
+// (its name, the folders, what is still to be read) follow it.
+const IMPORT_COUNT_EVERY_MS = 4000;
+let _importCountNextAt = 0;
+let _isCountingImport = false;
+
+async function countLibraryDuringImport() {
+    if (_isCountingImport || Date.now() < _importCountNextAt) return;
+    _isCountingImport = true;
+    const startedAt = Date.now();
+    try {
+        await Promise.all([loadStats(), window.FolderTreeUI?.refresh?.(), window.LibraryWorkspace?.refreshFromServer?.()]);
+    } catch (error) {
+        Logger.warn('The library could not be counted during the import', { message: error.message });
+    } finally {
+        _isCountingImport = false;
+        // A very large library takes longer to count: the import keeps most of the time.
+        _importCountNextAt = Date.now() + Math.max(IMPORT_COUNT_EVERY_MS, (Date.now() - startedAt) * 10);
+    }
+}
+
 function getScanProgressMetrics(progress) {
     const processed = Number(progress?.processed ?? progress?.current ?? 0);
     const total = Number(progress?.total || 0);

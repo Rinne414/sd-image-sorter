@@ -182,7 +182,7 @@ function _galleryCountText() {
     const total = AppState.pagination.total;
     // Pictures that match every typed word, listed under the exact results.
     const everyWord = window.GalleryClosest?.everyWord() || 0;
-    if (typeof total === 'number' && total >= 0) return String(total + everyWord);
+    if (typeof total === 'number' && total >= 0) return String(total + everyWord - (window.Gallery?.leftFavoritesCount?.() || 0));
     return String(AppState.images.length + everyWord) + (AppState.pagination.hasMore ? '+' : '');
 }
 

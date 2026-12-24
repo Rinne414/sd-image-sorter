@@ -25,6 +25,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **忙碌提示说人话**：AI 在忙时，顶部的提示和“现在不能跑”的消息以前写的是日志里的代号（“clip-text-inference 正在占用 AI 运行时”），现在写清楚在做什么（“AI 正忙：按文字找图”）。刚打开程序时检查模型文件的那一下，不再显示成有任务在跑。
 - **Messages without the insides of the program**: where a model or LoRA was found, what tagging adjusts while it runs and why a model cannot be used read like log lines ("Active subgraph fallback", "Adaptive runtime is active"). They say it in plain words now. In Chinese the program has one name everywhere.
   - **提示里不再有程序内部的话**：模型和 LoRA 是在哪里找到的、打标时自动调整了什么、模型为什么用不了，以前像日志（“活动子图回退”“自适应运行时”），现在都写成普通的话。中文里程序自己也只有一个叫法。
+- **A double click on a thumbnail opens the picture**: it opened it and closed it again, because the second click landed beside the window that had just appeared.
+  - **双击缩略图能打开大图了**：以前会打开又马上关掉，因为第二下正好点在刚出现的窗口旁边。
+- **The page of the favorites counts right**: after a heart was taken back, the number over the pictures, the source tabs and the sidebar said three different things, and the daily line counted one more favorite. Every number follows now, and the picture stays there faded until the page is read again, so one more click brings it back. A favorite has a full heart on the thumbnail too.
+  - **收藏页的数字对得上了**：取消一颗爱心后，图片上方、来源标签和侧栏的数字以前各说各的，“今日收藏”还会多算一张。现在每个数字都跟着变；那张图会变淡留在原处，再点一下就回来。缩略图上收藏过的爱心也是实心的。
+- **The numbers of the library follow an import**: during a long import the header, the folders and the line about pictures still to be read stayed at their first values until everything was done.
+  - **导入时图库的数字会跟着变**：以前导入很多图时，图库总数、文件夹和“待读取”那一行会停在最开始的数字，直到全部结束。
 - **Batch tag editor shows what will change**: the preview was raw data. It is a sentence now ("10 of 613 images would change") with the first five pictures beside it, the old tag struck out and the new one in green. The window says whether it works on the whole library, on what is filtered now or on the selected pictures, with their number, and a run that would change nothing cannot be applied.
   - **批量改标签先看得到会改什么**：以前预览是一段原始数据。现在是一句话（“613 张图里会改 10 张”），下面列出前五张图，旧标签划掉、新标签用绿色显示。窗口会写明是对整个图库、现在筛出来的图还是选中的图，以及一共几张；没有东西要改时不能按应用。
 - **Comparing two pictures, large**: "Compare these two" shows both as large as the window allows. A click or the wheel enlarges both at the same place, also with the keyboard, and each picture can be kept or opened from there. Long lists of differences are cut to the first ones, with a button for the rest.
