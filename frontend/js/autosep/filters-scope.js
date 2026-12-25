@@ -125,7 +125,8 @@ function getAutoSepScopeStatus() {
     const gallerySignature = getAutoSepFilterSignature(galleryFilters || {});
     const lastSyncedAt = AutoSepState.scopeMeta?.lastSyncedAt || null;
     const lastSyncedLabel = formatAutoSepScopeTime(lastSyncedAt);
-    const matchesGallery = savedSignature === gallerySignature;
+    const matchesGallery = savedSignature === gallerySignature
+        || window.GalleryScope.isTaken(AutoSepState.scopeMeta?.taken, gallerySignature, savedSignature);
     const isAcknowledged = Boolean(
         gallerySignature &&
         AutoSepState.scopeMeta?.acknowledgedGallerySignature === gallerySignature
@@ -165,6 +166,7 @@ function syncAutoSepFiltersFromGallery(options = {}) {
     updateAutoSepSummary();
     invalidateAutoSepPreview();
     renderAutoSepConfigControls();
+    void followAutoSepClosest();
 
     if (toastKey) {
         window.App?.showToast?.(
@@ -174,6 +176,19 @@ function syncAutoSepFiltersFromGallery(options = {}) {
             'success'
         );
     }
+}
+
+/** A search in everyday words: the pictures the Gallery found for it, not only the exact ones. */
+async function followAutoSepClosest() {
+    const taken = await window.GalleryScope.follow({
+        now: () => getAutoSepFilterSignature(getAutoSepFilters()),
+        use: setAutoSepFilters,
+    });
+    if (!taken) return;
+    AutoSepState.scopeMeta = { ...AutoSepState.scopeMeta, taken };
+    saveAutoSepScopeMeta();
+    updateAutoSepSummary();
+    invalidateAutoSepPreview();
 }
 
 function keepAutoSepSavedScope() {

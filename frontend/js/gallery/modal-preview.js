@@ -626,7 +626,7 @@ ${String(value)}`)
         this._extractColorDistribution($('#modal-image'));
     },
 
-    /** The neighbour in the page's order: the results, their next page once the loaded ones end, then the closest pictures. */
+    /** The neighbour in the page's order: the results, then the closest pictures; of both the next ones once the loaded ones end. */
     async openAdjacentPreview(direction) {
         const from = this._currentPreviewId;
         if (this.currentPreviewIndex < 0) return;
@@ -638,6 +638,7 @@ ${String(value)}`)
         };
         if (direction > 0 && !neighbour()) {
             await window.loadMoreImages?.();
+            if (!neighbour()) await window.GalleryClosest?.more();
             if (this._currentPreviewId !== from) return;
         }
         const next = neighbour();

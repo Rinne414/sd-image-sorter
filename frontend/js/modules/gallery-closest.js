@@ -234,6 +234,19 @@
         app().showToast?.(tr('closest.failed', 'Could not look for the closest pictures: {reason}', { reason }), 'error');
     }
 
+    /** Whether the answer names pictures that are not on the page yet. */
+    function hasMore() {
+        return stateNow() === 'found' && !found.ended && found.pictures.length < found.answer.image_ids.length;
+    }
+
+    /** The next ones, also for the large view when it comes to the last one. Resolves once they are on the page. */
+    let growing = null;
+    function more() {
+        if (!hasMore()) return Promise.resolve();
+        growing ||= showMore().finally(() => { growing = null; });
+        return growing;
+    }
+
     async function showMore() {
         const button = byId('gallery-closest-more');
         const asked = current();
@@ -335,7 +348,7 @@
     }
 
     function drawFound(exact, grown) {
-        const { answer, pictures, ended } = found;
+        const { answer, pictures } = found;
         const all = answer.complete;
         if (mode !== app().AppState.viewMode) dropLists();
         mode = app().AppState.viewMode;
@@ -350,7 +363,7 @@
         some.textContent = answer.looking?.took_part
             ? tr('closest.someLooked', 'Some of the words, or a picture that looks like them, the closest first')
             : tr('closest.some', 'Some of the words, the closest first');
-        drawButtons(exact, all, !ended && pictures.length < answer.image_ids.length);
+        drawButtons(exact, all, hasMore());
         follow();
     }
 
@@ -621,7 +634,7 @@
     function wire() {
         const main = byId('gallery-grid');
         if (!main || !byId('gallery-closest')) return;
-        byId('gallery-closest-more').addEventListener('click', showMore);
+        byId('gallery-closest-more').addEventListener('click', more);
         byId('gallery-closest-open').addEventListener('click', openAsSet);
         byId('gallery-closest-retry').addEventListener('click', refresh);
         byId('gallery-sight-btn').addEventListener('click', pressSight);
@@ -637,6 +650,8 @@
 
     global.GalleryClosest = Object.freeze({
         pictures,
+        hasMore,
+        more,
         find: (id) => pictures().find((picture) => Number(picture.id) === Number(id)) || null,
         everyWord,
         everyWordBySource,

@@ -330,7 +330,8 @@ function getManualSortScopeStatus() {
     const gallerySignature = getManualSortScopeSignature(galleryFilters || {});
     const lastSyncedAt = ManualSortState.scopeMeta?.lastSyncedAt || null;
     const lastSyncedLabel = formatManualSortScopeTime(lastSyncedAt);
-    const matchesGallery = savedSignature === gallerySignature;
+    const matchesGallery = savedSignature === gallerySignature
+        || window.GalleryScope.isTaken(ManualSortState.scopeMeta?.taken, gallerySignature, savedSignature);
     const isAcknowledged = Boolean(
         gallerySignature &&
         ManualSortState.scopeMeta?.acknowledgedGallerySignature === gallerySignature
@@ -401,6 +402,7 @@ function syncManualSortFiltersFromGallery(options = {}) {
     setManualSortFilters(getCurrentGalleryManualSortFilters());
     markManualSortScopeSyncedFromGallery();
     updateManualSortFilterSummary();
+    void followManualSortClosest();
 
     if (toastKey) {
         window.App?.showToast?.(
@@ -410,6 +412,18 @@ function syncManualSortFiltersFromGallery(options = {}) {
             'success'
         );
     }
+}
+
+/** A search in everyday words: the pictures the Gallery found for it, not only the exact ones. */
+async function followManualSortClosest() {
+    const taken = await window.GalleryScope.follow({
+        now: () => getManualSortScopeSignature(getManualSortFilters()),
+        use: setManualSortFilters,
+    });
+    if (!taken) return;
+    ManualSortState.scopeMeta = { ...ManualSortState.scopeMeta, taken };
+    saveManualSortScopeMeta();
+    updateManualSortFilterSummary();
 }
 
 function keepManualSortSavedScope() {

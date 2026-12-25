@@ -25,7 +25,7 @@
         if (!isSet(id)) return '';
         const { _collections: known = [], _favoritesId: favorites } = window.CollectionsUI || {};
         if (favorites && Number(id) === Number(favorites)) return t('collections.favorites');
-        return window.GalleryPin?.titleOf(id) || known.find((each) => Number(each.id) === Number(id))?.name || t('manual.summarySetCollection');
+        return window.GalleryPin?.titleOf(id) || window.GalleryScope?.nameOf(id) || known.find((each) => Number(each.id) === Number(id))?.name || t('manual.summarySetCollection');
     }
 
     function colors(filters) {

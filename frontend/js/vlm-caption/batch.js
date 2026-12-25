@@ -28,7 +28,7 @@ Object.assign(window.VLMCaption, {
         try {
             const batchTarget = Array.isArray(imageIdsOverride)
                 ? this._buildImageIdsBatchTarget(imageIdsOverride)
-                : this._getBatchTarget();
+                : await this._withClosest(this._getBatchTarget());
             if (batchTarget?.blockedReason) {
                 this._showBatchUI(false, { keepPanel: true });
                 this._showStatus('vlm-batch-status', batchTarget.blockedReason, 'warning');
@@ -271,6 +271,15 @@ Object.assign(window.VLMCaption, {
             count: normalized.length,
             payload: { image_ids: normalized },
         };
+    },
+
+    /** Nothing picked after a search in everyday words: the pictures the Gallery found for it, not only the exact ones. */
+    async _withClosest(target) {
+        const isSelection = Boolean(target?.payload?.selection_token || target?.payload?.image_ids?.length)
+            || window.AppFilterAccess?.getSelectionState?.()?.scope === 'filtered';
+        if (target?.blockedReason || isSelection) return target;
+        const found = await window.GalleryScope.withClosest();
+        return found ? { count: found.count, payload: { filters: window.App.buildSelectionFilterRequest(found.filters) } } : target;
     },
 
     _getBatchTarget() {

@@ -1049,7 +1049,7 @@
     }
 
     async function applyGalleryFilters() {
-        const filters = window.App?.AppState?.filters || createFilterState();
+        const filters = window.App?.AppState?.filters ? await window.GalleryScope.filters() : createFilterState();
         const buildContract = window.App?.buildAdvancedFilterContract;
         state.advancedFilters = typeof buildContract === 'function'
             ? buildContract(filters)

@@ -305,20 +305,28 @@ function selectNamedResults(ids, filterKey) {
 
 /**
  * All results of a search by words: the exact ones and, under them, the pictures
- * that match every word too. False when there are none of the latter; then the
- * filters alone say what "all" is.
+ * that match every word too. null when there are none of the latter; then the
+ * filters alone say what "all" is. `isOver`: another search began meanwhile, its
+ * results are not the ones asked for.
  */
-async function selectEveryWordMatches({ inverted = false } = {}) {
+async function everyWordMatches() {
     await window.GalleryClosest?.answered();
     const closest = window.GalleryClosest?.everyWordIds() || [];
-    if (!closest.length) return false;
+    if (!closest.length) return null;
     const filterPayload = buildSelectionFilterRequest();
     const filterKey = JSON.stringify(filterPayload);
     const exact = await everyExactResultId(filterPayload);
-    // Another search began meanwhile: its results are not the ones asked for.
-    if (getSelectionFilterCacheKey(AppState.filters) !== filterKey) return true;
+    const isOver = getSelectionFilterCacheKey(AppState.filters) !== filterKey;
+    return { ids: [...new Set([...exact, ...closest])], exact, filterKey, isOver };
+}
 
-    const all = [...new Set([...exact, ...closest])];
+/** Selects them; false when the filters alone say what "all" is. */
+async function selectEveryWordMatches({ inverted = false } = {}) {
+    const matches = await everyWordMatches();
+    if (!matches) return false;
+    const { ids: all, exact, filterKey, isOver } = matches;
+    if (isOver) return true;
+
     const named = new Set([...AppState.selectedIds].map(Number));
     // Held as a token, the selection names the exact results that were left out.
     const picked = AppState.selectionToken ? new Set(exact.filter((id) => !named.has(id))) : named;

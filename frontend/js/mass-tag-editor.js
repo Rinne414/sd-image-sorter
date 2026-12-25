@@ -309,7 +309,7 @@
             };
             try {
                 const [left, all] = await Promise.all([
-                    window.App.API.countImages(window.AppFilterStore?.getState?.() || {}),
+                    window.GalleryScope.filters().then((filters) => window.App.API.countImages(filters)),
                     window.App.API.countImages({}),
                 ]);
                 if (asked !== this.scopeEpoch) return;
@@ -383,7 +383,7 @@
             // Filter scope: create a stateless token and let the bulk-tag
             // backend consume it in DB chunks. Do not expand it in the browser.
             try {
-                const tokenBody = this._buildSelectionTokenBody();
+                const tokenBody = this._buildSelectionTokenBody(await window.GalleryScope.filters());
                 const tokenResp = await (window.apiFetch || fetch)("/api/images/selection-token", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -420,8 +420,7 @@
         },
 
         /** Build the request body for /api/images/selection-token from current filter state. */
-        _buildSelectionTokenBody() {
-            const filters = window.AppFilterStore?.getState?.() || {};
+        _buildSelectionTokenBody(filters = window.AppFilterStore?.getState?.() || {}) {
             const request = window.App?.buildSelectionFilterRequest
                 ? window.App.buildSelectionFilterRequest(filters)
                 : {

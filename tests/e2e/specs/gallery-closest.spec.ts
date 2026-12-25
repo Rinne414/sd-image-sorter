@@ -326,6 +326,12 @@ test('the big preview and the arrow keys walk through the closest pictures in th
   // From the last picture with every word to the first with some of them.
   await page.keyboard.press('ArrowRight')
   await expect.poll(opened).toBe(ids[3])
+  // The last one on the page is not the last one there is.
+  await page.evaluate((id) => (window as any).Gallery.openPreview(id), ids[59])
+  await expect.poll(opened).toBe(ids[59])
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(async () => (await closest(page)).length).toBeGreaterThan(60)
+  await expect.poll(opened).toBe(await page.evaluate(() => (window as any).GalleryClosest.pictures()[60].id))
   await page.keyboard.press('Escape')
 
   await cards(page).nth(2).focus()
