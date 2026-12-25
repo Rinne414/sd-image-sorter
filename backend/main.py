@@ -789,6 +789,8 @@ if __name__ == "__main__":
             access_log=LOG_ACCESS_ENABLED,
             log_level=LOG_LEVEL.lower(),
             timeout_graceful_shutdown=5,
+            # With uvicorn's 5 seconds a connection was sometimes closed in the moment the next request came over it.
+            timeout_keep_alive=75,
         )
     )
     app_lifecycle.attach_server(server)
