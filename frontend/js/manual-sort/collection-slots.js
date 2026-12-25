@@ -60,7 +60,8 @@ function populateManualSortCollectionSelects() {
     if (!selects.length) return;
     const placeholder = manualSortText('manual.collectChoose', 'Choose a collection…', '选择一个收藏夹…');
     const options = (ManualSortState.collectionsCache || [])
-        .map((c) => `<option value="${c.id}">${escapeHtml(collectionNameOf(c))}</option>`)
+        // Its name is a word of the program, so it changes with the language.
+        .map((c) => `<option value="${c.id}"${c.isFavorites ? ' data-i18n="manual.bracketWinnerFav"' : ''}>${escapeHtml(collectionNameOf(c))}</option>`)
         .join('');
     selects.forEach((select) => {
         const key = select.dataset.key;

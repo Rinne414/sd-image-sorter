@@ -190,6 +190,16 @@ test('after a change of language no page keeps the old one', async ({ page }) =>
     return [...found]
   })
 
+  // The list of favorites is there once a picture was a favorite; its name is the program's own.
+  await page.route('**/api/collections', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue()
+    const reply = await route.fetch()
+    const body = await reply.json()
+    const isThere = body.collections.some(({ slug }: { slug: string }) => slug === 'favorites')
+    if (!isThere) body.collections.push({ id: 987654, name: 'Favorites', slug: 'favorites', parent_id: null, item_count: 1 })
+    await route.fulfill({ response: reply, json: body })
+  })
+
   // Names the user gave (libraries, collections) are Chinese in either language.
   await open(page)
   await lookAtEveryPage()
