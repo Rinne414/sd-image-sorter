@@ -459,6 +459,8 @@ function toggleShowChanges(options = {}) {
                 CensorState.largeDiffConfirmed = true;
                 toggleShowChanges({ largeConfirmed: true });
             },
+            undefined,
+            { okKey: 'answer.compare', tone: 'primary' }
         );
         return;
     }

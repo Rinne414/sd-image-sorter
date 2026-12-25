@@ -190,7 +190,9 @@ function renderDiskUsage(data) {
             showConfirm(
                 appT('disk.cleanUnknownConfirmTitle', 'Clean cache with unknown size?'),
                 appT('disk.cleanUnknownConfirmBody', 'The app could not fully scan the size for: {items}. Clean anyway? Only selected app-owned caches will be emptied; images.db, settings, models, and original images are not deleted.', { items: names }),
-                runClean
+                runClean,
+                undefined,
+                { okKey: 'answer.cleanAnyway' }
             );
             return;
         }

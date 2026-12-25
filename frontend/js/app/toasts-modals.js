@@ -645,12 +645,14 @@ function closeFilterModal() {
 // backdrop, Escape, a newer question replacing this one). A dangerous question
 // (the default: removing, deleting, overwriting) has the red button and starts
 // on Cancel, so a stray Enter keeps things as they are; any other question
-// starts on OK, so Enter says yes.
-function confirmAsync({ title = '', message = '', danger = true } = {}) {
+// starts on OK, so Enter says yes. okKey / okLabel: the words of the button, as in showConfirm.
+function confirmAsync({ title = '', message = '', danger = true, okKey = '', okLabel = '' } = {}) {
     return new Promise((resolve) => {
         showConfirm(title, message, () => resolve(true), () => resolve(false), {
             tone: danger ? 'danger' : 'primary',
             focusOk: !danger,
+            okKey,
+            okLabel,
         });
     });
 }

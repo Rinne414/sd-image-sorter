@@ -161,7 +161,7 @@
                     const title = this._t('mediaCensor.videoInstallTitle', 'Install video support?');
                     const message = this._t('mediaCensor.videoInstallMessage',
                         'Videos need video support (about {mb} MB). It is one download that also lets the gallery play and read videos. The censoring starts by itself when it is installed.', { mb });
-                    window.App.showConfirm(title, message, () => resolve(true), () => resolve(false), { tone: 'primary' });
+                    window.App.showConfirm(title, message, () => resolve(true), () => resolve(false), { tone: 'primary', okKey: 'answer.install' });
                 });
                 if (!confirmed) return false;
                 await support.install();

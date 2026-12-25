@@ -220,7 +220,9 @@ Object.assign(window.PromptLab, {
                         'error'
                     );
                 }
-            }
+            },
+            undefined,
+            { okKey: 'common.delete' }
         );
     },
 

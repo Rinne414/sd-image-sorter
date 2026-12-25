@@ -221,7 +221,7 @@ Object.assign(window.VLMCaption, {
         });
         const runDelete = () => { void this.deleteModel(normalized, trigger); };
 
-        window.App.showConfirm(title, message, runDelete);
+        window.App.showConfirm(title, message, runDelete, undefined, { okKey: 'common.delete' });
     },
 
     async deleteModel(modelName, trigger = null) {

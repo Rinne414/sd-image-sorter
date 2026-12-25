@@ -739,6 +739,7 @@
                 'Delete library “{name}”? Its indexed images, collections and dataset projects are removed. Files on disk are kept. Other libraries are not affected.',
                 { name: name || id },
             ),
+            okKey: 'common.delete',
         });
         if (!ok) return;
         closeMenu();

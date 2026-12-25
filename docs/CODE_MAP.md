@@ -179,7 +179,7 @@ Packages:
 - `assistant/`: 4 modules; The built-in assistant: a chat panel that works the program for the user. (tests: `test_assistant_own_page.py`, `test_assistant_runs.py`)
 - `metadata_parser/`: 10 modules; Metadata parser for Stable Diffusion generated images. (tests: `test_metadata_parser.py`, `test_metadata_parser_comfyui_enhanced.py`, `test_metadata_parser_comparison_ladder.py` and 7 more)
 - `migrations/`: 63 modules; SQLite migration loader for numbered migration files.
-- `tag_vocab/`: 6 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
+- `tag_vocab/`: 7 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
 - `utils/`: 9 modules
 - `vlm_providers/`: 10 modules; VLM (Vision Language Model) provider system for natural language image captioning.
 
@@ -1059,7 +1059,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 573 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 574 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 265 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.

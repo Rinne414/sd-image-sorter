@@ -233,7 +233,7 @@
                 doClear();
                 return;
             }
-            window.App.showConfirm(title, msg, doClear);
+            window.App.showConfirm(title, msg, doClear, undefined, { okKey: 'answer.clear' });
         },
 
         // v3.4.4 fix #4: tiny "✓ preview updated" cue so users see the

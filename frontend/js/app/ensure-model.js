@@ -64,7 +64,7 @@ function featureInstallT(key, fallback, params) {
 
 function featureInstallConfirm(title, message) {
     return new Promise((resolve) => {
-        showConfirm(title, message, () => resolve(true), () => resolve(false), { tone: 'primary' });
+        showConfirm(title, message, () => resolve(true), () => resolve(false), { tone: 'primary', okKey: 'answer.download' });
     });
 }
 

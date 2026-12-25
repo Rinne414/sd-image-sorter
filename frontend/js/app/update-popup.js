@@ -129,7 +129,8 @@ function _confirmInstallWhileBusy(jobs) {
                 { jobs: list }
             ),
             () => resolve(true),
-            () => resolve(false)
+            () => resolve(false),
+            { okKey: 'answer.installAnyway' }
         );
     });
 }
@@ -376,7 +377,9 @@ async function _showUpdatePopup(anchorBtn) {
             showConfirm(
                 appT('update.confirmTitle', 'Install Update'),
                 buildUpdateConfirmMessage(AppState.update.status),
-                () => { void applyAppUpdate(AppState.update.status); }
+                () => { void applyAppUpdate(AppState.update.status); },
+                undefined,
+                { okKey: 'answer.install', tone: 'primary' }
             );
         } else if (action === 'check') {
             target.disabled = true;

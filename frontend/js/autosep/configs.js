@@ -214,7 +214,9 @@ function deleteSelectedAutoSepConfig() {
                 I18n.format(tKey('autosep.configDeleted', 'Deleted config "{name}"', '已删除配置“{name}”'), { name: config.name }),
                 'info'
             );
-        }
+        },
+        undefined,
+        { okKey: 'common.delete' }
     );
 }
 

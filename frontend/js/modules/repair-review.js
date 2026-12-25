@@ -142,7 +142,9 @@
                 a.showConfirm(
                     t('repairReview.pixelMismatchConfirmTitle', 'Relink a record whose pixels differ?'),
                     t('repairReview.pixelMismatchConfirmBody', 'The chosen record remembers different pixels than the found file. It may be another picture, or its fingerprint may be out of date. Relink it anyway?'),
-                    proceed
+                    proceed,
+                    undefined,
+                    { okKey: 'answer.relink' }
                 );
             } else {
                 proceed();
@@ -157,7 +159,9 @@
                 a.showConfirm(
                     t('repairReview.mergeConfirmTitle', 'Remove the other records?'),
                     t('repairReview.mergeConfirmBody', 'The chosen record is relinked to the found file; the OTHER candidate records are removed from the gallery (their tags and ratings are lost). Files on disk are not touched.'),
-                    doMerge
+                    doMerge,
+                    undefined,
+                    { okKey: 'common.remove' }
                 );
             } else {
                 doMerge();

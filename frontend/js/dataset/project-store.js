@@ -455,13 +455,13 @@
             this._saveSession();
         },
 
-        _confirmProjectAction(title, message) {
+        _confirmProjectAction(title, message, okKey) {
             return new Promise((resolve, reject) => {
                 if (typeof window.App?.showConfirm !== 'function') {
                     reject(new Error('The application confirmation dialog is unavailable.'));
                     return;
                 }
-                window.App.showConfirm(title, message, () => resolve(true), () => resolve(false));
+                window.App.showConfirm(title, message, () => resolve(true), () => resolve(false), { okKey });
             });
         },
 
@@ -906,6 +906,7 @@
                         'Loading this project will replace the current browser draft containing {details}. Continue?',
                         { details },
                     ),
+                    'answer.replace',
                 );
                 if (!confirmed) {
                     const selector = document.getElementById('dataset-project-selector');
@@ -929,6 +930,7 @@
                         'Switching drafts will replace the current browser draft containing {details}. Continue?',
                         { details },
                     ),
+                    'answer.replace',
                 );
                 if (!confirmed) {
                     const selector = document.getElementById('dataset-project-selector');
@@ -1091,6 +1093,7 @@
                     'Archive "{name}"? You can restore it later.',
                     { name: active.name },
                 ),
+                'dataset.projectArchive',
             );
             if (!confirmed) return;
             await this._mutateProjectStatus('archive', active);
@@ -1137,6 +1140,7 @@
                     'Delete project "{name}" for good? Your library and image files are not affected.',
                     { name: active.name },
                 ),
+                'common.delete',
             );
             if (!confirmed) return;
             this._projectBusy = true;

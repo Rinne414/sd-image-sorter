@@ -321,7 +321,8 @@ async function handleManualSortPresetSave() {
                 manualSortText('manual.presetOverwriteTitle', 'Replace Preset', '覆盖预设'),
                 formatManualSortI18n('manual.presetOverwrite', 'A preset named "{name}" already exists. Replace it?', { name }),
                 () => resolve(true),
-                () => resolve(false)
+                () => resolve(false),
+                { okKey: 'answer.replace' }
             );
         });
         if (!ok) return;
@@ -359,7 +360,8 @@ async function handleManualSortPresetDelete() {
             manualSortText('manual.presetDeleteTitle', 'Delete Preset', '删除预设'),
             formatManualSortI18n('manual.presetDeleteConfirm', 'Delete the preset "{name}"? This cannot be undone.', { name }),
             () => resolve(true),
-            () => resolve(false)
+            () => resolve(false),
+            { okKey: 'common.delete' }
         );
     });
     if (!ok) return;
@@ -484,7 +486,8 @@ function confirmForeignLibrarySortSession(session) {
             manualSortText('manual.foreignLibraryTitle', 'Resume a sort from another library?', '继续另一个图库的整理？'),
             body,
             () => resolve(true),
-            () => resolve(false)
+            () => resolve(false),
+            { okKey: 'answer.goOn', tone: 'primary' }
         );
     });
 }

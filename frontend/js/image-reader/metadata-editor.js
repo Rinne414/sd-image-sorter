@@ -158,7 +158,7 @@ Object.assign(window.ImageReader, {
                 '{path} already exists, or it is the image you are editing. Replace it?',
                 { path: outputPath },
             );
-            window.App.showConfirm(title, message, () => this._saveEditedMetadata(true));
+            window.App.showConfirm(title, message, () => this._saveEditedMetadata(true), undefined, { okKey: 'answer.replace' });
         },
 
         _markGalleryRefreshForIndexedOverwrite(savedOutputPath, originalSourcePath = this._currentOriginalSourcePath) {

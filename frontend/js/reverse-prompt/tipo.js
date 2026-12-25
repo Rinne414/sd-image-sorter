@@ -168,6 +168,8 @@ Object.assign(window.ReversePrompt, {
                     '这个 TIPO 模型还没有下载。首次运行会把约 {size} 的文件下载到你的数据文件夹，下载完成之前不会有任何结果。现在下载吗？',
                     { size }
                 ),
+                danger: false,
+                okKey: 'answer.download',
             });
             if (!confirmed) return;
         }

@@ -75,7 +75,7 @@
         const msg = this._t('dataset.confirmRemoveSelected',
             'Remove {count} selected images from the dataset? Original files are not affected.',
             { count: selected.length });
-        if (!(await window.App.confirmAsync({ message: msg }))) return;
+        if (!(await window.App.confirmAsync({ message: msg, okKey: 'common.remove' }))) return;
 
         this._supersedeCaptionFetch?.();
         const removeSet = new Set(selected);

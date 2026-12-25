@@ -869,6 +869,7 @@
                     'Restore version {revision} as a new version?',
                     { revision: revisionId },
                 ),
+                'answer.restore',
             );
             if (!confirmed) return;
             const draftSignature = this._annotationDraftSignature(id);

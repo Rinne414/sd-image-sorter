@@ -39,7 +39,9 @@ async function requestCoreRuntimeRebuild() {
                 }
                 showToast(formatUserError(error, appT('disk.rebuildFailed', 'Failed to schedule runtime rebuild')), 'error');
             }
-        }
+        },
+        undefined,
+        { okKey: 'answer.rebuild' }
     );
 }
 
@@ -409,7 +411,7 @@ function resetAllSettingsInteractive() {
             window.location.reload();
         },
         null,
-        { tone: 'primary' },
+        { tone: 'primary', okKey: 'answer.resetAll' },
     );
 }
 

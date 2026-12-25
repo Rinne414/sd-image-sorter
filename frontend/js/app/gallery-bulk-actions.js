@@ -545,7 +545,7 @@ async function moveOrCopyGalleryImages(imageIds, operation = 'move', options = {
                 'error'
             );
         }
-    });
+    }, undefined, normalizedOperation === 'copy' ? { okKey: 'answer.copy', tone: 'primary' } : { okKey: 'answer.move' });
 }
 
 // The three background bars below all poll a job that `cancel` can strand in

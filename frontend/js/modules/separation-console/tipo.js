@@ -70,6 +70,8 @@ Object.assign(SeparationConsole, {
                 const confirmed = await window.App.confirmAsync({
                     title: sepconT('Download TIPO?', '下载 TIPO？'),
                     message,
+                    danger: false,
+                    okKey: 'answer.download',
                 });
                 if (!confirmed) {
                     panel.hidden = true;

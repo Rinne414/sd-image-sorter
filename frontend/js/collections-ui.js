@@ -361,7 +361,7 @@
                     toast(t('collections.deleteFailed', 'Failed to delete collection'), 'error');
                 }
             };
-            app.showConfirm(t('collections.delete', 'Delete collection'), confirmMessage, runDelete);
+            app.showConfirm(t('collections.delete', 'Delete collection'), confirmMessage, runDelete, undefined, { okKey: 'common.delete' });
         },
 
         async openAddToCollectionPicker(imageIds, options = {}) {

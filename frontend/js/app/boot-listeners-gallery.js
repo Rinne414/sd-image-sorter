@@ -416,32 +416,32 @@ function initBootListenersGallery() {
                 return;
             }
 
-            // Ask user about overwrite preference using custom modal
+            const replace = document.createElement('input');
+            replace.type = 'checkbox';
+            replace.id = 'tag-import-replace';
+            const choice = document.createElement('label');
+            choice.className = 'confirm-choice';
+            const words = document.createElement('span');
+            words.dataset.i18n = 'tag.importReplace';
+            words.textContent = appT('tag.importReplace', 'Also replace the tags of images that already have some');
+            choice.append(replace, words);
             showConfirm(
-                appT('tag.importTitle', 'Import Tags'),
-                appT(
-                    'tag.importMessage',
-                    'Found {count} images in the file.\n\nOverwrite existing tags?\nOK = overwrite existing tags\nCancel = keep existing tags',
-                    { count: data.images.length }
-                ),
+                appT('tag.importTitle', 'Import tags?'),
+                appT('tag.importMessage', 'Images in the file: {count}. Images that already have tags keep theirs.', { count: data.images.length }),
                 async () => {
-                    // Overwrite = true
-                    const result = await API.importTags(data.images, true);
-                    showToast(appT('tag.importSuccess', 'Imported tags for {imported} images ({skipped} skipped)', {
-                        imported: result.imported,
-                        skipped: result.skipped,
-                    }), 'success');
-                    loadImages(false, { keepPosition: true });
+                    try {
+                        const result = await API.importTags(data.images, replace.checked);
+                        showToast(appT('tag.importSuccess', 'Imported tags for {imported} images ({skipped} skipped)', {
+                            imported: result.imported,
+                            skipped: result.skipped,
+                        }), 'success');
+                        loadImages(false, { keepPosition: true });
+                    } catch (err) {
+                        showToast(formatUserError(err, appT('tag.importFailed', 'Failed to import tags')), 'error');
+                    }
                 },
-                async () => {
-                    // Overwrite = false (skip already-tagged)
-                    const result = await API.importTags(data.images, false);
-                    showToast(appT('tag.importSuccess', 'Imported tags for {imported} images ({skipped} skipped)', {
-                        imported: result.imported,
-                        skipped: result.skipped,
-                    }), 'success');
-                    loadImages(false, { keepPosition: true });
-                }
+                undefined,
+                { okKey: 'answer.import', tone: 'primary', body: choice }
             );
         } catch (err) {
             showToast(formatUserError(err, appT('tag.importFailed', 'Failed to import tags')), 'error');

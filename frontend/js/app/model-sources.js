@@ -283,15 +283,13 @@
                     messageEl.style.textAlign = '';
                 }
             };
-            showConfirm(title, message, () => { restore(); resolve(true); }, () => { restore(); resolve(false); }, { tone: 'primary', list, note });
+            showConfirm(title, message, () => { restore(); resolve(true); }, () => { restore(); resolve(false); }, { tone: 'primary', list, note, okLabel: okText });
             const messageEl = document.getElementById('confirm-message');
             if (messageEl) {
                 messageEl.style.whiteSpace = 'pre-line';
                 messageEl.style.textAlign = align;
             }
-            lockDynamicI18nText('#btn-confirm-ok', 'modal.yes');
             lockDynamicI18nText('#btn-confirm-cancel', 'modal.cancel');
-            $('#btn-confirm-ok').textContent = okText;
             $('#btn-confirm-cancel').textContent = cancelText;
         });
     }

@@ -198,7 +198,7 @@ function confirmLargeSelection(count, { title, body }, action) {
         action();
         return;
     }
-    showConfirm(title, body, action);
+    showConfirm(title, body, action, undefined, { tone: 'primary', okKey: 'answer.goOn' });
 }
 
 function resolveGallerySendIds() {

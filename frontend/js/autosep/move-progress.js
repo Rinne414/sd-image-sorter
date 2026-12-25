@@ -663,7 +663,7 @@ async function executeAutoSeparateWithProgress() {
             executeMove,
             undefined,
             // Copying leaves the originals in place; only a move gets the red button.
-            { tone: operationMode === 'copy' ? 'primary' : 'danger', list }
+            operationMode === 'copy' ? { okKey: 'answer.copy', tone: 'primary', list } : { okKey: 'answer.move', list }
         );
         return;
     }

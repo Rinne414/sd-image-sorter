@@ -371,7 +371,7 @@
                 'Every image in this group is checked, so the whole group goes to the trash, keeper included. Continue?',
             )
             : t('dup.confirmDelete', 'Move {count} images to the trash?', { count: ids.length });
-        if (!(await window.App.confirmAsync({ message }))) return;
+        if (!(await window.App.confirmAsync({ message, okKey: 'answer.trash' }))) return;
         const outcome = await runDelete(ids);
         if (!reportTrashOutcome(outcome)) return;
         window.App?.markGalleryNeedsRefresh?.();
@@ -401,6 +401,7 @@
                     'These are different pictures that only look alike. Keep one of EVERY group and move the other {count} images to the trash?',
                     { count: redundant },
                 ),
+            okKey: 'answer.trash',
         });
         if (!confirmed) return;
 

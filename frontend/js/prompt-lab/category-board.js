@@ -257,7 +257,9 @@ Object.assign(window.PromptLab, {
                         'error'
                     );
                 }
-            }
+            },
+            undefined,
+            { okKey: 'common.delete' }
         );
     },
 
@@ -284,7 +286,9 @@ Object.assign(window.PromptLab, {
                         'error'
                     );
                 }
-            }
+            },
+            undefined,
+            { okKey: 'common.delete' }
         );
     },
 

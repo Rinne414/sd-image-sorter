@@ -12,8 +12,9 @@ let _confirmAbort = null;
 // options.tone: 'danger' (default, the red confirm button) or 'primary' (a plain
 // accent confirm button for questions that are not destructive).
 // options.focusOk: start on OK instead of Cancel, so Enter says yes.
-// options.okLabel: the confirm button names the action ("Remove 12") instead of
-// the generic answer; the generic label returns when the dialog closes.
+// options.okKey: the words of the confirm button ('answer.delete'): it names what
+// happens. options.okLabel: the same as a finished text ("Remove 12"). Every
+// question has one of the two (test_questions_name_their_answer.py).
 function showConfirm(title, message, onOk, onCancel, options = {}) {
     // A question still open is answered "Cancel" first: what it puts back
     // (the button's own words) must not land on this one.
@@ -32,7 +33,10 @@ function showConfirm(title, message, onOk, onCancel, options = {}) {
         $('#btn-confirm-ok').textContent = options.okLabel;
     } else {
         // The button is shared: without this, the last dialog's own label stayed on the next one.
+        const ok = $('#btn-confirm-ok');
+        ok.dataset.i18nOriginal = options.okKey || 'modal.yes';
         unlockDynamicI18nText('#btn-confirm-ok', 'modal.yes', 'Yes, proceed');
+        ok.dataset.i18nOriginal = 'modal.yes';
     }
 
     // Each dialog answers exactly once. Anything but OK counts as Cancel:
@@ -547,6 +551,8 @@ function offerExportOfFilterResults(continueExport) {
             await selectAllFilteredResults();
             if (getSelectedGalleryCount() > 0) continueExport();
         },
+        undefined,
+        { okKey: 'answer.exportAll', tone: 'primary' }
     );
 }
 

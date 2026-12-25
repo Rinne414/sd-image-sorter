@@ -692,7 +692,9 @@ function removeActiveFromCensorQueue() {
         window.App.showConfirm(
             censorT('censor.removeEditedTitle', null, 'Remove this picture from the queue?'),
             censorT('censor.removeEditedMessage', { name }, 'The censoring on {name} is not saved yet and will be lost. The file itself is kept.'),
-            remove
+            remove,
+            undefined,
+            { okKey: 'common.remove' }
         );
         return;
     }

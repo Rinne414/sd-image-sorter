@@ -324,12 +324,14 @@ function bindEvents() {
     const clearQueueHandler = () => {
         if (!hasCensorQueueWork()) return;
         window.App.showConfirm(
-            censorT('modal.confirm', null, 'Are you sure?'),
-            censorT('modal.confirmAction', null, 'This action cannot be undone.'),
+            censorT('censor.clearQueueAsk', null, 'Empty this list?'),
+            censorT('censor.clearQueueSays', null, 'Covers that were not saved are lost. The files themselves stay.'),
             () => {
                 resetToEmptyCensorQueue();
                 window.App.showToast(censorT('censor.queueCleared', null, 'Queue cleared'), 'success');
-            }
+            },
+            undefined,
+            { okKey: 'answer.clear' }
         );
     };
 
@@ -584,7 +586,9 @@ function bindEvents() {
         window.App.showConfirm(
             censorT('censor.resetEditsTitle', null, 'Reset All Edits'),
             censorT('censor.resetEditsConfirm', null, 'This will revert all edits to the original image. Continue?'),
-            clearAllEdits
+            clearAllEdits,
+            undefined,
+            { okKey: 'answer.resetAll' }
         );
     });
 

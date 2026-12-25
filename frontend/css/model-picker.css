@@ -23,6 +23,18 @@
     min-height: 140px;
 }
 
+/* One tick box under a question, not a list. */
+#confirm-modal.has-body .confirm-body:has(> .confirm-choice) {
+    min-height: 0;
+}
+
+.confirm-choice {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 8px;
+}
+
 #confirm-modal.has-body .confirm-note {
     white-space: pre-line;
 }

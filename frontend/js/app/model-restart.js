@@ -228,7 +228,7 @@ function _confirmRestartWhileBusy(jobs) {
         'Still running: {jobs}. Restarting stops it; you can start it again afterwards. Restart anyway?',
         { jobs: list },
     );
-    return confirmAsync({ title, message });
+    return confirmAsync({ title, message, okKey: 'answer.restart' });
 }
 
 async function requestAppRestartAndContinue({ reason, items } = {}) {

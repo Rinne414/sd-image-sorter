@@ -275,7 +275,7 @@
                 }
             };
             const message = t('libraryRoots.removeConfirm', 'Remove this folder from the library? It stops being a source; the image files stay on disk.');
-            appRef().showConfirm(t('libraryRoots.remove', 'Remove folder'), message, run);
+            appRef().showConfirm(t('libraryRoots.remove', 'Remove folder'), message, run, undefined, { okKey: 'common.remove' });
         },
     };
 

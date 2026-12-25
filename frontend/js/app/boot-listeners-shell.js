@@ -192,7 +192,9 @@ async function clearCurrentLibraryInteractive() {
             } catch (e) {
                 showToast(formatUserError(e, appT('gallery.clearFailed', 'Failed to clear gallery')), "error");
             }
-        }
+        },
+        undefined,
+        { okKey: 'answer.clearLibrary' }
     );
 }
 

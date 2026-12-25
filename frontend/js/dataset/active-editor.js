@@ -179,7 +179,7 @@
         if (this.activeId == null) return;
         const id = Number(this.activeId);
         const msg = this._t('dataset.confirmRemove', 'Remove this image from the dataset?');
-        if (!(await window.App.confirmAsync({ message: msg }))) return;
+        if (!(await window.App.confirmAsync({ message: msg, okKey: 'common.remove' }))) return;
         this._removeImageById(id);
         this._saveSession();
     };

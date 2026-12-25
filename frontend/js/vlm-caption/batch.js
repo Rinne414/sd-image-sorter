@@ -363,7 +363,7 @@ Object.assign(window.VLMCaption, {
         const title = I18n.format(this._t('vlm.confirmWholeViewTitle', 'Caption {count} images with the VLM?'), { count: shown });
         const body = this._t('vlm.confirmWholeViewBody',
             'Nothing is selected, so every image the current Gallery filter shows gets a caption. A paid API provider bills for each image.');
-        return window.App.confirmAsync({ title, message: body });
+        return window.App.confirmAsync({ title, message: body, okKey: 'answer.start' });
     },
 
     _extractFailedImageIds(data) {

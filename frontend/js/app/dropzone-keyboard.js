@@ -216,7 +216,8 @@ function _confirmCopyDroppedImages(count) {
                 'Dropped files are copied into the imports folder of this program (data/imports), and the copy is added to the current library. Your original files stay where they are, untouched. To keep images in their own folder instead, cancel and use Import Images.'
             ),
             () => resolve(true),
-            () => resolve(false)
+            () => resolve(false),
+            { okKey: 'answer.copy', tone: 'primary' }
         );
     });
 }

@@ -344,6 +344,7 @@
                         smartTagT('smartTag.confirmOverwriteCaptions', 'This will overwrite existing captions on {total} images. Continue?'),
                         { total },
                     ),
+                    okKey: 'answer.replace',
                 });
                 if (!proceed) return;
             }

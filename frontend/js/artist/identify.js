@@ -481,7 +481,9 @@ Object.assign(window.ArtistIdent, {
                 } catch (e) {
                     showToast(formatUserError(e, this.tKey('artist.clearDataFailed', 'Failed to clear data', '清空数据失败')), "error");
                 }
-            }
+            },
+            undefined,
+            { okKey: 'answer.clear' }
         );
     },
 

@@ -43,7 +43,7 @@ async function confirmResumeSavedSessionFromStart(savedSession) {
 // A saved session exists in a DIFFERENT mode than the one the user just asked
 // to start. Never silently resume the old one (that ignored the mode choice
 // and — because the direction keys alias WASD — could move files the user
-// thought they were only comparing). Ask explicitly: OK discards the old
+// thought they were only comparing). Ask explicitly: the red button discards the old
 // session and starts the requested mode fresh; Cancel keeps the old session
 // and surfaces the resume banner so it can be continued from there.
 async function confirmCrossModeSavedSession(savedSession, requestedMode) {
@@ -91,7 +91,8 @@ async function confirmCrossModeSavedSession(savedSession, requestedMode) {
             () => {
                 renderManualSortResumeBanner(savedSession, { visible: true });
                 resolve(true); // handled (kept); caller must not start
-            }
+            },
+            { okKey: 'answer.discardAndStart' }
         );
     });
 }
@@ -181,7 +182,7 @@ async function startSorting() {
             confirmMessage,
             () => resolve(true),
             () => resolve(false),
-            { tone: 'danger' }
+            { tone: 'danger', okKey: 'answer.start' }
         );
     });
     if (!confirmed) return;

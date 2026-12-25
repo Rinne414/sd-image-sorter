@@ -317,7 +317,7 @@
         const msg = DM._t('dataset.auditConfirmRemove',
             'Remove {count} matching images from this dataset? Original files will not be deleted.',
             { count: stats.total });
-        if (!(await window.App.confirmAsync({ message: msg }))) return;
+        if (!(await window.App.confirmAsync({ message: msg, okKey: 'common.remove' }))) return;
 
         const removeIds = new Set(stats.loadedIds.map(Number));
         for (const path of flaggedPaths) {
