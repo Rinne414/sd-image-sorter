@@ -808,6 +808,10 @@
         // same-node capture listeners is not.
         '#gallery-action-more-menu:not([hidden])',
         '#nav-tools-menu:not([hidden])',
+        // Right-click menus, "Add to collection" and "Send to generator" stand
+        // on the page only while they are open.
+        '.gallery-context-menu',
+        '#send-to-generator-panel',
         '#gallery-search-suggest:not([hidden])',
         '.caption-autocomplete-dropdown:not([hidden])',
         '#btn-toggle-select[data-state="selecting"]',

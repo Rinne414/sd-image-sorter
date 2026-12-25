@@ -221,6 +221,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **用部分名称搜索 LoRA 或模型**：输入 `model:anima` 后，如果等名称列表出现了再按回车，只会搜列表里的第一个名称。现在回车保留你输入的内容，会找出所有包含它的名称；要选其中一个，照旧用上下键、Tab 或点击。
 - **Home counts what you can open**: the picture numbers on Home, in the library menu and beside the library name left in every record whose file had been moved or deleted. They now count the pictures that open, and Home says how many more do not. "Added today" counts only pictures that are new to the library: moving a file, finding it again or re-reading it no longer adds to it.
   - **首页的数字只算打得开的图片**：首页、图库菜单和图库名称旁的张数，以前把原文件已搬走或删掉的记录也算进去。现在只算打得开的，首页另外写出还有多少张打不开。“今日新增”只算新进图库的图片，搬动、找回或重新读取旧图不再算进去。
+- **Esc closes an open menu and nothing else**: with a right-click menu, "Add to collection" or "Send to generator" open, Esc also jumped to the start page.
+  - **Esc 只关掉打开的菜单**：右键菜单、“加入合集”或“发送到生成器”开着时，按 Esc 会顺带跳回开始页；现在只关菜单。
 
 ## [3.11.0] - 2026-11-16
 

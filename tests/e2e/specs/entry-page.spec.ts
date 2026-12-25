@@ -587,6 +587,19 @@ test.describe('Entry page (opted in)', () => {
     await expect(page.locator('#entry-page')).toBeHidden()
   })
 
+  test('ESC with a menu open closes the menu, not the view', async ({ page }) => {
+    await page.click('#entry-fn-gallery')
+    await page.evaluate(() => (window as any).CollectionsUI.openAddToCollectionPicker([1]))
+    const menu = page.locator('.collections-picker-menu')
+    await expect(menu).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(menu).toHaveCount(0)
+    await expect(page.locator('#entry-page')).toBeHidden()
+    // With nothing open any more the next one leaves.
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#entry-page')).toBeVisible()
+  })
+
   test('cover display-mode switch persists and keeps the legacy flag in sync', async ({ page }) => {
     const switcher = page.locator('#entry-hero-mode-switch')
     await expect(switcher).toBeVisible()
