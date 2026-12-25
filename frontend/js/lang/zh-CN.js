@@ -1152,6 +1152,7 @@ window.I18nLang_zhCN = {
     'autosep.moveFailed': '移动图片失败',
     'autosep.moveFailedAfter': '移动了 {count} 张后因错误停止，其余图片仍在原处。',
     'autosep.moveAlreadyRunning': '还有一次移动在进行，已重新显示它的进度。',
+    'autosep.progressLost': '文件还在移动，但读不到进度。过一会儿可以在“最近的移动”里看到这一次。',
     'autosep.copyFailedAfter': '复制了 {count} 张后因错误停止，其余图片没有复制。',
     'models.manualSetupTitle': '需要手动安装',
     'models.providerLabel': '来源：{provider}',

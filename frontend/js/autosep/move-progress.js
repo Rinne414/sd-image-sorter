@@ -283,7 +283,7 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
 
     try {
         while (autosepMoveController === controller && controller.active) {
-            const progress = await window.App.API.get('/api/batch-move/progress');
+            const progress = await window.App.API.getProgress('/api/batch-move/progress');
             updateAutosepMoveProgress(progress, expectedTotal);
 
             if (progress.status === 'idle') {
@@ -486,8 +486,8 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
 
 async function resumeAutosepMoveProgress() {
     try {
-        const progress = await window.App.API.get('/api/batch-move/progress');
-        if (progress?.status !== 'running') {
+        const progress = await window.App.API.getProgress('/api/batch-move/progress');
+        if (!['running', 'cancelling'].includes(progress?.status)) {
             return;
         }
         // Not a move of its own: files on their way back.
@@ -598,6 +598,7 @@ async function executeAutoSeparateWithProgress() {
         });
 
     const executeMove = async () => {
+            let hasStarted = false;
             showAutosepMoveProgress(total);
 
             try {
@@ -616,6 +617,7 @@ async function executeAutoSeparateWithProgress() {
                     );
                 }
 
+                hasStarted = true;
                 if (AutoSepState.settings.rememberDestination) {
                     rememberAutoSepDestinationMru(destination);
                     renderAutoSepDestinationMru();
@@ -626,6 +628,11 @@ async function executeAutoSeparateWithProgress() {
 
             } catch (error) {
                 hideAutosepMoveProgress();
+                if (hasStarted) {
+                    Logger.warn('The progress of the move could not be read:', error);
+                    showToast(_formatAutoSepI18n('autosep.progressLost', 'The files are on their way, but how far they are could not be read.'), 'warning');
+                    return;
+                }
                 showToast(
                     formatUserError(
                         error,

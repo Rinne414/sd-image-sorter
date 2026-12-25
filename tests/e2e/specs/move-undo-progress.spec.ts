@@ -57,6 +57,38 @@ test('an undo says how far it is, in its row and on the bar, and then that it is
   await expect(page.locator('#toast-container .toast').last()).toContainText('1096')
 })
 
+test('one question about the progress that gets no answer does not end the undo', async ({ page }) => {
+  const state = { status: 'idle', done: 0 }
+  await undoing(page, state)
+  let lost = 0
+  await page.route('**/api/batch-move/progress', (route) => {
+    if (state.status === 'idle' || lost === 2) return route.fallback()
+    lost += 1
+    return route.abort('connectionrefused')
+  })
+  await openApp(page)
+  await page.evaluate(() => (window as any).RecentMoves.open())
+  const row = page.locator('#recent-moves-list .recent-moves-row')
+  await row.getByRole('button', { name: 'Undo' }).click()
+  state.done = 411
+  await expect(row.getByRole('button')).toHaveText('Undoing 411 of 1,096')
+  expect(lost).toBe(2)
+  Object.assign(state, { status: 'done', done: FILES })
+  await expect(row).toContainText('Undone')
+  await expect(page.locator('#toast-container .toast.error')).toHaveCount(0)
+})
+
+test('an undo whose end nobody can read is not called a failed one', async ({ page }) => {
+  const state = { status: 'idle', done: 0 }
+  await undoing(page, state)
+  await page.route('**/api/batch-move/progress', (route) => (state.status === 'idle' ? route.fallback() : route.abort('connectionrefused')))
+  await openApp(page)
+  await page.evaluate(() => (window as any).RecentMoves.open())
+  await page.locator('#recent-moves-list .recent-moves-row').getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('#toast-container .toast').last()).toContainText('The undo ended without a report. Check the folders.', { timeout: 15_000 })
+  await expect(page.locator('#toast-container .toast.error')).toHaveCount(0)
+})
+
 test('an undo that goes on over a reload is followed to its end and not called a move', async ({ page }) => {
   const state = { status: 'running', done: 200 }
   await undoing(page, state)

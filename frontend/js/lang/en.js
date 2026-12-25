@@ -1150,6 +1150,7 @@ window.I18nLang_en = {
     'autosep.moveFailed': 'Failed to move images',
     'autosep.moveFailedAfter': 'Moving stopped on an error after {count} images; the rest stay where they were.',
     'autosep.moveAlreadyRunning': 'A move is still running; its progress is shown again.',
+    'autosep.progressLost': 'The files are on their way, but how far they are could not be read. "Recent moves" shows the run in a moment.',
     'autosep.copyFailedAfter': 'Copying stopped on an error after {count} images; the rest were not copied.',
     'censor.sam3CloseHint': 'Close',
     'censor.sam3CommonHelp': 'Click to add. Separate multiple with commas.',

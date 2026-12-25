@@ -205,7 +205,7 @@ Object.assign(window.ArtistIdent, {
         if (this.isIdentifying) return;
 
         try {
-            const progress = await window.App.API.get('/api/artists/batch-progress');
+            const progress = await window.App.API.getProgress('/api/artists/batch-progress');
             if (!progress?.running) {
                 return;
             }
@@ -341,7 +341,7 @@ Object.assign(window.ArtistIdent, {
 
         while (this.isIdentifying) {
             try {
-                const progress = await window.App.API.get('/api/artists/batch-progress');
+                const progress = await window.App.API.getProgress('/api/artists/batch-progress');
                 lastProgress = progress;
 
                 if (progress.total > 0) {

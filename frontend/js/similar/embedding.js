@@ -164,7 +164,7 @@ Object.assign(window.SimilarImages, {
         }
 
         try {
-            const progress = await window.App.API.get('/api/similarity/progress');
+            const progress = await window.App.API.getProgress('/api/similarity/progress');
             this.embedProgress = progress;
 
             if (!progress?.running) {
@@ -250,7 +250,7 @@ Object.assign(window.SimilarImages, {
                 await new Promise((resolve) => setTimeout(resolve, 1000));
                 // A new run owns the progress display from here on.
                 if (this.isEmbedding) return;
-                const progress = await window.App.API.get('/api/similarity/progress');
+                const progress = await window.App.API.getProgress('/api/similarity/progress');
                 if (!progress?.running) break;
             }
             this.loadStats();
@@ -267,7 +267,7 @@ Object.assign(window.SimilarImages, {
         const progressBar = document.getElementById('similar-embed-progress');
 
         try {
-            const result = await window.App.API.get('/api/similarity/progress');
+            const result = await window.App.API.getProgress('/api/similarity/progress');
             this.embedProgress = result;
             this.renderEmbeddingProgress(result);
 

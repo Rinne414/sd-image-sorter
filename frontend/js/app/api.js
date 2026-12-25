@@ -21,6 +21,9 @@ function _libraryFetchHeaders(extra) {
     return headers;
 }
 
+/** Pauses before a question that got no answer at all is asked again. */
+const READ_AGAIN_AFTER_MS = [300, 900];
+
 /** One empty list, so "nothing yet" is the same list every time it is asked for. */
 const NO_PICTURES = Object.freeze([]);
 
@@ -50,6 +53,23 @@ const API = {
             }
             throw error;
         }
+    },
+
+    /**
+     * How far a long job is. A question that did not reach the program (a busy
+     * computer runs out of connections for a moment) is asked twice more: a job
+     * that goes on must not be called failed for one lost answer.
+     */
+    async getProgress(endpoint) {
+        for (const pause of READ_AGAIN_AFTER_MS) {
+            try {
+                return await this.get(endpoint);
+            } catch (error) {
+                if (!(error instanceof TypeError)) throw error;
+                await new Promise((resolve) => setTimeout(resolve, pause));
+            }
+        }
+        return this.get(endpoint);
     },
 
     // Cancellable GET request - use for filter operations
@@ -425,7 +445,7 @@ const API = {
     },
 
     async getDeleteProgress() {
-        return this.get('/api/images/delete-selected/progress');
+        return this.getProgress('/api/images/delete-selected/progress');
     },
 
     async cancelDelete() {
@@ -454,7 +474,7 @@ const API = {
     },
 
     async getRemoveProgress() {
-        return this.get('/api/images/remove-selected/progress');
+        return this.getProgress('/api/images/remove-selected/progress');
     },
 
     async cancelRemove() {

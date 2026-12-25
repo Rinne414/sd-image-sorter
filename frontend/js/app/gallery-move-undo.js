@@ -30,7 +30,7 @@ async function _pollMoveUndoUntilDone(runToken, onProgress) {
     try {
         // eslint-disable-next-line no-constant-condition
         while (true) {
-            const progress = await API.get('/api/batch-move/progress');
+            const progress = await API.getProgress('/api/batch-move/progress');
             // Another run took the slot (or the program restarted): nothing more to wait for.
             if (progress?.run_token !== runToken || TERMINAL.has(progress?.status)) {
                 return progress;
@@ -82,7 +82,11 @@ function _reportMoveUndo(progress, runToken, wasCopy) {
 }
 
 async function _followMoveUndo(runToken, wasCopy, onProgress) {
-    const progress = await _pollMoveUndoUntilDone(runToken, onProgress);
+    // It has begun: when nobody can say how it went on, that is said, not that it failed.
+    const progress = await _pollMoveUndoUntilDone(runToken, onProgress).catch((error) => {
+        Logger.warn('The progress of the undo could not be read:', error);
+        return null;
+    });
     await _refreshAfterMoveUndo();
     _reportMoveUndo(progress, runToken, wasCopy);
 }
