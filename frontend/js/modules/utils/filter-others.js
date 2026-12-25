@@ -54,12 +54,15 @@
         [['seed'], 'searchKey.seed', ({ seed }) => (isSet(seed) ? String(seed) : '')],
     ];
 
+    /** The words of the search ("folder", "my stars") stand beside "Tags" and "Date" here. */
+    const named = (key) => t(key).replace(/^./u, (first) => first.toUpperCase());
+
     /** The ones that are on: [{ fields, label, says }]. */
-    const parts = (filters) => PARTS.map(([fields, key, say]) => ({ fields, label: t(key), says: say(filters || {}) })).filter(({ says }) => says);
+    const parts = (filters) => PARTS.map(([fields, key, say]) => ({ fields, label: named(key), says: say(filters || {}) })).filter(({ says }) => says);
 
     /** The same in one line; what only limits ("Only: ...") goes without its name. */
     const line = (filters) => parts(filters)
-        .map(({ label, says }) => (label === t('manual.summarySet') ? says : `${label} ${says}`)).join(' · ');
+        .map(({ label, says }) => (label === named('manual.summarySet') ? says : `${label} ${says}`)).join(' · ');
 
     /** The filters with these fields off again. */
     function dropped(filters, fields) {
