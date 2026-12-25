@@ -669,8 +669,11 @@ def _in_order(
             has[image_id] += 1
     wanted = len(needed)
     unwanted = set().union(*(one.unwanted for one in asked))
-    # Only "without glasses": every other picture is what was asked for.
-    anything = bool(asked) and not any(one.counts for one in asked)
+    # Only "without glasses": every other picture is what was asked for. Without
+    # something nobody knows, no picture can be called right.
+    anything = not any(one.counts for one in asked) and any(
+        one.read.known for one in asked
+    )
     found = [
         i
         for i in allowed

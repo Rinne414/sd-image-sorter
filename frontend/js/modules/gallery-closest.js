@@ -358,7 +358,7 @@
         }
         let kind = exact ? 'everyMore' : 'every';
         if (words.length === 1 && !words[0].without) kind = exact ? 'wordMore' : 'word';
-        else if (!exact && words.some((word) => !word.without && !word.pictures)) kind = 'others';
+        else if (!exact && words.some((word) => (word.without ? !word.known : !word.pictures))) kind = 'others';
         const [key, fallback] = TITLES[kind][complete === 1 ? 0 : 1];
         return tr(key, fallback, { n: count(complete), word: words[0].word });
     }
@@ -407,7 +407,9 @@
         const { words, left_out: leftOut, looking } = answer;
         const wanted = words.filter((word) => word.known && !word.without);
         const missing = wanted.filter((word) => !isHere(word)).map(asMissing);
-        const unknown = words.filter((word) => !word.known).map(asRead);
+        const unknown = words.filter((word) => !word.known && !word.without).map(asRead);
+        // Nobody looks for what must not be there.
+        const unknownWithout = words.filter((word) => !word.known && word.without).map(asRead);
         const read = wanted.filter(isHere).map(asRead);
         // One word read as itself is in the title already.
         const isPlain = words.length === 1 && read[0] === words[0].word;
@@ -417,9 +419,10 @@
             // The pictures were looked at for these words all the same.
             ...(looking?.took_part ? [
                 readingPart('closest.notWritten', 'In no tag or prompt: {words}', [...missing, ...unknown]),
+                readingPart('closest.unknown', 'Not understood: {words}', unknownWithout),
             ] : [
                 readingPart('closest.notWritten', 'In no tag or prompt: {words}', missing),
-                readingPart('closest.unknown', 'Not understood: {words}', unknown),
+                readingPart('closest.unknown', 'Not understood: {words}', [...unknown, ...unknownWithout]),
             ]),
             readingPart('closest.leftOut', 'Not looked at: the last {words} words', leftOut ? [count(leftOut)] : []),
         ].filter(Boolean));

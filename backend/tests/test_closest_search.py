@@ -499,6 +499,34 @@ def test_words_nobody_knows_are_named_and_the_others_still_count(library):
     ]
 
 
+@pytest.mark.parametrize(
+    "query",
+    ["girl without 雨伞", "girl no 雨伞", "女孩 without umbrella", "女孩 no umbrella"],
+)
+def test_what_must_not_be_there_may_be_said_in_another_language(library, query):
+    result = search(library, query)
+
+    # Once read as one name, "雨伞 girl", which nobody knows: no umbrella was left out.
+    assert library["umbrella in the rain"] not in result.ids
+    assert library["red umbrella"] not in result.ids
+    assert [(w.tags, w.without) for w in result.words] == [
+        (["1girl"], False),
+        (["umbrella"], True),
+    ]
+
+
+def test_without_something_nobody_knows_is_not_an_answer(library):
+    alone = search(library, "没有魑魅魍魉")
+    # Every picture would be called right for words that were not understood.
+    assert (alone.ids, alone.complete) == ([], 0)
+    assert [(w.typed, w.known, w.without) for w in alone.words] == [
+        ("魑魅魍魉", False, True)
+    ]
+    # What was understood still counts.
+    assert search(library, "没有雨伞 没有魑魅魍魉").complete == 8
+    assert search(library, "雨伞 没有魑魅魍魉").complete == 2
+
+
 def test_the_part_of_a_sentence_no_list_knows_is_not_dropped_in_silence(
     library, test_db
 ):

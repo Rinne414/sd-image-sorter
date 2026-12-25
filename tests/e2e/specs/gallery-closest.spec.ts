@@ -151,6 +151,14 @@ test('what must not be there is not there, and a word no picture has is named', 
   await expect(reading(page)).toHaveText('Read as: rainWithout: umbrella')
   expect((await closest(page)).sort()).toEqual([file(4), file(5)])
 
+  // Without something that nobody understands: no picture is called right for it.
+  await search(page, 'rain without 饕餮')
+  await expect(title(page)).toHaveText('5 pictures match all the other words')
+  await expect(reading(page)).toHaveText('Read as: rainNot understood: 饕餮')
+  await search(page, 'without 饕餮')
+  await expect(section(page)).toBeHidden()
+  await expect(page.locator('#gallery-empty-reading')).toHaveText('Not understood: 饕餮')
+
   // Two words that are one name stay together, and one read as itself is not said twice.
   await search(page, 'girl holding umbrella carousel')
   await expect(title(page)).toHaveText('3 pictures match all the other words')

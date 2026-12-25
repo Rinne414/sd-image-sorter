@@ -226,7 +226,10 @@ def split(query: str, is_phrase: IsPhrase, is_here: IsHere) -> List[TypedWord]:
 
 def _as_one(first: str, second: str, is_phrase: IsPhrase) -> str:
     """ "black" and "hair" as "black hair" when that is one name, else ""."""
-    if word_meanings.is_cjk(first) and word_meanings.is_cjk(second):
+    if word_meanings.is_cjk(first) != word_meanings.is_cjk(second):
+        # "girl without 帽子": no name is written in two languages.
+        return ""
+    if word_meanings.is_cjk(first):
         # Not every two: 眼镜女孩 may be the name of somebody.
         is_known = word_meanings.knows(first + second) and _HOW_IT_LOOKS.search(first)
         return first + second if is_known else ""
