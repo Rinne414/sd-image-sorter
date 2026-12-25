@@ -325,6 +325,10 @@ async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', 
         onAction: () => revealCensorSavedFile(lastSavedPath),
         persistent: true,
     } : {};
+    // Only "replace the old file" can reach an original.
+    const areOriginalsSafe = nameConflict !== 'overwrite';
+    const andOriginals = (saved) => (areOriginalsSafe
+        ? censorT('censor.saveAndOriginals', { saved }, '{saved} The originals are unchanged.') : saved);
     if (batch.stopError) {
         showCensorBatchStopped(batch, openFolder);
     } else if (failedCount > 0) {
@@ -344,20 +348,18 @@ async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', 
         );
     } else if (skippedCount > 0) {
         window.App.showToast(
-            censorT('censor.saveSkippedUnprocessed', { count, skipped: skippedCount },
-                'Saved {count} censored images; {skipped} uncensored images were not exported.'),
+            andOriginals(censorT('censor.saveSkippedUnprocessed', { count, skipped: skippedCount },
+                'Saved {count} censored images; {skipped} uncensored images were not exported.')),
             'warning'
         );
     } else if (asIsCount > 0) {
         window.App.showToast(
-            censorT('censor.saveSuccessAsIs', { count, folder, asIs: asIsCount },
-                'Saved {count} images to {folder}. {asIs} had no censoring and went out as they are.'),
+            andOriginals(censorT('censor.saveSuccessAsIs', { count, folder, asIs: asIsCount },
+                'Saved {count} images to {folder}. {asIs} had no censoring and went out as they are.')),
             'success',
             openFolder
         );
     } else if (count > 0) {
-        // Only "replace the old file" can reach an original.
-        const areOriginalsSafe = nameConflict !== 'overwrite';
         window.App.showToast(
             areOriginalsSafe
                 ? censorT('censor.saveSuccessOriginals', { count, folder }, 'Saved {count} images to {folder}. The originals are unchanged.')

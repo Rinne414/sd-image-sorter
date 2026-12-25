@@ -488,7 +488,7 @@ test('save-all wire format: /save-data payload, strip default, unedited items ex
     name_conflict: 'unique',
   })
   await expect(
-    page.locator('#toast-container .toast', { hasText: 'went out as they are' }).first()
+    page.locator('#toast-container .toast', { hasText: 'went out as they are. The originals are unchanged.' }).first()
   ).toBeVisible()
   expect((await itemState(page, IMAGES[1].id)).batchStatus).toBe('saved')
   expect(await page.evaluate(() => localStorage.getItem('censor_unedited_option'))).toBe('include')

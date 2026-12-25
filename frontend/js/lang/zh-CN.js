@@ -1790,6 +1790,7 @@ window.I18nLang_zhCN = {
     'censor.batchStopped': '处理了 {done}/{total} 张后停止：所选范围里其余的图片没能载入（{reason}）。',
     'censor.saveSuccess': '已保存 {count} 张图片到 {folder}',
     'censor.saveSuccessOriginals': '已保存 {count} 张图片到 {folder}，原图没有改动。',
+    'censor.saveAndOriginals': '{saved}原图没有改动。',
     'censor.saveSuccessAsIs': '已保存 {count} 张图片到 {folder}，其中 {asIs} 张没打码，照原图导出。',
     'censor.saveSkippedUnprocessed': '已保存 {count} 张打码图，{skipped} 张没打码的图没有导出。',
     'censor.saveNothingProcessed': '什么都没保存：这 {skipped} 张都还没打码，而保存选项设成了不导出没打码的图。',

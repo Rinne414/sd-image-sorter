@@ -1779,6 +1779,7 @@ window.I18nLang_en = {
     'censor.batchStopped': 'Stopped after {done} of {total} images: the rest of the selection could not be loaded ({reason}).',
     'censor.saveSuccess': 'Saved {count} images to {folder}',
     'censor.saveSuccessOriginals': 'Saved {count} images to {folder}. The originals are unchanged.',
+    'censor.saveAndOriginals': '{saved} The originals are unchanged.',
     'censor.saveSuccessAsIs': 'Saved {count} images to {folder}. {asIs} had no censoring and went out as they are.',
     'censor.saveSkippedUnprocessed': 'Saved {count} censored images; {skipped} uncensored images were not exported.',
     'censor.saveNothingProcessed': 'Nothing saved: none of the {skipped} images are censored, and the save options leave uncensored images out.',
