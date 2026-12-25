@@ -6,6 +6,7 @@
  * paging, select-all and every bulk action see exactly those pictures.
  *
  * A set is shown whole: the search and the filters that were on are put aside.
+ * A set that answers a search (described, words) is left by the next search.
  * A banner above the grid says what it is ("N from the Style Map"), and its x
  * brings back what the Gallery showed before: search, filters, order and select
  * mode, or the set this one was made from. A set the server no longer has
@@ -29,11 +30,13 @@
         rejected: ['galleryPin.titleRejected', '{n} you rejected'],
         wander: ['galleryPin.titleWander', '{n} seen while wandering'],
         new: ['galleryPin.titleNew', '{n} new pictures'],
-        described: ['galleryPin.titleDescribed', '{n} closest to your description'],
+        described: ['galleryPin.titleDescribedAs', '{n} closest to “{words}”'],
         words: ['galleryPin.titleWords', '{n} for “{words}”'],
     };
     /** Made from what the Gallery shows: inside a set, closing one of these goes back to that set. */
     const MADE_IN_GALLERY = ['varied', 'described', 'words'];
+    /** What a search found: the next search starts where that one did, not inside its answer. */
+    const ANSWERS = ['described', 'words'];
     /** Longer searches are cut in the banner. */
     const WORDS_SHOWN = 60;
 
@@ -57,7 +60,10 @@
     function titleOfSet() {
         if (set.gone) return tr('galleryPin.gone', 'This set of pictures is no longer available');
         const words = set.words.length > WORDS_SHOWN ? `${set.words.slice(0, WORDS_SHOWN)}…` : set.words;
-        return tr(...TITLES[set.source], { n: set.count.toLocaleString(), words });
+        const n = set.count.toLocaleString();
+        // A set saved by an earlier version does not know its words.
+        if (set.source === 'described' && !words) return tr('galleryPin.titleDescribed', '{n} closest to your description', { n });
+        return tr(...TITLES[set.source], { n, words });
     }
 
     /** The banner, and "Closest first" among the orders while a ranked set is open. */
@@ -80,12 +86,12 @@
         };
     }
 
-    /** Show `filters` and nothing else, on the page wherever they are repeated. */
-    function show({ filters, box = null, pin = null }) {
+    /** Show `filters` and nothing else, on the page wherever they are repeated. `keepText`: somebody is writing in the search box. */
+    function show({ filters, box = null, pin = null, keepText = false }) {
         const api = app();
         set = pin;
         api.setFilters(filters);
-        global.GalleryToolbar.restoreBox(box);
+        global.GalleryToolbar.restoreBox(box, { keepText });
         api.updateFilterSummary();
         api.syncGenTabsWithFilters();
         api.updateSortReverseButton();
@@ -113,10 +119,11 @@
 
     /**
      * Store `ids` as a pinned set and open the Gallery on it, everything selected.
-     * `sortBy: 'set_order'` keeps the order of the ids (the closest first).
+     * `sortBy: 'set_order'` keeps the order of the ids (the closest first);
+     * `words` are the ones that were searched for (those in the box, when not given).
      * Resolves false when nothing could be opened, and says why.
      */
-    async function open(ids, { source: from, sortBy } = {}) {
+    async function open(ids, { source: from, sortBy, words = global.GalleryToolbar.boxState().text } = {}) {
         const api = app();
         const source = knownSource(from);
         if (!ids?.length) return false;
@@ -139,7 +146,7 @@
                 id,
                 count: Number(made.count),
                 source,
-                words: global.GalleryToolbar.boxState().text,
+                words,
                 ranked: sortBy === 'set_order',
                 gone: false,
                 previous,
@@ -169,18 +176,29 @@
         return { selectionToken: created.selection_token, total: made.count, exactTotal: true, filterKey: null, visibleImageIds: [] };
     }
 
-    /** The x: what the Gallery showed before the set comes back. */
-    function close() {
+    /** What the Gallery showed before the set stands in the filters again; its pictures are not read yet. */
+    function leave(keepText = false) {
         const api = app();
-        if (!set) return;
         const { previous } = set;
-        show(previous);
+        show({ ...previous, keepText });
         api.clearSelectedIds({ scope: 'visible' });
         if (!previous.selecting && api.AppState.selectionMode) api.setSelectionMode(false);
         api.updateSelectionUI();
         api.emitSelectionStateChanged();
-        if (previous.words) global.GalleryToolbar.search(previous.words);
-        else api.loadImages();
+        return previous;
+    }
+
+    /** The x: what the Gallery showed before the set comes back. */
+    function close() {
+        if (!set) return;
+        const { words } = leave();
+        if (words) global.GalleryToolbar.search(words);
+        else app().loadImages();
+    }
+
+    /** The next search is being entered. */
+    function leaveAnswer() {
+        while (ANSWERS.includes(state()?.source)) leave(true);
     }
 
     /** Another collection was opened, or all filters were cleared: the set is not what the Gallery shows. */
@@ -256,5 +274,5 @@
     document.addEventListener('languageChanged', render);
     global.addEventListener('load', verify, { once: true });
 
-    global.GalleryPin = Object.freeze({ open, tokenFor, titleOf, state, restore });
+    global.GalleryPin = Object.freeze({ open, tokenFor, titleOf, state, restore, leaveAnswer });
 }(window));

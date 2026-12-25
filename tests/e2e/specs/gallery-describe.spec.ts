@@ -83,7 +83,7 @@ test('words that match no prompt can be searched by meaning, and the closest pic
 
   await expect.poll(() => gallery.pinned()).toEqual([[62, 63]])
   expect(gallery.asked()).toEqual([{ query: 'girl reading under a tree', limit: 100, offset: 0, threshold: 0, scope: 'library' }])
-  await expect(page.locator('#gallery-pin-banner-title')).toHaveText('2 closest to your description')
+  await expect(page.locator('#gallery-pin-banner-title')).toHaveText('2 closest to “girl reading under a tree”')
   // The words left the search box (as text they found nothing and would hide the set).
   await expect(page.locator('#gallery-search-input')).toHaveValue('')
   const shown = page.locator('.toast').filter({ hasText: 'closest in meaning to "girl reading under a tree"' })
@@ -103,6 +103,36 @@ test('words that match no prompt can be searched by meaning, and the closest pic
   await expect(sort).toHaveValue('newest')
   expect(await sort.locator('option[value="set_order"]').evaluate((option) => (option as HTMLOptionElement).hidden)).toBe(true)
   expect(gallery.sorts().at(-1)).toBe('-:newest')
+})
+
+test('the search says that it is running, and a new search from the set leaves the set and looks in all pictures', async ({ page }) => {
+  const gallery = await mockGallery(page, {
+    body: { query: 'girl reading under a tree', results: [{ id: 62, filename: 'described-62.png', similarity: 0.31 }], count: 1, total: 1, has_more: false },
+  })
+  let answer = () => {}
+  const isHeld = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/similarity/search-text', async (route) => {
+    await isHeld
+    await route.fallback()
+  })
+  await searchFor(page, 'girl reading under a tree')
+  const describe = page.locator('#empty-state-describe-btn')
+  await describe.click()
+  await expect(describe).toHaveText('Searching by meaning…')
+  await expect(describe).toBeDisabled()
+  answer()
+  await expect(page.locator('#gallery-pin-banner')).toBeVisible()
+
+  // Inside the set the words would find nothing: they are meant for all pictures.
+  const box = page.locator('#gallery-search-input')
+  await box.fill('harbour')
+  await box.press('Enter')
+  await expect(page.locator('#gallery-pin-banner')).toBeHidden()
+  await expect(page.locator('#gallery-empty-state')).toBeVisible()
+  await expect(box).toHaveValue('harbour')
+  expect(gallery.sorts().at(-1)).toBe('-:newest')
+  // The offer is there again, with the new words.
+  await expect(describe).toHaveText('Search by meaning instead: "harbour"')
 })
 
 test('the model that looks at the pictures says how many it has not seen yet, and nothing has to be started', async ({ page }) => {

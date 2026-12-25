@@ -176,6 +176,7 @@
             });
             return;
         }
+        if (raw.trim()) window.GalleryPin?.leaveAnswer();
         const narrowsTouched = [];
 
         a.updateFilters((filters) => {
@@ -402,14 +403,7 @@
         link.id = 'gallery-search-by-meaning';
         link.textContent = t('describe.link', 'Search by meaning instead');
         link.title = t('describe.linkHint', 'Find the pictures that look like these words, whatever their prompt says');
-        link.addEventListener('click', async () => {
-            link.disabled = true;
-            try {
-                await window.GalleryDescribe.run(words);
-            } finally {
-                link.disabled = false;
-            }
-        });
+        link.addEventListener('click', () => window.GalleryDescribe.runFrom(link, link, words));
         host.appendChild(link);
     }
 
@@ -895,8 +889,8 @@
         };
     }
 
-    /** The box as it was saved with the filters that are on now. */
-    function restoreBox(saved) {
+    /** The box as it was saved with the filters that are on now; with `keepText` what is written in it stays. */
+    function restoreBox(saved, { keepText = false } = {}) {
         const list = (values) => (Array.isArray(values) ? values : []);
         applied = { text: String(saved?.text || ''), search: String(saved?.search || '') };
         boxOwnedListValues = Object.assign(Object.create(null), Object.fromEntries(
@@ -907,7 +901,7 @@
         applyTurn += 1;
         setLookingUp(false);
         const input = document.getElementById('gallery-search-input');
-        if (input) fillSearchBox(input);
+        if (input && !keepText) fillSearchBox(input);
     }
 
     function emptySearchBox(input) {

@@ -89,7 +89,7 @@
             );
             return false;
         }
-        const shown = await global.GalleryPin.open(ids, { source: 'described', sortBy: 'set_order' });
+        const shown = await global.GalleryPin.open(ids, { source: 'described', sortBy: 'set_order', words: query });
         if (shown) {
             const missing = isLooking ? Number(result.waiting) || 0 : await notIndexed(api);
             if (missing > 0 && isLooking) {
@@ -142,6 +142,21 @@
         }
     }
 
+    /** Runs the search from a button, which says so while it takes: `label` is the part of it that holds the words. */
+    async function runFrom(button, label, words) {
+        const said = label.textContent;
+        const busy = tr('describe.busy', 'Searching by meaning…');
+        button.disabled = true;
+        label.textContent = busy;
+        try {
+            await run(words);
+        } finally {
+            button.disabled = false;
+            // Unless something else was written there meanwhile (another language, another search).
+            if (label.textContent === busy) label.textContent = said;
+        }
+    }
+
     /** Called when the "no matches" card is drawn: offer the button when there are words to describe with. */
     function syncEmptyState() {
         const button = document.getElementById('empty-state-describe-btn');
@@ -158,18 +173,11 @@
     function wire() {
         const button = document.getElementById('empty-state-describe-btn');
         if (!button) return;
-        button.addEventListener('click', async () => {
-            button.disabled = true;
-            try {
-                await run(button.dataset.words || wordsInSearch());
-            } finally {
-                button.disabled = false;
-            }
-        });
+        button.addEventListener('click', () => runFrom(button, button.querySelector('span'), button.dataset.words || wordsInSearch()));
         document.addEventListener('languageChanged', syncEmptyState);
     }
 
-    global.GalleryDescribe = Object.freeze({ run, syncEmptyState });
+    global.GalleryDescribe = Object.freeze({ run, runFrom, syncEmptyState });
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
     else wire();
