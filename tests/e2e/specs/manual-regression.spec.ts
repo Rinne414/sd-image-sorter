@@ -2436,6 +2436,7 @@ test('Keep/Reject cull should switch modes, keep/reject/skip, and route kept ima
     localStorage.setItem('manual_sort_mode_v1', 'slot')
   }, 'manual_test_sort_token_20260405')
 
+  await clearFavorites(request)
   await openMainPage(page)
 
   await setGallerySearch(page, 'manual_test_sort_token_20260405')
@@ -2586,6 +2587,10 @@ test('Keep/Reject cull should switch modes, keep/reject/skip, and route kept ima
   const finalFavoriteIds = (finalFavorites.image_ids || []).map(Number)
   expect(finalFavoriteIds).toHaveLength(baselineFavorites + 2)
   expect(finalFavoriteIds).not.toContain(secondCullImageId)
+  // The hearts of the gallery say so too, without opening the program again.
+  await page.evaluate(() => (window as any).App.switchView('gallery'))
+  await expect(page.locator('#gallery-grid .gallery-item')).toHaveCount(3)
+  await expect(page.locator('#gallery-grid .gallery-item-fav.is-favorited')).toHaveCount(2)
   expect(consoleProblems).toEqual([])
   expect(requestProblems).toEqual([])
 })

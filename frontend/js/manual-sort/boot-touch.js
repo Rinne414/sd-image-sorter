@@ -134,6 +134,7 @@ async function redoLastAction() {
             return;
         }
 
+        if (MANUAL_SORT_SLOT_KEYS.some(isManualSortCollectionSlot)) showSortedCollections();
         window.AudioManager?.play('move');
         ManualSortState.actionTimestamps.push(Date.now());
         const cutoff = Date.now() - 30000;

@@ -86,6 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **移动文件后收藏还在**：收藏以前记的是文件的位置，移动、分类、改名，或改了文件夹的名字，爱心就会不声不响地消失。现在会跟着文件走。
 - **The desktop window asks before unsaved work is lost**: Quit, or ten minutes in the tray, closed the page without a word, and a cover that was painted but not saved was gone. Quit asks now, and a window in the tray keeps such a page open.
   - **桌面窗口关掉前会先问**：点“退出”，或收在托盘十分钟后，页面会直接关掉，画好还没保存的打码就没了。现在退出前会问一句；收在托盘时，有没保存的内容就不关。
+- **Hearts are right after Keep / Reject and Showdown**: pictures these sorts put into the favorites showed no heart in the Gallery, and the counts beside the collections stayed old, until the program was opened again. Also, the favorites stood twice in the lists of destinations.
+  - **“留汰”和“擂台”之后，爱心是对的**：这两种整理放进收藏的图，在图库里没有爱心，合集旁边的数字也是旧的，要重开程序才会更新。另外，“收藏”在目的地列表里出现了两次。
 - **Undo after two moves in a row takes back the last one**: when two moves or copies had the same message (such as "Moved 1 image"), the second message was left out while the first was still on the screen, so its Undo button put back the files of the first move. The newer message takes its place now, everywhere in the program.
   - **连续移动两次后，“撤销”撤的是最后一次**：两次移动或复制的提示文字一样时（例如都是“已移动 1 张”），只要前一条还在屏幕上，后一条就不会出现，按“撤销”放回的是前一次的文件。现在新的提示会取代旧的，全程序都一样。
 - **A move that breaks off can be undone from its message**: when moving or copying pictures stopped with an error halfway, the message only said that it failed; the files already moved could be put back only through "Recent moves and copies". The message has an Undo button now.

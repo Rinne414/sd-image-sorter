@@ -290,6 +290,7 @@ async function collectCullDecisions(
         if (decision === 'keep') await route(id, keepDest, decision);
         else if (decision === 'reject') await route(id, rejectDest, decision);
     }
+    if (attempted > failed) showSortedCollections();
     return { attempted, failed, unsaved };
 }
 

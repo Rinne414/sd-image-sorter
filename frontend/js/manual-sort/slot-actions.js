@@ -328,6 +328,7 @@ async function performMove(folderKey, fast = false) {
         ManualSortState.actionTimestamps = ManualSortState.actionTimestamps.filter(t => t > cutoff);
 
         if (isCollect) {
+            showSortedCollections();
             const name = getManualSortCollectionName(ManualSortState.collectionSlots[folderKey]) || folderKey.toUpperCase();
             showToast(
                 formatManualSortI18n('manual.collectedToast', 'Added to “{name}” (original kept in place)', { name }),
@@ -468,6 +469,7 @@ async function undoLastAction() {
             return;
         }
 
+        if (MANUAL_SORT_SLOT_KEYS.some(isManualSortCollectionSlot)) showSortedCollections();
         await loadCurrentImage(result);
         showToast(describeUndoneAction(result), 'info');
     } catch (error) {

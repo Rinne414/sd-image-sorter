@@ -510,11 +510,13 @@ async function collectBracketWinner(winnerImage) {
     try {
         if (dest === 'fav') {
             await API.setFavorite(winnerId, true);
+            showSortedCollections();
             return manualSortText('manual.bracketWinnerFav', 'Favorites', '收藏');
         }
         const collectionId = Number(dest);
         if (!Number.isInteger(collectionId) || collectionId <= 0) return null;
         await API.setCollectionMembership(collectionId, winnerId, true);
+        showSortedCollections();
         const match = (ManualSortState.collectionsCache || []).find((c) => c.id === collectionId);
         return match ? match.name : `#${collectionId}`;
     } catch (error) {

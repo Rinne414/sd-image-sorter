@@ -134,11 +134,17 @@ function populateCullDestSelects() {
     populateCullDestSelect('reject');
 }
 
+/** The sort wrote into collections by itself: the hearts and the counts of the page follow. */
+function showSortedCollections() {
+    window.Gallery?.hydrateFavorites?.();
+    window.CollectionsUI?.notifyChanged?.();
+}
+
 async function loadManualSortCollections() {
     try {
         const result = await window.App?.API?.listCollections?.();
         const list = Array.isArray(result?.collections) ? result.collections : [];
-        ManualSortState.collectionsCache = list.map((c) => ({ id: Number(c.id), name: String(c.name || '') }));
+        ManualSortState.collectionsCache = list.map((c) => ({ id: Number(c.id), name: String(c.name || ''), isFavorites: c.slug === 'favorites' }));
     } catch (e) {
         ManualSortState.collectionsCache = [];
         if (window.Logger) Logger.warn('Failed to load collections for manual sort:', e);

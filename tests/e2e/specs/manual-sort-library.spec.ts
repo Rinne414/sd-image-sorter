@@ -152,6 +152,21 @@ test('another library offers its own collections as destinations, not those of t
   }
 })
 
+test('the favorites stand once among the destinations, by the name the page gives them', async ({ page }) => {
+  const { images } = await (await page.request.get('/api/images?limit=1')).json()
+  const before = (await (await page.request.get('/api/collections/favorites/ids')).json()).image_ids.map(Number)
+  await page.request.post('/api/collections/favorites', { data: { image_id: images[0].id, favorited: true } })
+  try {
+    await openManualWithSession(page, savedSession('main'))
+    for (const select of ['#cull-keep-collection', '#cull-reject-collection', '#bracket-winner-collection']) {
+      await expect(page.locator(select).locator('option', { hasText: /^收藏$/ })).toHaveCount(1)
+      await expect(page.locator(select).locator('option', { hasText: 'Favorites' })).toHaveCount(0)
+    }
+  } finally {
+    if (!before.includes(images[0].id)) await page.request.post('/api/collections/favorites', { data: { image_id: images[0].id, favorited: false } })
+  }
+})
+
 test('starting another mode over a sort of another library names whose progress it discards', async ({ page }) => {
   const created = await page.request.post('/api/libraries', { data: { name: 'Discard elsewhere' } })
   expect(created.ok()).toBe(true)
