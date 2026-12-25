@@ -24,15 +24,12 @@ Object.assign(window.Gallery, {
             : this._t('filter.portrait', null, 'Portrait');
     },
 
-    _truncateLargeCardPrompt(prompt, maxLength = 140) {
-        const normalized = String(prompt || '').replace(/\s+/g, ' ').trim();
-        if (!normalized) {
-            const _v = window.I18n?.t?.('gallery.noPromptPreview'); return (_v && _v !== 'gallery.noPromptPreview') ? _v : 'No prompt info yet';
-        }
-
-        return normalized.length > maxLength
-            ? `${normalized.slice(0, maxLength - 1).trim()}...`
-            : normalized;
+    /** How the prompt begins; that there is none is only said when that is known. */
+    _largeCardPrompt(image) {
+        const words = String(image.prompt_start ?? image.prompt ?? '').replace(/\s+/g, ' ').trim();
+        if (words) return words.slice(0, 200);
+        if (image.metadata_status === 'pending') return this._t('gallery.noPromptPreview', null, 'Prompt not read yet');
+        return image.prompt_start === undefined && image.prompt === undefined ? '' : this._t('modal.noPrompt', null, 'No prompt');
     },
 
     _buildGalleryItemMarkup(image, viewMode, initialUrl, finalUrl, generatorColor, immediateLoad = false) {
@@ -80,7 +77,7 @@ Object.assign(window.Gallery, {
             : noCheckpointLabel;
         const sizeLabel = image.width && image.height ? `${image.width}x${image.height}` : this._t('gallery.unknownSize', null, 'Unknown size');
         const aspectLabel = this._formatLargeCardAspect(image);
-        const promptPreview = this._truncateLargeCardPrompt(image.prompt);
+        const promptPreview = this._largeCardPrompt(image);
         const pathMeta = (() => {
             if (!image.path) return '';
             const dir = image.path.replace(/\\/g, '/').split('/');

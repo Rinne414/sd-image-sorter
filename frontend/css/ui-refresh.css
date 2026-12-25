@@ -5186,9 +5186,11 @@ html:has(#view-gallery.active) {
     display: none;
 }
 
+/* The words are always whole; the picture gets the rest of the card. */
 .gallery-item.large-card .gallery-item-media {
     position: relative;
-    aspect-ratio: 4 / 3;
+    flex: 1 1 0;
+    min-height: 0;
     overflow: hidden;
     background: rgba(28, 28, 28, 0.85);
 }
@@ -5201,11 +5203,14 @@ html:has(#view-gallery.active) {
 
 .gallery-item.large-card .gallery-item-large-meta {
     display: flex;
-    flex: 1 1 auto;
+    flex: none;
     flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px 16px;
-    min-height: 136px;
+    gap: 6px;
+    padding: 12px 16px 14px;
+}
+
+.gallery-item.large-card .gallery-item-large-meta > * {
+    flex: none;
 }
 
 .gallery-item.large-card .gallery-item-large-top {
@@ -5248,15 +5253,13 @@ html:has(#view-gallery.active) {
     color: var(--text-secondary);
     font-size: 12px;
     line-height: 1.55;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    overflow: hidden;
 }
 
-.gallery-item.large-card .gallery-item-path {
-    margin-top: -2px;
-    line-height: 1.45;
+.gallery-item.large-card :is(.gallery-item-prompt, .gallery-item-path) {
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .gallery-item-rating {
@@ -14161,6 +14164,10 @@ html:not([data-look-variant="b"]) #pro-library-views {
     display: flex;
     align-items: center;
     gap: 6px;
+}
+
+.modal-change-head > span {
+    flex: none;
 }
 
 .modal-change-both {

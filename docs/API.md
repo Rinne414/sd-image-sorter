@@ -52,6 +52,7 @@ Response shape:
 ```
 
 Notes:
+- An image of the list holds no whole prompt: `prompt_start` is its first 200 characters on one line (empty without a prompt), `GET /api/images/{image_id}` has all of it.
 - `missing_skipped` is how many rows this request found without a file on disk and left out (it marks them unreadable as it goes). A client that gets an empty or short page with `missing_skipped > 0` should read `GET /api/images/missing-summary` again: a summary read while the listing was still running can have said 0.
 - Treat `cursor` / `next_cursor` as opaque tokens. Pass `next_cursor` back unchanged.
 - Legacy integer cursors are still accepted for backward compatibility, but clients should not generate or parse cursors themselves.

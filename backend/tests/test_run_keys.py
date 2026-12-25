@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import database as db
 import db_images_paginate
-from run_keys import attach_run_keys, run_key
+from run_keys import attach_run_keys, prompt_start, run_key
 
 
 def test_a_run_shares_prompt_negative_checkpoint_and_size():
@@ -36,6 +36,12 @@ def test_attaching_keys_drops_the_prompt_fields_read_for_them():
     assert "_run_prompt" not in rows[0] and "_run_negative" not in rows[0]
 
 
+def test_a_card_gets_the_first_words_of_the_prompt_on_one_line():
+    assert prompt_start("1girl,\n  solo") == "1girl, solo"
+    assert prompt_start(None) == prompt_start("  ") == ""
+    assert len(prompt_start("word " * 5000)) <= 200
+
+
 def test_the_gallery_listing_gives_each_picture_its_run_key(test_db, tmp_path):
     for index in range(3):
         db.add_image(
@@ -55,6 +61,8 @@ def test_the_gallery_listing_gives_each_picture_its_run_key(test_db, tmp_path):
         == run_key("1girl, solo", "lowres", "animagine", 512, 512)
     )
     assert keys["p2.png"] != keys["p0.png"]
+    starts = {image["filename"]: image["prompt_start"] for image in page["images"]}
+    assert starts["p0.png"] == "1girl, solo" and starts["p2.png"] == "landscape"
     assert all(
         "_run_prompt" not in image and "prompt" not in image for image in page["images"]
     )

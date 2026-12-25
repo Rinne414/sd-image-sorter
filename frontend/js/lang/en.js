@@ -4517,7 +4517,7 @@ window.I18nLang_en = {
     'promptlab.pickImageForB': 'Pick Image B',
     'promptlab.pickImageForBuild': 'Pick Build Template',
     'reader.loadLibraryFailed': 'Could not open this image in Reader',
-    'gallery.noPromptPreview': 'No prompt info yet',
+    'gallery.noPromptPreview': 'Prompt not read yet',
 
     // Queue Solitaire
     'queueSolitaire.stats': '{images} images · {sections} sections · {selected} selected',
