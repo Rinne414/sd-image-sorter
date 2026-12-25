@@ -204,7 +204,7 @@
             if (!comfy.has_api_prompt && !comfy.has_workflow) {
                 return [row('ComfyUI', el('span', 'stg-note', t('sendGen.noComfy', 'No ComfyUI recipe in this picture. Use the copy buttons above.')))];
             }
-            const copy = button(t('sendGen.copyWorkflow', 'Copy workflow'), () => this._copy(JSON.stringify(comfy.workflow), t('sendGen.workflowCopied', 'Workflow copied. Click the ComfyUI canvas and press Ctrl+V.')), {
+            const copy = button(t('sendGen.copyWorkflow', 'Copy workflow'), () => this._copy(comfy.workflow_text, t('sendGen.workflowCopied', 'Workflow copied. Click the ComfyUI canvas and press Ctrl+V.')), {
                 id: 'stg-copy-workflow',
                 title: t('sendGen.copyWorkflowTip', 'Paste onto the ComfyUI canvas with Ctrl+V'),
             });

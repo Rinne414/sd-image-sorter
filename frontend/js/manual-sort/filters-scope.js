@@ -61,9 +61,7 @@ function serializeManualSortFilters(filters) {
         aestheticUnscored: source.aestheticUnscored === true ? true : null,
         minSaturation: source.minSaturation ?? null,
         maxSaturation: source.maxSaturation ?? null,
-        seed: source.seed !== null && source.seed !== '' && Number.isFinite(Number(source.seed))
-            ? Number(source.seed)
-            : null,
+        seed: window.ExactJson.whole(source.seed),
         dateFrom: source.dateFrom || null,
         dateTo: source.dateTo || null,
         animeGrades: [...(source.animeGrades || [])],

@@ -182,7 +182,7 @@ Object.assign(window.ImageReader, {
                     throw new Error(err.detail || err.error || `HTTP ${response.status}`);
                 }
 
-                const result = await response.json();
+                const result = await window.ExactJson.read(response);
                 this._currentResult = result;
                 this._currentImage = file;
                 this._currentLibraryImageId = null;

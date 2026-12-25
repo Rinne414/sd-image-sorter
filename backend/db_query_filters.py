@@ -686,6 +686,9 @@ def _apply_media_type_filter(conditions: List[str], params: List[Any],
     return conditions, params
 
 
+SQLITE_MAX_INTEGER = 2**63 - 1
+
+
 def _apply_seed_filter(conditions: List[str], params: List[Any],
                        seed: Optional[int]) -> tuple:
     """Match images generated with a specific seed (Aurora Phase 3).
@@ -707,6 +710,8 @@ def _apply_seed_filter(conditions: List[str], params: List[Any],
         seed_value = int(seed)
     except (TypeError, ValueError):
         return conditions, params
+    if abs(seed_value) > SQLITE_MAX_INTEGER:
+        return _seed_as_text(conditions, params, seed_value)
     conditions.append(
         "(json_valid(i.metadata_json) AND ("
         "CAST(json_extract(i.metadata_json, '$._parsed.generation_params.seed') AS INTEGER) = ? "
@@ -715,6 +720,26 @@ def _apply_seed_filter(conditions: List[str], params: List[Any],
     )
     params.append(seed_value)
     params.append(seed_value)
+    return conditions, params
+
+
+def _seed_as_text(
+    conditions: List[str], params: List[Any], seed_value: int
+) -> tuple:
+    """A seed beyond SQLite's whole numbers (ComfyUI goes up to 2**64 - 1).
+
+    ``json_extract`` rounds such a number, so its digits are looked for in the
+    stored text.
+    """
+    written = [
+        f'*"{key}":{quote}{seed_value}{quote}[,}}]*'
+        for key in ("seed", "noise_seed")
+        for quote in ("", '"')
+    ]
+    conditions.append(
+        "(" + " OR ".join("i.metadata_json GLOB ?" for _ in written) + ")"
+    )
+    params.extend(written)
     return conditions, params
 
 

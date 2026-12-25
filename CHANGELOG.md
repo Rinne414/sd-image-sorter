@@ -78,6 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Long seeds keep every digit**: ComfyUI seeds longer than 15 digits were rounded when shown, copied or written back by the picture info editor in the Reader, so the copied seed made another picture. Searching for the right number found nothing, and one above 9223372036854775807 ended in a server error. "Copy workflow" keeps them too.
+  - **很长的种子不会再被改掉**：超过 15 位的 ComfyUI 种子，以前在显示、复制，或在读图页改图片信息再保存时，后几位会被四舍五入，拿去重跑会得到另一张图。用正确的种子搜索也找不到，超过 9223372036854775807 还会出现服务器错误。现在每一位都保留，“复制工作流”也一样。
 - **Favorites stay with a file that moves**: a favorite belonged to the place of the file. Moving, sorting or renaming a picture, or renaming its folder, silently took its heart away. It goes along now.
   - **移动文件后收藏还在**：收藏以前记的是文件的位置，移动、分类、改名，或改了文件夹的名字，爱心就会不声不响地消失。现在会跟着文件走。
 - **The desktop window asks before unsaved work is lost**: Quit, or ten minutes in the tray, closed the page without a word, and a cover that was painted but not saved was gone. Quit asks now, and a window in the tray keeps such a page open.

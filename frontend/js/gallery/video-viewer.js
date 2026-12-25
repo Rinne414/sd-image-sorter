@@ -265,7 +265,7 @@
         _recipeSource(image) {
             let meta = image.metadata_json;
             try {
-                if (typeof meta === 'string') meta = JSON.parse(meta);
+                if (typeof meta === 'string') meta = window.ExactJson.parse(meta);
             } catch (_e) {
                 return null;
             }

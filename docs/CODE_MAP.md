@@ -891,6 +891,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `color-swatches.js`: A picture's main colours as small buttons; pressing one copies its code.
 - `dom.js`: @fileoverview DOM utilities for element selection and manipulation
 - `errors.js`: @fileoverview User-friendly error message utilities
+- `exact-json.js`: modules/utils/exact-json.js - seeds keep every digit.
 - `filter-others.js`: modules/utils/filter-others.js - conditions without a row of their own in the short lists of "Sort with...
 - `filters.js`: SD Image Sorter - Filter Summary Utilities
 - `hsv-palette.js`: The program's one way to find a picture's main colours, in HSV.
@@ -1053,9 +1054,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 568 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 569 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 261 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 262 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

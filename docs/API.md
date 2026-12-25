@@ -2832,7 +2832,7 @@ Everything the Send to generator menu offers for one picture. Read-only.
 | `nai_text` | NovelAI text for NovelAI pictures with a prompt, else `""` |
 | `metadata_source` | `file`, `stored` (raw copy in the index) or `null` |
 | `file_found` | The picture file was read (`metadata_source` is `file`) |
-| `comfyui` | `{has_api_prompt, has_workflow, seed_inputs, workflow}`; `workflow` is the UI workflow, ready to paste into ComfyUI (Ctrl+V), or `null` |
+| `comfyui` | `{has_api_prompt, has_workflow, seed_inputs, workflow, workflow_text}`; `workflow` is the UI workflow, ready to paste into ComfyUI (Ctrl+V), or `null`; `workflow_text` is the same as text, with every digit of large seeds (JavaScript numbers round them) |
 | `comfyui_url` | The ComfyUI address from Settings (default `http://127.0.0.1:8188`), `null` if the saved address is unusable |
 | `workflow_file_stem` | Suggested file name (without `.json`) for a saved workflow |
 
@@ -2848,7 +2848,7 @@ Everything the Send to generator menu offers for one picture. Read-only.
   "nai_text": "",
   "metadata_source": "file",
   "file_found": true,
-  "comfyui": {"has_api_prompt": true, "has_workflow": true, "seed_inputs": 1, "workflow": {"version": 0.4, "nodes": [], "extra": {}}},
+  "comfyui": {"has_api_prompt": true, "has_workflow": true, "seed_inputs": 1, "workflow": {"version": 0.4, "nodes": [], "extra": {}}, "workflow_text": "{\"version\": 0.4, \"nodes\": [], \"extra\": {}}"},
   "comfyui_url": "http://127.0.0.1:8188",
   "workflow_file_stem": "sunset"
 }

@@ -178,9 +178,7 @@
             aestheticUnscored: source.aestheticUnscored === true ? true : null,
             minSaturation: source.minSaturation ?? null,
             maxSaturation: source.maxSaturation ?? null,
-            seed: Number.isFinite(Number(source.seed)) && source.seed !== null && source.seed !== ''
-                ? Number(source.seed)
-                : null,
+            seed: window.ExactJson.whole(source.seed),
             // v3.5.x file-time day range — sanitized like the other scalar
             // allowlist entries (anything not YYYY-MM-DD becomes null).
             dateFrom: /^\d{4}-\d{2}-\d{2}$/.test(String(source.dateFrom || '')) ? String(source.dateFrom) : null,

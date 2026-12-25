@@ -17,7 +17,7 @@ Object.assign(window.Gallery, {
         if (image.metadata_json) {
             try {
                 metaObj = typeof image.metadata_json === 'string'
-                    ? JSON.parse(image.metadata_json)
+                    ? window.ExactJson.parse(image.metadata_json)
                     : image.metadata_json;
             } catch (_) {
                 metaObj = null;
@@ -64,7 +64,7 @@ Object.assign(window.Gallery, {
 
         try {
             const metadata = typeof image.metadata_json === 'string'
-                ? JSON.parse(image.metadata_json)
+                ? window.ExactJson.parse(image.metadata_json)
                 : image.metadata_json;
             return metadata && typeof metadata === 'object' ? metadata : {};
         } catch (_) {
@@ -93,7 +93,7 @@ Object.assign(window.Gallery, {
         }
 
         try {
-            const parsed = JSON.parse(text);
+            const parsed = window.ExactJson.parse(text);
             return parsed && typeof parsed === 'object' ? parsed : null;
         } catch (_) {
             return null;

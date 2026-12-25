@@ -124,11 +124,16 @@ def _webui_text(
 def _comfy_part(chunks: Dict[str, Any]) -> Dict[str, Any]:
     api_prompt = formats.comfy_api_prompt(chunks)
     workflow = formats.comfy_workflow(chunks)
+    pasteable = formats.pasteable_workflow(workflow) if workflow else None
     return {
         "has_api_prompt": api_prompt is not None,
         "has_workflow": workflow is not None,
         "seed_inputs": formats.count_seed_inputs(api_prompt) if api_prompt else 0,
-        "workflow": formats.pasteable_workflow(workflow) if workflow else None,
+        "workflow": pasteable,
+        # For the clipboard: a page that reads the numbers itself rounds large seeds.
+        "workflow_text": json.dumps(pasteable, ensure_ascii=False)
+        if pasteable
+        else None,
     }
 
 

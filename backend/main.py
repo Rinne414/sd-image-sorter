@@ -608,6 +608,19 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
     )
 
 
+@app.exception_handler(OverflowError)
+async def overflow_exception_handler(
+    request: Request, exc: OverflowError
+) -> JSONResponse:
+    """A number no database row can have is a wrong request, not a server fault."""
+    if "SQLite INTEGER" not in str(exc):
+        return await unhandled_exception_handler(request, exc)
+    return JSONResponse(
+        status_code=400,
+        content={"error": "Number too large", "type": "ValidationError"},
+    )
+
+
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     """Catch all unhandled exceptions and return a safe JSON error response.

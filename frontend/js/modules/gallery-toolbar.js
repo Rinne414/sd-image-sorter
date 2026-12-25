@@ -120,8 +120,8 @@
                     if (key === 'checkpoint') { result.checkpoints.push(value); return; }
                     if (key === 'lora') { result.loras.push(value); return; }
                     if (key === 'seed') {
-                        const n = Number(value);
-                        if (Number.isFinite(n)) { result.scalars.seed = Math.trunc(n); return; }
+                        const seed = window.ExactJson.whole(value);
+                        if (seed != null) { result.scalars.seed = seed; return; }
                     }
                 }
             }

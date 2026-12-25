@@ -40,7 +40,7 @@ const API = {
                 error.apiData = errorData;
                 throw error;
             }
-            return response.json();
+            return window.ExactJson.read(response);
         } catch (error) {
             if (error.name === 'AbortError') {
                 throw { name: 'AbortError', cancelled: true };
@@ -87,7 +87,7 @@ const API = {
                 error.apiData = errorData;
                 throw error;
             }
-            return response.json();
+            return window.ExactJson.read(response);
         } catch (error) {
             if (error.name === 'AbortError') {
                 throw { name: 'AbortError', cancelled: true };
@@ -115,7 +115,7 @@ const API = {
                 error.apiData = errorData;
                 throw error;
             }
-            return response.json();
+            return window.ExactJson.read(response);
         } catch (error) {
             if (error.name === 'SyntaxError') {
                 throw new Error('Invalid JSON response from server');
@@ -145,7 +145,7 @@ const API = {
                 error.apiData = errorData;
                 throw error;
             }
-            return response.json();
+            return window.ExactJson.read(response);
         } catch (error) {
             if (error.name === 'AbortError') {
                 throw { name: 'AbortError', cancelled: true };

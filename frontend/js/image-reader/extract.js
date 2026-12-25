@@ -15,7 +15,7 @@ Object.assign(window.ImageReader, {
             const metadata = result.metadata;
             if (!metadata) return {};
             try {
-                const parsed = typeof metadata === 'string' ? JSON.parse(metadata) : metadata;
+                const parsed = typeof metadata === 'string' ? window.ExactJson.parse(metadata) : metadata;
                 return parsed?._parsed?.generation_params || parsed?.generation_params || {};
             } catch (_) {
                 return {};

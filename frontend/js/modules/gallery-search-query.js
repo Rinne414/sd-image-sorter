@@ -537,13 +537,13 @@
                 return;
             }
             case 'seed': {
-                const num = toNumber(value);
-                if (num == null) {
+                const seed = window.ExactJson.whole(value);
+                if (seed == null) {
                     pushWarning(result, token, 'searchWarn.number');
                     return;
                 }
-                result.scalars.seed = Math.trunc(num);
-                pushFilterPart(result, 'seed', '=', String(Math.trunc(num)));
+                result.scalars.seed = seed;
+                pushFilterPart(result, 'seed', '=', String(seed));
                 return;
             }
             case 'date': {
