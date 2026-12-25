@@ -855,8 +855,11 @@ class TestSelectionIds:
         assert data["total"] == len(test_db_with_images["image_ids"]) - 1
         assert excluded_id not in [image["id"] for image in data["images"]]
 
-    def test_selection_query_token_marks_prompt_total_as_estimate(self, test_client, test_db_with_images):
-        """Prompt terms can still require post-filtering, so token totals must be honest."""
+    def test_selection_query_token_counts_prompt_words_like_the_page(self, test_client, test_db):
+        """The total beside "select all" is the number of pictures it selects."""
+        for name, prompt in (("hero", "hero, studio shot"), ("super", "superhero, studio shot")):
+            test_client.test_db.add_image(path=f"/test/{name}.png", filename=f"{name}.png", prompt=prompt)
+
         response = test_client.post("/api/images/selection-token", json={
             "prompts": ["hero"],
             "sortBy": "newest",
@@ -865,8 +868,8 @@ class TestSelectionIds:
         assert response.status_code == 200
         payload = response.json()
         assert payload["selection_token"]
-        assert payload["exact_total"] is False
-        assert isinstance(payload["total_estimate"], int)
+        assert payload["exact_total"] is True
+        assert payload["total_estimate"] == 1
 
     def test_selection_chunk_post_filter_offset_skips_exact_matches_only(self, test_client, test_db_with_images):
         """Chunked selection must not treat SQL false positives as offset positions."""
@@ -1227,7 +1230,8 @@ class TestExportSelectionData:
         data = response.json()
         assert [item["id"] for item in data["images"]] == list(reversed(exact_ids))[2:4]
         assert data["source"] == "selection_token"
-        assert data["exact_total"] is False
+        assert data["exact_total"] is True
+        assert data["total"] == len(exact_ids)
 
     def test_export_selection_data_token_preserves_tag_mode_or_and_excludes(self, test_client, test_db_with_images):
         """Export previews must use the same token contract as gallery selection."""

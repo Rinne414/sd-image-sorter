@@ -44,22 +44,18 @@ class TestImagesCountEndpoint:
         assert response.status_code == 200
         assert response.json() == {"count": total - 1, "exact": True}
 
-    def test_count_marks_exact_prompt_terms_as_estimate(
+    def test_count_of_whole_prompt_words_is_exact(
         self, test_client, test_db_with_images
     ):
-        """Prompt terms in exact mode are post-filtered after SQL: exact=False."""
-        response = test_client.post(
-            "/api/images/count",
-            json={
-                "prompts": ["landscape"],
-                "promptMatchMode": "exact",
-            },
-        )
+        """The picture says "a beautiful landscape": "landscape" is a part of that word."""
+        for word, count in (("landscape", 0), ("a beautiful landscape", 1)):
+            response = test_client.post(
+                "/api/images/count",
+                json={"prompts": [word], "promptMatchMode": "exact"},
+            )
 
-        assert response.status_code == 200
-        payload = response.json()
-        assert payload["count"] == 1
-        assert payload["exact"] is False
+            assert response.status_code == 200
+            assert response.json() == {"count": count, "exact": True}
 
     def test_count_contains_prompt_terms_stay_exact(
         self, test_client, test_db_with_images

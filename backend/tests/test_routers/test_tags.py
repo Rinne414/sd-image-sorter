@@ -267,7 +267,7 @@ class TestPromptsLibrary:
         assert response.status_code == 200
         data = response.json()
         assert data["total"] == 1
-        assert [prompt["prompt"] for prompt in data["prompts"]] == ["nagisa (blue archive"]
+        assert [prompt["prompt"] for prompt in data["prompts"]] == ["nagisa (blue archive)"]
 
 
 class TestLorasLibrary:

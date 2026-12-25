@@ -24,7 +24,9 @@ from db_helpers import (
     normalize_lora_name,
     normalize_checkpoint_name,
 )
+from db_search_index import SearchPlan, words_pattern
 
+_SIDECAR_CAPTION_NORMALIZED_SQL = "LOWER(REPLACE(COALESCE(i.sidecar_caption, ''), '_', ' '))"
 _CHARACTER_PROMPT_TEXT_NORMALIZED_SQL = (
     "LOWER(REPLACE(COALESCE(json_extract(i.metadata_json, "
     "'$._parsed.character_prompt_text'), ''), '_', ' '))"
@@ -111,25 +113,10 @@ def _apply_exclude_loras_filter(conditions: List[str], params: List[Any],
     return conditions, params
 
 
-# Whole-comma-segment view of the sidecar caption, for the exclude filter's
-# exact mode. The include side can afford a broad LIKE because
-# _matches_exact_post_filters re-checks tokens in Python; excludes have no
-# post-pass, so the token boundary has to live in the SQL (see the v3.4.0 note
-# below). Wrapping the text in commas and collapsing the spaces around each
-# separator makes "%,term,%" match exactly one comma-delimited segment, which
-# is the same split extract_prompt_tokens performs. There is no equivalent of
-# image_prompt_tokens for captions — indexing them was rejected deliberately
-# (see update_reparsed_sidecar_caption), so the boundary is expressed inline.
-_SIDECAR_CAPTION_SEGMENTS_SQL = (
-    "',' || REPLACE(REPLACE(TRIM("
-    "LOWER(REPLACE(COALESCE(i.sidecar_caption, ''), '_', ' '))"
-    "), ' ,', ','), ', ', ',') || ','"
-)
-
-
 def _apply_exclude_prompts_filter(conditions: List[str], params: List[Any],
                                   exclude_prompts: Optional[List[str]],
-                                  prompt_match_mode: str = PROMPT_MATCH_MODE_EXACT) -> tuple:
+                                  prompt_match_mode: str = PROMPT_MATCH_MODE_EXACT,
+                                  *, plan: SearchPlan) -> tuple:
     """Exclude images whose text matches ANY of the specified terms.
 
     v3.3.0 FEAT-EXCLUDE-EXTRA: the negation of _apply_prompt_terms_filter, and
@@ -160,25 +147,17 @@ def _apply_exclude_prompts_filter(conditions: List[str], params: List[Any],
             like_pattern = f"%{escape_like_pattern(normalized_term)}%"
             params.extend([like_pattern, like_pattern, like_pattern])
         else:
-            # v3.4.0 FIX: exact mode must compare whole normalized tokens.
-            # The include filter uses a broad LIKE pre-filter because it is
-            # corrected by an exact post-filter; excludes have no post-pass,
-            # so a LIKE here permanently over-excluded (excluding "cat" also
-            # hid "catgirl"/"scattered"). image_prompt_tokens stores tokens
-            # already normalized via normalize_prompt_token, matching
-            # normalized_term above; the caption arm reproduces that boundary
-            # with the comma-wrapped segment view.
+            # Whole words, never parts of them: without "cat" the pictures of a
+            # catgirl stay. The same answer as the include side gives, so that no
+            # picture both has a word and is left in without it.
+            holds, holds_params = plan.prompt_word(normalized_term)
             conditions.append(
-                "(NOT EXISTS (SELECT 1 FROM image_prompt_tokens ipt "
-                "WHERE ipt.image_id = i.id AND ipt.token = ?)"
-                f" AND {_SIDECAR_CAPTION_SEGMENTS_SQL} NOT LIKE ? ESCAPE '\\')"
+                "NOT ((EXISTS (SELECT 1 FROM image_prompt_tokens ipt "
+                "WHERE ipt.image_id = i.id AND ipt.token LIKE ? ESCAPE '\\')"
+                f" OR {_SIDECAR_CAPTION_NORMALIZED_SQL} LIKE ? ESCAPE '\\'"
+                f" OR {_CHARACTER_PROMPT_TEXT_NORMALIZED_SQL} LIKE ? ESCAPE '\\') AND {holds})"
             )
-            # The term is collapsed the same way the column expression is, so a
-            # multi-word term ("looking at viewer") still lines up with one
-            # segment of the wrapped text.
-            segment_term = normalized_term.replace(" ,", ",").replace(", ", ",")
-            params.append(normalized_term)
-            params.append(f"%,{escape_like_pattern(segment_term)},%")
+            params.extend([words_pattern(normalized_term)] * 3 + holds_params)
     return conditions, params
 
 

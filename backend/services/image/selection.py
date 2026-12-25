@@ -349,7 +349,7 @@ class SelectionMixin:
         found = set(self.every_filtered_id(**filters))
         return [image_id for image_id in image_ids if image_id in found]
 
-    def _selection_total_estimate(self, contract: Dict[str, Any]) -> int:
+    def _selection_total(self, contract: Dict[str, Any]) -> int:
         return db.get_filtered_image_count(**selection_contract_db_filters(contract))
 
     def _encode_selection_token(self, contract: Dict[str, Any]) -> str:
@@ -460,11 +460,10 @@ class SelectionMixin:
         if contract["sortBy"] == "random":
             raise HTTPException(status_code=400, detail=_svc().SELECTION_TOKEN_RANDOM_SORT_ERROR)
         normalized_chunk = max(1, min(int(chunk_size or _svc().SELECTION_TOKEN_DEFAULT_CHUNK), _svc().SELECTION_TOKEN_MAX_CHUNK))
-        exact_total = not bool(contract["prompts"]) or contract["promptMatchMode"] == _svc().PROMPT_MATCH_MODE_CONTAINS
         return {
             "selection_token": self._encode_selection_token(contract),
-            "total_estimate": self._selection_total_estimate(contract),
-            "exact_total": exact_total,
+            "total_estimate": self._selection_total(contract),
+            "exact_total": True,
             "chunk_size": normalized_chunk,
         }
 
@@ -474,15 +473,13 @@ class SelectionMixin:
         Smart Folders v1: pinned sidebar presets poll this for live counts, so
         it reuses the exact selection filter contract (the same payload as
         selection-ids / selection-token) and the COUNT path those endpoints
-        already use. ``exact`` mirrors ``create_selection_token``'s
-        ``exact_total``: prompt terms in ``exact`` match mode are post-filtered
-        after the SQL prefilter, so their COUNT can over-report.
+        already use. ``exact`` is always true: a count checks the prompt words
+        as strictly as the pages do.
         """
         contract = self._build_selection_filter_contract(**filters)
-        exact = not bool(contract["prompts"]) or contract["promptMatchMode"] == _svc().PROMPT_MATCH_MODE_CONTAINS
         return {
-            "count": int(self._selection_total_estimate(contract)),
-            "exact": exact,
+            "count": int(self._selection_total(contract)),
+            "exact": True,
         }
 
     def count_filtered_images_by_generator(self, **filters: Any) -> Dict[str, Any]:
@@ -493,12 +490,11 @@ class SelectionMixin:
         tabs are what choose the generator.
         """
         contract = self._build_selection_filter_contract(**filters)
-        exact = not bool(contract["prompts"]) or contract["promptMatchMode"] == _svc().PROMPT_MATCH_MODE_CONTAINS
         counts = db.get_filtered_generator_counts(**selection_contract_db_filters(contract))
         return {
             "counts": counts,
             "total": sum(counts.values()),
-            "exact": exact,
+            "exact": True,
         }
 
     def get_selection_chunk(self, selection_token: str, *, offset: int = 0, limit: int = SELECTION_TOKEN_DEFAULT_CHUNK) -> Dict[str, Any]:
@@ -731,10 +727,10 @@ class SelectionMixin:
         return self.get_export_selection_data(
             image_ids,
             source="selection_token",
-            total=self._selection_total_estimate(contract),
+            total=self._selection_total(contract),
             offset=normalized_offset,
             limit=normalized_limit,
             has_more=has_more,
             next_offset=normalized_offset + len(image_ids) if has_more else None,
-            exact_total=not bool(contract["prompts"]) or contract["promptMatchMode"] == _svc().PROMPT_MATCH_MODE_CONTAINS,
+            exact_total=True,
         )

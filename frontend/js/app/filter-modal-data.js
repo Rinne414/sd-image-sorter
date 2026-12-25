@@ -134,8 +134,8 @@ async function runFilterCountPreview() {
             // A caller's own wording ("Apply to Auto-Separate") keeps its words.
             const customApply = FilterModalController.applyButtonText;
             applyButton.textContent = customApply
-                ? `${customApply} · ~${total.toLocaleString()}`
-                : I18n.format(appT('filter.applyWithCount', 'Apply · ~{count} images'), { count: total.toLocaleString() });
+                ? `${customApply} · ${total.toLocaleString()}`
+                : I18n.format(appT('filter.applyWithCount', 'Apply · {count} images'), { count: total.toLocaleString() });
         }
     } catch (e) { /* aborted / offline — keep the last label */ }
 }

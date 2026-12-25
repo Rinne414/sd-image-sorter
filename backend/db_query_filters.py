@@ -425,7 +425,8 @@ def _apply_folder_filter(conditions: List[str], params: List[Any],
 def _apply_prompt_terms_filter(conditions: List[str], params: List[Any],
                                prompt_terms: Optional[List[str]],
                                prompt_match_mode: str = PROMPT_MATCH_MODE_EXACT,
-                               plan: Optional[SearchPlan] = None) -> tuple:
+                               plan: Optional[SearchPlan] = None,
+                               *, is_count: bool = False) -> tuple:
     """Apply multi-prompt filter (AND logic - image text must contain ALL terms).
 
     Each term must appear in the image's ``prompt``, its ``sidecar_caption``
@@ -447,13 +448,14 @@ def _apply_prompt_terms_filter(conditions: List[str], params: List[Any],
     Mode semantics are unchanged and apply identically to both columns:
 
     * ``contains`` — normalized substring, resolved entirely in SQL.
-    * ``exact`` — whole comma-delimited token. The SQL below is only a
-      deliberately BROAD pre-filter for this mode (a token-index ``LIKE`` for
-      the prompt, a substring ``LIKE`` for the caption);
-      ``_matches_exact_post_filters`` then re-checks both columns with
-      ``extract_prompt_tokens`` and is what actually decides. A pre-filter may
+    * ``exact`` — one whole word of the prompt (``prompt_words``). The SQL below
+      is only a deliberately BROAD pre-filter for this mode: the words of the
+      term, whatever stands between them. ``_matches_exact_post_filters`` then
+      re-checks the texts and is what actually decides. A pre-filter may
       over-match, never under-match, or rows vanish before the post-filter can
-      rescue them.
+      rescue them. A count has no post-filter, so with ``is_count`` the same
+      check is part of the SQL: the number shown is the number of pictures the
+      page, a move or a copy really takes.
 
     ``sidecar_caption_format`` is deliberately NOT consulted. Exact mode
     already self-selects tag-shaped text (a prose caption has no comma-split
@@ -467,6 +469,8 @@ def _apply_prompt_terms_filter(conditions: List[str], params: List[Any],
         params: Current parameter list
         prompt_terms: List of prompt terms to filter by
         prompt_match_mode: ``exact`` (whole token) or ``contains`` (substring)
+        plan: How this query uses the search index
+        is_count: Nothing checks the rows afterwards; needs ``plan``
 
     Returns:
         Tuple of (modified conditions, modified params)
@@ -503,7 +507,11 @@ def _apply_prompt_terms_filter(conditions: List[str], params: List[Any],
                 f" OR {_SIDECAR_CAPTION_NORMALIZED_SQL} LIKE ? ESCAPE '\\'"
                 f" OR {_CHARACTER_PROMPT_TEXT_NORMALIZED_SQL} LIKE ? ESCAPE '\\')"
             )
-            params.extend([like_pattern, like_pattern, like_pattern])
+            params.extend([words_pattern(normalized_term)] * 3)
+            if is_count:
+                holds, holds_params = plan.prompt_word(normalized_term)
+                conditions.append(holds)
+                params.extend(holds_params)
 
     return conditions, params
 

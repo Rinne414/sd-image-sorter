@@ -154,7 +154,7 @@ Retrieve images with filters and cursor pagination.
 | `min_height` | int | - | Minimum height in pixels |
 | `max_height` | int | - | Maximum height in pixels |
 | `prompts` | string | - | Comma-separated prompt terms (AND logic) |
-| `prompt_match_mode` | string | `exact` | `exact` keeps normalized prompt-token matching; `contains` matches substring text in the normalized full prompt, including variants like `takamatsu_tomori(...)` |
+| `prompt_match_mode` | string | `exact` | `exact` finds whole words of the prompt, however they are written (`1.2::smile::`, `(smile:1.2)`, at a line break, `fate \(series\)`; not under a negative weight); `contains` matches substring text in the normalized full prompt, including variants like `takamatsu_tomori(...)` |
 | `aspect_ratio` | string | - | `square`, `landscape`, `portrait` |
 | `brightness_min` | float | - | Minimum average brightness, `0..255`; requires color analysis data |
 | `brightness_max` | float | - | Maximum average brightness, `0..255`; requires color analysis data |
@@ -199,7 +199,7 @@ Example response:
 ```
 
 #### GET /api/images/count
-Return the exact number of images matching the same filter parameters as `GET /api/images` (v3.5.0, Aurora Phase 3). Powers the filter modal's live "应用筛选 · 预计 N 张" Apply preview.
+Return the exact number of images matching the same filter parameters as `GET /api/images` (v3.5.0, Aurora Phase 3). Powers the filter modal's live "应用筛选 · N 张" Apply preview.
 
 Accepts every filter parameter from the table above (plus the include/exclude families); sort and pagination parameters are irrelevant to a count and are not accepted. Unlike the `total` field on `GET /api/images` — which can return a `-1` skip sentinel on the cursor path for very large libraries — this endpoint always runs the count and returns a real total.
 
@@ -387,7 +387,7 @@ Go on after a pause, or try again after the model failed. Returns the same objec
 #### POST /api/images/count
 Count the images matching a gallery filter payload without returning rows or IDs.
 
-Request body is the same filter payload as `selection-ids` (all include/exclude filters, `tagMode`, `folder`, `collectionId`, `hasMetadata`, color fields, and the Aurora Phase 3 fields such as `noCaption`). Powers the gallery Smart Folders sidebar: pinned filter presets poll this for live counts. Response: `{ "count": 123, "exact": true }`. `exact=false` mirrors the selection-token `exact_total` semantics — prompt terms in `exact` match mode are post-filtered after SQL, so the count can over-report for those payloads.
+Request body is the same filter payload as `selection-ids` (all include/exclude filters, `tagMode`, `folder`, `collectionId`, `hasMetadata`, color fields, and the Aurora Phase 3 fields such as `noCaption`). Powers the gallery Smart Folders sidebar: pinned filter presets poll this for live counts. Response: `{ "count": 123, "exact": true }`. `exact` is always `true`: the count is the number of images the same filters list, select, move or copy.
 
 #### POST /api/images/generator-counts
 Count the images per generator for the generator tabs above the gallery.
@@ -413,7 +413,7 @@ Response:
 Notes:
 - `sortBy=random` is rejected because stateless offset chunks would re-randomize and duplicate/skip images.
 - `excludedImageIds` is intended for small explicit exclusions after an inverted filtered selection; it must not become a giant client-side ID payload.
-- `exact_total=false` means prompt post-filtering may still remove SQL false positives.
+- `total_estimate` is exact and `exact_total` always `true`; both names stay for older clients.
 - Filter payloads accept `promptMatchMode` (`exact` or `contains`, default `exact`). `contains` is useful for free-form prompt variants such as `takamatsu_tomori(bang dream!)`.
 - The token is not a result-set snapshot; clients should fetch chunks immediately in one UI operation.
 

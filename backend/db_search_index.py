@@ -28,6 +28,7 @@ import sqlite3
 from typing import Iterable, List, Optional, Sequence, Tuple
 
 from db_helpers import escape_like_pattern
+from prompt_words import asked_words, has_prompt_word
 
 TEXT_FTS = "image_text_fts"
 VOCAB = "prompt_token_vocab"
@@ -99,6 +100,7 @@ class SearchPlan:
         self._ordered_scan = ordered_scan
         self._has_text_index: Optional[bool] = None
         self._library_size: Optional[int] = None
+        self._knows_words = False
 
     @property
     def has_text_index(self) -> bool:
@@ -191,6 +193,24 @@ class SearchPlan:
         if self._ordered_scan and self._is_common(_LORA_LOOKUP, [lora_name]):
             return _LORA_PROBE, [lora_name]
         return f"i.id IN ({_LORA_LOOKUP})", [lora_name]
+
+
+    def prompt_word(self, word: str) -> Tuple[str, List[str]]:
+        """Condition: this word stands in the prompt, the caption or a character's prompt.
+
+        The answer of ``prompt_words.has_prompt_word``, which the pages give in
+        Python; ask it only about pictures that may hold the word at all.
+        """
+        if not self._knows_words:
+            self._conn.create_function("has_prompt_word", 2, has_prompt_word, deterministic=True)
+            self._knows_words = True
+        tokens = sorted(asked_words(word)[0]) or [word]
+        texts = ("i.prompt", "i.sidecar_caption", "json_extract(i.metadata_json, '$._parsed.character_prompt_text')")
+        return (
+            "(EXISTS (SELECT 1 FROM image_prompt_tokens ipt WHERE ipt.image_id = i.id "
+            f"AND ipt.token IN ({', '.join('?' * len(tokens))}))"
+            f"{''.join(f' OR has_prompt_word({text}, ?)' for text in texts)})"
+        ), [*tokens, *([word] * len(texts))]
 
 
 def lora_condition(plan: Optional[SearchPlan], lora_name: str) -> Tuple[str, List[str]]:

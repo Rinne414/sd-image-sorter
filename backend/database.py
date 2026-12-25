@@ -280,10 +280,10 @@ from db_tags import (
     _append_optional_limit,
     search_tags,
     _query_indexed_facet,
-    get_all_prompt_tokens,
     get_all_loras,
     get_all_generators,
 )
+from db_prompt_words import get_all_prompt_tokens
 from db_tag_scores import (
     replace_scores_in_cursor,
     get_tag_model_audit,

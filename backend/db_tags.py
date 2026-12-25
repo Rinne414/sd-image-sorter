@@ -820,7 +820,6 @@ def _query_indexed_facet(
     # makes that contract explicit so a future caller cannot accidentally route
     # user-supplied identifiers into the query.
     _ALLOWED_FACET_QUERIES = {
-        ("image_prompt_tokens", "token"),
         ("image_loras", "lora_name"),
     }
     if (table, value_column) not in _ALLOWED_FACET_QUERIES:
@@ -872,17 +871,6 @@ def _query_indexed_facet(
         rows = _rows_to_dicts(cursor.fetchall())
 
     return {output_key + "s": rows, "total": total, "query": normalized_query}
-
-
-def get_all_prompt_tokens(*, limit: Optional[int] = None, search_query: Optional[str] = None) -> Dict[str, Any]:
-    """Get unique normalized prompt tokens from the indexed prompt-token table."""
-    return _query_indexed_facet(
-        table="image_prompt_tokens",
-        value_column="token",
-        output_key="prompt",
-        limit=limit,
-        search_query=search_query,
-    )
 
 
 def get_all_loras(*, limit: Optional[int] = None, search_query: Optional[str] = None) -> Dict[str, Any]:

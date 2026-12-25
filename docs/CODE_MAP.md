@@ -63,6 +63,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `db_libraries.py`: CRUD for long-lived libraries (workspaces).
 - `db_library_roots.py`: Library-root persistence (v3.3.2 Library Navigation — multi-root foundation).
 - `db_pinned_sets.py`: Pinned picture sets: a hidden collection that stands for "these pictures".
+- `db_prompt_words.py`: The words of all prompts of the open library, each with how many pictures have it.
 - `db_query.py`: Query and filter builder facade. Split (2026-07) into five sibling modules: (tests: `test_db_query_pins.py`)
 - `db_query_base.py`: Base-query / GROUP BY / ORDER BY / cursor-support resolvers (split from db_query.py).
 - `db_query_columns.py`: Column-list / order-SQL constants for image queries (split from db_query.py).
@@ -137,6 +138,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `process_priority.py`: Run background work below normal priority.
 - `prompt_generator.py`: Intelligent prompt/tag generator for SD Image Sorter. (tests: `test_prompt_generator_character_counts.py`)
 - `prompt_text_scorer.py`: Generic prompt-likeness scoring for metadata extraction (v3.5.0 L2). (tests: `test_prompt_text_scorer.py`)
+- `prompt_words.py`: The words of a prompt, however they are written there. (tests: `test_prompt_words.py`)
 - `random_order.py`: The gallery's random order, with a seed the user can re-roll.
 - `rembg_model.py`: rembg (U2Net) subject-mask engine: model location, health and setup.
 - `repair_onnxruntime.py`: Repair ONNX Runtime GPU packaging for WD14 tagging (Windows + Linux). (tests: `test_repair_onnxruntime.py`)
@@ -179,7 +181,7 @@ Packages:
 - `assistant/`: 4 modules; The built-in assistant: a chat panel that works the program for the user. (tests: `test_assistant_own_page.py`, `test_assistant_runs.py`)
 - `metadata_parser/`: 10 modules; Metadata parser for Stable Diffusion generated images. (tests: `test_metadata_parser.py`, `test_metadata_parser_comfyui_enhanced.py`, `test_metadata_parser_comparison_ladder.py` and 7 more)
 - `migrations/`: 63 modules; SQLite migration loader for numbered migration files.
-- `tag_vocab/`: 7 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
+- `tag_vocab/`: 8 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
 - `utils/`: 9 modules
 - `vlm_providers/`: 10 modules; VLM (Vision Language Model) provider system for natural language image captioning.
 
@@ -1059,7 +1061,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 574 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 577 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 265 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.

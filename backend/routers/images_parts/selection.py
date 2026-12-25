@@ -28,8 +28,7 @@ Create a stateless token for the current gallery filter payload.
 
 Newer clients use this before fetching `/api/images/selection-chunk` pages so
 large filtered selections do not require one giant ID response. `total_estimate`
-is exact for indexed filters and marked as an estimate when prompt post-filtering
-may still remove SQL false positives.
+is the exact number of matching images.
     """,
 )
 def create_selection_token(

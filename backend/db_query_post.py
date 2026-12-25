@@ -20,11 +20,11 @@ from db_helpers import (
     normalize_prompt_token,
     normalize_prompt_match_mode,
     normalize_lora_name,
-    extract_prompt_tokens,
     extract_lora_names,
     character_prompt_search_text,
     _rows_to_dicts,
 )
+from prompt_words import has_prompt_word
 
 
 def _fetch_post_filtered_page(
@@ -186,10 +186,11 @@ def _matches_exact_post_filters(
             ):
                 return False
         else:
-            image_tokens = extract_prompt_tokens(prompt or "")
-            image_tokens |= extract_prompt_tokens(sidecar_caption or "")
-            image_tokens |= extract_prompt_tokens(character_prompt_text or "")
-            if not all(term in image_tokens for term in normalized_prompt_terms):
+            texts = (prompt, sidecar_caption, character_prompt_text)
+            if not all(
+                any(has_prompt_word(text, term) for text in texts)
+                for term in normalized_prompt_terms
+            ):
                 return False
 
     if normalized_loras:

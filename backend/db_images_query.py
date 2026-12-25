@@ -249,7 +249,7 @@ def get_images(
         conditions, params = _apply_exclude_ratings_filter(conditions, params, exclude_ratings)
         conditions, params = _apply_exclude_checkpoints_filter(conditions, params, exclude_checkpoints)
         conditions, params = _apply_exclude_loras_filter(conditions, params, exclude_loras)
-        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode)
+        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode, plan=plan)
         conditions, params = _apply_exclude_colors_filter(conditions, params, exclude_colors)
         conditions, params = _apply_color_hues_filter(conditions, params, color_hues, exclude_color_hues)
         conditions, params = _apply_collection_filter(conditions, params, collection_id)
@@ -361,8 +361,7 @@ def get_filtered_image_count(
     """Get count of images matching filters without loading image data.
 
     Memory-efficient: Only returns a count, doesn't load any image rows.
-    For filters requiring post-filtering (prompt_terms, loras), this returns
-    an approximate count based on SQL-level filtering.
+    As many as ``get_filtered_image_ids`` names for the same filters.
 
     Args:
         Same filters as get_images()
@@ -429,6 +428,7 @@ def get_filtered_image_count(
             prompt_terms,
             prompt_match_mode,
             plan,
+            is_count=True,
         )
 
         # Apply dimension filters
@@ -470,7 +470,7 @@ def get_filtered_image_count(
         conditions, params = _apply_exclude_ratings_filter(conditions, params, exclude_ratings)
         conditions, params = _apply_exclude_checkpoints_filter(conditions, params, exclude_checkpoints)
         conditions, params = _apply_exclude_loras_filter(conditions, params, exclude_loras)
-        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode)
+        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode, plan=plan)
         conditions, params = _apply_exclude_colors_filter(conditions, params, exclude_colors)
         conditions, params = _apply_color_hues_filter(conditions, params, color_hues, exclude_color_hues)
         conditions, params = _apply_collection_filter(conditions, params, collection_id)
@@ -690,7 +690,7 @@ def get_filtered_image_ids(
         conditions, params = _apply_exclude_ratings_filter(conditions, params, exclude_ratings)
         conditions, params = _apply_exclude_checkpoints_filter(conditions, params, exclude_checkpoints)
         conditions, params = _apply_exclude_loras_filter(conditions, params, exclude_loras)
-        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode)
+        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode, plan=plan)
         conditions, params = _apply_exclude_colors_filter(conditions, params, exclude_colors)
         conditions, params = _apply_color_hues_filter(conditions, params, color_hues, exclude_color_hues)
         conditions, params = _apply_collection_filter(conditions, params, collection_id)

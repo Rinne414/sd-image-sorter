@@ -10,6 +10,7 @@ from fastapi import HTTPException
 
 import database as db
 from prompt_generator import get_generator as default_get_generator
+from prompt_words import plain_prompt_words
 from tag_rules import categorize_tags_batch, strip_prompt_emphasis
 
 
@@ -602,7 +603,7 @@ class PromptService:
                         "AND prompt IS NOT NULL AND prompt != '' LIMIT 1000",
                         (leader["name"], *usable_params),
                     ).fetchall():
-                        for token in db.extract_prompt_tokens(row[0]):
+                        for token in plain_prompt_words(row[0]):
                             if _is_useful_recipe_token(token):
                                 prompt_counts[token] = prompt_counts.get(token, 0) + 1
 

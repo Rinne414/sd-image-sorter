@@ -226,9 +226,7 @@ Count the images matching a gallery filter payload without returning rows or IDs
 
 Smart Folders v1: the gallery sidebar pins saved filter presets and shows a live
 image count per pin. The request body is the same filter payload as
-`/api/images/selection-ids`. `exact=false` mirrors the selection-token
-`exact_total` semantics: prompt terms in `exact` match mode are post-filtered
-after SQL, so the count can over-report for those payloads.
+`/api/images/selection-ids`. `exact` is always true.
     """,
 )
 def count_filtered_images(

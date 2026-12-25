@@ -15,6 +15,11 @@ import logging
 import re
 from typing import Optional, List, Dict, Any, Tuple
 
+from prompt_words import (  # noqa: F401  (part of this module's names)
+    extract_prompt_tokens,
+    normalize_prompt_token,
+    prompt_pieces,
+)
 from utils.source_paths import (
     build_indexed_folder_scope_query_patterns,
     build_indexed_image_lookup_candidates,
@@ -364,19 +369,6 @@ HAS_SD_METADATA_SQL = (
 UNATTRIBUTED_SD_METADATA_SQL = f"{NO_GENERATOR_RECORDED_SQL} AND {HAS_SD_METADATA_SQL}"
 
 
-def normalize_prompt_token(token: str) -> str:
-    """Normalize a prompt token for consistent matching.
-
-    Rules:
-    1. Convert to lowercase
-    2. Replace underscores with spaces
-    3. Strip whitespace
-
-    Example: "Best_quality" = "best quality" = "BeStQualITY" -> "best quality"
-    """
-    return token.lower().replace('_', ' ').strip()
-
-
 def normalize_prompt_match_mode(mode: Optional[str]) -> str:
     """Normalize prompt filter matching mode, preserving exact matching as the default."""
     normalized = str(mode or PROMPT_MATCH_MODE_EXACT).strip().lower()
@@ -468,46 +460,6 @@ def character_prompt_search_text(metadata_json: Any) -> str:
             if value:
                 parts.append(value)
     return ", ".join(parts)
-
-
-def extract_prompt_tokens(prompt: str) -> set:
-    """Extract normalized tokens from a prompt string.
-
-    Used for exact token matching in filters.
-    Splits by comma only, cleans parentheses/weights, normalizes.
-    """
-    return {token for _written, token in prompt_pieces(prompt)}
-
-
-def prompt_pieces(prompt: Optional[str]) -> List[Tuple[str, str]]:
-    """The pieces of a prompt between its commas, in order: (as written, as a token).
-
-    Without weights and LoRA tags; a piece of a single character is no token.
-    """
-    if not prompt:
-        return []
-
-    # Remove XML-like tags and lora tags
-    clean_prompt = re.sub(r'<[^<>]+>[^<]*</[^<>]+>', '', prompt)
-    clean_prompt = re.sub(r'<lora:[^<>]+>', '', clean_prompt)
-    clean_prompt = re.sub(r'<[^<>]+>', '', clean_prompt)
-
-    pieces: List[Tuple[str, str]] = []
-    for token in clean_prompt.split(','):
-        token = token.strip()
-        if not token:
-            continue
-        # Remove leading/trailing parentheses and weight suffixes
-        clean_token = token.lstrip('(').rstrip(')')
-        clean_token = re.sub(r':\d+(?:\.\d*)?\)?$', '', clean_token)
-        clean_token = clean_token.strip()
-
-        if clean_token and len(clean_token) > 1:
-            normalized = normalize_prompt_token(clean_token)
-            if normalized and len(normalized) > 1:
-                pieces.append((clean_token, normalized))
-
-    return pieces
 
 
 def extract_lora_names(loras_json: str, prompt: str) -> set:

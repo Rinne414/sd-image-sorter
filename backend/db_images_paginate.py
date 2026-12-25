@@ -247,7 +247,7 @@ def get_images_paginated(
         conditions, params = _apply_exclude_ratings_filter(conditions, params, exclude_ratings)
         conditions, params = _apply_exclude_checkpoints_filter(conditions, params, exclude_checkpoints)
         conditions, params = _apply_exclude_loras_filter(conditions, params, exclude_loras)
-        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode)
+        conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode, plan=plan)
         conditions, params = _apply_exclude_colors_filter(conditions, params, exclude_colors)
         conditions, params = _apply_color_hues_filter(conditions, params, color_hues, exclude_color_hues)
         conditions, params = _apply_collection_filter(conditions, params, collection_id)
@@ -495,6 +495,7 @@ def _get_filtered_count(
         prompt_terms,
         prompt_match_mode,
         plan,
+        is_count=True,
     )
 
     # Apply dimension filters
@@ -538,7 +539,7 @@ def _get_filtered_count(
     conditions, params = _apply_exclude_ratings_filter(conditions, params, exclude_ratings)
     conditions, params = _apply_exclude_checkpoints_filter(conditions, params, exclude_checkpoints)
     conditions, params = _apply_exclude_loras_filter(conditions, params, exclude_loras)
-    conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode)
+    conditions, params = _apply_exclude_prompts_filter(conditions, params, exclude_prompts, prompt_match_mode, plan=plan)
     conditions, params = _apply_exclude_colors_filter(conditions, params, exclude_colors)
 
     # Apply v3.5.0 dominant-hue filters (mirror get_filtered_image_count so the
