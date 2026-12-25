@@ -68,15 +68,8 @@ class BatchMoveMixin:
         return text
 
     @classmethod
-    def _split_destination_for_image(
-        cls,
-        base_destination: str,
-        image: Dict[str, Any],
-        split_by: Optional[str],
-    ) -> str:
-        """Resolve per-image destination folder when split_by is active (B3-②)."""
-        if not split_by:
-            return base_destination
+    def _split_folder_name(cls, image: Dict[str, Any], split_by: Optional[str]) -> Optional[str]:
+        """The subfolder this image goes into; None without a split."""
         if split_by == "generator":
             value = image.get("generator") or "unknown"
         elif split_by == "checkpoint":
@@ -94,9 +87,19 @@ class BatchMoveMixin:
                 stars = 0
             value = f"star-{stars}" if stars > 0 else "unrated"
         else:
-            return base_destination
-        leaf = cls._sanitize_split_folder_name(str(value))
-        return str(Path(base_destination) / leaf)
+            return None
+        return cls._sanitize_split_folder_name(str(value))
+
+    @classmethod
+    def _split_destination_for_image(
+        cls,
+        base_destination: str,
+        image: Dict[str, Any],
+        split_by: Optional[str],
+    ) -> str:
+        """Resolve per-image destination folder when split_by is active (B3-②)."""
+        name = cls._split_folder_name(image, split_by)
+        return str(Path(base_destination) / name) if name else base_destination
 
     @staticmethod
     def _library_image_ids(image_ids) -> List[int]:
@@ -163,27 +166,9 @@ class BatchMoveMixin:
         if batch:
             yield batch
 
-    def batch_move_images(
-        self,
-        request: BatchMoveRequest,
-        background_tasks: BackgroundTasks
-    ) -> Dict[str, Any]:
-        """Move all images matching filters to a folder with progress tracking."""
-        operation = self._validate_file_operation(request.operation)
-        destination_folder = normalize_user_path(request.destination_folder)
-        is_valid, error = validate_folder_path(destination_folder, allow_create=True)
-        if not is_valid:
-            raise HTTPException(status_code=400, detail=error or "Invalid destination folder")
-        split_by = request.split_by  # already normalized by Pydantic (None or facet key)
-        # V4: several rules' groups, each into its own folder, all in this one run.
-        group_ids, group_map, group_folders = self._group_targets(request.groups) if request.groups else (None, {}, [])
-
-        with self._batch_move_lock:
-            # "cancelling" is still busy: the worker is alive and draining; a
-            # second start would race it for the shared progress/cancel state.
-            if self._batch_move_progress["status"] in {"running", "cancelling"}:
-                raise HTTPException(status_code=409, detail="Batch move already in progress")
-
+    @staticmethod
+    def _run_filters(request: BatchMoveRequest) -> Dict[str, Any]:
+        """The filters of a run, one set for its counts and the moved id snapshot, so they never disagree about which pictures match."""
         generators = request.generators if request.generators else None
         tags = request.tags if request.tags else None
         tag_mode = request.tag_mode
@@ -212,11 +197,8 @@ class BatchMoveMixin:
         collection_id = request.collection_id
         folder_scope = request.folder.strip() if request.folder else None
         has_metadata = request.has_metadata
-        chosen_ids = group_ids if group_ids is not None else self._library_image_ids(request.image_ids) if request.image_ids else None
 
-        # One filter set for the count and the moved id snapshot, so the two
-        # can never disagree about which pictures match.
-        filter_kwargs: Dict[str, Any] = dict(
+        return dict(
             generators=generators,
             tags=tags,
             tag_mode=tag_mode,
@@ -267,6 +249,54 @@ class BatchMoveMixin:
             min_waifu=request.min_waifu,
             max_waifu=request.max_waifu,
         )
+
+    def count_move_folders(self, request: BatchMoveRequest) -> Dict[str, Any]:
+        """How many of the pictures a run with this body takes go into each subfolder, the fullest first. Moves nothing."""
+        chunks = [self._library_image_ids(request.image_ids)] if request.image_ids else db.iter_filtered_image_id_chunks(
+            chunk_size=_svc().BATCH_MOVE_FETCH_CHUNK, **self._run_filters(request),
+        )
+        counts: Dict[str, int] = {}
+        # Windows keeps "Foo" and "foo" in one folder: the first spelling names it.
+        names: Dict[str, str] = {}
+        with db.get_db() as conn:
+            for ids in chunks:
+                for start in range(0, len(ids), 500):
+                    chunk = ids[start:start + 500]
+                    rows = conn.execute(
+                        "SELECT generator, checkpoint, checkpoint_normalized, user_rating FROM images "
+                        f"WHERE id IN ({','.join('?' * len(chunk))})",
+                        chunk,
+                    ).fetchall()
+                    for row in rows:
+                        name = self._split_folder_name(dict(row), request.split_by) or ""
+                        key = names.setdefault(os.path.normcase(name), name)
+                        counts[key] = counts.get(key, 0) + 1
+        folders = [{"folder": name, "count": count} for name, count in sorted(counts.items(), key=lambda one: (-one[1], one[0]))]
+        return {"total": sum(counts.values()), "folders": folders}
+
+    def batch_move_images(
+        self,
+        request: BatchMoveRequest,
+        background_tasks: BackgroundTasks
+    ) -> Dict[str, Any]:
+        """Move all images matching filters to a folder with progress tracking."""
+        operation = self._validate_file_operation(request.operation)
+        destination_folder = normalize_user_path(request.destination_folder)
+        is_valid, error = validate_folder_path(destination_folder, allow_create=True)
+        if not is_valid:
+            raise HTTPException(status_code=400, detail=error or "Invalid destination folder")
+        split_by = request.split_by  # already normalized by Pydantic (None or facet key)
+        # V4: several rules' groups, each into its own folder, all in this one run.
+        group_ids, group_map, group_folders = self._group_targets(request.groups) if request.groups else (None, {}, [])
+
+        with self._batch_move_lock:
+            # "cancelling" is still busy: the worker is alive and draining; a
+            # second start would race it for the shared progress/cancel state.
+            if self._batch_move_progress["status"] in {"running", "cancelling"}:
+                raise HTTPException(status_code=409, detail="Batch move already in progress")
+
+        chosen_ids = group_ids if group_ids is not None else self._library_image_ids(request.image_ids) if request.image_ids else None
+        filter_kwargs = self._run_filters(request)
         total_count = len(chosen_ids) if chosen_ids is not None else db.get_filtered_image_count(**filter_kwargs)
 
         if total_count == 0:

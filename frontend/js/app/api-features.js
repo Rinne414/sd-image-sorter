@@ -398,8 +398,18 @@ Object.assign(API, {
         });
     },
 
-    async batchMove(generators, tags, ratings, destinationFolder, checkpoints = null, loras = null, prompts = null, dimensions = null, search = null, aesthetic = null, operation = 'move', artist = null, promptMatchMode = 'exact', tagMode = 'and', excludeFilters = null, scopeFilters = null, splitBy = null) {
-        return this.post('/api/batch-move', {
+    async batchMove(...args) {
+        return this.post('/api/batch-move', this.buildBatchMovePayload(...args));
+    },
+
+    // Which subfolders the same run would make and how many pictures go into
+    // each: { total, folders: [{ folder, count }] }. Moves nothing.
+    async countMoveFolders(...args) {
+        return this.post('/api/batch-move/folders', this.buildBatchMovePayload(...args));
+    },
+
+    buildBatchMovePayload(generators, tags, ratings, destinationFolder, checkpoints = null, loras = null, prompts = null, dimensions = null, search = null, aesthetic = null, operation = 'move', artist = null, promptMatchMode = 'exact', tagMode = 'and', excludeFilters = null, scopeFilters = null, splitBy = null) {
+        return {
             generators,
             tags,
             tag_mode: tagMode === 'or' ? 'or' : 'and',
@@ -455,7 +465,7 @@ Object.assign(API, {
             operation,
             // B3-②: optional subfolder split under destination (generator/checkpoint/rating).
             split_by: splitBy || null,
-        });
+        };
     },
 
     // Manual Sort

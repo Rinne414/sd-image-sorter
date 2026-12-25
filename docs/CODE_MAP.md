@@ -228,7 +228,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `publish.py`: `/api`, 3 routes; Publish-set workbench endpoints (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_export_honest.py`, `test_publish_metadata.py`, `test_publish_service.py`)
 - `similarity.py`: `/api/similarity`, 13 routes; Similarity search router. (tests: `test_routers/test_similarity_compare_near.py`, `test_routers/test_similarity_embed_body.py`, `test_similarity_ann.py` and 3 more)
 - `smart_tag.py`: `/api/smart-tag`, 5 routes; FastAPI router for the Smart Tag wizard. (tests: `test_routers/test_smart_tag.py`, `test_smart_tag_cancel_scope.py`, `test_smart_tag_captioner_status.py` and 9 more)
-- `sorting.py`: `/api`, 36 routes; Sorting endpoints for SD Image Sorter. (tests: `test_routers/test_sorting.py`, `test_sorting_service_pins.py`)
+- `sorting.py`: `/api`, 37 routes; Sorting endpoints for SD Image Sorter. (tests: `test_routers/test_sorting.py`, `test_sorting_service_pins.py`)
 - `style_map.py`: `/api/style-map`, 16 routes; Style map API: style-vector extraction jobs (slice S1). (tests: `test_style_map_axes.py`, `test_style_map_clip_real_mtimes.py`, `test_style_map_colors.py` and 10 more)
 - `tags.py`: `/api`, 38 routes; Tag endpoints for SD Image Sorter. (tests: `test_routers/test_tags.py`, `test_routers/test_tags_bulk.py`, `test_tags_bulk_pins.py`)
 - `tags_bulk.py`: `/api/tags/bulk`, 7 routes; Mass tag editor router (v3.2.1). (tests: `test_routers/test_tags_bulk.py`, `test_tags_bulk_pins.py`)
@@ -665,7 +665,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `client.js`: The assistant's connection to the program: starting a run, reading its
 - `panel.js`: The assistant's panel: a chat on the right side of the window.
 
-### `frontend/js/autosep/` (tests: `autosep-move-ends.spec.ts`, `autosep-pins.spec.ts`)
+### `frontend/js/autosep/` (tests: `autosep-move-ends.spec.ts`, `autosep-pins.spec.ts`, `autosep-split.spec.ts`)
 
 - `configs.js`: autosep/configs.js — autosep.js decomposition.
 - `filters-scope.js`: autosep/filters-scope.js — autosep.js decomposition.
@@ -675,6 +675,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `preview.js`: autosep/preview.js — autosep.js decomposition.
 - `serialize.js`: autosep/serialize.js — autosep.js decomposition (from frontend/js/autosep.js,
 - `settings.js`: autosep/settings.js — autosep.js decomposition.
+- `split-preview.js`: autosep/split-preview.js - "Split into subfolders" of "By rule" says which folders come of it and how many...
 - `state-constants.js`: autosep/state-constants.js — autosep.js decomposition (the base).
 - `summary-chips.js`: autosep/summary-chips.js - the conditions of "By rule": what each one says, its x, and the way to change it.
 
@@ -1057,7 +1058,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 569 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 263 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 264 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

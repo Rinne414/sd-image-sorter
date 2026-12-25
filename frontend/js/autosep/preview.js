@@ -448,6 +448,7 @@ async function updateAutoSepPreview() {
         // replaces the silent generic text when nothing is filtered yet.
         renderAutoSepPreviewList(AutoSepState.previewImages, AutoSepState.matchCount,
             AutoSepState.allImagesMode ? 'no-filters' : null);
+        void window.AutoSepSplit.refresh();
 
     } catch (error) {
         Logger.error('Failed to preview:', error);

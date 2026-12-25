@@ -1035,6 +1035,9 @@ Move all images matching filters. JSON filter payloads accept `prompt_match_mode
 
 V4 sort by several rules: an optional `groups` list (`[{"image_ids": [...], "destination_folder": "...", "split_by": null | "generator" | "checkpoint" | "rating"}]`) sorts each group's images into its own folder and split, all in ONE run (one `run_token`, one progress, one undo that puts every group back). An image listed in more than one group goes with the first; ids that are not images of the current library are left out. When `groups` is given, the top-level `image_ids`, `destination_folder` and `split_by` do not pick images or folders (send the first group's folder, which the run's record names), no filter is needed, and every group folder is checked before anything moves (400 for one that cannot be used). The start answer then also carries `groups`, how many groups it sorts into. A request without `groups` is unchanged.
 
+#### POST /api/batch-move/folders
+How a run splits up before it starts: takes the body of `POST /api/batch-move` and answers `{"total", "folders": [{"folder", "count"}]}`, the fullest folder first, with the names `split_by` makes (`folder` is `""` without a split). Uses the filters of the run itself and moves nothing; `groups` is not read.
+
 #### GET /api/batch-move/progress
 Get batch move progress. `message` is a bilingual display string kept for API compatibility; clients localise from `message_key` (`starting`, `processing`, `done`, `cancelling`, `cancelled`, `no_images`, `error`) and the counters (`current`, `total`, `moved`, `errors`, `operation`). The start response carries `message_key: "started"`.
 

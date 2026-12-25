@@ -572,6 +572,15 @@ def batch_move_images(
     return service.batch_move_images(request, background_tasks)
 
 
+@router.post("/batch-move/folders")
+def count_batch_move_folders(
+    request: BatchMoveRequest,
+    service: SortingService = Depends(get_sorting_service),
+):
+    """How many pictures the same request to /batch-move would put into each subfolder. Moves nothing."""
+    return service.count_move_folders(request)
+
+
 @router.get("/batch-move/progress")
 async def get_batch_move_progress(
     service: SortingService = Depends(get_sorting_service),

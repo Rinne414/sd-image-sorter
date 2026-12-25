@@ -500,6 +500,48 @@ async function resumeAutosepMoveProgress() {
     }
 }
 
+/** The arguments of API.batchMove (and of API.countMoveFolders) for these filters. */
+function buildAutoSepMoveArguments(filters, destination, operationMode, splitBy) {
+    const contract = buildAutoSepFilterContract(filters);
+    const dimensions = {
+        minWidth: contract.minWidth,
+        maxWidth: contract.maxWidth,
+        minHeight: contract.minHeight,
+        maxHeight: contract.maxHeight,
+        aspectRatio: contract.aspectRatio
+    };
+    return [
+        contract.generators?.length > 0 ? contract.generators : null,
+        contract.tags?.length > 0 ? contract.tags : null,
+        contract.ratings?.length < 4 ? contract.ratings : null,
+        destination,
+        contract.checkpoints?.length > 0 ? contract.checkpoints : null,
+        contract.loras?.length > 0 ? contract.loras : null,
+        contract.prompts?.length > 0 ? contract.prompts : null,
+        dimensions,
+        contract.search?.trim() || null,
+        {
+            min: contract.minAesthetic,
+            max: contract.maxAesthetic,
+        },
+        operationMode,
+        contract.artist,
+        contract.promptMatchMode,
+        contract.tagMode,
+        {
+            tags: contract.excludeTags?.length > 0 ? contract.excludeTags : null,
+            generators: contract.excludeGenerators?.length > 0 ? contract.excludeGenerators : null,
+            ratings: contract.excludeRatings?.length > 0 ? contract.excludeRatings : null,
+            checkpoints: contract.excludeCheckpoints?.length > 0 ? contract.excludeCheckpoints : null,
+            loras: contract.excludeLoras?.length > 0 ? contract.excludeLoras : null,
+        },
+        // Gallery-scope parity: every remaining filter must constrain
+        // the move exactly like it constrained the previewed view.
+        buildAutoSepScopeFilters(contract),
+        splitBy,
+    ];
+}
+
 // Enhanced execute with progress tracking
 async function executeAutoSeparateWithProgress() {
     const { $, API, showToast, showConfirm } = window.App;
@@ -554,48 +596,8 @@ async function executeAutoSeparateWithProgress() {
             showAutosepMoveProgress(total);
 
             try {
-                const contract = buildAutoSepFilterContract(filters);
-                const dimensions = {
-                    minWidth: contract.minWidth,
-                    maxWidth: contract.maxWidth,
-                    minHeight: contract.minHeight,
-                    maxHeight: contract.maxHeight,
-                    aspectRatio: contract.aspectRatio
-                };
-
-                const splitByEl = document.getElementById('autosep-split-by');
-                const splitBy = (splitByEl?.value || '').trim() || null;
-
-                const startResult = await API.batchMove(
-                    contract.generators?.length > 0 ? contract.generators : null,
-                    contract.tags?.length > 0 ? contract.tags : null,
-                    contract.ratings?.length < 4 ? contract.ratings : null,
-                    destination,
-                    contract.checkpoints?.length > 0 ? contract.checkpoints : null,
-                    contract.loras?.length > 0 ? contract.loras : null,
-                    contract.prompts?.length > 0 ? contract.prompts : null,
-                    dimensions,
-                    contract.search?.trim() || null,
-                    {
-                        min: contract.minAesthetic,
-                        max: contract.maxAesthetic,
-                    },
-                    operationMode,
-                    contract.artist,
-                    contract.promptMatchMode,
-                    contract.tagMode,
-                    {
-                        tags: contract.excludeTags?.length > 0 ? contract.excludeTags : null,
-                        generators: contract.excludeGenerators?.length > 0 ? contract.excludeGenerators : null,
-                        ratings: contract.excludeRatings?.length > 0 ? contract.excludeRatings : null,
-                        checkpoints: contract.excludeCheckpoints?.length > 0 ? contract.excludeCheckpoints : null,
-                        loras: contract.excludeLoras?.length > 0 ? contract.excludeLoras : null,
-                    },
-                    // Gallery-scope parity: every remaining filter must constrain
-                    // the move exactly like it constrained the previewed view.
-                    buildAutoSepScopeFilters(contract),
-                    splitBy,
-                );
+                const splitBy = document.getElementById('autosep-split-by')?.value || null;
+                const startResult = await API.batchMove(...buildAutoSepMoveArguments(filters, destination, operationMode, splitBy));
 
                 if (startResult?.error) {
                     throw new Error(startResult.message || startResult.error);
@@ -633,6 +635,7 @@ async function executeAutoSeparateWithProgress() {
     };
 
     if (AutoSepState.settings.confirmBeforeMove) {
+        const list = await window.AutoSepSplit.questionRows();
         const allWarn = AutoSepState.allImagesMode
             ? (window.I18n?.getLang?.() === 'zh-CN'
                 ? '\n⚠️ 当前没有设置任何筛选条件，将操作图库中的全部图片！\n'
@@ -646,7 +649,7 @@ async function executeAutoSeparateWithProgress() {
             executeMove,
             undefined,
             // Copying leaves the originals in place; only a move gets the red button.
-            { tone: operationMode === 'copy' ? 'primary' : 'danger' }
+            { tone: operationMode === 'copy' ? 'primary' : 'danger', list }
         );
         return;
     }
