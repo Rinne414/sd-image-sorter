@@ -314,7 +314,7 @@ async function performMove(folderKey, fast = false) {
             showToast(
                 formatManualSortI18n('manual.operationFailedWithReason', 'Failed to {operation} image: {reason}', {
                     operation: operationVerb,
-                    reason: result.error,
+                    reason: fileCauseText(result.error),
                 }),
                 'error'
             );
@@ -390,7 +390,7 @@ async function performSkip(fast = false) {
             updateHistoryControlState(result);
             showToast(
                 formatManualSortI18n('manual.skipFailedWithReason', 'Failed to skip image: {reason}', {
-                    reason: result.error,
+                    reason: fileCauseText(result.error),
                 }),
                 'error'
             );

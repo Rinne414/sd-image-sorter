@@ -61,7 +61,7 @@ function _reportMoveUndo(progress, runToken, wasCopy) {
         return;
     }
     if (kept > 0 || progress.status !== 'done') {
-        const firstReason = pickUiLanguageHalf(progress.recent_errors?.[0]?.error || '');
+        const firstReason = fileCauseText(progress.recent_errors?.[0]?.error || '');
         showToast(
             I18n.format(appT('selection.moveUndoPartial', 'Undone for {restored} images. {kept} left as they are. {reason}'), {
                 restored,

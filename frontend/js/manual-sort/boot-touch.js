@@ -130,7 +130,7 @@ async function redoLastAction() {
 
         if (result.error) {
             updateHistoryControlState(result);
-            showToast(result.error, 'error');
+            showToast(fileCauseText(result.error), 'error');
             return;
         }
 

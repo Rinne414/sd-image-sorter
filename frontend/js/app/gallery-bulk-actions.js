@@ -514,11 +514,12 @@ async function moveOrCopyGalleryImages(imageIds, operation = 'move', options = {
 
             if (failed.length > 0) {
                 showToast(
-                    I18n.format(appT('selection.moveCopyPartial', '{operation} completed for {success} images. {failed} failed.'), {
+                    I18n.format(appT('selection.moveCopyPartial', '{operation} completed for {success} images. {failed} failed. {reason}'), {
                         operation: operationLabel,
                         success: successes.length,
                         failed: failed.length,
-                    }),
+                        reason: fileCauseText(failed[0].error || ''),
+                    }).trim(),
                     successes.length > 0 ? 'warning' : 'error',
                     moveUndoToastOptions(finalProgress)
                 );

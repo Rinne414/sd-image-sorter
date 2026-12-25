@@ -3219,11 +3219,11 @@ def test_a_busy_runtime_is_never_explained_as_a_missing_model():
 
     guard_at = errors.find("window.AiBusy?.isBusyError")
     assert guard_at != -1, "errors.js no longer defers a busy runtime to AiBusy"
-    patterns_at = errors.find("for (const [pattern")
-    assert patterns_at == -1 or guard_at < patterns_at, (
-        "the busy-runtime check must run before the model-name patterns, or "
-        "'busy' will be rewritten into 'not ready' again"
-    )
+    for later in ("const fileCause =", "of errorPatterns)"):
+        assert guard_at < errors.index(later), (
+            "the busy-runtime check must run before the model-name patterns, or "
+            "'busy' will be rewritten into 'not ready' again"
+        )
 
     for pack_name, source in _locale_pack_sources(repo_root).items():
         values = re.findall(

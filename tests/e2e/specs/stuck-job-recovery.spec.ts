@@ -454,6 +454,36 @@ test('Auto-Separate per-file errors go through the shared formatter and keep a r
   await page.evaluate(() => (window as RecoveryWin).hideAutosepMoveProgress())
 })
 
+test('in Chinese the usual reasons are Chinese sentences, on the panel and after a move from the Gallery', async ({ page }) => {
+  const [broken, denied, locked] = backendReportedCauses()
+  await gotoWithControllableClock(page)
+  await openAutoSeparate(page)
+  await page.evaluate(() => (window as any).I18n.setLang('zh-CN'))
+  const said = (cause: string) => page.evaluate((text) => (window as any).fileCauseText(text), cause)
+  expect(await said(broken)).toBe('图片文件已损坏或不完整，打不开。')
+  expect(await said(`Failed to move image: ${denied}`)).toBe('没有权限读写这个文件或文件夹。')
+  // Windows words the number in its own language.
+  for (const cause of [locked, 'Failed to move image: Permission denied: [WinError 32] 另一个程序正在使用此文件，进程无法访问。']) {
+    expect(await said(cause)).toBe('另一个程序正在使用这个文件，请先关掉它再试。')
+  }
+  expect(await said('Failed to copy image: [Errno 28] No space left on device')).toBe('磁盘空间不够。')
+  expect(await said('Folder W is not configured')).toBe('W 键还没有选文件夹。')
+  // What has a Chinese half, and what nobody knows, stay as they came.
+  expect(await said('The copy was changed since; kept / 副本后来被改过，已保留')).toBe('副本后来被改过，已保留')
+  expect(await said('Failed to move image: something new')).toBe('something new')
+
+  await page.evaluate((error) => {
+    const w = window as RecoveryWin
+    w.showAutosepMoveProgress(1)
+    ;(w as any).updateAutosepMoveProgress({
+      status: 'running', current: 1, total: 1, moved: 0, errors: 1, operation: 'move',
+      recent_errors: [{ filename: 'IMG_0044.png', error }],
+    }, 1)
+  }, locked)
+  await expect(page.locator('#autosep-move-errors')).toContainText('另一个程序正在使用这个文件')
+  await page.evaluate(() => (window as RecoveryWin).hideAutosepMoveProgress())
+})
+
 test('a cause that still carries an absolute path stays swallowed', async ({ page }) => {
   await gotoWithControllableClock(page)
   await openAutoSeparate(page)

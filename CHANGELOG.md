@@ -223,6 +223,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **首页的数字只算打得开的图片**：首页、图库菜单和图库名称旁的张数，以前把原文件已搬走或删掉的记录也算进去。现在只算打得开的，首页另外写出还有多少张打不开。“今日新增”只算新进图库的图片，搬动、找回或重新读取旧图不再算进去。
 - **Esc closes an open menu and nothing else**: with a right-click menu, "Add to collection" or "Send to generator" open, Esc also jumped to the start page.
   - **Esc 只关掉打开的菜单**：右键菜单、“加入合集”或“发送到生成器”开着时，按 Esc 会顺带跳回开始页；现在只关菜单。
+- **Why a file was not moved, in plain words**: moving pictures in the Gallery only said how many failed; it says the reason now. In Chinese the usual reasons (in use by another program, no permission, disk full, drive gone, broken picture) are Chinese sentences here, in Auto-Separate and in Manual Sort, no longer lines like "[WinError 32]".
+  - **说清楚文件为什么没移动**：在图库里移动图片时，以前只说几张失败，现在会写出原因。常见的原因（被别的程序占用、没有权限、磁盘满了、磁盘断开、图片损坏）在图库、自动分类和手动排序里都是中文句子，不再是“[WinError 32]”之类。
 
 ## [3.11.0] - 2026-11-16
 

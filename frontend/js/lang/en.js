@@ -2551,7 +2551,7 @@ window.I18nLang_en = {
     'selection.copyConfirmTitle': 'Copy selected image files?',
     'selection.copyConfirmBody': 'This copies {count} files to: {destination}. Originals stay in place.',
     'selection.moveCopySuccess': '{operation} completed for {count} images.',
-    'selection.moveCopyPartial': '{operation} completed for {success} images. {failed} failed.',
+    'selection.moveCopyPartial': '{operation} completed for {success} images. {failed} failed. {reason}',
     'selection.moveCopyFailed': 'Failed to {operation} selected images',
     'selection.moveCopyCancelled': '{operation} cancelled after {count} images.',
     'selection.moveUndoDone': 'Undone: {count} images are back where they were.',

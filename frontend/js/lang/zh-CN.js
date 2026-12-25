@@ -2738,7 +2738,7 @@ window.I18nLang_zhCN = {
     'selection.copyConfirmTitle': '复制已选图片文件？',
     'selection.copyConfirmBody': '这会把 {count} 个文件复制到：{destination}。原文件会保留。',
     'selection.moveCopySuccess': '{operation}完成：{count} 张图片。',
-    'selection.moveCopyPartial': '{operation}完成：{success} 张图片，{failed} 张失败。',
+    'selection.moveCopyPartial': '{operation}完成：{success} 张图片，{failed} 张失败。{reason}',
     'selection.moveCopyFailed': '{operation}已选图片失败',
     'selection.moveCopyCancelled': '{operation}已取消，已处理 {count} 张图片。',
     'selection.moveUndoDone': '已撤销：{count} 张图片回到原来的位置。',

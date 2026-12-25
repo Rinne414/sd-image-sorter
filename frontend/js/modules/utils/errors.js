@@ -42,6 +42,38 @@ function pickUiLanguageHalf(text) {
     return isZhCn() ? chinese : english;
 }
 
+// Why one file could not be moved, copied or read: Python and Windows word it in
+// English, or in the language of Windows, but the number is always the same.
+const FILE_CAUSES_ZH = [
+    [/\[WinError (?:32|33)\]|used by another process/i, '另一个程序正在使用这个文件，请先关掉它再试。'],
+    [/\[WinError (?:39|112)\]|\[Errno 28\]|No space left/i, '磁盘空间不够。'],
+    [/\[WinError (?:21|55|59|64|67|1117|1167)\]|\[Errno 5\]/i, '磁盘没有响应，请看看它是否还连着。'],
+    [/\[WinError 206\]|\[Errno (?:36|63)\]/i, '路径太长。'],
+    [/\[WinError (?:5|19)\]|\[Errno (?:1|13|30)\]|Permission denied|Access is denied/i, '没有权限读写这个文件或文件夹。'],
+    [/\[WinError [23]\]|\[Errno 2\]|^(?:Image )?file not found(?: on disk)?$/i, '找不到这个文件或文件夹。'],
+    [/^Image not found$/i, '找不到这张图。'],
+    [/cannot identify image file|image file is truncated|broken data stream|broken PNG|^Unreadable image$/i, '图片文件已损坏或不完整，打不开。'],
+    [/^Folder (\S+) is not configured$/i, '$1 键还没有选文件夹。'],
+    [/^Slot (\S+) is not assigned to a collection$/i, '$1 键还没有选合集。'],
+    [/^Failed to add image to collection$/i, '没能放进合集。'],
+];
+const FILE_CAUSE_PREAMBLE = /^(?:Failed to (?:move|copy) (?:image|file): )+/i;
+
+/** The reason as a Chinese sentence, or null when it is not one of the known ones. */
+function chineseFileCause(text) {
+    for (const [pattern, sentence] of FILE_CAUSES_ZH) {
+        const found = pattern.exec(text);
+        if (found) return sentence.replace('$1', found[1] || '');
+    }
+    return null;
+}
+
+/** Why one file could not be moved, copied or read, in the language of the page; an unknown reason stays as it came. */
+function fileCauseText(text) {
+    const cause = pickUiLanguageHalf(text).replace(FILE_CAUSE_PREAMBLE, '');
+    return (isZhCn() && chineseFileCause(cause)) || cause;
+}
+
 function getErrorMessageMap() {
     return {
         // Network errors
@@ -107,10 +139,10 @@ function getErrorPatterns() {
         { pattern: /invalid filename characters|invalid.*filename/i, message: localizeErrorText('The path contains characters Windows cannot use in a file or folder name. Remove characters like < > : " / \ | ? * and try again.', '路径里有 Windows 不允许用于文件名的字符。请删除 < > : " / \ | ? * 这类字符后再试。') },
         { pattern: /invalid.*path/i, message: localizeErrorText('This path cannot be used. Check that the folder exists and the name does not contain invalid characters.', '这个路径不能用。请确认文件夹存在，并且名称里没有非法字符。') },
         { pattern: /path.*not.*exist|folder.*not.*exist/i, message: localizeErrorText('That folder does not exist. Choose an existing folder, or create it first.', '这个文件夹不存在。请选择已有文件夹，或先创建它。') },
-        { pattern: /trash|recycle bin|send2trash/i, message: localizeErrorText('The file was not moved to Trash. It may be on a drive or system where Trash is unavailable, so the app did not permanently delete it.', '没有成功移到回收站。这个磁盘或系统可能不支持回收站，所以软件没有永久删除文件。') },
-        { pattern: /No module named ['"]torch|torch/i, message: localizeErrorText('The AI runtime is not ready. Open Model setup from the start page, then run the dependency/model check again.', 'AI 运行环境还没准备好。请从首页左下角打开模型管理，完成依赖/模型检查后再试。') },
-        { pattern: /WD14|onnxruntime|ONNX/i, message: localizeErrorText('WD14 tagging is not ready yet. Open Model setup and prepare the tagger model/runtime.', 'WD14 自动打标还没准备好。请打开模型管理，准备打标模型/运行库后再试。') },
-        { pattern: /connection.*refused/i, message: localizeErrorText('Cannot connect to server. Please ensure the server is running.', '无法连接到服务器。请确认软件已经启动。') },
+        { pattern: /trash|recycle bin|send2trash/i, message: localizeErrorText('The file was not moved to Trash. It may be on a drive or system where Trash is unavailable, so the program did not permanently delete it.', '没有成功移到回收站。这个磁盘或系统可能不支持回收站，所以程序没有永久删除文件。') },
+        { pattern: /No module named ['"]torch|torch/i, message: localizeErrorText('The AI runtime is not ready. Open Model Center and prepare the model you want to use.', 'AI 运行环境还没准备好。请打开模型中心，准备好要用的模型后再试。') },
+        { pattern: /WD14|onnxruntime|ONNX/i, message: localizeErrorText('WD14 tagging is not ready yet. Open Model Center and prepare the tagging model.', 'WD14 自动打标还没准备好。请打开模型中心，准备好打标模型后再试。') },
+        { pattern: /connection.*refused/i, message: localizeErrorText('Cannot connect to server. Please ensure the server is running.', '无法连接到服务器。请确认程序已经启动。') },
     ];
 }
 
@@ -161,6 +193,9 @@ function formatUserError(error, context = '') {
     if (errorMessageMap[errorMsg]) {
         return withContext(errorMessageMap[errorMsg]);
     }
+
+    const fileCause = isZhCn() && chineseFileCause(pickUiLanguageHalf(errorMsg).replace(FILE_CAUSE_PREAMBLE, ''));
+    if (fileCause) return withContext(fileCause);
 
     // Check patterns
     for (const { pattern, message } of errorPatterns) {
@@ -233,6 +268,7 @@ function showUserError(error, context = '', showToast = null) {
 if (typeof window !== 'undefined') {
     window.formatUserError = formatUserError;
     window.pickUiLanguageHalf = pickUiLanguageHalf;
+    window.fileCauseText = fileCauseText;
     window.showUserError = showUserError;
     window.isCancellationError = isCancellationError;
     window.ERROR_MESSAGE_MAP = getErrorMessageMap();

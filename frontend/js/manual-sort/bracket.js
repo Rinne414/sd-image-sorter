@@ -475,7 +475,7 @@ async function performBracketAction(action, fast = false) {
         const result = await API.sortAction(action);
         if (result?.error) {
             updateHistoryControlState(result);
-            showToast(result.error, 'error');
+            showToast(fileCauseText(result.error), 'error');
             return;
         }
 
