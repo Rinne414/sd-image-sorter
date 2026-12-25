@@ -183,9 +183,11 @@ test('mid-import and failure states show Chinese, and survive a translation re-a
   const folder = seedScanFolder('scan-mock')
 
   let override: Record<string, unknown> | null = null
+  let status = ''
   await page.route('**/api/scan/progress', async (route) => {
     const response = await route.fetch()
     const real = await response.json()
+    status = real.status
     const body = override ? { ...real, ...override } : real
     await route.fulfill({ response, json: body })
   })
@@ -222,6 +224,8 @@ test('mid-import and failure states show Chinese, and survive a translation re-a
   await reapplyTranslations(page)
   await expect(progressText).toContainText('已跳过无法读取的图片：broken.png')
 
+  // The page tells the program that it has seen the end: there must be one.
+  await expect.poll(() => status, { timeout: 60000 }).toBe('done')
   override = {
     status: 'error',
     step: 'error',

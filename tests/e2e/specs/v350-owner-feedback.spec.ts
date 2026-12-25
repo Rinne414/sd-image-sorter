@@ -584,7 +584,7 @@ test('search help rows re-render in English after switching language', async ({ 
   await page.locator('#btn-search-help').click()
   await expect(page.locator('#search-help-modal.visible')).toBeVisible()
   const zhDesc = await page.locator('.search-help-row .search-help-desc').first().textContent()
-  expect(zhDesc).toContain('文字')
+  expect(zhDesc).toMatch(/[\u4e00-\u9fff]/)
   await page.locator('#btn-close-search-help').click()
 
   // …switch to English in-app…

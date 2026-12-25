@@ -38,6 +38,9 @@ const tile = (page: Page, id: number) => page.locator(`#gallery-grid .gallery-it
 
 test('a heart taken back on the page of the favorites: the picture fades, and every number follows', async ({ page }) => {
   const ids = await open(page)
+  // Hearts another spec left behind would be counted along.
+  const { image_ids: others } = await (await page.request.get('/api/collections/favorites/ids')).json()
+  for (const id of others) await setFavorite(page, id, false)
   for (const id of ids.slice(0, 3)) expect((await setFavorite(page, id, true)).ok()).toBe(true)
   await page.reload()
   await page.locator('#collections-list .collection-row').first().click()
