@@ -171,6 +171,38 @@ for (const typed of ['猫耳, 黄眼', '猫耳，黄眼', '猫耳、黄眼,']) {
   })
 }
 
+test('a second question that gets no answer leaves the words what they were', async ({ page }) => {
+  await mockGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const read = () => page.evaluate(async () => {
+    const words = (window as any).GallerySearchWords
+    const typed = { freeText: ['猫耳'], tags: [], excludeTags: [], parts: [] }
+    await words.resolve(typed)
+    return words.apply(typed).tags
+  })
+  expect(await read()).toEqual(['cat_ears'])
+  await page.clock.setFixedTime(Date.now() + 5 * 60 * 1000)
+  await page.route('**/api/tags/words**', (route) => route.fulfill({ status: 500, json: { error: 'no' } }))
+  expect(await read()).toEqual(['cat_ears'])
+})
+
+test('a filter that only leaves something out is named, with a minus as in the search field', async ({ page }) => {
+  await mockGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const says = (filters: object) => page.evaluate((given) => {
+    const w = window as any
+    const { tags, ratings } = w.formatFilterSummary({ ...w.createDefaultFilterState(), ...given })
+    return { tags, ratings }
+  }, filters)
+  expect(await says({ excludeTags: ['rain'], excludeRatings: ['explicit'] })).toEqual({ tags: '-rain', ratings: '-Explicit' })
+  expect(await says({ tags: ['umbrella'], excludeTags: ['rain'] })).toEqual({ tags: 'umbrella, -rain', ratings: 'All' })
+  expect(await says({ excludeTags: ['rain', 'snow', 'fog'] })).toEqual({ tags: '3 left out', ratings: 'All' })
+})
+
 test('a comma list with a word nobody knows keeps that word as text', async ({ page }) => {
   await mockGallery(page)
   await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))

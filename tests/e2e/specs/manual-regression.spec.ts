@@ -2849,10 +2849,30 @@ test('tag export and import should roundtrip through the real UI', async ({ page
   clearTagsForImage(fixture.imageId)
   expect(readTagsForImage(fixture.imageId)).toEqual([])
 
-  await page.locator('#import-tags-file').setInputFiles(exportPath)
-  await expect(page.locator('#confirm-modal.visible')).toBeVisible()
+  const asked: unknown[] = []
+  page.on('request', (request) => { if (request.url().endsWith('/api/tags/import')) asked.push(request.postDataJSON().overwrite) })
+  const choose = async () => {
+    await page.locator('#import-tags-file').setInputFiles(exportPath)
+    await expect(page.locator('#confirm-modal.visible')).toBeVisible()
+    await expect(page.locator('#btn-confirm-ok')).toHaveText('Import')
+  }
+  // Cancel and Esc import nothing.
+  await choose()
+  await page.locator('#btn-confirm-cancel').click()
+  await expect(page.locator('#confirm-modal.visible')).toHaveCount(0)
+  await choose()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#confirm-modal.visible')).toHaveCount(0)
+  expect(asked).toEqual([])
+  expect(readTagsForImage(fixture.imageId)).toEqual([])
+
+  await choose()
   await page.locator('#btn-confirm-ok').click()
   await expect(page.locator('#toast-container')).toContainText('Imported tags', { timeout: 15000 })
+  await choose()
+  await page.locator('#tag-import-replace').check()
+  await page.locator('#btn-confirm-ok').click()
+  await expect.poll(() => asked).toEqual([false, true])
 
   expect(readTagsForImage(fixture.imageId)).toContain(fixture.expectedTag)
 })

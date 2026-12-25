@@ -123,14 +123,15 @@ function updateFilterSummary() {
     setSummary('#summary-search', summary.search);
     setSummary('#summary-colors', summary.colors || appT('filter.any', 'Any'));
 
-    // Mark active rows so the chip affordance is obvious when a filter is set.
+    // Mark active rows so the chip affordance is obvious when a filter is set, also one that only leaves out.
+    const leavesOut = (name) => Array.isArray(f[name]) && f[name].length > 0;
     const activeByField = {
-        generators: Array.isArray(f.generators) && Array.isArray(ALL_GENERATORS)
-            && f.generators.length > 0 && f.generators.length < ALL_GENERATORS.length,
-        ratings: Array.isArray(f.ratings) && f.ratings.length > 0 && f.ratings.length < 4,
-        tags: Array.isArray(f.tags) && f.tags.length > 0,
-        checkpoints: Array.isArray(f.checkpoints) && f.checkpoints.length > 0,
-        loras: Array.isArray(f.loras) && f.loras.length > 0,
+        generators: leavesOut('excludeGenerators') || (Array.isArray(f.generators) && Array.isArray(ALL_GENERATORS)
+            && f.generators.length > 0 && f.generators.length < ALL_GENERATORS.length),
+        ratings: leavesOut('excludeRatings') || (Array.isArray(f.ratings) && f.ratings.length > 0 && f.ratings.length < 4),
+        tags: leavesOut('excludeTags') || (Array.isArray(f.tags) && f.tags.length > 0),
+        checkpoints: leavesOut('excludeCheckpoints') || (Array.isArray(f.checkpoints) && f.checkpoints.length > 0),
+        loras: leavesOut('excludeLoras') || (Array.isArray(f.loras) && f.loras.length > 0),
         prompts: Array.isArray(f.prompts) && f.prompts.length > 0,
         search: Boolean(f.search && String(f.search).trim()),
         colors: Boolean(

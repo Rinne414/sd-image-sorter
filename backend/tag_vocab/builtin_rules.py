@@ -136,6 +136,14 @@ BUILTIN_TAG_SETS = [
 # Built-in Exclusion Rules
 # ============================================================
 
+EYE_COLOURS = ("blue_eyes", "red_eyes", "green_eyes", "brown_eyes", "purple_eyes", "yellow_eyes", "golden_eyes", "pink_eyes", "orange_eyes")
+HAIR_COLOURS = ("blonde_hair", "brown_hair", "blue_hair", "red_hair", "pink_hair", "green_hair", "purple_hair", "orange_hair")
+# What can only be seen on a face turned to the viewer.
+ON_THE_FACE = (
+    "looking_at_viewer", "eye_contact", "smile", "grin", "open_mouth", "closed_eyes", "blush", "wink", "tongue_out",
+    "serious", "embarrassed", "crying", "tears", "expressionless",
+)
+
 BUILTIN_EXCLUSION_RULES = [
     {
         "name": "back_view_excludes_face",
@@ -143,25 +151,7 @@ BUILTIN_EXCLUSION_RULES = [
         "conditions": [
             {"tag": "from_behind", "type": "present"},
         ],
-        "targets": [
-            {"tag": "looking_at_viewer"},
-            {"tag": "eye_contact"},
-            {"category": None, "tag": "blue_eyes"},
-            {"category": None, "tag": "red_eyes"},
-            {"category": None, "tag": "green_eyes"},
-            {"category": None, "tag": "brown_eyes"},
-            {"category": None, "tag": "purple_eyes"},
-            {"category": None, "tag": "yellow_eyes"},
-            {"category": None, "tag": "golden_eyes"},
-            {"category": None, "tag": "pink_eyes"},
-            {"category": None, "tag": "orange_eyes"},
-            {"tag": "smile"},
-            {"tag": "grin"},
-            {"tag": "open_mouth"},
-            {"tag": "blush"},
-            {"tag": "wink"},
-            {"tag": "tongue_out"},
-        ],
+        "targets": [{"tag": tag} for tag in (*ON_THE_FACE, *EYE_COLOURS)],
     },
     {
         "name": "facing_away_excludes_face",
@@ -169,11 +159,7 @@ BUILTIN_EXCLUSION_RULES = [
         "conditions": [
             {"tag": "facing_away", "type": "present"},
         ],
-        "targets": [
-            {"tag": "looking_at_viewer"},
-            {"tag": "smile"},
-            {"tag": "blush"},
-        ],
+        "targets": [{"tag": tag} for tag in (*ON_THE_FACE, *EYE_COLOURS)],
     },
     {
         "name": "closed_eyes_excludes_eye_color",
@@ -225,17 +211,7 @@ BUILTIN_EXCLUSION_RULES = [
         "conditions": [
             {"tag": "monochrome", "type": "present"},
         ],
-        "targets": [
-            {"tag": "blonde_hair"},
-            {"tag": "blue_hair"},
-            {"tag": "red_hair"},
-            {"tag": "pink_hair"},
-            {"tag": "green_hair"},
-            {"tag": "purple_hair"},
-            {"tag": "blue_eyes"},
-            {"tag": "red_eyes"},
-            {"tag": "green_eyes"},
-        ],
+        "targets": [{"tag": tag} for tag in (*HAIR_COLOURS, *EYE_COLOURS)],
     },
     {
         "name": "solo_excludes_interaction",

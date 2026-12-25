@@ -87,17 +87,19 @@
     async function resolve(parsed) {
         const words = [...new Set(candidateWords(parsed).filter((word) => !fresh(word)))];
         if (!words.length) return;
-        let found = {};
+        let found = null;
         try {
             const query = words.map((word) => `q=${encodeURIComponent(word)}`).join('&');
             const response = await fetch(`${ENDPOINT}?${query}`);
             if (response.ok) found = (await response.json()).words || {};
         } catch (error) {
-            // No answer: the words stay free text.
-            found = {};
+            window.Logger?.warn?.('The words of the search could not be looked up:', error);
         }
         const at = Date.now();
-        words.forEach((word) => known.set(word, { at, tag: found[word]?.tag || null, pictures: Number(found[word]?.pictures || 0) }));
+        // No answer: what a word was read as before still counts, a new one stays free text.
+        const unanswered = (word) => known.get(word) || { tag: null, pictures: 0 };
+        const answered = (word) => ({ tag: found[word]?.tag || null, pictures: Number(found[word]?.pictures || 0) });
+        words.forEach((word) => known.set(word, { ...(found ? answered(word) : unanswered(word)), at }));
     }
 
     /**

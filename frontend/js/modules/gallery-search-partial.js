@@ -60,13 +60,17 @@
     }
 
     async function lookUp(kind, value) {
-        let names = [];
+        let names = null;
         try {
             const response = await fetch(`${ENDPOINTS[kind]}?q=${encodeURIComponent(value)}`);
             if (response.ok) names = namesOf(await response.json());
         } catch (error) {
-            // The library did not answer: the typed value is used as a whole name.
-            names = [];
+            window.Logger?.warn?.('The names in the library could not be looked up:', error);
+        }
+        if (!names) {
+            // The library did not answer: the last answer still counts, a new value is used as a whole name.
+            known.set(cacheKey(kind, value), { names: known.get(cacheKey(kind, value))?.names || [value], at: Date.now() });
+            return;
         }
         const typed = String(value).toLowerCase();
         const isWholeName = names.some((name) => name.toLowerCase() === typed);

@@ -65,45 +65,41 @@ function formatFilterSummary(filters) {
         return translated && translated !== key ? translated : String(rating || '');
     };
 
-    const exTagCount = (f.excludeTags || []).length;
-    const exGenCount = (f.excludeGenerators || []).length;
-    const exRatingCount = (f.excludeRatings || []).length;
-    const exCpCount = (f.excludeCheckpoints || []).length;
-    const exLrCount = (f.excludeLoras || []).length;
-    const excludeSuffix = t ? t('filter.excluded') : 'excluded';
-
-    function appendExclude(base, count) {
-        if (!count) return base;
-        return `${base} (-${count} ${excludeSuffix})`;
+    // What is left out stands with a minus, as in the search field: "rain, -umbrella"; alone when nothing is asked for.
+    function withLeftOut(base, left, nameOf = String) {
+        const names = left || [];
+        if (!names.length) return base;
+        const out = names.length > 2 && t ? t('filter.leftOut', { count: names.length }) : names.map((name) => `-${nameOf(name)}`).join(', ');
+        return base === allLabel || base === noneLabel ? out : `${base}, ${out}`;
     }
 
     return {
-        generators: appendExclude(
+        generators: withLeftOut(
             !f.generators || f.generators.length === allGens.length ? allLabel :
                 f.generators.length === 0 ? noneLabel :
                     f.generators.length > 2 ? `${f.generators.length} ${selectedSuffix}` : f.generators.map(formatGenerator).join(', '),
-            exGenCount),
+            f.excludeGenerators, formatGenerator),
 
-        ratings: appendExclude(
+        ratings: withLeftOut(
             !f.ratings || f.ratings.length === allRatings.length ? allLabel :
                 f.ratings.length === 0 ? noneLabel :
                     f.ratings.length > 2 ? `${f.ratings.length} ${selectedSuffix}` : f.ratings.map(formatRating).join(', '),
-            exRatingCount),
+            f.excludeRatings, formatRating),
 
-        tags: appendExclude(
+        tags: withLeftOut(
             !f.tags || f.tags.length === 0 ? noneLabel :
                 f.tags.length > 2 ? `${f.tags.length} ${tagLabel}` : f.tags.join(', '),
-            exTagCount),
+            f.excludeTags),
 
-        checkpoints: appendExclude(
+        checkpoints: withLeftOut(
             !f.checkpoints || f.checkpoints.length === 0 ? noneLabel :
                 f.checkpoints.length > 2 ? `${f.checkpoints.length} ${selectedSuffix}` : f.checkpoints.join(', '),
-            exCpCount),
+            f.excludeCheckpoints),
 
-        loras: appendExclude(
+        loras: withLeftOut(
             !f.loras || f.loras.length === 0 ? noneLabel :
                 f.loras.length > 2 ? `${f.loras.length} ${selectedSuffix}` : f.loras.join(', '),
-            exLrCount),
+            f.excludeLoras),
 
         prompts:
             !f.prompts || f.prompts.length === 0 ? noneLabel :

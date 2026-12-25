@@ -99,6 +99,21 @@ def test_what_is_drawn_never_contradicts_itself(generator):
         assert not ({"upper_body", "close-up"} & words and {"squatting", "kneeling", "walking"} & words)
 
 
+@pytest.mark.parametrize("kept", ["from_behind", "facing_away"])
+def test_a_back_has_no_face(generator, kept):
+    for seed in range(150):
+        drawn = _draw(generator, seed, kept_tags=[kept])
+        assert not drawn.get("expression"), (seed, drawn["expression"])
+        assert not [tag for tag in drawn.get("body", []) if tag.endswith("_eyes")], seed
+
+
+def test_a_picture_without_colours_names_none(generator):
+    colours = {"blue", "red", "green", "brown", "purple", "yellow", "golden", "pink", "orange", "blonde"}
+    for seed in range(150):
+        drawn = _draw(generator, seed, character="none", kept_tags=["monochrome"])
+        assert not [tag for tag in drawn.get("body", []) if tag.split("_")[0] in colours], (seed, drawn["body"])
+
+
 def test_a_random_background_is_a_place_and_not_a_thing(generator):
     generator._tag_pool["background"] = [
         {"tag": tag, "count": count, "category": "background"}
