@@ -436,6 +436,8 @@ function handleKeydown(e) {
 
     // Only handle keys when censor view is active
     if (!isCensorViewActive()) return;
+    // The keys of an open window are its own: an arrow turned to another picture behind it.
+    if (document.querySelector('.modal.visible')) return;
 
     const key = e.key.toLowerCase();
     const code = e.code;
@@ -447,7 +449,7 @@ function handleKeydown(e) {
     // not, or clicking Detect once would turn every later Enter into Detect.
     if (plainKey && (e.key === 'Enter' || e.key === 'Delete')) {
         // The Queue Manager (#queue-solitaire) has its own Enter/Delete meanings.
-        if (document.querySelector('.modal.visible, #queue-solitaire.active')) return;
+        if (document.querySelector('#queue-solitaire.active')) return;
         if (e.key === 'Enter') {
             const control = e.target?.closest?.('button, a[href], summary, [role="button"], [role="tab"]');
             if (control && !censorFocusFromPointer) return;

@@ -2846,3 +2846,37 @@ button.censor-batch-outcome-badge:focus-visible {
     width: 100%;
 }
 
+/* The window that cuts out a background (censor/remove-bg.js). */
+.remove-bg-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 560px;
+}
+
+.remove-bg-content :is(h3, p) {
+    margin: 0;
+}
+
+.remove-bg-says {
+    color: var(--text-secondary);
+}
+
+.remove-bg-row {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+/* A checkerboard behind what has become transparent. */
+#remove-bg-preview-img {
+    align-self: center;
+    max-width: 100%;
+    max-height: calc(48 * var(--ui-vh));
+    border-radius: 8px;
+    background: repeating-conic-gradient(#3a3a3d 0% 25%, #242427 0% 50%) 50% / 20px 20px;
+}
+
+#remove-bg-status[data-tone="warning"] { color: var(--warning); }
+#remove-bg-status[data-tone="error"] { color: var(--danger-ink); }

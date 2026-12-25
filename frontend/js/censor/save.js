@@ -356,8 +356,12 @@ async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', 
             openFolder
         );
     } else if (count > 0) {
+        // Only "replace the old file" can reach an original.
+        const areOriginalsSafe = nameConflict !== 'overwrite';
         window.App.showToast(
-            censorT('censor.saveSuccess', { count, folder }, 'Saved {count} images to {folder}'),
+            areOriginalsSafe
+                ? censorT('censor.saveSuccessOriginals', { count, folder }, 'Saved {count} images to {folder}. The originals are unchanged.')
+                : censorT('censor.saveSuccess', { count, folder }, 'Saved {count} images to {folder}'),
             'success',
             openFolder
         );

@@ -1,184 +1,139 @@
 /**
- * Censor Editor - remove background (split VERBATIM from censor-edit.js; god-file decomposition).
- * AI background-removal modal (preview via /api/censor/remove-background, apply with undo support).
- * Shared top-level bindings (CensorState, ...) are declared in censor/state.js;
- * classic-script global lexical scoping keeps them single instances across parts.
- * Load order is pinned in index.html - see censor/state.js for the full note.
+ * censor/remove-bg.js - the window that cuts the background out of the open picture (tool "Remove BG", key R).
+ *
+ * Preview asks for the cut-out (POST /api/censor/remove-background, SAM 3);
+ * Apply draws it into the picture as one step that can be undone.
+ * Classic script: it shares CensorState and the helpers of censor/state.js.
  */
-async function showRemoveBackgroundPreview() {
-    const activeItem = getActiveCensorItem();
-    if (!activeItem || !CensorState.activeId) {
-        window.App?.showToast?.(
-            censorT('censor.noImageLoaded', null, 'No image loaded'),
-            'error'
-        );
-        return;
-    }
+const REMOVE_BG_MODAL = 'remove-bg-modal';
+const REMOVE_BG_FILLS = [['transparent', 'censor.fillTransparent'], ['white', 'censor.fillWhite'], ['black', 'censor.fillBlack']];
 
-    // Create modal for background removal settings
-    const modalHtml = `
-        <div class="modal active" id="remove-bg-modal" role="dialog" aria-modal="true">
-            <div class="modal-backdrop"></div>
-            <div class="modal-content">
-                <button class="modal-close" id="remove-bg-close" aria-label="Close">
-                    <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></span>
-                </button>
-                <div class="modal-header">
-                    <h2>${censorT('censor.removeBgTitle', null, 'Remove Background')}</h2>
-                    <p class="modal-description">${censorT('censor.removeBgDesc', null, 'Remove the image background with AI.')}</p>
-                </div>
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="remove-bg-fill-mode">${censorT('censor.fillMode', null, 'Background Fill')}</label>
-                        <select id="remove-bg-fill-mode" class="input-field">
-                            <option value="transparent">${censorT('censor.fillTransparent', null, 'Transparent (PNG)')}</option>
-                            <option value="white">${censorT('censor.fillWhite', null, 'White Background')}</option>
-                            <option value="black">${censorT('censor.fillBlack', null, 'Black Background')}</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="remove-bg-threshold">${window.I18n.joinLabel(censorT('censor.edgeThreshold', null, 'Edge Threshold'), '<span id="remove-bg-threshold-value">0.5</span>')}</label>
-                        <input type="range" id="remove-bg-threshold" min="0" max="1" step="0.05" value="0.5" class="slider">
-                        <small>${censorT('censor.edgeThresholdHint', null, 'Higher = stricter detection, lower = more permissive')}</small>
-                    </div>
-                    <div id="remove-bg-preview-container" style="display: none; margin-top: 1rem;">
-                        <img id="remove-bg-preview-img" style="max-width: 100%; height: auto; border: 1px solid var(--border-color); border-radius: 8px; background:
-                            repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 50% / 20px 20px;">
-                    </div>
-                    <div id="remove-bg-status" style="margin-top: 1rem; padding: 0.75rem; border-radius: 4px; display: none;"></div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-secondary" id="remove-bg-cancel">${censorT('common.cancel', null, 'Cancel')}</button>
-                    <button class="btn btn-primary" id="remove-bg-preview">${censorT('censor.preview', null, 'Preview')}</button>
-                    <button class="btn btn-success" id="remove-bg-apply" style="display: none;">${censorT('censor.apply', null, 'Apply')}</button>
-                </div>
+function buildRemoveBgWindow() {
+    const say = (key) => window.I18n.t(key);
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.id = REMOVE_BG_MODAL;
+    modal.innerHTML = `
+        <div class="modal-backdrop"></div>
+        <div class="modal-content remove-bg-content" role="dialog" aria-modal="true" aria-labelledby="remove-bg-title">
+            <button type="button" class="modal-close" id="remove-bg-close" aria-label="${say('common.close')}">${window.UiIcon.html('i-close')}</button>
+            <h3 id="remove-bg-title">${say('censor.removeBgTitle')}</h3>
+            <p class="remove-bg-says">${say('censor.removeBgDesc')}</p>
+            <label class="remove-bg-row" for="remove-bg-fill-mode"><span>${say('censor.fillMode')}</span>
+                <select id="remove-bg-fill-mode" class="input-field">${REMOVE_BG_FILLS.map(([value, key]) => `<option value="${value}">${say(key)}</option>`).join('')}</select>
+            </label>
+            <label class="remove-bg-row" for="remove-bg-threshold"><span>${say('censor.edgeThreshold')} <b id="remove-bg-threshold-value">0.5</b></span>
+                <input type="range" id="remove-bg-threshold" class="slider" min="0" max="1" step="0.05" value="0.5">
+            </label>
+            <p class="remove-bg-says">${say('censor.edgeThresholdHint')}</p>
+            <img id="remove-bg-preview-img" alt="" hidden>
+            <p id="remove-bg-status" role="status" hidden></p>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-ghost" id="remove-bg-cancel">${say('common.cancel')}</button>
+                <button type="button" class="btn btn-primary" id="remove-bg-preview">${say('censor.preview')}</button>
+                <button type="button" class="btn btn-primary" id="remove-bg-apply" hidden>${say('censor.apply')}</button>
             </div>
-        </div>
-    `;
-
-    // Insert modal into DOM
-    const modalContainer = document.createElement('div');
-    modalContainer.innerHTML = modalHtml;
-    document.body.appendChild(modalContainer.firstElementChild);
-
-    const modal = document.getElementById('remove-bg-modal');
-    const fillModeSelect = document.getElementById('remove-bg-fill-mode');
-    const thresholdSlider = document.getElementById('remove-bg-threshold');
-    const thresholdValue = document.getElementById('remove-bg-threshold-value');
-    const previewBtn = document.getElementById('remove-bg-preview');
-    const applyBtn = document.getElementById('remove-bg-apply');
-    const cancelBtn = document.getElementById('remove-bg-cancel');
-    const closeBtn = document.getElementById('remove-bg-close');
-    const previewContainer = document.getElementById('remove-bg-preview-container');
-    const previewImg = document.getElementById('remove-bg-preview-img');
-    const statusDiv = document.getElementById('remove-bg-status');
-
-    let currentPreviewData = null;
-
-    // Update threshold value display
-    thresholdSlider.addEventListener('input', () => {
-        thresholdValue.textContent = thresholdSlider.value;
-    });
-
-    // Preview button click
-    previewBtn.addEventListener('click', async () => {
-        previewBtn.disabled = true;
-        previewBtn.textContent = censorT('censor.processing', null, 'Processing...');
-        statusDiv.style.display = 'none';
-        previewContainer.style.display = 'none';
-
-        try {
-            // SAM 3 does the cutout; set it up on first use instead of
-            // failing with "Background removal failed".
-            if (typeof window.ensureFeatureModel === 'function') {
-                const ensured = await window.ensureFeatureModel('sam3', {
-                    label: 'SAM 3',
-                    sizeHint: '~3.3 GB',
-                    confirmBytes: 3.3 * 1024 * 1024 * 1024,
-                });
-                if (!ensured.ok) return;
-            }
-            const response = await (window.apiFetch || fetch)('/api/censor/remove-background', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    image_id: CensorState.activeId,
-                    fill_mode: fillModeSelect.value,
-                    edge_threshold: parseFloat(thresholdSlider.value),
-                }),
-            });
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.error || result.detail
-                    || censorT('censor.removeBgFailed', null, 'Background removal failed'));
-            }
-
-            if (result.status === 'no_match') {
-                statusDiv.textContent = result.message || censorT('censor.noForegroundDetected', null, 'No foreground object detected');
-                statusDiv.style.display = 'block';
-                statusDiv.style.backgroundColor = 'var(--warning-bg, #F7EED5)';
-                statusDiv.style.color = 'var(--warning-text, #745915)';
-                currentPreviewData = null;
-            } else {
-                currentPreviewData = result.preview;
-                previewImg.src = result.preview;
-                previewContainer.style.display = 'block';
-                applyBtn.style.display = 'inline-block';
-                statusDiv.textContent = censorT('censor.previewReady', null, 'Preview ready. Click Apply to add to canvas.');
-                statusDiv.style.display = 'block';
-                statusDiv.style.backgroundColor = 'var(--success-bg, #D6EBDE)';
-                statusDiv.style.color = 'var(--success-text, #234931)';
-            }
-        } catch (error) {
-            console.error('Background removal error:', error);
-            statusDiv.textContent = error.message || censorT('censor.removeBgFailed', null, 'Background removal failed');
-            statusDiv.style.display = 'block';
-            statusDiv.style.backgroundColor = 'var(--error-bg, #F7DAD8)';
-            statusDiv.style.color = 'var(--error-text, #751D19)';
-            currentPreviewData = null;
-        } finally {
-            previewBtn.disabled = false;
-            previewBtn.textContent = censorT('censor.preview', null, 'Preview');
-        }
-    });
-
-    // Apply button click
-    applyBtn.addEventListener('click', async () => {
-        if (!currentPreviewData) return;
-
-        // Snapshot the pre-apply canvas onto the undo stack — the same push
-        // the drawing tools use. (This handler used to call saveUndoState()
-        // and updateQueueItemThumbnail(), neither of which ever existed, so
-        // Apply threw ReferenceError since the day the modal shipped — found
-        // by the censor characterization sweep.)
-        pushUndo();
-
-        // Load preview image onto canvas
-        const canvas = document.getElementById(CensorState.activeCanvasId || 'censor-canvas');
-        const ctx = canvas.getContext('2d');
-        const img = new Image();
-        img.onload = () => {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            // Canonical post-draw sync (item.currentDataUrl/isModified with
-            // base-state + proxy semantics) and queue thumbnail refresh.
-            saveCurrentCanvasToState();
-            renderQueue();
-            window.App?.showToast?.(
-                censorT('censor.removeBgApplied', null, 'Background removed successfully'),
-                'success'
-            );
-            modal.remove();
-        };
-        img.src = currentPreviewData;
-    });
-
-    // Close handlers
-    const closeModal = () => modal.remove();
-    cancelBtn.addEventListener('click', closeModal);
-    closeBtn.addEventListener('click', closeModal);
-    modal.querySelector('.modal-backdrop').addEventListener('click', closeModal);
+        </div>`;
+    document.body.appendChild(modal);
+    return modal;
 }
 
+/** The cut-out as an image address; null when nothing stands out from the background. Throws what the program says. */
+async function askForCutOut(imageId, fillMode, threshold) {
+    const response = await (window.apiFetch || fetch)('/api/censor/remove-background', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image_id: imageId, fill_mode: fillMode, edge_threshold: threshold }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || body.detail || window.I18n.t('censor.removeBgFailed'));
+    return body.status === 'no_match' ? null : body.preview;
+}
+
+/** Draws the cut-out into the open picture: one step of undo, like a brush stroke. */
+async function applyCutOut(address) {
+    const canvas = document.getElementById(CensorState.activeCanvasId || 'censor-canvas');
+    const image = new Image();
+    image.src = address;
+    await image.decode();
+    pushUndo();
+    const context = canvas.getContext('2d');
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    saveCurrentCanvasToState();
+    renderQueue();
+    window.App.showToast(window.I18n.t('censor.removeBgApplied'), 'success');
+}
+
+function showRemoveBackgroundPreview() {
+    if (document.getElementById(REMOVE_BG_MODAL)) return;
+    if (!getActiveCensorItem()) {
+        window.App.showToast(window.I18n.t('censor.noImageLoaded'), 'error');
+        return;
+    }
+    const modal = buildRemoveBgWindow();
+    const part = (name) => modal.querySelector(`#remove-bg-${name}`);
+    const imageId = CensorState.activeId;
+    let cutOut = null;
+
+    function close() {
+        window.App.hideModal(REMOVE_BG_MODAL);
+        modal.remove();
+    }
+
+    function say(text, tone = '') {
+        part('status').textContent = text;
+        part('status').dataset.tone = tone;
+        part('status').hidden = !text;
+    }
+
+    /** What is shown fits what is chosen: another fill or threshold needs another preview. */
+    function show(address) {
+        cutOut = address;
+        part('preview-img').hidden = !address;
+        if (address) part('preview-img').src = address;
+        part('apply').hidden = !address;
+        part('preview').classList.toggle('btn-primary', !address);
+        part('preview').classList.toggle('btn-secondary', Boolean(address));
+    }
+
+    async function preview() {
+        const button = part('preview');
+        button.disabled = true;
+        button.textContent = window.I18n.t('censor.processing');
+        show(null);
+        say('');
+        try {
+            // SAM 3 does the cutout; it is set up on first use instead of failing.
+            const model = await window.ensureFeatureModel('sam3', { label: 'SAM 3', sizeHint: '~3.3 GB', confirmBytes: 3.3 * 1024 * 1024 * 1024 });
+            if (!model.ok) return;
+            const address = await askForCutOut(imageId, part('fill-mode').value, Number(part('threshold').value));
+            show(address);
+            say(window.I18n.t(address ? 'censor.previewReady' : 'censor.noForegroundDetected'), address ? '' : 'warning');
+        } catch (error) {
+            console.error('Background removal error:', error);
+            say(error.message || window.I18n.t('censor.removeBgFailed'), 'error');
+        } finally {
+            button.disabled = false;
+            button.textContent = window.I18n.t('censor.preview');
+        }
+    }
+
+    function changed() {
+        part('threshold-value').textContent = part('threshold').value;
+        if (!cutOut) return;
+        show(null);
+        say('');
+    }
+
+    part('threshold').addEventListener('input', changed);
+    part('fill-mode').addEventListener('change', changed);
+    part('preview').addEventListener('click', preview);
+    part('apply').addEventListener('click', async () => {
+        const address = cutOut;
+        close();
+        await applyCutOut(address);
+    });
+    [part('cancel'), part('close'), modal.querySelector('.modal-backdrop')].forEach((node) => node.addEventListener('click', close));
+    window.App.showModal(REMOVE_BG_MODAL, { onEscape: close, initialFocus: part('preview') });
+}

@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **Remove background opens its window**: the button in the censor editor did nothing that could be seen. The window now shows the picture before and after, says what it is doing, and nothing is changed until you apply it.
+  - **“去除背景”的窗口能打开了**：以前在打码编辑器里按这个按钮，什么也看不到。现在窗口会显示处理前后的样子，写明正在做什么；按应用之前不会改动图片。
+- **Saving covered pictures says what happens to the originals**: the message after saving says that they are unchanged, and the window warns that "Replace the old file" in the folder of the originals replaces them too.
+  - **保存打码图时会说明原图怎样**：保存后的提示会写明原图没有改动；窗口里也会提醒：选“覆盖旧文件”又存到原图所在的文件夹，原图也会被覆盖。
+- **Cards of the large view say what they know**: every card said "No prompt info yet", also for pictures with a prompt, and its last line was cut in half. A card now shows how the prompt begins, and says that there is none only when that is so.
+  - **大图视图的卡片写的是真的**：以前每张卡片都写“还没读到提示词”，有提示词的图也一样，最后一行还会被切掉一半。现在会显示提示词的开头，真的没有时才说没有。
+- **Every condition is named**: Auto-Separate and Manual Sort left out some of the filters they were using, so fewer pictures were sorted than the summary explained. Each one has its name there now, and a click takes it away.
+  - **用到的条件都会写出来**：自动分类和手动排序以前有些筛选条件在用却没写出来，图片变少了也不知道为什么。现在每个条件都有名称，点一下就能去掉。
+- **Search by meaning says that it is running**: the first search can take a while, and nothing showed it. Typing a new search while such a result is open now searches the library again instead of staying inside it.
+  - **含义搜索会显示正在找**：第一次搜索要等一会儿，以前看不出来有没有在跑。结果开着时再输入新的搜索，也会重新搜整个图库，不会困在上一次的结果里。
 - **The size of the pictures changes with every press**: `[`, `]`, - and + often changed nothing, because the pictures fill their row and 20 pixels more or less did not move them. A press now goes on until they really change, and says so when they are as large or as small as they get. After W, L or G the keys stay on the same picture.
   - **每按一次，图片大小都会真的变**：图片会自动填满一行，差 20 像素常常看不出变化，按 `[`、`]`、- 和 + 就像没反应。现在每按一次都会调到看得出变化为止；已经最大或最小时会说明。按 W、L、G 换排列方式后，按键仍停在同一张图上。
 - **Tagging says when there is nothing to do**: with every picture tagged, "Start tagging" ran, did nothing and said it was done. The window now says that all of them have tags and which box tags them again. Tagging right after an import takes the whole library, not the pictures the window was last opened for.

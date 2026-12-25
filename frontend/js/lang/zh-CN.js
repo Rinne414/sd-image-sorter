@@ -1778,6 +1778,7 @@ window.I18nLang_zhCN = {
     'censor.savePartial': '已保存 {count} 张图片 · {failedCount} 张失败（红框缩略图）',
     'censor.batchStopped': '处理了 {done}/{total} 张后停止：所选范围里其余的图片没能载入（{reason}）。',
     'censor.saveSuccess': '已保存 {count} 张图片到 {folder}',
+    'censor.saveSuccessOriginals': '已保存 {count} 张图片到 {folder}，原图没有改动。',
     'censor.saveSuccessAsIs': '已保存 {count} 张图片到 {folder}，其中 {asIs} 张没打码，照原图导出。',
     'censor.saveSkippedUnprocessed': '已保存 {count} 张打码图，{skipped} 张没打码的图没有导出。',
     'censor.saveNothingProcessed': '什么都没保存：这 {skipped} 张都还没打码，而保存选项设成了不导出没打码的图。',
@@ -3000,7 +3001,7 @@ window.I18nLang_zhCN = {
     'save.nameConflictUnique': '自动加编号（xxx_2、xxx_3…）',
     'save.nameConflictOverwrite': '覆盖旧文件',
     'save.nameConflictSkip': '跳过，保留旧文件',
-    'save.nameConflictHelper': '加编号不会覆盖任何文件，同一张图存几个版本都不用手动改名。',
+    'save.nameConflictHelper': '加编号不会覆盖任何文件，同一张图存几个版本都不用手动改名。如果选覆盖，又存到原图所在的文件夹，原图也会被覆盖。',
     'save.cancel': '取消',
     'save.saveAll': '保存所有图片',
 

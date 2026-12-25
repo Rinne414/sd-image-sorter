@@ -1767,6 +1767,7 @@ window.I18nLang_en = {
     'censor.savePartial': 'Saved {count} images · {failedCount} failed (red-outlined thumbnails)',
     'censor.batchStopped': 'Stopped after {done} of {total} images: the rest of the selection could not be loaded ({reason}).',
     'censor.saveSuccess': 'Saved {count} images to {folder}',
+    'censor.saveSuccessOriginals': 'Saved {count} images to {folder}. The originals are unchanged.',
     'censor.saveSuccessAsIs': 'Saved {count} images to {folder}. {asIs} had no censoring and went out as they are.',
     'censor.saveSkippedUnprocessed': 'Saved {count} censored images; {skipped} uncensored images were not exported.',
     'censor.saveNothingProcessed': 'Nothing saved: none of the {skipped} images are censored, and the save options leave uncensored images out.',
@@ -2813,7 +2814,7 @@ window.I18nLang_en = {
     'save.nameConflictUnique': 'Number it (name_2, name_3...)',
     'save.nameConflictOverwrite': 'Replace the old file',
     'save.nameConflictSkip': 'Skip it and keep the old file',
-    'save.nameConflictHelper': 'Numbering never replaces a file, so you can save several versions of one picture without renaming.',
+    'save.nameConflictHelper': 'Numbering never replaces a file, so you can save several versions of one picture without renaming. Replacing in the folder of the originals replaces the originals too.',
     'save.cancel': 'Cancel',
     'save.saveAll': 'Save All Images',
 

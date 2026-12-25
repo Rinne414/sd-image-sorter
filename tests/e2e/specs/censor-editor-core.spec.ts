@@ -494,6 +494,29 @@ test('save-all wire format: /save-data payload, strip default, unedited items ex
   expect(await page.evaluate(() => localStorage.getItem('censor_unedited_option'))).toBe('include')
 })
 
+test('saving says that the originals are unchanged, except where a file may be replaced', async ({ page }) => {
+  await stubCensorBackend(page)
+  await page.route('**/api/censor/save-data', (route) => route.fulfill({ json: { status: 'ok', warnings: [] } }))
+  await seedCensorQueue(page)
+  await page.evaluate((dataUrl) => {
+    for (const item of (window as any).__CENSOR_STATE__.queue) {
+      item.currentDataUrl = dataUrl
+      item.isProcessed = true
+    }
+  }, WHITE_PNG_DATA_URL)
+  const saved = page.locator('#toast-container .toast', { hasText: 'Saved 2 images to' })
+  for (const [conflict, isSaid] of [['unique', true], ['overwrite', false]] as const) {
+    await page.locator('#btn-save-all-processed').click()
+    await expect(page.locator('#save-options-modal.visible')).toBeVisible()
+    await page.locator('#save-output-folder').fill(OUTPUT_FOLDER)
+    await page.locator('#save-name-conflict').selectOption(conflict)
+    await page.locator('#btn-confirm-save-options').click()
+    await expect(saved.last()).toBeVisible()
+    expect((await saved.last().innerText()).includes('The originals are unchanged.')).toBe(isSaid)
+    await page.evaluate(() => document.querySelectorAll('#toast-container .toast').forEach((toast) => toast.remove()))
+  }
+})
+
 test('items with edit operations save via /save-operations with the operation list intact', async ({ page }) => {
   await stubCensorBackend(page)
   const saveDataCalls: Array<Record<string, unknown>> = []
@@ -697,17 +720,25 @@ test('remove-background Apply lands the preview on the canvas with undo support'
   const consoleErrors: string[] = []
   page.on('pageerror', (err) => consoleErrors.push(String(err)))
 
-  await page.locator('.tool-btn-v2[data-tool="remove-bg"]').click()
-  // The self-built modal computes as CSS-hidden in this stubbed context even
-  // with .active (its styling is out of scope here) — drive it via the DOM.
+  // The key and the tool open the same window. For long it was made and never
+  // shown, and this test pressed its buttons by script and did not notice.
+  await page.locator('#canvas-wrapper').click({ position: { x: 4, y: 4 } })
+  await page.keyboard.press('r')
   const modal = page.locator('#remove-bg-modal')
-  await modal.waitFor({ state: 'attached' })
-  await page.evaluate(() => document.getElementById('remove-bg-preview')!.click())
-  await expect.poll(() => page.evaluate(() => {
-    const applyBtn = document.getElementById('remove-bg-apply')
-    return applyBtn ? getComputedStyle(applyBtn).display : 'gone'
-  })).not.toBe('none')
-  await page.evaluate(() => document.getElementById('remove-bg-apply')!.click())
+  await expect(modal.getByRole('dialog', { name: 'Remove Background' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+
+  await page.locator('.tool-btn-v2[data-tool="remove-bg"]').click()
+  await page.locator('#remove-bg-preview').click()
+  await expect(page.locator('#remove-bg-preview-img')).toBeVisible()
+  const apply = page.locator('#remove-bg-apply')
+  await expect(apply).toBeInViewport({ ratio: 1 })
+  // Another fill needs another preview.
+  await page.locator('#remove-bg-fill-mode').selectOption('white')
+  await expect(apply).toBeHidden()
+  await page.locator('#remove-bg-preview').click()
+  await apply.click()
 
   // Apply removes the modal on success (it used to throw before reaching this).
   await expect(modal).toHaveCount(0)
@@ -728,8 +759,7 @@ test('remove-background Apply lands the preview on the canvas with undo support'
 
 async function openRemoveBackground(page: Page) {
   await page.locator('.tool-btn-v2[data-tool="remove-bg"]').click()
-  await page.locator('#remove-bg-modal').waitFor({ state: 'attached' })
-  await page.evaluate(() => document.getElementById('remove-bg-preview')!.click())
+  await page.locator('#remove-bg-preview').click()
 }
 
 test('background removal on a machine without SAM 3 offers to download it first', async ({ page }) => {
@@ -774,8 +804,8 @@ test('background removal shows the server\'s reason when it cannot run', async (
   await seedCensorQueue(page)
 
   await openRemoveBackground(page)
-  await expect.poll(() => page.evaluate(() => document.getElementById('remove-bg-status')?.textContent || ''))
-    .toContain('SAM3 needs an NVIDIA GPU with CUDA.')
+  await expect(page.locator('#remove-bg-status')).toBeVisible()
+  await expect(page.locator('#remove-bg-status')).toContainText('SAM3 needs an NVIDIA GPU with CUDA.')
 })
 
 test('NudeNet setup that needs a restart or was declined is not reported as a failed install', async ({ page }) => {
