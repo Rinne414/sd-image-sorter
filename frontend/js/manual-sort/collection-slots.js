@@ -141,6 +141,25 @@ function showSortedCollections() {
     window.CollectionsUI?.notifyChanged?.();
 }
 
+// key -> the collection it led to until that was deleted; undoing the deletion leads the key there again.
+const goneCollectionOfKey = {};
+
+/** A key never shows a collection that is not there. */
+function forgetGoneCollections(validIds) {
+    const slots = ManualSortState.collectionSlots;
+    MANUAL_SORT_SLOT_KEYS.forEach((key) => {
+        if (isManualSortCollectionSlot(key)) {
+            delete goneCollectionOfKey[key];
+            if (validIds.has(slots[key])) return;
+            goneCollectionOfKey[key] = slots[key];
+            slots[key] = null;
+        } else if (validIds.has(goneCollectionOfKey[key])) {
+            slots[key] = goneCollectionOfKey[key];
+            delete goneCollectionOfKey[key];
+        }
+    });
+}
+
 async function loadManualSortCollections() {
     try {
         const result = await window.App?.API?.listCollections?.();
@@ -150,14 +169,7 @@ async function loadManualSortCollections() {
         ManualSortState.collectionsCache = [];
         if (window.Logger) Logger.warn('Failed to load collections for manual sort:', e);
     }
-    // Drop any saved slot id that no longer exists so the UI never shows a
-    // stale assignment.
-    const validIds = new Set(ManualSortState.collectionsCache.map((c) => c.id));
-    MANUAL_SORT_SLOT_KEYS.forEach((key) => {
-        if (isManualSortCollectionSlot(key) && !validIds.has(ManualSortState.collectionSlots[key])) {
-            ManualSortState.collectionSlots[key] = null;
-        }
-    });
+    forgetGoneCollections(new Set(ManualSortState.collectionsCache.map((c) => c.id)));
     populateManualSortCollectionSelects();
     populateBracketWinnerSelect();
     populateCullDestSelects();
@@ -190,6 +202,7 @@ function initManualSortSlotControls() {
             if (!radio.checked || !key) return;
             if (radio.value === 'folder') {
                 ManualSortState.collectionSlots[key] = null;
+                delete goneCollectionOfKey[key];
                 saveManualSortSlotCollections();
             }
             refreshManualSortSlotUi(key);

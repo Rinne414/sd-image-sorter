@@ -87,6 +87,9 @@ def words_pattern(needle: str) -> str:
     """LIKE pattern: the words of ``needle`` in this order, whatever stands between them."""
     return f"%{'%'.join(map(escape_like_pattern, filter(None, _BETWEEN_WORDS.split(needle))))}%"
 
+# Where the words of a picture's prompt stand, i being its row of images.
+PROMPT_TEXTS = ("i.prompt", "i.sidecar_caption", "json_extract(i.metadata_json, '$._parsed.character_prompt_text')")
+
 
 class SearchPlan:
     """How one query uses the search index.
@@ -205,12 +208,11 @@ class SearchPlan:
             self._conn.create_function("has_prompt_word", 2, has_prompt_word, deterministic=True)
             self._knows_words = True
         tokens = sorted(asked_words(word)[0]) or [word]
-        texts = ("i.prompt", "i.sidecar_caption", "json_extract(i.metadata_json, '$._parsed.character_prompt_text')")
         return (
             "(EXISTS (SELECT 1 FROM image_prompt_tokens ipt WHERE ipt.image_id = i.id "
             f"AND ipt.token IN ({', '.join('?' * len(tokens))}))"
-            f"{''.join(f' OR has_prompt_word({text}, ?)' for text in texts)})"
-        ), [*tokens, *([word] * len(texts))]
+            f"{''.join(f' OR has_prompt_word({text}, ?)' for text in PROMPT_TEXTS)})"
+        ), [*tokens, *([word] * len(PROMPT_TEXTS))]
 
 
 def lora_condition(plan: Optional[SearchPlan], lora_name: str) -> Tuple[str, List[str]]:

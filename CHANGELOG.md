@@ -86,8 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **随机提示词不再互相矛盾**：以前“随机”是从每一类里零散抽标签，一条提示词里会同时出现几种发色、好几个角色名和两套衣服。现在会抽图库里真有的角色、一整套衣服和一个姿势；锁定的内容会保留，和它矛盾的不会出现。
 - **A picture whose file is on its way comes by itself**: when a file was just being moved, its thumbnail said "Not found" until the page was reloaded. It is asked for again a few times now, and only then the card says that there is no preview.
   - **刚移动的图片，缩略图会自己出来**：以前文件正在移动时，缩略图会写“找不到”，要重新载入才会好。现在会自动再试几次，还是没有才写“没有预览图”。
-- **A deleted collection can be brought back**: deleting one could not be undone. The message has an Undo button now, and the collection comes back with its pictures, their order, its place and the collections that were inside it, so the question before deleting is gone.
-  - **删掉的合集可以恢复**：以前删了合集就找不回来。现在提示上有“撤销”，图片、顺序、位置和里面的合集都会原样回来，所以删除前也不再多问一次。
+- **A deleted collection can be brought back**: deleting one could not be undone. The message has an Undo button now and stays until it is closed, and the collection comes back with its pictures, their order, its place and the collections that were inside it, so the question before deleting is gone.
+  - **删掉的合集可以恢复**：以前删了合集就找不回来。现在提示上有“撤销”，关掉它之前都不会消失；图片、顺序、位置和里面的合集都会原样回来，所以删除前也不再多问一次。
 - **A collection on show takes in what was added elsewhere**: with a collection open in the Gallery, pictures added to it from another page were missing until the page was opened anew.
   - **在别的页面加进合集的图，回来就看得到**：图库正开着某个合集时，从别的页面加进去的图以前要重新打开才会出现。
 - **Undo after adding to a collection**: the message has an Undo button that takes out exactly the pictures that were new in it, and says so when all of them were there before.

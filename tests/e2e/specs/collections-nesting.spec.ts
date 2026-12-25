@@ -335,3 +335,23 @@ test('a collection that was open in the gallery shows what went into it from ano
   await page.locator('.toast', { hasText: 'Added 2 images to Growing' }).getByRole('button', { name: 'Undo' }).click()
   await expect(page.locator('#gallery-empty-state h3')).toHaveText('No images in this collection yet')
 })
+
+test('a key of manual sorting leads to its collection again when that was deleted and brought back', async ({ page }) => {
+  const id = await make(page, 'Led to')
+  await open(page)
+  // The names of a classic script are no properties of window: asked as a text.
+  const slot = () => page.evaluate('loadManualSortCollections().then(() => ManualSortState.collectionSlots.w)')
+  await page.evaluate(`ManualSortState.collectionSlots.w = ${id}`)
+  expect(await slot()).toBe(id)
+
+  await page.evaluate((one) => (window as any).CollectionsUI.deleteCollection(one, 'Led to'), id)
+  await expect(row(page, id)).toHaveCount(0)
+  expect(await slot()).toBeNull()
+
+  // The message is the only way back in this layout: it stays until it is used or closed.
+  const gone = page.locator('.toast', { hasText: 'Deleted "Led to"' })
+  await expect(gone.locator('.toast-close-btn')).toBeVisible()
+  await gone.getByRole('button', { name: 'Undo' }).click()
+  await expect(row(page, id)).toHaveCount(1)
+  expect(await slot()).toBe(id)
+})

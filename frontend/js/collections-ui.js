@@ -566,10 +566,10 @@
             else app.markGalleryNeedsRefresh();
         },
 
-        /** A collection is gone; its message brings it back as it was. */
+        /** A collection is gone; its message is the only way back here, so it stays until it is clicked away. */
         sayDeleted({ name, restore }) {
             toast(t('collections.deleted', 'Deleted "{name}". Its pictures stay.', { name }), 'success', {
-                duration: UNDO_TOAST_MS,
+                persistent: true,
                 actionLabel: t('modal.undo', 'Undo'),
                 onAction: async () => {
                     try {

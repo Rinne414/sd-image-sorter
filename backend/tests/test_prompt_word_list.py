@@ -41,3 +41,17 @@ def test_a_search_finds_the_closest_words_first_and_only_words_that_hold_it(test
     assert [one["prompt"] for one in found["prompts"]] == ["smile", "smiley face", "evil smile"]
     assert _list(search_query="blue", limit=1) == ({"blue hair": 1}, 2)
     assert _list(search_query="nagisa_\\(blue") == ({"nagisa (blue archive)": 1}, 1)
+
+
+def test_every_word_of_the_list_finds_as_many_pictures_as_it_says(test_db):
+    """The end of a negative weight over several words stood in the list and found nothing."""
+    _add(1, "1girl, -2::bad hands, extra fingers::, sky")
+    _add(2, "1girl, 1.5::blue hair, extra fingers::, sky")
+    _add(3, "-1::hat, scarf, gloves::, 1.2::gloves, boots::")
+
+    words, _total = _list()
+
+    assert words["extra fingers"] == 1
+    assert words["gloves"] == 1 and words["boots"] == 1
+    for word, count in words.items():
+        assert db.get_filtered_image_count(prompt_terms=[word]) == count, word

@@ -239,31 +239,44 @@
         return current;
     }
 
-    // Measured on 14 pictures with 4 passwords each: restored rightly a picture has at most 0.79 of the
-    // roughness it had scrambled (also after a JPEG in between), with a wrong password at least 0.93.
-    const STILL_SCRAMBLED_FROM = 0.86;
+    // Measured on 14 pictures with 4 passwords each: restored rightly it is at most 1.4 (after a poor JPEG in
+    // between), with a wrong password at least 1.8. Printed dots, grain and hatching stay under 1.2.
+    const STILL_SCRAMBLED_FROM = 1.6;
     const TOO_SMALL_TO_TELL = 64;
+    const ALMOST_FLAT = 0.5;
 
-    /** How much neighbouring pixels differ, on about 256 rows of the picture. */
-    function roughness(data, width, height) {
-        const step = Math.max(1, Math.floor(height / 256));
-        let sum = 0;
-        let seen = 0;
-        for (let y = 0; y + 1 < height; y += step) {
-            for (let x = 0; x + 1 < width; x += 1) {
-                const at = (y * width + x) * 4 + 1;
-                sum += Math.abs(data[at] - data[at + 4]) + Math.abs(data[at] - data[at + width * 4]);
-                seen += 2;
+    /**
+     * Scrambling carries the pixels along a curve, so each still stands beside the ones before and after it there:
+     * a scrambled picture is as smooth as ever along the curve and rough across it. In a restored one neighbours
+     * differ as much one way as the other, whatever the picture shows.
+     */
+    function isStillScrambled({ data, width, height }) {
+        if (Math.min(width, height) < TOO_SMALL_TO_TELL) return false;
+        const { oldPos } = pixelPositions(width, height);
+        const row = width * 4;
+        const total = width * height;
+        const differ = (a, b) => Math.abs(data[a + 1] - data[b + 1]);
+        const along = { sideways: 0, sidewaysSeen: 0, down: 0, downSeen: 0 };
+        for (let i = 1; i < total; i += 1) {
+            const gap = Math.abs(oldPos[i] - oldPos[i - 1]);
+            if (gap === 4) {
+                along.sideways += differ(oldPos[i], oldPos[i - 1]);
+                along.sidewaysSeen += 1;
+            } else if (gap === row) {
+                along.down += differ(oldPos[i], oldPos[i - 1]);
+                along.downSeen += 1;
             }
         }
-        return seen ? sum / seen : 0;
-    }
-
-    /** Restoring brings neighbours back together; when it does not, the password or the way was another one. */
-    function isStillScrambled(before, after) {
-        if (Math.min(after.width, after.height) < TOO_SMALL_TO_TELL) return false;
-        const was = roughness(before.data, before.width, before.height);
-        return was > 0 && roughness(after.data, after.width, after.height) / was > STILL_SCRAMBLED_FROM;
+        let sideways = 0;
+        let down = 0;
+        for (let at = 0; at < total * 4; at += 4) {
+            if ((at + 4) % row) sideways += differ(at, at + 4);
+            if (at + row < total * 4) down += differ(at, at + row);
+        }
+        const across = (sideways - along.sideways) / ((width - 1) * height - along.sidewaysSeen)
+            + (down - along.down) / (width * (height - 1) - along.downSeen);
+        const beside = along.sideways / along.sidewaysSeen + along.down / along.downSeen;
+        return across / (beside + ALMOST_FLAT) > STILL_SCRAMBLED_FROM;
     }
 
     function addPadding(sourceData, width, height, extraWidth, extraHeight) {
@@ -881,7 +894,7 @@
             url: URL.createObjectURL(outputBlob),
             width: pixelResult.width,
             height: pixelResult.height,
-            isStillScrambled: mode === 'decode' && isStillScrambled(imageData, pixelResult),
+            isStillScrambled: mode === 'decode' && isStillScrambled(pixelResult),
             preservedTextChunks: textChunks.length,
         };
     }
@@ -914,6 +927,7 @@
             gilbert2d,
             encryptPixels,
             decryptPixels,
+            isStillScrambled,
             addPadding,
             cropPadding,
         },

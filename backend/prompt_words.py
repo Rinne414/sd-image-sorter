@@ -103,6 +103,11 @@ def plain_prompt_words(prompt: Optional[str]) -> Set[str]:
     return set(_plain_words(_without_tags(prompt))) if prompt else set()
 
 
+def has_words_against(text: Optional[str]) -> bool:
+    """Does something stand under a negative weight?"""
+    return bool(text and "::" in text and _AGAINST.search(text))
+
+
 def extract_prompt_tokens(prompt: Optional[str]) -> Set[str]:
     """Everything a prompt is found by: its pieces as written, and its plain words."""
     return {token for _written, token in prompt_pieces(prompt)} | plain_prompt_words(

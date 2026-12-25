@@ -189,3 +189,33 @@ test('an emptied queue offers no download', async ({ page }) => {
   await page.evaluate(() => (window as any).ImageObfuscator._clearQueue())
   await expect(bar).toHaveCSS('display', 'none')
 })
+
+test('a restored picture of grain, dots or hatching is not taken for a scrambled one', async ({ page }) => {
+  await openApp(page)
+  const says = await page.evaluate(() => {
+    const { __internals: engine, parsePassword } = (window as any).ObfuscateEngine
+    let seed = 7
+    const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+    const [width, height] = [300, 220]
+    const kinds: Record<string, (x: number, y: number) => number> = {
+      grain: (x) => 60 + x / 5 + random() * 60,
+      dots: (x, y) => (x < 150 && Math.hypot((x % 7) - 3, (y % 7) - 3) < 2 ? 40 : 235),
+      hatching: (x, y) => ((x + y * 2) % 7 < 2 ? 30 : 245),
+      ink: (x, y) => (Math.abs(Math.sin(x / 31 + y / 77)) < 0.08 || Math.abs(Math.sin(x / 57 - y / 23)) < 0.06 ? 10 : 250),
+      shapes: (x, y) => (Math.floor(x / 60) + Math.floor(y / 50)) * 25,
+    }
+    const restored = (data: Uint8ClampedArray, password: string) => (
+      engine.isStillScrambled({ data: engine.decryptPixels(data, width, height, parsePassword(password)), width, height })
+    )
+    return Object.fromEntries(Object.entries(kinds).map(([name, value]) => {
+      const data = new Uint8ClampedArray(width * height * 4)
+      for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) data.fill(value(x, y), (y * width + x) * 4, (y * width + x) * 4 + 4)
+      const sent = engine.encryptPixels(data, width, height, parsePassword('12'))
+      return [name, [restored(sent, '12'), restored(sent, '13')]]
+    }))
+  })
+
+  for (const [name, [right]] of Object.entries(says)) expect(right, name).toBe(false)
+  expect(says.ink![1]).toBe(true)
+  expect(says.shapes![1]).toBe(true)
+})
