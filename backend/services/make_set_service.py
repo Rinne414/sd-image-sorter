@@ -15,7 +15,7 @@ import os
 import threading
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from fastapi import HTTPException
 from PIL import Image, ImageOps
@@ -51,6 +51,11 @@ def get_state() -> Optional[Dict[str, Any]]:
     """The open library's unfinished set, or None."""
     with _lock:
         return _read().get(get_current_library_id())
+
+
+def picked_ids() -> Set[int]:
+    """The pictures kept in the open library's set."""
+    return {int(key) for key, value in ((get_state() or {}).get("choice") or {}).items() if value == "keep"}
 
 
 def set_state(state: Dict[str, Any]) -> None:

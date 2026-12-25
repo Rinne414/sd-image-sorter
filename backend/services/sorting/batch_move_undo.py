@@ -17,12 +17,13 @@ import logging
 import os
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 
 from fastapi import BackgroundTasks, HTTPException
 
 import database as db
 from exceptions import FileOperationError
+from services import make_set_service
 from services.sorting import move_journal
 from services.sorting_models import BatchMoveUndoRequest
 from utils.reported_cause import normalize_reported_cause
@@ -39,6 +40,7 @@ COPY_WORKED_ON = (
     "The copy is in the library with tags, marks or notes of its own; kept"
     " / 副本已在图库里，并且有自己的标签、记号或备注，已保留"
 )
+COPY_IN_A_SET = "The copy is in one of your sets; kept / 副本已经放进套图，已保留"
 # A file the run began on but never recorded as done.
 STOPPED_BEFORE = (
     "The run stopped before this file moved; it is still in its original place"
@@ -133,15 +135,15 @@ class BatchMoveUndoMixin:
                 return path
         return None
 
-    def _undo_entry(self, entry: Dict[str, Any], copy: bool) -> Optional[str]:
+    def _undo_entry(self, entry: Dict[str, Any], copy: bool, in_sets: Set[int]) -> Optional[str]:
         """Undo one file of the run; the reason it stays, or None when it is undone."""
         if move_journal.is_interrupted(entry):
             # A copy cut short cannot be told from a file that was there before: it stays.
             return _stopped(STOPPED_COPY, entry) if copy else self._undo_interrupted_move(entry)
-        return self._undo_copied_file(entry) if copy else self._undo_moved_file(entry)
+        return self._undo_copied_file(entry, in_sets) if copy else self._undo_moved_file(entry)
 
     @staticmethod
-    def _undo_copied_file(entry: Dict[str, Any]) -> Optional[str]:
+    def _undo_copied_file(entry: Dict[str, Any], in_sets: Set[int]) -> Optional[str]:
         """Remove one copy the run made; the reason when it is kept, None when it is gone."""
         target = entry["target"]
         if not os.path.exists(target):
@@ -153,6 +155,8 @@ class BatchMoveUndoMixin:
             return COPY_CHANGED
         # A copy in a watched folder is in the library by itself soon after: that alone keeps nothing.
         imported = db.get_image_by_path(target)
+        if imported and int(imported["id"]) in in_sets:
+            return COPY_IN_A_SET
         if imported and db.image_has_user_work(int(imported["id"])):
             return COPY_WORKED_ON
         try:
@@ -252,13 +256,14 @@ class BatchMoveUndoMixin:
     ) -> None:
         restored = 0
         total = len(files)
+        in_sets = make_set_service.picked_ids() if copy else set()
         for done, entry in enumerate(files, start=1):
             if cancel_event.is_set():
                 self._finish_undo(
                     run_id, "cancelled", done - 1, total, restored, errors
                 )
                 return
-            reason = self._undo_entry(entry, copy)
+            reason = self._undo_entry(entry, copy, in_sets)
             name = os.path.basename(entry.get("target") or entry.get("source") or "")
             if reason:
                 errors.append(

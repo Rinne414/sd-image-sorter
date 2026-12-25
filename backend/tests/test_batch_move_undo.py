@@ -19,7 +19,9 @@ from pathlib import Path
 import pytest
 from fastapi import BackgroundTasks, HTTPException
 
+import config
 import services.sorting_service as ss
+from services import make_set_service
 from services.sorting import batch_move_undo, move_journal
 
 
@@ -210,8 +212,9 @@ def test_undo_takes_a_copy_away_that_was_only_imported_since(svc, test_db, tmp_p
     assert [test_db.get_image_by_id(one) for one in copy_ids] == [None, None]
 
 
-@pytest.mark.parametrize("work", ["heart", "stars", "note", "collection", "tags", "caption"])
-def test_undo_keeps_an_imported_copy_somebody_worked_on(svc, test_db, tmp_path, work):
+@pytest.mark.parametrize("work", ["heart", "stars", "note", "collection", "tags", "caption", "set"])
+def test_undo_keeps_an_imported_copy_somebody_worked_on(svc, test_db, tmp_path, monkeypatch, work):
+    monkeypatch.setattr(config, "STATE_DIR", str(tmp_path / "state"))
     token, copy_ids, copies = _copied_and_imported(svc, test_db, tmp_path)
     mine = copy_ids[0]
     if work == "heart":
@@ -224,6 +227,8 @@ def test_undo_keeps_an_imported_copy_somebody_worked_on(svc, test_db, tmp_path, 
         test_db.set_collection_membership(test_db.create_collection("Mine")["id"], mine, True)
     elif work == "tags":
         test_db.add_tags(mine, [{"tag": "sky", "confidence": 1.0}])
+    elif work == "set":
+        make_set_service.set_state({"choice": {str(mine): "keep", str(copy_ids[1]): "drop"}, "order": [mine]})
     else:
         test_db.update_image_caption(mine, "a lighthouse at night")
 
@@ -233,7 +238,8 @@ def test_undo_keeps_an_imported_copy_somebody_worked_on(svc, test_db, tmp_path, 
     assert (progress["moved"], progress["errors"]) == (1, 1)
     assert [path.exists() for path in copies] == [True, False]
     assert test_db.get_image_by_id(mine) is not None
-    assert progress["recent_errors"][0]["error"] == batch_move_undo.COPY_WORKED_ON
+    why = batch_move_undo.COPY_IN_A_SET if work == "set" else batch_move_undo.COPY_WORKED_ON
+    assert progress["recent_errors"][0]["error"] == why
 
 
 def test_every_reason_for_leaving_a_file_is_there_in_both_languages(svc, test_db, tmp_path):
