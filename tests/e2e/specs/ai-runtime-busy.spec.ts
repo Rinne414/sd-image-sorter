@@ -100,6 +100,14 @@ test('a running job names itself and how long it has been going', async ({ page 
   await expect(page.locator(badge)).toBeHidden()
 })
 
+test('a run over many pictures says how far it is, not how long one batch takes', async ({ page }) => {
+  await openWith(page, busy([
+    { label: 'siglip2', tier: 'vram', priority: 40, estimated_vram_mb: 900, elapsed_seconds: 0.4, stuck: false, done: 330, total: 1290 },
+  ]))
+  await expect(page.locator('#nav-ai-busy-label')).toHaveText('25%')
+  await expect(page.locator(badge)).toHaveAttribute('title', /Looking at pictures for the search · 330 \/ 1,290/)
+})
+
 test('two jobs report the longest-running one and say how many there are', async ({ page }) => {
   await openWith(page, busy([
     WD14_JOB,

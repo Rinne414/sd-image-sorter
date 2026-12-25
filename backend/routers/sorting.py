@@ -323,7 +323,9 @@ async def get_system_info_endpoint():
 async def get_ai_jobs_endpoint():
     """Return a snapshot of in-flight AI runtime leases."""
     from ai_runtime_guard import get_ai_jobs_snapshot
-    return get_ai_jobs_snapshot()
+    from services.busy_jobs import with_progress
+
+    return with_progress(get_ai_jobs_snapshot())
 
 
 @router.post(

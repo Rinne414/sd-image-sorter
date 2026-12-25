@@ -117,18 +117,22 @@
         // likely to be the one in the user's way.
         const lead = jobs[0];
         const elapsed = seconds(lead.elapsed_seconds);
+        const percent = lead.total ? Math.floor((lead.done / lead.total) * 100) : null;
         // For a layout that names the job beside its sign.
         element.dataset.job = jobName(lead.label);
+        element.dataset.percent = percent ?? '';
         const label = document.getElementById('nav-ai-busy-label');
         const stuck = jobs.some((job) => job.stuck === true);
         if (label) {
             if (stuck) label.textContent = '!';
+            else if (percent !== null) label.textContent = `${percent}%`;
             else if (elapsed) label.textContent = elapsed;
             else label.textContent = '';
         }
 
         const lines = jobs.map((job) => {
             const each = seconds(job.elapsed_seconds);
+            if (job.total) return `${jobName(job.label)} · ${job.done.toLocaleString()} / ${job.total.toLocaleString()}`;
             return each
                 ? t('aiBusy.tooltipJob', '{label} · {elapsed} so far', { label: jobName(job.label), elapsed: each })
                 : jobName(job.label);

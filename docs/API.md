@@ -1173,7 +1173,7 @@ Clients should present this as guidance, not as an automatic cleanup operation. 
 Get local hardware summary and tagger runtime recommendation.
 
 #### GET /api/system/ai-jobs
-Get a live snapshot of the AI runtime scheduler (tiered semaphore). Returns `active`, `vram_active`, `cpu_active`, `cpu_pool_size`, and a `jobs` list of `{ label, tier }` for currently running AI work (tagging, censor detection, CLIP embedding). VRAM-tier work is mutually exclusive; CPU-tier work runs on a bounded pool so concurrent CPU jobs no longer serialize behind GPU work.
+Get a live snapshot of the AI runtime scheduler (tiered semaphore). Returns `active`, `vram_active`, `cpu_active`, `cpu_pool_size`, and a `jobs` list of `{ label, tier }` for currently running AI work (tagging, censor detection, CLIP embedding). VRAM-tier work is mutually exclusive; CPU-tier work runs on a bounded pool so concurrent CPU jobs no longer serialize behind GPU work. A job that belongs to a run over many pictures (looking at pictures for the search) also has `done` and `total`, the pictures of that run.
 
 #### POST /api/browse-folder
 List subdirectories for folder picker flows.

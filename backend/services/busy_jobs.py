@@ -8,7 +8,7 @@ anyway?"; it never blocks the restart.
 from __future__ import annotations
 
 import logging
-from typing import Callable, List
+from typing import Any, Callable, Dict, List
 
 from fastapi import HTTPException
 
@@ -109,6 +109,40 @@ _SOURCES: tuple[Callable[[], List[str]], ...] = (
     _bulk_jobs,
     _model_setup,
 )
+
+
+def _sight_progress() -> Dict[str, Any]:
+    from services.sight_index import get_sight_index
+
+    return get_sight_index().get_progress()
+
+
+def _similarity_progress() -> Dict[str, Any]:
+    import database as db
+    from similarity import get_similarity_index
+
+    return get_similarity_index(db).get_progress()
+
+
+# Runs over many pictures that take the AI for one batch at a time, by how their job's name begins.
+_LONG_RUNS: Dict[str, Callable[[], Dict[str, Any]]] = {
+    "siglip2": _sight_progress,
+    "clip-similarity": _similarity_progress,
+}
+
+
+def with_progress(snapshot: Dict[str, Any]) -> Dict[str, Any]:
+    """The snapshot of the AI's jobs; one that belongs to a long run also says ``done`` and ``total``."""
+
+    def told(job: Dict[str, Any]) -> Dict[str, Any]:
+        for start, read in _LONG_RUNS.items():
+            if str(job["label"]).startswith(start):
+                progress = read()
+                if progress["running"] and progress["total"]:
+                    return {**job, "done": progress["processed"], "total": progress["total"]}
+        return job
+
+    return {**snapshot, "jobs": [told(job) for job in snapshot["jobs"]]}
 
 
 def collect_busy_jobs() -> List[str]:
