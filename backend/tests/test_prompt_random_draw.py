@@ -87,6 +87,39 @@ def test_nothing_is_drawn_against_or_again_what_is_kept(generator):
         assert "background" not in drawn
 
 
+def test_what_is_drawn_never_contradicts_itself(generator):
+    generator._tag_pool["style"] = [
+        {"tag": tag, "count": 5, "category": "style"} for tag in ("monochrome", "sketch")
+    ]
+    for seed in range(300):
+        result = generator.generate({**EVERYTHING, "quality_preset": "none", "seed": seed})
+        words = {entry["tag"] for entry in result["tags_used"]}
+        assert not result["warnings"], (seed, result["positive_prompt"], result["warnings"])
+        assert not ({"sundress"} & words and {"shorts", "t-shirt"} & words)
+        assert not ({"upper_body", "close-up"} & words and {"squatting", "kneeling", "walking"} & words)
+
+
+def test_a_random_background_is_a_place_and_not_a_thing(generator):
+    generator._tag_pool["background"] = [
+        {"tag": tag, "count": count, "category": "background"}
+        for tag, count in (("beer", 900), ("lantern", 500), ("beach", 2), ("pink_background", 2))
+    ]
+
+    drawn = {_draw(generator, seed)["background"][0] for seed in range(40)}
+
+    assert drawn == {"beach", "pink_background"}
+
+
+def test_a_kind_somebody_ruled_out_stays_out_for_a_boy_too(generator):
+    generator._user_exclusion_rules = [
+        {"name": "no looks", "conditions": [{"tag": "1boy"}], "targets": [{"category": "body"}]}
+    ]
+
+    drawn = _draw(generator, 3, count_tag="1boy", character="none")
+
+    assert not [tag for tag in drawn.get("body", []) if tag.endswith("_eyes")]
+
+
 def test_an_action_is_only_drawn_when_asked_for(generator):
     assert _draw(generator, 3)["action"] == ["holding_sword"]
     assert "action" not in _draw(generator, 3, action=None)

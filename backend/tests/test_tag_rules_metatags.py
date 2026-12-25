@@ -12,7 +12,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
+import tag_rules  # noqa: E402
 from tag_rules import categorize_tag, strip_prompt_emphasis  # noqa: E402
+from tag_vocab import common_tags  # noqa: E402
 
 CATEGORIES = {
     "character", "artist", "outfit", "pose", "body", "expression",
@@ -35,6 +37,40 @@ def test_score_metatags_are_quality():
 def test_score_prefix_does_not_overmatch_real_words():
     # "scoreboard" must NOT be miscategorized as quality by the score_ prefix rule.
     assert categorize_tag("scoreboard") != "quality"
+
+
+@pytest.mark.parametrize(
+    ("tag", "category"),
+    [
+        ("sweater", "outfit"),
+        ("green_sweater", "outfit"),
+        ("wide sleeves", "outfit"),
+        ("scarf", "outfit"),
+        ("lace-trimmed_dress", "outfit"),
+        ("sweat", "expression"),
+        ("wet_clothes", "outfit"),
+        ("heart", "background"),
+        ("blurry", "style"),
+        ("border", "meta"),
+        ("collage", "meta"),
+        ("colored_inner_hair", "body"),
+        ("dark-skinned_male", "body"),
+        ("alternate_costume", "outfit"),
+        ("light_smile", "expression"),
+        ("mosaic_censoring", "meta"),
+    ],
+)
+def test_common_tags_are_not_read_by_a_part_of_their_name(tag, category):
+    assert categorize_tag(tag) == category
+
+
+def test_the_table_of_common_tags_says_each_tag_once_and_only_what_the_patterns_get_wrong(monkeypatch):
+    words = [tag for tags in common_tags._BY_CATEGORY.values() for tag in tags.split()]
+    assert len(words) == len(set(words))
+    assert set(common_tags._BY_CATEGORY) <= CATEGORIES
+    monkeypatch.setattr(tag_rules, "COMMON_TAG_CATEGORIES", {})
+    needless = [tag for tag, category in common_tags.COMMON_TAG_CATEGORIES.items() if categorize_tag(tag) == category]
+    assert not needless
 
 
 def test_artist_prompt_prefixes_are_artist():
@@ -126,7 +162,7 @@ def test_tagger_vocab_general_tags_get_semantic_groups():
         "=_=": "expression",
         "halloween": "style",
         "alternate_color": "style",
-        "zoom_layer": "style",
+        "zoom_layer": "meta",
         "teddy_bear": "background",
         "popsicle": "background",
         "chopsticks": "background",
@@ -402,6 +438,14 @@ def test_every_result_is_a_known_category():
 def test_prompt_emphasis_does_not_change_the_category(weighted, plain):
     assert categorize_tag(weighted) == categorize_tag(plain)
     assert categorize_tag(weighted) != "unknown"
+
+
+def test_a_thing_is_no_style_for_letters_or_a_word_in_its_name():
+    # "restaurant" holds "aura", "rice" holds "ice", and a light bulb is no light.
+    things = ["restaurant", "rice_paddy", "transparent_umbrella", "light_bulb", "traffic_light", "ice_cube", "dark_clouds"]
+    assert {tag: categorize_tag(tag) for tag in things} == dict.fromkeys(things, "background")
+    looks = ["glowing", "light_particles", "light_rays", "dark", "shiny", "sparkle", "colored_smoke", "aura", "blue_theme"]
+    assert {tag: categorize_tag(tag) for tag in looks} == dict.fromkeys(looks, "style")
 
 
 def test_brackets_that_belong_to_the_tag_are_kept():

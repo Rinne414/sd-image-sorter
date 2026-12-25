@@ -26,6 +26,7 @@ from tag_vocab.builtin_rules import (
     BUILTIN_TAG_SETS,
     WEIGHTED_GROUPS,
 )
+from tag_vocab.common_tags import COMMON_TAG_CATEGORIES
 from tag_vocab.detail_keywords import (
     ACTION_DETAIL_KEYWORDS,
     BACKGROUND_OBJECT_KEYWORDS,
@@ -48,6 +49,7 @@ from tag_vocab.detail_tokens import (
     OUTFIT_DETAIL_TOKENS,
     POSE_DETAIL_TOKENS,
     STYLE_DETAIL_TOKENS,
+    STYLE_HINT_TOKENS,
 )
 from tag_vocab.exact_sets import (
     ACTION_TAGS,
@@ -341,6 +343,9 @@ def _fallback_known_booru_general_category(
     return "meta"
 
 
+# Whole words: "restaurant" holds "aura", "rice" holds "ice".
+_EFFECT_WORD = re.compile(rf"(?<![a-z])(?:{'|'.join(sorted(EFFECT_KEYWORDS))})s?(?![a-z])")
+
 _EMPHASIS_CLOSERS = {"(": ")", "[": "]", "{": "}"}
 _EMPHASIS_WEIGHT = re.compile(r"\s*-?(?:\d+(?:\.\d+)?|\.\d+)")
 _NAI_WEIGHT_PREFIX = re.compile(r"^-?(?:\d+(?:\.\d+)?|\.\d+)::")
@@ -417,6 +422,11 @@ def categorize_tag(tag: str) -> str:
         return "quality"
     if tag_lower in QUALITY_TAGS:
         return "quality"
+    # Read by its parts, "sweater" is "sweat": the common ones are written down.
+    if tag_lower in COMMON_TAG_CATEGORIES:
+        return COMMON_TAG_CATEGORIES[tag_lower]
+    if clean_tokens.intersection({"sweater", "sleeves", "scarf", "trimmed"}):
+        return "outfit"
     if tag_lower in SUBJECT_COUNT_TAGS or re.match(
         r"^\d+\+?(girls|boys|others)$", tag_lower
     ):
@@ -804,7 +814,7 @@ def categorize_tag(tag: str) -> str:
         return "background"
 
     # Effect/rendering keywords → style
-    if any(keyword in tag_lower for keyword in EFFECT_KEYWORDS):
+    if _EFFECT_WORD.search(tag_lower) or clean_tokens.intersection(STYLE_HINT_TOKENS):
         return "style"
 
     # Meta heuristic: tags about image structure/annotations
@@ -846,6 +856,10 @@ class ExcludedTags(set):
         if set.__contains__(self, tag):
             return True
         return bool(self.categories) and isinstance(tag, str) and self._categorize(tag) in self.categories
+
+    def __or__(self, others: Iterable[str]) -> "ExcludedTags":
+        """With more tags; set's own ``|`` would drop the categories."""
+        return ExcludedTags([*self, *others], self.categories, self._categorize)
 
 
 def get_exclusion_targets(

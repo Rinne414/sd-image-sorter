@@ -5,7 +5,7 @@ Generates random prompts by selecting from categorized tag pools
 while respecting semantic exclusion rules and outfit tag sets.
 """
 import random
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from tag_rules import (
     categorize_tag,
@@ -20,9 +20,12 @@ from tag_rules import (
     EXPRESSION_TAGS,
     POSE_TAGS,
     ANGLE_TAGS,
-    BODY_TAGS,
-    BACKGROUND_TAGS,
-    STYLE_TAGS,
+)
+from tag_vocab.common_tags import (
+    SCENE_TAGS,
+    STARTER_BACKGROUNDS,
+    STARTER_BODY,
+    STARTER_STYLES,
 )
 
 
@@ -61,6 +64,9 @@ def _build_character_count_tags() -> Dict[str, Tuple[str, int]]:
 
 _CHARACTER_COUNT_TAGS = _build_character_count_tags()
 _BREAST_SIZES = ("large_breasts", "medium_breasts", "small_breasts", "flat_chest")
+# A frame that ends at the waist shows nothing of a pose that is in the legs.
+_CLOSE_FRAMES = frozenset({"upper_body", "close-up", "portrait"})
+_LEG_POSES = frozenset({"squatting", "kneeling", "crouching", "walking", "running", "all_fours"})
 
 
 def _normalize_tag_key(tag: Any) -> str:
@@ -155,7 +161,7 @@ class PromptGenerator:
         self._rng: random.Random = random.Random()
 
     @staticmethod
-    def _make_pool_entries(tags: List[str], category: str) -> List[Dict[str, Any]]:
+    def _make_pool_entries(tags: Sequence[str], category: str) -> List[Dict[str, Any]]:
         count = len(tags)
         entries = []
         for idx, tag in enumerate(tags):
@@ -178,9 +184,6 @@ class PromptGenerator:
                 if tag and tag not in outfit_tags:
                     outfit_tags.append(tag)
 
-        background_tags = sorted(BACKGROUND_TAGS)[:36]
-        body_tags = sorted(BODY_TAGS)[:36]
-        style_tags = sorted(STYLE_TAGS)[:28]
         quality_tags = sorted({str(tag).replace("_", " ") if " " in str(tag) else str(tag) for tag in QUALITY_TAGS})
 
         return {
@@ -192,9 +195,9 @@ class PromptGenerator:
             "pose": cls._make_pool_entries([tag for tag, _weight in WEIGHTED_GROUPS.get("pose", [])] or sorted(POSE_TAGS)[:20], "pose"),
             "expression": cls._make_pool_entries([tag for tag, _weight in WEIGHTED_GROUPS.get("expression", [])] or sorted(EXPRESSION_TAGS)[:20], "expression"),
             "angle": cls._make_pool_entries([tag for tag, _weight in WEIGHTED_GROUPS.get("angle", [])] or sorted(ANGLE_TAGS)[:16], "angle"),
-            "background": cls._make_pool_entries(background_tags, "background"),
-            "style": cls._make_pool_entries(style_tags, "style"),
-            "body": cls._make_pool_entries(body_tags, "body"),
+            "background": cls._make_pool_entries(STARTER_BACKGROUNDS, "background"),
+            "style": cls._make_pool_entries(STARTER_STYLES, "style"),
+            "body": cls._make_pool_entries(STARTER_BODY, "body"),
             "quality": cls._make_pool_entries(quality_tags[:16], "quality"),
             "meta": cls._make_pool_entries(sorted(META_TAGS)[:12], "meta"),
         }
@@ -330,6 +333,37 @@ class PromptGenerator:
     def _exclusions(self, active_tag_set: Set[str], rules: List[dict]) -> Set[str]:
         """Tags the rules exclude now; a category target covers its whole category."""
         return get_exclusion_targets(active_tag_set, rules, categorize=self._category_of)
+
+    def _fits(self, active_tag_set: Set[str], rules: List[dict]) -> Callable[[str], bool]:
+        """Whether a tag to be drawn goes with the prompt so far.
+
+        The exclusions say what the prompt forbids; this is the other way round: "closed_eyes" is not
+        drawn for somebody whose blue eyes stand in the prompt already.
+        """
+        standing = {_normalize_tag_key(tag) for tag in active_tag_set}
+        starters = [
+            _normalize_tag_key(condition["tag"])
+            for rule in rules
+            for condition in rule.get("conditions", [])
+            if condition.get("type", "present") == "present"
+        ]
+        before = self._exclusions(active_tag_set, rules)
+
+        def fits(tag: str) -> bool:
+            key = _normalize_tag_key(tag)
+            if (key in _CLOSE_FRAMES and standing & _LEG_POSES) or (key in _LEG_POSES and standing & _CLOSE_FRAMES):
+                return False
+            if not any(starter in key for starter in starters):
+                return True
+            after = self._exclusions(active_tag_set | {tag}, rules)
+            return not any(other in after and other not in before for other in standing)
+
+        return fits
+
+    def _is_scene(self, tag: str) -> bool:
+        """A place, a time or a plain ground; or what the user put among the backgrounds."""
+        key = _normalize_tag_key(tag)
+        return key.endswith("_background") or key in SCENE_TAGS or key in self._category_overrides
 
     def get_all_rules(self) -> List[dict]:
         """Get all exclusion rules (built-in + user-defined)."""
@@ -682,7 +716,7 @@ class PromptGenerator:
         excluded = self._exclusions(active_tag_set, all_rules)
         pose = config.get("pose")
         pose_tag = self._pick_from_category(
-            "pose", pose, excluded, WEIGHTED_GROUPS.get("pose")
+            "pose", pose, excluded, WEIGHTED_GROUPS.get("pose"), self._fits(active_tag_set, all_rules)
         )
         if pose_tag:
             self._select_tag(selected_tags, seen_tags, active_tag_set, pose_tag, "pose")
@@ -692,7 +726,7 @@ class PromptGenerator:
         # Step 6: Camera angle
         angle = config.get("angle")
         angle_tag = self._pick_from_category(
-            "angle", angle, excluded, WEIGHTED_GROUPS.get("angle")
+            "angle", angle, excluded, WEIGHTED_GROUPS.get("angle"), self._fits(active_tag_set, all_rules)
         )
         if angle_tag:
             self._select_tag(selected_tags, seen_tags, active_tag_set, angle_tag, "angle")
@@ -711,22 +745,28 @@ class PromptGenerator:
         # Step 8: Expression (respecting exclusions)
         expression = config.get("expression")
         expr_tag = self._pick_from_category(
-            "expression", expression, excluded, WEIGHTED_GROUPS.get("expression")
+            "expression", expression, excluded, WEIGHTED_GROUPS.get("expression"), self._fits(active_tag_set, all_rules)
         )
         if expr_tag:
             self._select_tag(selected_tags, seen_tags, active_tag_set, expr_tag, "expression")
+            excluded = self._exclusions(active_tag_set, all_rules)
 
         if config.get("action"):
-            action_tag = self._pick_from_category("action", config["action"], excluded)
+            action_tag = self._pick_from_category(
+                "action", config["action"], excluded, fits=self._fits(active_tag_set, all_rules)
+            )
             if action_tag:
                 self._select_tag(selected_tags, seen_tags, active_tag_set, action_tag, "action")
                 excluded = self._exclusions(active_tag_set, all_rules)
 
         # Step 9: Background
         background = config.get("background")
-        bg_tag = self._pick_from_category("background", background, excluded)
+        bg_tag = self._pick_from_category(
+            "background", background, excluded, fits=self._fits(active_tag_set, all_rules)
+        )
         if bg_tag:
             self._select_tag(selected_tags, seen_tags, active_tag_set, bg_tag, "background")
+            excluded = self._exclusions(active_tag_set, all_rules)
 
         # Step 10: Style/artist (optional)
         artist = config.get("artist")
@@ -737,7 +777,9 @@ class PromptGenerator:
                 self._append_tag(selected_tags, seen_tags, chosen["tag"], "artist")
 
         style = config.get("style")
-        style_tag = self._pick_from_category("style", style, excluded)
+        style_tag = self._pick_from_category(
+            "style", style, excluded, fits=self._fits(active_tag_set, all_rules)
+        )
         if style_tag:
             self._append_tag(selected_tags, seen_tags, style_tag, "style")
 
@@ -877,8 +919,9 @@ class PromptGenerator:
         user_choice: Optional[str],
         excluded: Set[str],
         weighted_options: Optional[List[Tuple[str, int]]] = None,
+        fits: Callable[[str], bool] = lambda _tag: True,
     ) -> Optional[str]:
-        """Pick a tag from a category, respecting exclusions."""
+        """Pick a tag from a category, respecting exclusions; ``fits`` is asked only about what is drawn."""
         if user_choice == "none":
             return None
         if user_choice and user_choice != "random":
@@ -891,7 +934,7 @@ class PromptGenerator:
         if weighted_options:
             available = [
                 (tag, weight) for tag, weight in weighted_options
-                if tag.lower().replace(" ", "_") not in excluded
+                if tag.lower().replace(" ", "_") not in excluded and fits(tag)
             ]
             if available:
                 tags, weights = zip(*available)
@@ -901,8 +944,10 @@ class PromptGenerator:
         if category in self._tag_pool:
             available_tags = [
                 t for t in self._tag_pool[category]
-                if t["tag"].lower().replace(" ", "_") not in excluded
+                if t["tag"].lower().replace(" ", "_") not in excluded and fits(t["tag"])
             ]
+            if category == "background":
+                available_tags = [t for t in available_tags if self._is_scene(t["tag"])] or available_tags
             if available_tags:
                 # Weight by frequency in library
                 freq_weights = [t["count"] for t in available_tags]

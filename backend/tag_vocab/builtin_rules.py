@@ -83,10 +83,18 @@ BUILTIN_TAG_SETS = [
         "category": "outfit",
         "tags": [
             {"tag": "casual", "weight": 1.0, "required": False},
-            {"tag": "t-shirt", "weight": 0.7, "required": False},
-            {"tag": "shorts", "weight": 0.6, "required": False},
+            {"tag": "t-shirt", "weight": 1.0, "required": True},
+            {"tag": "shorts", "weight": 1.0, "required": True},
             {"tag": "sneakers", "weight": 0.3, "required": False},
-            {"tag": "sundress", "weight": 0.5, "required": False},
+        ],
+    },
+    {
+        "name": "Sundress",
+        "category": "outfit",
+        "tags": [
+            {"tag": "sundress", "weight": 1.0, "required": True},
+            {"tag": "straw_hat", "weight": 0.4, "required": False},
+            {"tag": "sandals", "weight": 0.4, "required": False},
         ],
     },
     {

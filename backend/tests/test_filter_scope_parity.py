@@ -551,6 +551,7 @@ global.normalizePromptMatchMode = (value) => value;
 global.normalizeAspectRatioFilter = (value) => value;
 const read = (p) => fs.readFileSync(p, 'utf8');
 const load = new Function(
+  read({_js_path("modules", "utils", "exact-json.js")}) + '\\n' +
   read({_js_path("autosep", "state-constants.js")}) + '\\n' +
   read({_js_path("manual-sort", "state-constants.js")}) + '\\n' +
   read({_js_path("autosep", "operation-mode.js")}) + '\\n' +
