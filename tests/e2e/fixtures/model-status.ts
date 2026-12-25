@@ -1,6 +1,14 @@
 import type { Page } from '@playwright/test'
 
 /**
+ * The library holds pictures a tagger could work on. With none left the start button is off, and the test library
+ * is empty at the start of a spec.
+ */
+export async function markPicturesToTag(page: Page, count = 5): Promise<void> {
+  await page.route('**/api/tag/scope-count*', (route) => route.fulfill({ json: { count } }))
+}
+
+/**
  * Report the given model cards as installed, on top of the real status.
  *
  * Starting a tagger first checks that its model is on disk and otherwise
