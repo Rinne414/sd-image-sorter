@@ -402,6 +402,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `tagging_service.py`: Compatibility facade for the tagging service (decomposed 2026-07). (tests: `test_tagging_service.py`)
 - `tipo_service.py`: TIPO tag-upsampling assist (roadmap #8, v1). (tests: `test_tipo_service.py`)
 - `trait_pruning_service.py`: Character trait-pruning candidates (P1-17, owner-approved 2026-07-07).
+- `typed_text.py`: A typed search made plain before its words are looked at (``typed_words``).
 - `typed_word_lists.py`: The words a typed search uses to ask, to join things and to say "not".
 - `typed_words.py`: A typed search taken apart into the words that say something about the picture. (tests: `test_typed_words.py`)
 - `update_service.py`: Update service for package-local self-updates. (tests: `test_update_service.py`, `test_update_service_pins.py`)
