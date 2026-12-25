@@ -382,6 +382,10 @@ Object.assign(API, {
         return this.delete(`/api/collections/${collectionId}`);
     },
 
+    async restoreCollection(restoreId) {
+        return this.post(`/api/collections/restore/${restoreId}`, {});
+    },
+
     async getCollectionImageIds(collectionId) {
         return this.get(`/api/collections/${collectionId}/images`);
     },

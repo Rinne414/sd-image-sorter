@@ -1193,7 +1193,10 @@ Rename a collection. The display `name` changes while the stable `slug` is prese
 Put a collection inside another one, or back at the top level. JSON body `{"parent_id": 7}` (`null` for the top level). Returns `{"status": "ok", "parent_id": 7}`. Answers 400 when the move would put a collection inside itself or one of its own children, and 404 when either collection does not exist (hidden pinned sets count as not existing).
 
 #### DELETE /api/collections/{collection_id}
-Delete a collection. The built-in Favorites collection is protected and returns `400`.
+Delete a collection. Its pictures stay, and collections inside it move up one level. Returns `{"status": "ok", "restore_id": "…"}`. The built-in Favorites collection is protected and returns `400`.
+
+#### POST /api/collections/restore/{restore_id}
+Bring back a deleted collection under its old id, with its pictures in their order, in its old place, and with the collections that were inside it. Returns `{"collection": {"id", "name"}}`. The newest 20 deleted collections can be brought back, each once; `404` otherwise.
 
 #### GET /api/collections/{collection_id}/images
 List the image ids that are members of the collection.

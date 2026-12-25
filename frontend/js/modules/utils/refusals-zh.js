@@ -218,6 +218,7 @@
 
         // Collections, words, presets
         'Collection not found': '找不到这个合集。',
+        'This collection cannot be brought back any more.': '这个合集没法恢复了。',
         'Preset not found': '找不到这个预设。',
         'Category \'$1\' not found': '找不到分类“$1”。',
         'Tag set \'$1\' not found': '找不到标签集“$1”。',

@@ -380,11 +380,14 @@ def rename_collection(collection_id: int, name: str) -> bool:
         return cursor.rowcount > 0
 
 
-def delete_collection(collection_id: int) -> bool:
+def delete_collection(collection_id: int) -> Optional[str]:
     """Delete a collection and its items (the Favorites collection is protected).
 
-    Its sub-collections are not deleted: they move up one level.
+    Its sub-collections are not deleted: they move up one level. Answers what
+    ``db_collection_trash.bring_back`` takes, or ``None`` when there is no such
+    collection.
     """
+    import db_collection_trash
     from db_collection_tree import lift_children
 
     with get_db() as conn:
@@ -396,13 +399,14 @@ def delete_collection(collection_id: int) -> bool:
         )
         row = cursor.fetchone()
         if row is None:
-            return False
+            return None
         if _row_to_dict(row).get("slug") == FAVORITES_COLLECTION_SLUG:
             raise ValueError("The Favorites collection cannot be deleted")
+        token = db_collection_trash.keep(cursor, collection_id)
         lift_children(cursor, collection_id)
         cursor.execute("DELETE FROM collection_items WHERE collection_id = ?", (collection_id,))
         cursor.execute("DELETE FROM collections WHERE id = ?", (collection_id,))
-        return cursor.rowcount > 0
+        return token
 
 
 def collection_exists(collection_id: int) -> bool:

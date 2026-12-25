@@ -246,7 +246,7 @@
                 this.renamePrompt(id, collection?.name || '');
             } else if (action === 'delete') {
                 const collection = this._collections.find((c) => Number(c.id) === id);
-                this.deleteConfirm(id, collection?.name || '');
+                this.deleteCollection(id, collection?.name || '');
             }
         },
 
@@ -333,35 +333,39 @@
             }
         },
 
-        deleteConfirm(id, name) {
-            const app = appRef();
-            const confirmMessage = I18n.format(t('collections.deleteConfirm', 'Delete "{name}"? Images stay on disk.'), {
-                name: name || '',
-            });
-            const runDelete = async () => {
-                try {
-                    await app.API?.deleteCollection?.(id);
-                    // If we were browsing the deleted collection, return to the
-                    // normal listing so the gallery isn't stuck on an empty scope.
-                    if (this._activeId != null && Number(this._activeId) === Number(id)) {
-                        this.clearBrowse();
-                    }
-                    await this.refresh();
-                    toast(t('collections.deleted', 'Collection deleted'), 'success');
-                } catch (error) {
-                    const status = error?.apiStatus;
-                    const message = String(error?.message || '');
-                    // Favorites is non-deletable by design (HTTP 400). Surface a
-                    // friendly note rather than a scary error.
-                    if (status === 400 || /favorit/i.test(message)) {
-                        toast(t('collections.deleteFavoritesBlocked', 'Favorites cannot be deleted'), 'info');
-                        return;
-                    }
-                    log('warn', 'Failed to delete collection', error);
-                    toast(t('collections.deleteFailed', 'Failed to delete collection'), 'error');
+        /** Deletes at once: the message has the way back. */
+        async deleteCollection(id, name) {
+            try {
+                await this._delete(id, name);
+            } catch (error) {
+                const status = error?.apiStatus;
+                const message = String(error?.message || '');
+                // Favorites is non-deletable by design (HTTP 400). Surface a
+                // friendly note rather than a scary error.
+                if (status === 400 || /favorit/i.test(message)) {
+                    toast(t('collections.deleteFavoritesBlocked', 'Favorites cannot be deleted'), 'info');
+                    return;
                 }
+                log('warn', 'Failed to delete collection', error);
+                toast(t('collections.deleteFailed', 'Failed to delete collection'), 'error');
+            }
+        },
+
+        async _delete(id, name) {
+            let restoreId = null;
+            const remove = async () => {
+                ({ restore_id: restoreId } = await appRef().API.deleteCollection(id));
+                // If we were browsing the deleted collection, return to the
+                // normal listing so the gallery isn't stuck on an empty scope.
+                if (this._activeId != null && Number(this._activeId) === Number(id)) this.clearBrowse();
+                await this.refresh();
             };
-            app.showConfirm(t('collections.delete', 'Delete collection'), confirmMessage, runDelete, undefined, { okKey: 'common.delete' });
+            const restore = async () => {
+                await appRef().API.restoreCollection(restoreId);
+                await this.refresh();
+            };
+            await remove();
+            this.sayDeleted({ name, restore, remove });
         },
 
         async openAddToCollectionPicker(imageIds, options = {}) {
@@ -538,6 +542,7 @@
                 }
                 if (added.length) this.sayAdded({ name, count: added.length, takeOut: () => this._setMembers(collectionId, added, false), putBack: () => this._setMembers(collectionId, added, true) });
                 else toast(t('collections.alreadyIn', 'Already in {name}', { name }), 'info');
+                if (added.length) this._readAgainIfShown(collectionId);
                 await this.refresh();
             } catch (error) {
                 log('warn', 'Failed to add images to collection', error);
@@ -548,7 +553,34 @@
         async _setMembers(collectionId, ids, member) {
             await appRef().API.setCollectionMembershipBulk(collectionId, { imageIds: ids, member });
             if (Number(collectionId) === Number(this._favoritesId)) window.Gallery?.hydrateFavorites?.();
+            this._readAgainIfShown(collectionId);
             await this.refresh();
+        },
+
+        /** The gallery lists this collection: now, or as soon as it is looked at again. */
+        _readAgainIfShown(collectionId) {
+            const app = appRef();
+            const { filters, currentView } = app.AppState;
+            if (Number(filters.collectionId) !== Number(collectionId)) return;
+            if (currentView === 'gallery') app.loadImages();
+            else app.markGalleryNeedsRefresh();
+        },
+
+        /** A collection is gone; its message brings it back as it was. */
+        sayDeleted({ name, restore }) {
+            toast(t('collections.deleted', 'Deleted "{name}". Its pictures stay.', { name }), 'success', {
+                duration: UNDO_TOAST_MS,
+                actionLabel: t('modal.undo', 'Undo'),
+                onAction: async () => {
+                    try {
+                        await restore();
+                        toast(t('collections.restored', '"{name}" is back.', { name }), 'success');
+                    } catch (error) {
+                        log('warn', 'Failed to bring a collection back', error);
+                        toast(window.formatUserError(error, t('collections.addUndoFailed', 'Could not undo')), 'error');
+                    }
+                },
+            });
         },
 
         /** What went into a collection, with the way back: only the pictures that were not in it before. */

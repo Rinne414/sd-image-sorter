@@ -19,6 +19,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 import database as db
+import db_collection_trash
 import db_collection_tree
 import db_pinned_sets
 from services.tag_export_service import iter_selection_token_id_chunks
@@ -159,16 +160,25 @@ def move_collection(collection_id: int, request: MoveCollectionRequest):
 
 
 @router.delete("/{collection_id}")
-async def delete_collection(collection_id: int):
-    """Delete a collection and its references (Favorites is protected)."""
+def delete_collection(collection_id: int):
+    """Delete a collection and its references (Favorites is protected); ``restore_id`` brings it back."""
     _require_visible(collection_id)
     try:
-        ok = db.delete_collection(collection_id)
+        restore_id = db.delete_collection(collection_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    if not ok:
+    if not restore_id:
         raise HTTPException(status_code=404, detail="Collection not found")
-    return {"status": "ok"}
+    return {"status": "ok", "restore_id": restore_id}
+
+
+@router.post("/restore/{restore_id}")
+def restore_collection(restore_id: str):
+    """Bring back a deleted collection with its pictures, its place and what was inside it."""
+    collection = db_collection_trash.bring_back(restore_id)
+    if collection is None:
+        raise HTTPException(status_code=404, detail="This collection cannot be brought back any more.")
+    return {"collection": collection}
 
 
 @router.get("/{collection_id}/images")

@@ -261,10 +261,17 @@ test('deleting a collection keeps the ones inside it, one level up', async ({ pa
   await open(page)
   await row(page, parent).hover()
   await row(page, parent).locator('[data-action="delete"]').click()
-  await page.locator('#btn-confirm-ok').click()
   await expect(row(page, parent)).toHaveCount(0)
   await expect(row(page, child)).toHaveAttribute('data-depth', '0')
   expect(await parentOf(page, child)).toBeNull()
+
+  // The message has the way back: the same collection, with the one inside it.
+  const deleted = page.locator('.toast', { hasText: `Deleted "${NAME}Parent". Its pictures stay.` })
+  await deleted.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('.toast', { hasText: `"${NAME}Parent" is back.` })).toBeVisible()
+  await expect(row(page, parent)).toBeVisible()
+  await expect(row(page, child)).toHaveAttribute('data-depth', '1')
+  expect(await parentOf(page, child)).toBe(parent)
 })
 
 test('a collection emptied by another filter says so and offers the whole collection', async ({ page }) => {
@@ -308,4 +315,23 @@ test('the empty gallery\'s Clear all filters clears them without reloading the p
   await clear.click()
   await expect.poll(() => page.evaluate(() => (window as any).App.AppState.filters.search)).toBe('')
   expect(await page.evaluate(() => (window as any).__stillTheSamePage)).toBe(true)
+})
+
+test('a collection that was open in the gallery shows what went into it from another page', async ({ page }) => {
+  const id = await make(page, 'Growing')
+  await open(page)
+  await row(page, id).locator('[data-action="browse"]').click()
+  await expect(page.locator('#gallery-empty-state h3')).toHaveText('No images in this collection yet')
+  await page.evaluate(() => (window as any).App.switchView('similar'))
+  await expect(page.locator('#view-similar')).toBeVisible()
+
+  const found = await (await page.request.get('/api/images?search=nestcoltoken&limit=2')).json()
+  const ids: number[] = found.images.map((image: { id: number }) => image.id)
+  await page.evaluate(([into, some]) => (window as any).CollectionsUI._addToCollection(into, 'Growing', some, null), [id, ids] as const)
+  await page.evaluate(() => (window as any).App.switchView('gallery'))
+  await expect(page.locator('#gallery-grid .gallery-item')).toHaveCount(2)
+
+  // Taken back while it is shown.
+  await page.locator('.toast', { hasText: 'Added 2 images to Growing' }).getByRole('button', { name: 'Undo' }).click()
+  await expect(page.locator('#gallery-empty-state h3')).toHaveText('No images in this collection yet')
 })
