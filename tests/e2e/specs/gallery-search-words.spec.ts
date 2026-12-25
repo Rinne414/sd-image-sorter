@@ -165,9 +165,9 @@ test('a comma list with a word nobody knows keeps that word as text', async ({ p
     return { tags, search }
   })
   await expect.poll(filters).toEqual({ tags: ['cat_ears'], search: '不认识的词' })
-  await input.fill('今天，下雨')
+  await input.fill('天气，下雨')
   await input.press('Enter')
-  await expect.poll(filters).toEqual({ tags: [], search: '今天，下雨' })
+  await expect.poll(filters).toEqual({ tags: [], search: '天气，下雨' })
 })
 
 test('beside a tag typed as tag:NAME the closest pictures are looked for among the pictures with that tag', async ({ page }) => {

@@ -730,7 +730,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `trainer-selector.js`: Dataset Maker verified trainer contract selector.
 - `vocab.js`: Dataset Maker — tag vocabulary panel (POST /api/dataset/vocab): render, refresh, common/blacklist toggles,...
 
-### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-sight.spec.ts`, `gallery-closest-work.spec.ts` and 27 more)
+### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-sight.spec.ts`, `gallery-closest-work.spec.ts` and 28 more)
 
 - `base.js`: gallery/base.js — gallery.js decomposition (family base; MUST LOAD FIRST).
 - `card-markup.js`: gallery/card-markup.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -821,6 +821,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `gallery-quick-keys.js`: gallery-quick-keys.js - three keys a keyboard user expects in the gallery.
 - `gallery-reshuffle.js`: Random sort that can be re-rolled.
 - `gallery-search-partial.js`: Partial names for lora: and checkpoint: search terms.
+- `gallery-search-plain.js`: When, which shape and from which program, said in plain words in the Gallery search.
 - `gallery-search-query.js`: Gallery search query language (owner request 2026-07-05, "killer function").
 - `gallery-search-words.js`: Chinese and Japanese words in the Gallery search, read as tags.
 - `gallery-selection-badges.js`: Aurora Phase 3 — pick-order badges for gallery selection.
@@ -1054,7 +1055,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 568 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 260 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 261 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

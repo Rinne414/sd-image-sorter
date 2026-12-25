@@ -664,10 +664,10 @@
             line.className = 'search-help-row';
             const syntax = document.createElement('code');
             syntax.className = 'search-help-syntax';
-            syntax.textContent = row.syntax;
+            syntax.textContent = row.syntaxKey ? t(row.syntaxKey, row.syntaxKey) : row.syntax;
             const example = document.createElement('code');
             example.className = 'search-help-example';
-            example.textContent = row.example;
+            example.textContent = row.exampleKey ? t(row.exampleKey, row.exampleKey) : row.example;
             const desc = document.createElement('span');
             desc.className = 'search-help-desc';
             desc.textContent = t(row.descKey, row.descKey);

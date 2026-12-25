@@ -18,6 +18,9 @@
  *   contains(text)     sugar for free text
  *   anything else      free text (searches filename / checkpoint / prompt)
  *
+ * Days, shapes and programs may also be said in plain words ("last week",
+ * 横图): gallery-search-plain.js turns them into the terms above.
+ *
  * Chinese key + enum-value aliases are first-class so the zh-CN placeholder
  * examples work as typed.
  */
@@ -138,9 +141,10 @@
 
     const NEGATABLE = new Set(['tag', 'checkpoint', 'lora', 'prompt', 'generator', 'rating', 'color']);
 
-    // Help-modal rows. `syntax`/`example` are literal; desc comes from i18n.
+    // Help-modal rows. `syntax`/`example` are literal, those with a key and desc come from i18n.
     const SYNTAX_ROWS = [
-        { syntax: 'free text', example: 'silver hair', descKey: 'searchHelp.free' },
+        { syntaxKey: 'searchHelp.freeSyntax', example: 'silver hair', descKey: 'searchHelp.free' },
+        { syntaxKey: 'searchHelp.plainSyntax', exampleKey: 'searchHelp.plainExample', descKey: 'searchHelp.plain' },
         { syntax: 'tag:VALUE', example: 'tag:silver_hair', descKey: 'searchHelp.tag' },
         { syntax: '-tag:VALUE', example: '-tag:blurry', descKey: 'searchHelp.negate' },
         { syntax: 'prompt:VALUE', example: 'prompt:"long hair"', descKey: 'searchHelp.prompt' },
@@ -581,7 +585,7 @@
                 }
                 if (from) result.scalars.dateFrom = from;
                 if (to) result.scalars.dateTo = to;
-                pushFilterPart(result, 'date', '', `${from || '…'}..${to || '…'}`);
+                pushFilterPart(result, 'date', '', from === to ? from : `${from || '…'}..${to || '…'}`);
                 return;
             }
             case 'artist':
@@ -627,18 +631,29 @@
         }
     }
 
+    /** What the chip of a saying shows: "last week (2026-12-14..2026-12-20)", 横图; a program by its name. */
+    function saidValue(said, { key, value }) {
+        if (key === 'date') return `${said} (${value})`;
+        return key === 'aspect' ? said : value;
+    }
+
     function parse(raw) {
         const result = emptyResult();
         const tightened = tightenOperators(raw);
-        const tokens = tightened.match(/(?:[^\s"]+"[^"]*"|[^\s"]+|"[^"]*")+/g) || [];
+        // "昨天的女孩": a day said in plain words is the date: term it stands for.
+        const pieces = window.GallerySearchPlain ? window.GallerySearchPlain.read(tightened) : [{ text: tightened }];
+        const tokens = pieces.flatMap((piece) => (piece.as ? [piece] : (piece.text.match(/(?:[^\s"]+"[^"]*"|[^\s"]+|"[^"]*")+/g) || []).map((text) => ({ text }))));
         // Each part keeps the index of the typed token it came from, so the
         // toolbar can take one term out of the text again (removable chips).
         tokens.forEach((token, index) => {
             const from = result.parts.length;
-            handleToken(result, token);
-            for (let i = from; i < result.parts.length; i += 1) result.parts[i].tokenIndex = index;
+            handleToken(result, token.as || token.text);
+            for (let i = from; i < result.parts.length; i += 1) {
+                result.parts[i].tokenIndex = index;
+                if (token.said) result.parts[i].value = saidValue(token.said, result.parts[i]);
+            }
         });
-        result.tokens = tokens;
+        result.tokens = tokens.map((token) => token.text);
         return result;
     }
 
