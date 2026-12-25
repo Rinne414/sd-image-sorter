@@ -80,6 +80,18 @@
     max-width: 240px;
 }
 
+.obfuscate-password-says {
+    flex-basis: 100%;
+    color: var(--text-secondary);
+    font-size: var(--fs-label);
+    line-height: 1.5;
+}
+
+.obfuscate-password-says.is-none,
+.obfuscate-item.is-unsure .obfuscate-item-status {
+    color: var(--warning);
+}
+
 .obfuscate-settings-toggle {
     flex-shrink: 0;
     min-height: 34px;

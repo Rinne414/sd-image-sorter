@@ -38,6 +38,7 @@
                 this._revealAdvancedSettingsForCaveat();
             });
 
+            document.getElementById('obfuscate-password')?.addEventListener('input', () => this._sayPassword());
             document.getElementById('obfuscate-btn-encode')?.addEventListener('click', () => this._processAll('encode'));
             document.getElementById('obfuscate-btn-decode')?.addEventListener('click', () => this._processAll('decode'));
             document.getElementById('obfuscate-btn-clear')?.addEventListener('click', () => this._clearQueue());
@@ -145,6 +146,21 @@
             });
         },
 
+        /** Big Tomato's password is four digits; what else is typed there does less than it seems, or nothing. */
+        _sayPassword() {
+            const says = document.getElementById('obfuscate-password-says');
+            if (!says) return;
+            const typed = document.getElementById('obfuscate-password')?.value || '';
+            const isUsed = this._getCompatMode() === 'big_tomato' && Boolean(typed);
+            const key = window.ObfuscateEngine.parsePassword(typed);
+            const isNone = key.step === 1 && !key.extraWidth && !key.extraHeight;
+            says.hidden = !isUsed || (!isNone && /^\d{4}$/.test(typed));
+            says.classList.toggle('is-none', isNone);
+            says.textContent = isNone
+                ? this._t('tools.passwordIsNone', 'This works like no password: anyone can restore the picture. The password is 4 digits, such as 0512.')
+                : this._t('tools.passwordOnlyDigits', 'Only digits among the first 4 characters count. For the Big Tomato site use exactly 4 digits, such as 0512.');
+        },
+
         _statusLabel(status) {
             const labels = {
                 pending: this._t('tools.statusPending', 'Pending'),
@@ -161,7 +177,10 @@
         _statusText(item) {
             const disguise = window.ImageDisguise?.statusText?.(item) || '';
             const way = item.compatMode ? [this._compatModeLabel(item.compatMode)] : [];
-            const done = { encode: this._t('tools.statusEncoded', 'Protected'), decode: this._t('tools.statusDecoded', 'Restored') }[item.mode];
+            const restored = item.isStillScrambled
+                ? this._t('tools.statusStillScrambled', 'Still looks scrambled: check the password and the mode')
+                : this._t('tools.statusDecoded', 'Restored');
+            const done = { encode: this._t('tools.statusEncoded', 'Protected'), decode: restored }[item.mode];
             const parts = disguise ? [disguise]
                 : item.status === 'done' && done ? [done, ...way]
                     : [this._statusLabel(item.status), ...(item.mode ? [this._actionLabel(item.mode)] : []), ...way];
@@ -249,6 +268,7 @@
             // disabled by compat mode any more; the one path that genuinely
             // cannot carry it is the Simple-mode .jpg download, and
             // _renderMetadataDownloadNote says so next to the checkbox.
+            this._sayPassword();
             if (legacyInput) legacyInput.disabled = false;
             if (metadataInput) metadataInput.disabled = false;
             legacyRow?.classList.remove('is-disabled');
@@ -382,6 +402,9 @@
                     : '';
             }
 
+            const batchBar = document.getElementById('obfuscate-batch-bar');
+            if (batchBar) batchBar.style.display = this._queue.some((item) => item.resultUrl) ? 'flex' : 'none';
+
             if (!this._queue.length) {
                 container.innerHTML = `<div class="obfuscate-empty">${this._t('tools.noImages', 'Drop images here or click to browse')}</div>`;
                 return;
@@ -408,7 +431,7 @@
                     : '';
 
                 return `
-                    <div class="obfuscate-item ${item.status}" data-index="${index}">
+                    <div class="obfuscate-item ${item.status}${item.isStillScrambled ? ' is-unsure' : ''}" data-index="${index}">
                         <div class="obfuscate-thumb-pair">
                             <img src="${item.previewUrl}" class="obfuscate-thumb" ${opensLarge}>
                             ${resultThumb}
@@ -494,10 +517,6 @@
                 });
             });
 
-            // Show/hide batch download bar
-            const hasResults = this._queue.some((item) => item.resultUrl);
-            const batchBar = document.getElementById('obfuscate-batch-bar');
-            if (batchBar) batchBar.style.display = hasResults ? 'flex' : 'none';
             window.ImageDisguise?.afterRender?.();
         },
 
@@ -641,6 +660,7 @@
                     item.compatMode = compatMode;
                     // What an earlier disguise left on the row is not this result.
                     item.disguise = null;
+                    item.isStillScrambled = false;
                     this._renderQueue();
 
                     try {
@@ -664,6 +684,7 @@
                             if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
                             item.resultBlob = result.blob;
                             item.resultUrl = result.url;
+                            item.isStillScrambled = result.isStillScrambled;
                             item.resultName = this._getResultName(item, '.png');
                         } else {
                             // ── Backend fallback (only if engine unavailable) ──
@@ -720,13 +741,17 @@
                     }
                 }
 
+                const summary = this._t(
+                    mode === 'encode' ? 'tools.encodeSummary' : 'tools.decodeSummary',
+                    `${mode === 'encode' ? 'Protected' : 'Restored'} ${completed}/${this._queue.length} images`,
+                    { current: completed, total: this._queue.length }
+                );
+                const unsure = this._queue.filter((item) => item.isStillScrambled).length;
                 window.App?.showToast?.(
-                    this._t(
-                        mode === 'encode' ? 'tools.encodeSummary' : 'tools.decodeSummary',
-                        `${mode === 'encode' ? 'Protected' : 'Restored'} ${completed}/${this._queue.length} images`,
-                        { current: completed, total: this._queue.length }
-                    ),
-                    completed > 0 ? 'success' : 'warning'
+                    unsure
+                        ? this._t('tools.decodeStillScrambled', `Still scrambled by the look of it: ${unsure} of ${completed}. Check the password and the mode.`, { count: unsure, total: completed })
+                        : summary,
+                    completed > 0 && !unsure ? 'success' : 'warning'
                 );
             } finally {
                 this._processing = false;

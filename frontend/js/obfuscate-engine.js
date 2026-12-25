@@ -239,6 +239,33 @@
         return current;
     }
 
+    // Measured on 14 pictures with 4 passwords each: restored rightly a picture has at most 0.79 of the
+    // roughness it had scrambled (also after a JPEG in between), with a wrong password at least 0.93.
+    const STILL_SCRAMBLED_FROM = 0.86;
+    const TOO_SMALL_TO_TELL = 64;
+
+    /** How much neighbouring pixels differ, on about 256 rows of the picture. */
+    function roughness(data, width, height) {
+        const step = Math.max(1, Math.floor(height / 256));
+        let sum = 0;
+        let seen = 0;
+        for (let y = 0; y + 1 < height; y += step) {
+            for (let x = 0; x + 1 < width; x += 1) {
+                const at = (y * width + x) * 4 + 1;
+                sum += Math.abs(data[at] - data[at + 4]) + Math.abs(data[at] - data[at + width * 4]);
+                seen += 2;
+            }
+        }
+        return seen ? sum / seen : 0;
+    }
+
+    /** Restoring brings neighbours back together; when it does not, the password or the way was another one. */
+    function isStillScrambled(before, after) {
+        if (Math.min(after.width, after.height) < TOO_SMALL_TO_TELL) return false;
+        const was = roughness(before.data, before.width, before.height);
+        return was > 0 && roughness(after.data, after.width, after.height) / was > STILL_SCRAMBLED_FROM;
+    }
+
     function addPadding(sourceData, width, height, extraWidth, extraHeight) {
         if (extraWidth === 0 && extraHeight === 0) {
             return { data: sourceData, width, height };
@@ -854,6 +881,7 @@
             url: URL.createObjectURL(outputBlob),
             width: pixelResult.width,
             height: pixelResult.height,
+            isStillScrambled: mode === 'decode' && isStillScrambled(imageData, pixelResult),
             preservedTextChunks: textChunks.length,
         };
     }

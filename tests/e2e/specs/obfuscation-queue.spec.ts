@@ -125,3 +125,67 @@ test('restoring twice after protecting still gives back the original', async ({ 
 
   expect(result).toEqual({ onceMatches: true, twiceMatches: true })
 })
+
+/** A picture with large shapes, scrambled with one password and restored with another; what the row says then. */
+async function restoreWith(page: import('@playwright/test').Page, passwords: [string, string]) {
+  return page.evaluate(async ([first, second]) => {
+    const obfuscator = (window as any).ImageObfuscator
+    const canvas = document.createElement('canvas')
+    canvas.width = 320
+    canvas.height = 240
+    const ctx = canvas.getContext('2d')!
+    for (let n = 0; n < 12; n += 1) {
+      ctx.fillStyle = `hsl(${n * 30}, 60%, ${30 + n * 4}%)`
+      ctx.beginPath()
+      ctx.arc((n % 4) * 90 + 30, Math.floor(n / 4) * 80 + 40, 60, 0, 7)
+      ctx.fill()
+    }
+    const blob: Blob = await new Promise((resolve) => canvas.toBlob((b) => resolve(b!), 'image/png'))
+    const engine = (window as any).ObfuscateEngine
+    const sent = await engine.encode(blob, first, { compatMode: 'big_tomato' })
+    obfuscator._clearQueue()
+    obfuscator._addFiles([new File([sent.blob], 'sent.png', { type: 'image/png' })])
+    ;(document.getElementById('obfuscate-password') as HTMLInputElement).value = second
+    await obfuscator._processAll('decode')
+    return document.querySelector('#obfuscate-queue .obfuscate-item-status')!.textContent
+  }, passwords)
+}
+
+test('restoring with a wrong password says that the picture still looks scrambled', async ({ page }) => {
+  await openApp(page)
+
+  expect(await restoreWith(page, ['0512', '0512'])).toContain('Restored')
+  expect(await restoreWith(page, ['0512', ''])).toContain('Still looks scrambled')
+  expect(await restoreWith(page, ['', '0923'])).toContain('Still looks scrambled')
+  expect(await restoreWith(page, ['', ''])).toContain('Restored')
+})
+
+test('a password that does nothing is said where it is typed', async ({ page }) => {
+  await openApp(page)
+  await page.evaluate(() => (window as any).App.switchView('reader'))
+  await page.evaluate(() => document.getElementById('reader-tool-tab-obfuscation')!.click())
+  const field = page.locator('#obfuscate-password')
+  const says = page.locator('#obfuscate-password-says')
+  await expect(says).toBeHidden()
+
+  await field.fill('pass123')
+  await expect(says).toContainText('works like no password')
+  await field.fill('12ab')
+  await expect(says).toContainText('Only digits among the first 4 characters count')
+  await field.fill('0512')
+  await expect(says).toBeHidden()
+
+  await field.fill('hello')
+  await expect(says).toBeVisible()
+  await page.locator('#obfuscate-compat-mode').selectOption('small_tomato')
+  await expect(says).toBeHidden()
+})
+
+test('an emptied queue offers no download', async ({ page }) => {
+  await openApp(page)
+  await restoreWith(page, ['', ''])
+  const bar = page.locator('#obfuscate-batch-bar')
+  await expect(bar).toHaveCSS('display', 'flex')
+  await page.evaluate(() => (window as any).ImageObfuscator._clearQueue())
+  await expect(bar).toHaveCSS('display', 'none')
+})

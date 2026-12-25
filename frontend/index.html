@@ -1835,8 +1835,9 @@
                                     <option value="small_tomato" data-i18n="tools.compatSmallTomato">Simple (no password)</option>
                                     <option value="chat_disguise" data-i18n="disguise.modeOption">Chat disguise</option>
                                 </select>
-                                <input type="password" id="obfuscate-password" class="input-field obfuscate-password-input" placeholder="Password (optional)" data-i18n-placeholder="tools.password">
+                                <input type="password" id="obfuscate-password" class="input-field obfuscate-password-input" placeholder="Password, 4 digits (optional)" data-i18n-placeholder="tools.password">
                                 <button class="btn btn-ghost btn-small obfuscate-settings-toggle" id="obfuscate-settings-toggle" title="Advanced settings" data-i18n-title="tagger.advancedSummary" type="button"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg></button>
+                                <small id="obfuscate-password-says" class="obfuscate-password-says" role="status" hidden></small>
                             </div>
                             <div class="obfuscate-action-group">
                                 <button id="obfuscate-btn-encode" class="btn btn-primary"><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg> <span data-i18n="tools.encode">Protect</span></button>
