@@ -411,6 +411,20 @@ test('invalidateAutoSepPreview zeroes the match count and clears the preview lis
   expect(captured).toBe('no-filters')
 })
 
+test('matching images that cannot be read are no "0 images": the page says why and Retry reads them again', async ({ page }) => {
+  await gotoAutosep(page)
+  let isBroken = true
+  await page.route(/\/api\/images\?/, (route) => (isBroken ? route.fulfill({ status: 500, json: { error: 'The disk is gone' } }) : route.fallback()))
+  await page.evaluate(() => (window as any).updateAutoSepPreview())
+  const list = page.locator('#autosep-preview-list')
+  await expect(list.getByRole('alert')).toContainText('Could not read the matching images')
+  await expect(page.locator('#autosep-preview .stat-number')).toHaveText('–')
+  isBroken = false
+  await list.getByRole('button', { name: 'Retry', exact: true }).click()
+  await expect(page.locator('#autosep-preview .stat-number')).toHaveText(/^\d+$/)
+  await expect(list.getByRole('alert')).toHaveCount(0)
+})
+
 // ---------------------------------------------------------------------------
 // 9. maybeAdoptAutoSepFiltersFromGallery is a ONE-SHOT: with no saved filter
 //    state it copies the current gallery filters into autosep_filter_state_v1,

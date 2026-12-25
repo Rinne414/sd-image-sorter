@@ -356,6 +356,7 @@ Object.assign(window.V321Integration, {
     // captionTypes) stay.
     _dropRenderedPreviews({ metadata = false } = {}) {
         this.previewCache.clear();
+        this.previewReadErrors.clear();
         this.nlCache.clear();
         this.previewResults = [];
         if (metadata) this.previewMetadata.clear();
@@ -416,8 +417,9 @@ Object.assign(window.V321Integration, {
             this.activePreviewIndex = 0;
         }
 
-        // Fetch captions for a small initial batch via export-preview (also gives us metadata)
-        const initialBatch = ids.slice(0, 50);
+        // Fetch captions for a small initial batch via export-preview (also gives us metadata).
+        // The picture that is open is among them, however far down the list it stands.
+        const initialBatch = [...new Set([...ids.slice(0, 50), Number(this.activePreviewImageId)])];
         try {
             const r = await fetch('/api/tags/export-preview', {
                 method: 'POST',

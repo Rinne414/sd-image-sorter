@@ -39,6 +39,31 @@ async function mockViewer(page: Page) {
   return { saved: () => [...saved] }
 }
 
+test('a note that could not be saved is not lost when the next picture is already shown', async ({ page }) => {
+  const viewer = await mockViewer(page)
+  let isFull = true
+  await page.route('**/api/images/8001/note', async (route) => {
+    if (isFull) await route.fulfill({ status: 500, json: { error: 'The disk is full' } })
+    else await route.fallback()
+  })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await page.evaluate(() => (window as any).Gallery.openPreview(8001))
+  const note = page.locator('#modal-note-text')
+  await note.fill('fix the left hand')
+  await page.keyboard.press('Control+Enter')
+  await expect(page.locator('#modal-note-status')).toContainText('Not saved:')
+
+  await page.locator('#modal-close').click()
+  const says = page.locator('.toast', { hasText: 'The note "fix the left hand" was not saved' })
+  await expect(says).toBeVisible()
+  isFull = false
+  await says.getByRole('button', { name: 'Retry' }).click()
+  await expect.poll(() => viewer.saved()).toEqual([{ id: 8001, note: 'fix the left hand' }])
+})
+
 test('a note is saved from the viewer and belongs to its picture', async ({ page }) => {
   const viewer = await mockViewer(page)
   await page.setViewportSize({ width: 1366, height: 768 })

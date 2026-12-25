@@ -22,6 +22,10 @@ Object.assign(window.V321Integration, {
         top.appendChild(this._createPreviewThumb(item, 220));
 
         top.appendChild(this._buildCurrentMeta(item));
+        if (!this._isCaptionRead(id)) {
+            panel.append(top, this._buildUnreadCaption(id));
+            return panel;
+        }
 
         const helper = document.createElement('p');
         helper.className = 'export-preview-editor-helper';
@@ -164,6 +168,26 @@ Object.assign(window.V321Integration, {
 
         panel.append(top, helper, textarea, chips, captype, nlWrap, willExport);
         return panel;
+    },
+
+    /** In place of the text field while the caption is on its way, or with the reason and a way to try again. */
+    _buildUnreadCaption(id) {
+        const box = document.createElement('div');
+        box.className = 'export-preview-unread';
+        const reason = this.previewReadErrors.get(id);
+        if (!reason) {
+            this._showPreviewMessage(box, 'batchExport.previewRendering', 'Rendering preview…');
+            return box;
+        }
+        box.setAttribute('role', 'alert');
+        this._showPreviewMessage(box, 'batchExport.captionUnread', 'The caption of this picture could not be read ({reason}).', { params: { reason }, isError: true });
+        const retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-small btn-secondary';
+        retry.textContent = this._i18n('common.retry', 'Retry');
+        retry.addEventListener('click', () => this._onQueueItemClick(id));
+        box.append(retry);
+        return box;
     },
 
     /** Name and number of the picture being edited, and whether its caption was changed. */

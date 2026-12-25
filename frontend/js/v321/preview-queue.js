@@ -241,11 +241,13 @@ Object.assign(window.V321Integration, {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ image_ids: [id], ...opts }),
             });
-            if (!r.ok) return '';
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
             const data = await r.json();
+            this.previewReadErrors.delete(id);
             for (const item of (data.results || [])) {
                 this.previewCache.set(item.image_id, item.rendered || '');
-                if (item.filename && !this.previewMetadata.has(item.image_id)) {
+                // Also in place of the "#12" the list shows while a name could not be read.
+                if (item.filename) {
                     this.previewMetadata.set(item.image_id, { filename: item.filename, thumbnail_path: item.thumbnail_path || '' });
                 }
                 this._seedNlFromPreviewItem(item);
@@ -253,6 +255,7 @@ Object.assign(window.V321Integration, {
             return this.previewCache.get(id) || '';
         } catch (e) {
             console.warn('_fetchCaptionForImage failed', e);
+            this.previewReadErrors.set(id, e.message);
             return '';
         }
     },

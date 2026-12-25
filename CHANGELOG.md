@@ -80,6 +80,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **A caption that was not read is no longer taken for an empty one**: in the batch export, changing an option while a picture below the 50th was open showed its caption empty, and a word added there was exported as the whole caption. The open picture is always read again now, and one that cannot be read says why, with a button to try again.
+  - **没读到的描述不再当成空白**：批量导出时，正开着第 50 张以后的图片改一个选项，它的描述会变成空白；这时加一个词，导出的描述就只剩这个词。现在开着的那张一定会重新读取，读不到时会说明原因，并可以重试。
+- **A note that could not be saved is not lost**: when saving failed after the large view was closed or showed the next picture, nothing said so. The words stay in a message now, with a button to try again.
+  - **没存成功的备注不会丢**：关掉大图或翻到下一张之后才存失败，以前完全没有提示。现在会留下一条写着原文的提示，并可以重试。
+- **Auto-Separate says when it could not read the pictures**: when the library did not answer, the preview said "0 images" and nothing else. It names the reason now, with a button to try again.
+  - **自动分类读不到图片时会说清楚**：以前图库没有回应时，预览只写“0 张图片”。现在会写明原因，并可以直接重试。
 - **Half a folder path is refused**: a target like "abc" without a drive was taken, and the pictures were moved into a folder inside the program's own folder. It says now that a full path is needed, and Manual Sort only remembers a folder the program has accepted. Escape in the field brings back the folder it had.
   - **目标文件夹必须是完整路径**：以前填“abc”这种没有盘符的路径也会照收，图片会被移到程序自己的文件夹里。现在会说明要填完整路径；手动排序也只记住真正能用的文件夹。在输入框里按 Esc，会变回原来的文件夹。
 - **Random prompts fit together**: "Randomize" drew loose tags of each kind, so hair colours, character names and two outfits ended up in one prompt. It draws a real character of your library, one whole outfit and one pose now, keeps what is locked and leaves out what would contradict it.

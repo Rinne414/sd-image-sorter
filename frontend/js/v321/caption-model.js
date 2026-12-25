@@ -37,6 +37,12 @@ Object.assign(window.V321Integration, {
         return this._applyCaptionTransformsToText(raw);
     },
 
+    /** Not read is not empty: a word added to it would be exported in place of the whole caption. */
+    _isCaptionRead(imageId) {
+        const id = Number(imageId);
+        return this.previewCache.has(id) || this.editedCaptions.has(id);
+    },
+
     _setPreviewCaption(imageId, value) {
         const id = Number(imageId);
         const text = String(value || '');
@@ -294,6 +300,7 @@ Object.assign(window.V321Integration, {
         const clean = String(token || '').trim();
         if (!clean) return;
         const id = Number(imageId);
+        if (!this._isCaptionRead(id)) return;
         const tokens = this._splitCaptionTokens(this._getRenderedCaption(id));
         const key = clean.toLowerCase();
         let next;
@@ -351,6 +358,7 @@ Object.assign(window.V321Integration, {
 
     _cleanupPreviewCaption(imageId, options = {}) {
         const id = Number(imageId);
+        if (!this._isCaptionRead(id)) return;
         let tokens = this._splitCaptionTokens(this._getRenderedCaption(id));
         const removeSet = new Set();
         if (options.blacklist) {

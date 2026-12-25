@@ -20,6 +20,7 @@ const V321Integration = {
     presets: [],           // List of LoRA presets from /api/tags/export-presets
     selectedPreset: 'illustrious_pony',  // default
     previewCache: new Map(),  // image_id -> rendered caption (auto-generated)
+    previewReadErrors: new Map(),  // image_id -> why its caption could not be read
     editedCaptions: new Map(),  // image_id -> user-edited caption
     // Aurora #25c caption consolidation (two-box editor, shared w/ Dataset Maker):
     nlCache: new Map(),       // image_id -> stored NL sentence (nl_caption || ai_caption)

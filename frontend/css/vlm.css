@@ -366,6 +366,11 @@
     margin-top: 10px;
 }
 
+.export-preview-unread {
+    display: grid;
+    justify-items: center;
+}
+
 .export-preview-message {
     margin: 0;
     padding: 12px;

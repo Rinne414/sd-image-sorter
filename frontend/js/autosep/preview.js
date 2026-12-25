@@ -288,7 +288,8 @@ async function openAutoSepOverflowModal() {
     await loadMoreAutoSepOverflow();
 }
 
-function renderAutoSepPreviewList(images = [], totalCount = 0, reason = null) {
+/** reason: 'no-filters', or 'failed' with why the matching images could not be read. */
+function renderAutoSepPreviewList(images = [], totalCount = 0, reason = null, why = '') {
     const { $ } = window.App;
     const container = $('#autosep-preview-list');
     if (!container) return;
@@ -316,18 +317,25 @@ function renderAutoSepPreviewList(images = [], totalCount = 0, reason = null) {
             empty.appendChild(title);
             empty.appendChild(hint);
         } else {
+            const hasFailed = reason === 'failed';
             const text = document.createElement('span');
             text.className = 'autosep-preview-empty-text';
-            text.dataset.i18n = 'autosep.previewEmpty';
-            text.textContent = _formatAutoSepI18n('autosep.previewEmpty', 'Click "Preview Results" to review matching images before moving them.');
+            if (hasFailed) {
+                text.setAttribute('role', 'alert');
+                text.textContent = why;
+            } else {
+                text.dataset.i18n = 'autosep.previewEmpty';
+                text.textContent = _formatAutoSepI18n('autosep.previewEmpty', 'Click "Preview Results" to review matching images before moving them.');
+            }
             // The page's first step, where the eye lands (the same action as
             // the small button in this pane's header).
             const start = document.createElement('button');
             start.type = 'button';
             start.id = 'btn-preview-autosep-start';
             start.className = 'btn btn-secondary autosep-preview-start';
-            start.dataset.i18n = 'autosep.previewBtn';
-            start.textContent = _formatAutoSepI18n('autosep.previewBtn', 'Preview Results');
+            const [startKey, startText] = hasFailed ? ['common.retry', 'Retry'] : ['autosep.previewBtn', 'Preview Results'];
+            start.dataset.i18n = startKey;
+            start.textContent = _formatAutoSepI18n(startKey, startText);
             start.addEventListener('click', () => document.getElementById('btn-preview-autosep')?.click());
             empty.append(text, start);
         }
@@ -452,10 +460,14 @@ async function updateAutoSepPreview() {
 
     } catch (error) {
         Logger.error('Failed to preview:', error);
-        // A failed preview must not leave a stale/garbage count on screen.
+        if (requestId !== _previewRequestId) return;
+        // Neither an old count nor "0": nobody knows how many match.
         AutoSepState.matchCount = 0;
+        AutoSepState.previewImages = [];
         const statEl = document.querySelector('#autosep-preview .stat-number');
-        if (statEl) statEl.textContent = '0';
+        if (statEl) statEl.textContent = '–';
+        renderAutoSepPreviewList([], 0, 'failed', formatUserError(
+            error, _formatAutoSepI18n('autosep.previewFailed', 'Could not read the matching images')));
     }
 }
 

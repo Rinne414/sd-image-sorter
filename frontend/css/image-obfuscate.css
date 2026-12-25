@@ -181,6 +181,10 @@
     background: rgba(var(--success-rgb), 0.06);
     border-color: rgba(var(--success-rgb), 0.15);
 }
+.obfuscate-item.is-unsure {
+    background: rgba(var(--warning-rgb), 0.06);
+    border-color: rgba(var(--warning-rgb), 0.15);
+}
 .obfuscate-item.error {
     background: rgba(var(--danger-rgb), 0.06);
     border-color: rgba(var(--danger-rgb), 0.15);
@@ -204,6 +208,10 @@
 
 .obfuscate-thumb.result-thumb {
     border: 2px solid rgba(var(--success-rgb), 0.4);
+}
+
+.obfuscate-item.is-unsure .result-thumb {
+    border-color: rgba(var(--warning-rgb), 0.4);
 }
 
 .obfuscate-thumb-arrow {

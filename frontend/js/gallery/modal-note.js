@@ -40,10 +40,13 @@
     async function save() {
         const input = field();
         if (!input || shownId === null) return;
-        const id = shownId;
         const text = input.value.trim();
         if (text === stored.trim()) return;
         say(tr('note.saving', 'Saving...'));
+        await send(shownId, text);
+    }
+
+    async function send(id, text) {
         try {
             const result = await global.App.API.patch(`/api/images/${id}/note`, { note: text });
             // The user may have moved to another picture while this was saving.
@@ -53,9 +56,19 @@
             if (shown && Number(shown.id) === id) shown.note = stored;
             say(stored ? tr('note.saved', 'Saved.') : tr('note.cleared', 'Note removed.'), 'ok');
         } catch (error) {
-            if (id !== shownId) return;
-            say(tr('note.failed', 'Not saved: {reason}', { reason: error?.message || String(error) }), 'error');
+            const reason = global.formatUserError(error);
+            if (id === shownId && field().checkVisibility()) say(tr('note.failed', 'Not saved: {reason}', { reason }), 'error');
+            else sayElsewhere(id, text, reason);
         }
+    }
+
+    /** Its picture is no longer on the screen: the words are only in this message, so it stays. */
+    function sayElsewhere(id, text, reason) {
+        global.showToast(tr('note.failedElsewhere', 'The note "{text}" was not saved: {reason}', { text, reason }), 'error', {
+            persistent: true,
+            actionLabel: tr('common.retry', 'Retry'),
+            onAction: () => send(id, text),
+        });
     }
 
     function wire() {

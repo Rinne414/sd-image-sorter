@@ -262,6 +262,49 @@ test('an option change re-renders pictures beyond the first 50 too', async ({ pa
   expect(await captionOf(page, deep)).toContain('long_hair')
 })
 
+test('the picture that is open keeps its caption when an option changes, also beyond the first 50', async ({ page }) => {
+  await selectFixtureAndOpenExport(page)
+  await page.evaluate((all) => {
+    // Picked one by one, not as "everything that matches": the list knows each of them.
+    (window as any).setSelectionState({ selectionMode: true, selectedIds: new Set(all), scope: 'visible', filterKey: null, selectionToken: null, selectionTotal: all.length })
+  }, ids)
+  await renderPreview(page)
+  const deep = await idAtPosition(page, DEEP)
+  await captionOf(page, deep)
+
+  await redrawn(page, () => setUnderscores(page, false))
+
+  const field = page.locator('#export-preview-list .export-preview-main-textarea')
+  await expect(field).toHaveAttribute('data-image-id', String(deep))
+  await expect(field).toHaveValue(/1girl.*long_hair/)
+})
+
+test('a caption that could not be read is not taken for an empty one', async ({ page }) => {
+  await selectFixtureAndOpenExport(page)
+  await renderPreview(page)
+  // Before the list is scrolled: the rows that come into sight bring their captions along.
+  let isBroken = true
+  await page.route('**/api/tags/export-preview', async (route) => {
+    if (isBroken) await route.fulfill({ status: 500, json: { error: 'The disk is gone' } })
+    else await route.fallback()
+  })
+  const deep = await idAtPosition(page, DEEP)
+  const row = page.locator(`#export-preview-list .export-preview-queue-item[data-image-id="${deep}"]`)
+  await row.click()
+  const says = page.locator('#export-preview-list .export-preview-editor [role="alert"]')
+  await expect(says).toContainText('The caption of this picture could not be read (HTTP 500).')
+  await expect(page.locator('#export-preview-list .export-preview-main-textarea')).toHaveCount(0)
+
+  // A word for this picture would have been its whole caption.
+  await page.evaluate((id) => (window as any).V321Integration._applyTokenToCaption(id, 'only_word', 'add'), deep)
+  expect(await page.evaluate((id) => (window as any).V321Integration.editedCaptions.has(id), deep)).toBe(false)
+
+  isBroken = false
+  await says.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.locator('#export-preview-list .export-preview-main-textarea')).toHaveValue(/1girl.*long hair/)
+  await expect(row).toContainText('.png')
+})
+
 test('after typing in a caption the first click on another picture opens it, and Tab goes on from there', async ({ page }) => {
   await selectFixtureAndOpenExport(page)
   await renderPreview(page)
