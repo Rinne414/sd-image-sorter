@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+import db_sorted_marks as marks
 import services.sorting_service as sorting_module
 from services.sorting import move_journal
 
@@ -142,3 +143,18 @@ def test_a_copy_that_was_changed_during_the_sort_is_not_taken_away(test_db, sort
     assert ended["moved"] == 1
     _undo(sort_client, ended["run_token"])
     assert [path.name for path in (tmp_path / "sorted" / "w").iterdir()] == ["a.png"]
+
+
+def test_the_undo_of_a_sort_leaves_the_mark_of_a_later_run(test_db, sort_client, tmp_path):
+    ids = _library(test_db, tmp_path, "ab")
+    _start(sort_client, ids, tmp_path, "copy")
+    _press(sort_client, "move", "w")
+    _press(sort_client, "move", "w")
+    ended = sort_client.delete("/api/sort/session").json()
+    later = {"image_ids": ids[:1], "destination_folder": str(tmp_path / "rule"), "operation": "copy"}
+    assert sort_client.post("/api/batch-move", json=later).status_code == 200
+
+    assert _undo(sort_client, ended["run_token"])["moved"] == 2
+
+    assert marks.get_sorted_mark(ids[0])["source"] == marks.SOURCE_AUTO_SEPARATE
+    assert marks.get_sorted_mark(ids[1]) is None

@@ -270,7 +270,7 @@ class BatchMoveUndoMixin:
                 )
             else:
                 # What a manual sort had marked as sorted waits again.
-                self._restore_prior_sorted_mark(entry)
+                self._take_back_mark(entry, "copy" if copy else "move")
                 restored += 1
             self._update_batch_move_progress_if_current(
                 run_id,

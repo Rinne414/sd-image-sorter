@@ -13,6 +13,7 @@ import logging
 import os
 from typing import Any, Dict, List, Optional
 
+import db_sorted_marks
 from services.sorting import move_journal
 
 logger = logging.getLogger("services.sorting_service")
@@ -45,7 +46,10 @@ def _files_of(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             "source": entry["original_path"],
             "target": entry["new_path"],
             # An undo gives the picture back the mark it had before the sort.
-            **({"prior_sorted_mark": entry["prior_sorted_mark"]} if "prior_sorted_mark" in entry else {}),
+            **(
+                {"prior_sorted_mark": entry["prior_sorted_mark"], "marked_by": db_sorted_marks.SOURCE_MANUAL_SORT}
+                if "prior_sorted_mark" in entry else {}
+            ),
         }
         for entry in entries
     ]

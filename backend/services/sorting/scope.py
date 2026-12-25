@@ -239,6 +239,19 @@ class SortScopeMixin:
                 exc,
             )
 
+    def _take_back_mark(self, entry: Dict[str, Any], operation: str) -> None:
+        """Undo of a whole run: the mark the run wrote goes, one written since then stays."""
+        if "prior_sorted_mark" not in entry:
+            return
+        try:
+            now = db_sorted_marks.get_sorted_mark(int(entry["image_id"]))
+        except Exception as exc:
+            logger.error("Could not read the sort record of image %s: %s", entry.get("image_id"), exc)
+            return
+        written_by = entry.get("marked_by", db_sorted_marks.SOURCE_AUTO_SEPARATE)
+        if now and (now["source"], now["operation"]) == (written_by, operation):
+            self._restore_prior_sorted_mark(entry)
+
     @staticmethod
     def _mark_sorted_by_auto_separate(image_id: int, operation: str) -> None:
         """Record one Auto-Separate copy/move (logged, never fails the batch)."""
