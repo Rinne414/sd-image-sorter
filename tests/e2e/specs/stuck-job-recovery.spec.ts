@@ -468,6 +468,7 @@ test('in Chinese the usual reasons are Chinese sentences, on the panel and after
   }
   expect(await said('Failed to copy image: [Errno 28] No space left on device')).toBe('磁盘空间不够。')
   expect(await said('Folder W is not configured')).toBe('W 键还没有选文件夹。')
+  expect(await said('Batch move already in progress')).toBe('同样的工作还在进行，等它结束再试。')
   // What has a Chinese half, and what nobody knows, stay as they came.
   expect(await said('The copy was changed since; kept / 副本后来被改过，已保留')).toBe('副本后来被改过，已保留')
   expect(await said('Failed to move image: something new')).toBe('something new')

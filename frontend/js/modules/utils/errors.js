@@ -56,6 +56,9 @@ const FILE_CAUSES_ZH = [
     [/^Folder (\S+) is not configured$/i, '$1 键还没有选文件夹。'],
     [/^Slot (\S+) is not assigned to a collection$/i, '$1 键还没有选合集。'],
     [/^Failed to add image to collection$/i, '没能放进合集。'],
+    [/already in progress$/i, '同样的工作还在进行，等它结束再试。'],
+    [/^There is no such sort run/i, '找不到这次移动的记录。'],
+    [/^This sort run was already undone$/i, '这次移动已经撤销过了。'],
 ];
 const FILE_CAUSE_PREAMBLE = /^(?:Failed to (?:move|copy) (?:image|file): )+/i;
 
