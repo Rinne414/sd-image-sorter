@@ -478,7 +478,7 @@ test('Auto-Separate move progress and cancel read in Chinese, not the bilingual 
     message: '已取消（3/10），已移动 3 张 / Cancelled at 3/10. Moved 3 images so far.',
     message_key: 'cancelled',
   }
-  const toast = page.locator('.toast', { hasText: '已取消移动，已经移动了 3 张图片' }).first()
+  const toast = page.locator('.toast', { hasText: '已停下：移动了 3 张，还有 7 张没有移动。' }).first()
   await expect(toast).toBeVisible({ timeout: 15000 })
   expect(await toast.textContent()).not.toContain('Cancelled')
   await page.screenshot({ path: shotPath(testInfo, 'autosep-cancelled-zh-1366.png') })
