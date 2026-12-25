@@ -65,6 +65,7 @@ from tag_vocab.exact_sets import (
     SUBJECT_COUNT_TAGS,
 )
 from tag_vocab.franchises import _FRANCHISE_PATTERN, _FRANCHISE_SUFFIXES
+from tag_vocab.head_words import category_of_head
 from tag_vocab.outfit import (
     OUTFIT_KEYWORDS,
     _GARMENT_VETO_KEYWORDS,
@@ -490,6 +491,10 @@ def categorize_tag(tag: str) -> str:
         franchise = paren_match.group(1).replace(" ", "_")
         if franchise in _FRANCHISE_SUFFIXES:
             return "character"
+
+    named = category_of_head(tag_lower)
+    if named:
+        return named
 
     if (
         re.match(r"^(year|era)_\d{4}$", tag_lower)

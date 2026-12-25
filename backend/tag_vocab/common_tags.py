@@ -12,15 +12,12 @@ from typing import Dict
 
 _BY_CATEGORY = {
     "outfit": """
-        mouth_mask wet_clothes wet_shirt heart_earrings heart_brooch heart_cutout heart_pasties headscarf glasses
-        sunglasses fur_trim fur_collar buttons playboy_bunny breastplate tassel toeless_legwear toeless_footwear
-        slippers breast_pocket crotch_seam double-breasted unbuttoned partially_unbuttoned cleavage_cutout navel_cutout
-        tassel_earrings chest_harness chest_sarashi chest_jewel strap_slip fake_animal_ears fake_tail fake_horns
-        witch_hat animal_hat animal_collar gothic_lolita male_underwear male_swimwear mecha_pilot_suit bloomers
-        white_bloomers office_lady headphones animal_ear_headphones earphones clothes_writing meme_attire tunic dougi
-        kariginu lapels lanyard shackles spikes pelvic_curtain dog_tags criss-cross_halter camouflage leaf_hair_ornament
-        crescent_hair_ornament crescent_hat_ornament eyewear_on_head goggles_on_head mask_on_head bandaid_on_leg bodice
-        black_bloomers pink_bloomers blue_bloomers red_bloomers alternate_hair_ornament official_alternate_hair_ornament
+        mouth_mask heart_pasties headscarf fur_trim buttons playboy_bunny tassel breast_pocket crotch_seam
+        double-breasted unbuttoned partially_unbuttoned navel_cutout chest_jewel strap_slip fake_animal_ears fake_tail
+        fake_horns animal_hat animal_collar gothic_lolita office_lady headphones animal_ear_headphones earphones
+        clothes_writing meme_attire dougi kariginu lanyard shackles spikes dog_tags criss-cross_halter camouflage
+        leaf_hair_ornament crescent_hair_ornament crescent_hat_ornament eyewear_on_head goggles_on_head mask_on_head
+        bandaid_on_leg alternate_hair_ornament official_alternate_hair_ornament
     """,
     "body": """
         fang mole_under_mouth tsurime tareme one-eyed animal_ear_fluff dark-skinned_female dark-skinned_male
@@ -30,7 +27,8 @@ _BY_CATEGORY = {
         steaming_body animal_hands
     """,
     "expression": """
-        clenched_teeth shaded_face raised_eyebrows light_frown shy glaring rolling_eyes tearing_up blinking puff_of_air
+        clenched_teeth shaded_face raised_eyebrows light_frown shy glaring rolling_eyes tearing_up blinking
+        puff_of_air
     """,
     "pose": """
         hand_between_legs hand_in_pocket hands_in_pockets feet_up tiptoes m_legs pigeon-toed face-to-face
@@ -46,15 +44,13 @@ _BY_CATEGORY = {
         cropped_legs feet_out_of_frame out_of_frame foot_out_of_frame head_out_of_frame
     """,
     "background": """
-        heart heart_of_string butterfly blue_butterfly grass lollipop glass wine_glass clipboard stuffed_animal bowl
-        swim_ring shoulder_bag suitcase syringe rainbow string military_vehicle under_covers fire ice smoke fireworks
-        picture_frame empty_picture_frame rice explosion drinking_glass drinking_straw drink drink_can phone bathtub
-        cigarette poolside evening bamboo tape pillar orb vase laptop meat yin_yang splashing handheld_game_console
-        whistle torpedo hitodama diamond_(shape) restaurant rice_paddy industrial industrial_pipe smokestack campfire
-        bonfire aerial_fireworks sparkler glowstick fireflies firefly lattice iceberg firewood dice price_tag chalice
-        duster feather_duster fire_extinguisher ice_cube light_bulb hanging_light traffic_light string_of_light_bulbs
-        ring_light omurice curry_rice fried_rice juice orange_juice orange_slice lime_slice kiwi_slice pizza_slice
-        pie_slice rice_cooker space_station
+        heart heart_of_string stuffed_animal swim_ring shoulder_bag string under_covers smoke picture_frame
+        empty_picture_frame rice explosion drinking_glass drinking_straw phone cigarette poolside evening tape
+        yin_yang splashing whistle torpedo hitodama diamond_(shape) rice_paddy industrial industrial_pipe smokestack
+        campfire bonfire sparkler glowstick fireflies firefly lattice iceberg firewood price_tag duster feather_duster
+        fire_extinguisher light_bulb hanging_light traffic_light string_of_light_bulbs ring_light omurice curry_rice
+        fried_rice juice orange_juice orange_slice lime_slice kiwi_slice pizza_slice pie_slice rice_cooker
+        space_station
     """,
     "style": """
         blurry blurry_foreground speed_lines notice_lines fantasy
