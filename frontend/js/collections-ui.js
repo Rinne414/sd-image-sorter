@@ -54,6 +54,7 @@
 
     const CollectionsUI = {
         _collections: [],
+        _deleted: [],
         _favoritesId: null,
         _activeId: null,
         _initialized: false,
@@ -88,9 +89,11 @@
 
         async refresh() {
             try {
-                const result = await appRef().API?.listCollections?.();
+                const api = appRef().API;
+                const [result, deleted] = await Promise.all([api?.listCollections?.(), this._readDeleted()]);
                 const collections = Array.isArray(result?.collections) ? result.collections : [];
                 this._collections = collections;
+                this._deleted = deleted;
                 const favorites = collections.find((c) => c.slug === FAVORITES_SLUG);
                 this._favoritesId = favorites ? favorites.id : null;
                 const activeId = Number(appRef()?.AppState?.filters?.collectionId);
@@ -116,9 +119,53 @@
             return [...favorites, ...others];
         },
 
+        /** Without this list the others are still there. */
+        async _readDeleted() {
+            try {
+                return (await appRef().API.listDeletedCollections()).collections;
+            } catch (error) {
+                log('warn', 'Failed to load the deleted collections', error);
+                return [];
+            }
+        },
+
+        /** The way back to a deleted collection after its message is gone; no line while there is none. */
+        _renderDeleted(list) {
+            document.getElementById('collections-deleted')?.remove();
+            if (!this._deleted.length) return;
+            const line = document.createElement('button');
+            line.type = 'button';
+            line.id = 'collections-deleted';
+            line.className = 'collections-deleted';
+            line.setAttribute('aria-haspopup', 'menu');
+            line.textContent = t('collections.bringBack', 'Bring back a deleted one ({count})', { count: this._deleted.length });
+            line.addEventListener('click', () => {
+                window._lastPointerEvent = this._pointAt(line);
+                this._openMenu(t('collections.bringBackWhich', 'Bring back'), this._deleted.map((one) => ({ label: this._deletedLabel(one), run: () => this._bringBack(one) })));
+            });
+            list.after(line);
+        },
+
+        _deletedLabel({ name, count, deleted_at: when }) {
+            const day = new Date(when * 1000).toLocaleString(window.I18n?.getLang?.(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+            return t('collections.deletedRow', '{name} · {count} images · {when}', { name, count, when: day });
+        },
+
+        async _bringBack({ restore_id: restoreId, name }) {
+            try {
+                await appRef().API.restoreCollection(restoreId);
+                toast(t('collections.restored', '"{name}" is back.', { name }), 'success');
+            } catch (error) {
+                log('warn', 'Failed to bring a collection back', error);
+                toast(window.formatUserError(error, t('collections.bringBackFailed', 'Could not bring it back')), 'error');
+            }
+            await this.refresh();
+        },
+
         _renderList() {
             const list = document.getElementById('collections-list');
             if (!list) return;
+            this._renderDeleted(list);
 
             const rows = this._treeRows();
             if (rows.length === 0) {

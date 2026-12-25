@@ -274,6 +274,21 @@ test('deleting a collection keeps the ones inside it, one level up', async ({ pa
   expect(await parentOf(page, child)).toBe(parent)
 })
 
+test('a deleted collection can still be brought back after the page was opened again', async ({ page }) => {
+  const id = await make(page, 'gone for a while')
+  await open(page)
+  await row(page, id).hover()
+  await row(page, id).locator('[data-action="delete"]').click()
+  await expect(row(page, id)).toHaveCount(0)
+
+  await open(page)
+  await page.locator('#collections-deleted').click()
+  const menu = page.locator('.collections-picker-menu')
+  await menu.getByRole('menuitem', { name: /gone for a while · 0 images/ }).first().click()
+  await expect(row(page, id)).toHaveCount(1)
+  await expect(page.locator('.toast', { hasText: 'gone for a while" is back.' })).toBeVisible()
+})
+
 test('a collection emptied by another filter says so and offers the whole collection', async ({ page }) => {
   // Power-user walkthrough 2026-11-09: a folder plus a collection gave 0 pictures
   // under "No images in this collection yet", though the collection had pictures.

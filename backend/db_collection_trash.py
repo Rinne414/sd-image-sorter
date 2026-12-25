@@ -109,6 +109,29 @@ def _write(cursor: sqlite3.Cursor, row: Dict[str, Any], inner: List[int], pictur
     )
 
 
+def waiting() -> List[Dict[str, Any]]:
+    """The deleted collections of this library that ``bring_back`` still knows, the newest first."""
+    from library_context import get_current_library_id
+
+    library_id = get_current_library_id()
+    found = []
+    for path in _folder().glob("*.json"):
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8"))
+            deleted_at = path.stat().st_mtime
+        except (OSError, ValueError):
+            logger.warning("A deleted collection could not be read: %s", path.name, exc_info=True)
+            continue
+        if kept["collection"]["library_id"] == library_id:
+            found.append({
+                "restore_id": path.stem,
+                "name": kept["collection"]["name"],
+                "count": len(kept["pictures"]),
+                "deleted_at": deleted_at,
+            })
+    return sorted(found, key=lambda each: each["deleted_at"], reverse=True)
+
+
 def bring_back(token: str) -> Optional[Dict[str, Any]]:
     """The collection as it was, or ``None`` when nothing (more) waits under this token in this library."""
     from library_context import get_current_library_id

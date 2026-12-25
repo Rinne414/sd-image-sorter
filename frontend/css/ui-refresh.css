@@ -9855,6 +9855,32 @@ html.lang-zh #view-censor .queue-action-btn span {
     background: rgba(var(--danger-rgb), 0.18);
     color: #F6D5D3;
 }
+/* Under the list, quiet: the way back to a deleted collection. */
+.collections-deleted {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--fs-label);
+    text-align: left;
+    cursor: pointer;
+}
+
+.collections-deleted:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+}
+
+.collections-deleted:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+}
+
 .collections-browsing {
     align-items: center;
     background: rgba(var(--accent-primary-rgb), 0.12);

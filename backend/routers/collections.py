@@ -172,6 +172,12 @@ def delete_collection(collection_id: int):
     return {"status": "ok", "restore_id": restore_id}
 
 
+@router.get("/deleted")
+def list_deleted_collections():
+    """The deleted collections of this library that can still be brought back, the newest first."""
+    return {"collections": db_collection_trash.waiting()}
+
+
 @router.post("/restore/{restore_id}")
 def restore_collection(restore_id: str):
     """Bring back a deleted collection with its pictures, its place and what was inside it."""

@@ -202,7 +202,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `censor.py`: `/api/censor`, 12 routes; Censor endpoints for SD Image Sorter. (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 10 more)
 - `censor_media.py`: `/api/censor/media`, 6 routes; Auto-censor for moving pictures: list a folder's GIFs / videos, run a job, follow it. (tests: `test_routers/test_censor_media.py`)
 - `collect.py`: `/api/collect`, 3 routes; Collect pictures from inside the program: paste a picture, paste a picture (tests: `test_collect_download_errors.py`)
-- `collections.py`: `/api/collections`, 14 routes; Collections & Favorites API router (v3.3.0 FEAT-COLLECTIONS). (tests: `test_routers/test_collections.py`, `test_collections_bulk.py`)
+- `collections.py`: `/api/collections`, 15 routes; Collections & Favorites API router (v3.3.0 FEAT-COLLECTIONS). (tests: `test_routers/test_collections.py`, `test_collections_bulk.py`)
 - `colors.py`: `/api/colors`, 7 routes; Color analysis API router (v3.2.1). (tests: `test_routers/test_colors.py`, `test_routers/test_colors_pause.py`)
 - `dataset.py`: `/api`, 19 routes; ``/api/dataset/*`` routes. (tests: `test_dataset_anime_defaults.py`, `test_dataset_audit_near_duplicates_fast.py`, `test_dataset_audit_service.py` and 32 more)
 - `dataset_projects.py`: `/api/dataset/projects`, 8 routes; REST API for persistent named Dataset Maker projects. (tests: `test_dataset_projects.py`)

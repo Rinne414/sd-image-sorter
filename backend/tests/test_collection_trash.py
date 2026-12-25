@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,33 @@ def test_it_comes_back_once(test_client):
 
     assert again.status_code == 404
     assert again.json()["error"] == "This collection cannot be brought back any more."
+
+
+def test_the_deleted_ones_are_listed_until_they_are_back(test_client, tmp_path):
+    filled, empty = _make(test_client, "Filled"), _make(test_client, "Empty")
+    for image_id in _pictures(test_client, tmp_path, "one", "two"):
+        test_client.post(f"/api/collections/{filled}/items", json={"image_id": image_id, "member": True})
+    waiting = lambda: test_client.get("/api/collections/deleted").json()["collections"]  # noqa: E731
+    assert waiting() == []
+
+    first, second = _delete(test_client, filled), _delete(test_client, empty)
+    folder = Path(config.STATE_DIR) / "collections-trash"
+    os.utime(folder / f"{first}.json", (1000, 1000))
+    (folder / f"{'f' * 32}.json").write_text("cut off", encoding="utf-8")
+    assert [(each["restore_id"], each["name"], each["count"]) for each in waiting()] == [
+        (second, "Empty", 0),
+        (first, "Filled", 2),
+    ]
+    assert waiting()[1]["deleted_at"] == 1000
+
+    test_client.post(f"/api/collections/restore/{second}")
+    assert [each["name"] for each in waiting()] == ["Filled"]
+
+
+def test_another_library_does_not_see_them(test_client, monkeypatch):
+    _delete(test_client, _make(test_client, "Mine"))
+    monkeypatch.setattr("library_context.get_current_library_id", lambda: "other")
+    assert db_collection_trash.waiting() == []
 
 
 def test_what_changed_meanwhile_stays_changed(test_client, tmp_path):

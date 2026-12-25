@@ -1195,6 +1195,9 @@ Put a collection inside another one, or back at the top level. JSON body `{"pare
 #### DELETE /api/collections/{collection_id}
 Delete a collection. Its pictures stay, and collections inside it move up one level. Returns `{"status": "ok", "restore_id": "…"}`. The built-in Favorites collection is protected and returns `400`.
 
+#### GET /api/collections/deleted
+List the deleted collections of the active library that can still be brought back, the newest first. Returns `{"collections": [{"restore_id", "name", "count", "deleted_at"}]}`; `count` is how many pictures it held, `deleted_at` is in seconds since 1970.
+
 #### POST /api/collections/restore/{restore_id}
 Bring back a deleted collection under its old id, with its pictures in their order, in its old place, and with the collections that were inside it. Returns `{"collection": {"id", "name"}}`. The newest 20 deleted collections can be brought back, each once; `404` otherwise.
 
