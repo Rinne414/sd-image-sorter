@@ -756,6 +756,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `run-stack-view.js`: gallery/run-stack-view.js - the "Group runs" view of the classic gallery.
 - `selection.js`: gallery/selection.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `thumb-gate.js`: gallery/thumb-gate.js - thumbnails wait while the gallery is flung.
+- `thumb-retry.js`: gallery/thumb-retry.js - a tile whose thumbnail did not come asks again, and never shows the browser's...
 - `video-cards.js`: gallery/video-cards.js - video cards in the gallery grid.
 - `video-viewer.js`: gallery/video-viewer.js - plays a video in the picture preview.
 - `virtual-layout.js`: gallery/virtual-layout.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -1058,7 +1059,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 572 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 573 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 265 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.

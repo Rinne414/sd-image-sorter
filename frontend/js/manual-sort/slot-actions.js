@@ -149,7 +149,7 @@ function updateProgress() {
         : 0;
 
     $('#sort-progress-fill').style.width = percent + '%';
-    $('#sort-progress-text').textContent = `${ManualSortState.index} / ${ManualSortState.total}`;
+    $('#sort-progress-text').textContent = `${ManualSortState.index.toLocaleString()} / ${ManualSortState.total.toLocaleString()}`;
 
     // Enhanced progress stats
     const percentEl = $('#sort-percent');

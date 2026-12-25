@@ -467,6 +467,40 @@ test('ensureBuildSourceOption injects a one-off option for out-of-catalog ids', 
 })
 
 // (8) first-use guide card is quiet by default; Help unhides it, dismiss persists.
+test('a random prompt is drawn by the program: locked kinds stay and are named, kinds switched off are not asked for', async ({ page }) => {
+  const asked: any[] = []
+  await page.route('**/api/prompts/generate', async (route) => {
+    asked.push(route.request().postDataJSON())
+    if (asked.length > 1) return route.fallback()
+    await route.fulfill({ json: {
+      prompt: '1girl, rin, school uniform',
+      negative_prompt: '',
+      warnings: [],
+      tags_used: [
+        { tag: '1girl', category: 'meta' },
+        { tag: 'rin', category: 'character' },
+        { tag: 'school uniform', category: 'outfit' },
+      ],
+    } })
+  })
+  await openApp(page)
+  const slots = await page.evaluate(async () => {
+    const lab = window.PromptLab
+    lab.isReady = true
+    lab.categories = { character: ['rin'], outfit: ['school uniform', 'swimsuit'], pose: ['standing'], artist: ['someone'] }
+    lab.slots = { character: [], outfit: ['swimsuit'], pose: ['standing'], artist: [] }
+    lab.locked = { pose: true }
+    lab.weights = { character: 100, outfit: 100, pose: 100, artist: 0 }
+    await lab.randomize()
+    return lab.slots
+  })
+  expect(asked[0]).toMatchObject({ character: 'random', outfit: 'random', pose: 'none', artist: 'none', count_tag: 'library' })
+  expect(asked[0].kept_tags).toContain('standing')
+  expect(slots.character).toEqual(['1girl', 'rin'])
+  expect(slots.outfit).toEqual(['school uniform'])
+  expect(slots.pose).toEqual(['standing'])
+})
+
 test('first-use guide card stays hidden until Help, then dismiss persists it', async ({ page }) => {
   await openPromptLab(page)
 

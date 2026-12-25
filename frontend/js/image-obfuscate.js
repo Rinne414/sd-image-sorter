@@ -157,6 +157,29 @@
             return labels[status] || status;
         },
 
+        /** What the row says: what was done with the picture, and that the result is only here until it is downloaded. */
+        _statusText(item) {
+            const disguise = window.ImageDisguise?.statusText?.(item) || '';
+            const way = item.compatMode ? [this._compatModeLabel(item.compatMode)] : [];
+            const done = { encode: this._t('tools.statusEncoded', 'Protected'), decode: this._t('tools.statusDecoded', 'Restored') }[item.mode];
+            const parts = disguise ? [disguise]
+                : item.status === 'done' && done ? [done, ...way]
+                    : [this._statusLabel(item.status), ...(item.mode ? [this._actionLabel(item.mode)] : []), ...way];
+            // A disguise is written into its folder when it is made; everything else is only on this page.
+            if (item.resultUrl && item.disguise) parts.push(this._t('disguise.savedInFolder', 'saved in its folder'));
+            else if (item.resultUrl && item.savedUrl !== item.resultUrl) parts.push(this._t('tools.notDownloaded', 'not downloaded yet'));
+            return parts.join(' · ');
+        },
+
+        /** Downloaded: the row stops saying that it is not; only its line is written again. */
+        _noteDownloaded(items) {
+            items.forEach((item) => {
+                item.savedUrl = item.resultUrl;
+                const line = document.querySelector(`#obfuscate-queue .obfuscate-item[data-index="${this._queue.indexOf(item)}"] .obfuscate-item-status`);
+                if (line) line.textContent = this._statusText(item);
+            });
+        },
+
         _actionLabel(action) {
             const labels = {
                 encode: this._t('tools.encode', 'Protect'),
@@ -368,10 +391,6 @@
                 const hasResult = Boolean(item.resultUrl);
                 const copyDisabled = hasResult ? '' : 'disabled';
                 const downloadDisabled = hasResult ? '' : 'disabled';
-                const disguiseStatus = window.ImageDisguise?.statusText?.(item) || '';
-                const statusParts = disguiseStatus ? [disguiseStatus] : [this._statusLabel(item.status)];
-                if (!disguiseStatus && item.mode) statusParts.push(this._actionLabel(item.mode));
-                if (!disguiseStatus && item.compatMode) statusParts.push(this._compatModeLabel(item.compatMode));
                 const copyTitle = hasResult
                     ? this._t('tools.copyImage', 'Copy image')
                     : this._t('tools.processFirst', 'Process this image first');
@@ -396,7 +415,7 @@
                         </div>
                         <div class="obfuscate-item-info">
                             <input type="text" class="obfuscate-item-name-input" data-index="${index}" value="${displayName}" title="${this._escapeHtml(editTitle)}" aria-label="${this._escapeHtml(editTitle)}">
-                            <span class="obfuscate-item-status">${this._escapeHtml(statusParts.join(' · '))}</span>
+                            <span class="obfuscate-item-status">${this._escapeHtml(this._statusText(item))}</span>
                         </div>
                         <div class="obfuscate-item-actions">
                             <button class="btn-icon obfuscate-copy" data-index="${index}" ${copyDisabled} title="${this._escapeHtml(copyTitle)}" aria-label="${this._escapeHtml(copyTitle)}"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg></button>
@@ -523,6 +542,7 @@
                     const jpegBlob = await this._createJpegBlob(item.resultBlob || item.resultUrl);
                     const jpegUrl = URL.createObjectURL(jpegBlob);
                     this._triggerDownload(jpegUrl, this._getResultName(item, '.jpg'));
+                    this._noteDownloaded([item]);
                     setTimeout(() => URL.revokeObjectURL(jpegUrl), 1000);
                     return;
                 } catch (error) {
@@ -531,6 +551,7 @@
             }
 
             this._triggerDownload(item.resultUrl, item.resultName || this._getResultName(item, '.png'));
+            this._noteDownloaded([item]);
         },
 
         _triggerDownload(url, filename) {
@@ -618,6 +639,8 @@
                     item.status = 'processing';
                     item.mode = mode;
                     item.compatMode = compatMode;
+                    // What an earlier disguise left on the row is not this result.
+                    item.disguise = null;
                     this._renderQueue();
 
                     try {
@@ -786,6 +809,7 @@
                 const url = URL.createObjectURL(zipBlob);
                 const zipPrefix = window.ImageDisguise?.isActive?.() ? 'disguise' : 'obfuscated';
                 this._triggerDownload(url, `${zipPrefix}_${Date.now()}.zip`);
+                this._noteDownloaded(doneItems);
                 setTimeout(() => URL.revokeObjectURL(url), 2000);
                 window.App?.showToast?.(this._t('tools.downloadAllSuccess', `Downloaded ${files.length} images as ZIP`), 'success');
             } catch (error) {

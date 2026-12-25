@@ -135,7 +135,8 @@ test('a dropped picture becomes a disguise that shows the cover and plays the re
 
   const item = page.locator('#obfuscate-queue .obfuscate-item').first()
   await expect(item).toHaveClass(/done/)
-  await expect(item.locator('.obfuscate-item-status')).toContainText('Disguised · 96×64')
+  // It is in its folder already: nothing is left to download.
+  await expect(item.locator('.obfuscate-item-status')).toHaveText(/^Disguised · 96×64 · [^·]+ · saved in its folder$/)
   await expect(item.locator('.result-thumb')).toHaveAttribute('src', /^data:image\/png;base64,/)
   const chunks = await resultChunkTypes(page)
   expect(chunks.indexOf('acTL')).toBeGreaterThan(-1)
@@ -215,6 +216,7 @@ test('restore gives back the real picture of a disguise someone sent', async ({ 
   expect(chunks).not.toContain('acTL')
   const name = await page.evaluate(() => (window as any).ImageObfuscator._queue[0].resultName)
   expect(name).toBe('from_qq_real.png')
+  await expect(page.locator('#obfuscate-queue .obfuscate-item-status').first()).toContainText('not downloaded yet')
 })
 
 for (const lang of ['en', 'zh-CN']) {

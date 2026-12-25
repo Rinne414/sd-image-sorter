@@ -36,9 +36,11 @@
         return value && value !== key ? value : window.I18n.format(fallback, params);
     }
 
-    function toast(message, type) {
-        appRef().showToast?.(message, type);
+    function toast(message, type, options) {
+        appRef().showToast?.(message, type, options);
     }
+
+    const UNDO_TOAST_MS = 12000;
 
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -529,21 +531,41 @@
                     selectionToken,
                     member: true,
                 });
-                const added = Number(result?.added ?? ids.length) || 0;
+                const added = result?.added_ids || [];
                 // Keep favorite hearts in sync if the picker targeted Favorites.
                 if (this._favoritesId != null && Number(collectionId) === Number(this._favoritesId)) {
                     window.Gallery?.hydrateFavorites?.();
                 }
-                const message = t('collections.addedToast', 'Added {count} images to {name}', {
-                    count: added,
-                    name,
-                });
-                toast(message, 'success');
+                if (added.length) this.sayAdded({ name, count: added.length, takeOut: () => this._setMembers(collectionId, added, false), putBack: () => this._setMembers(collectionId, added, true) });
+                else toast(t('collections.alreadyIn', 'Already in {name}', { name }), 'info');
                 await this.refresh();
             } catch (error) {
                 log('warn', 'Failed to add images to collection', error);
                 toast(t('collections.addFailed', 'Failed to add images to collection'), 'error');
             }
+        },
+
+        async _setMembers(collectionId, ids, member) {
+            await appRef().API.setCollectionMembershipBulk(collectionId, { imageIds: ids, member });
+            if (Number(collectionId) === Number(this._favoritesId)) window.Gallery?.hydrateFavorites?.();
+            await this.refresh();
+        },
+
+        /** What went into a collection, with the way back: only the pictures that were not in it before. */
+        sayAdded({ name, count, takeOut }) {
+            toast(t('collections.addedToast', 'Added {count} images to {name}', { count, name }), 'success', {
+                duration: UNDO_TOAST_MS,
+                actionLabel: t('modal.undo', 'Undo'),
+                onAction: async () => {
+                    try {
+                        await takeOut();
+                        toast(t('collections.addUndone', 'Taken out of {name} again: {count}.', { count, name }), 'success');
+                    } catch (error) {
+                        log('warn', 'Failed to take images out of the collection again', error);
+                        toast(window.formatUserError(error, t('collections.addUndoFailed', 'Could not undo')), 'error');
+                    }
+                },
+            });
         },
     };
 

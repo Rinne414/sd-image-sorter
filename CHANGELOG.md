@@ -80,6 +80,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Half a folder path is refused**: a target like "abc" without a drive was taken, and the pictures were moved into a folder inside the program's own folder. It says now that a full path is needed, and Manual Sort only remembers a folder the program has accepted. Escape in the field brings back the folder it had.
+  - **目标文件夹必须是完整路径**：以前填“abc”这种没有盘符的路径也会照收，图片会被移到程序自己的文件夹里。现在会说明要填完整路径；手动排序也只记住真正能用的文件夹。在输入框里按 Esc，会变回原来的文件夹。
+- **Random prompts fit together**: "Randomize" drew loose tags of each kind, so hair colours, character names and two outfits ended up in one prompt. It draws a real character of your library, one whole outfit and one pose now, keeps what is locked and leaves out what would contradict it.
+  - **随机提示词不再互相矛盾**：以前“随机”是从每一类里零散抽标签，一条提示词里会同时出现几种发色、好几个角色名和两套衣服。现在会抽图库里真有的角色、一整套衣服和一个姿势；锁定的内容会保留，和它矛盾的不会出现。
+- **A picture whose file is on its way comes by itself**: when a file was just being moved, its thumbnail said "Not found" until the page was reloaded. It is asked for again a few times now, and only then the card says that there is no preview.
+  - **刚移动的图片，缩略图会自己出来**：以前文件正在移动时，缩略图会写“找不到”，要重新载入才会好。现在会自动再试几次，还是没有才写“没有预览图”。
+- **Undo after adding to a collection**: the message has an Undo button that takes out exactly the pictures that were new in it, and says so when all of them were there before.
+  - **加进合集后可以撤销**：提示上多了“撤销”，只会拿掉这次新加的图；如果本来就都在里面，也会直接说明。
+- **A stopped move says what is left**: "cancelled" did not say how many pictures had moved and how many had not. Both numbers stand there now, with Undo for what did go through.
+  - **中途停下移动时，会写清楚还剩多少**：以前只说“已取消”。现在会写移动了几张、还有几张没动，已经移动的也可以撤销。
+- **Scrambled pictures say that they are not saved yet**: the list in Privacy Tools said "done", although the result is only in the window until it is downloaded.
+  - **保护图片后会提醒还没下载**：隐私处理的列表以前只写“完成”，其实结果在下载之前只留在窗口里。现在没下载的会写明。
+- **A double click on a button that opens another page is one press**: the second click pressed whatever stood there on the new page.
+  - **双击会换页的按钮只算按一次**：以前第二下会按到新页面上同一位置的东西。
 - **Long seeds keep every digit**: ComfyUI seeds longer than 15 digits were rounded when shown, copied or written back by the picture info editor in the Reader, so the copied seed made another picture. Searching for the right number found nothing, and one above 9223372036854775807 ended in a server error. "Copy workflow" keeps them too.
   - **很长的种子不会再被改掉**：超过 15 位的 ComfyUI 种子，以前在显示、复制，或在读图页改图片信息再保存时，后几位会被四舍五入，拿去重跑会得到另一张图。用正确的种子搜索也找不到，超过 9223372036854775807 还会出现服务器错误。现在每一位都保留，“复制工作流”也一样。
 - **Favorites stay with a file that moves**: a favorite belonged to the place of the file. Moving, sorting or renaming a picture, or renaming its folder, silently took its heart away. It goes along now.

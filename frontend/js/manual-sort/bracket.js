@@ -386,7 +386,7 @@ function updateBracketProgress(result) {
     const fill = $('#bracket-progress-fill');
     if (fill) fill.style.width = `${pct}%`;
     const text = $('#bracket-progress-text');
-    if (text) text.textContent = `${decided} / ${comparisonsTotal}`;
+    if (text) text.textContent = `${decided.toLocaleString()} / ${comparisonsTotal.toLocaleString()}`;
 
     // v3.3.2 WB-S4: champion win-streak (only once the champ has held ≥2 rounds).
     const streakEl = $('#bracket-streak');

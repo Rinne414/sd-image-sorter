@@ -167,6 +167,16 @@ def _load_storyaura_character_tags() -> Set[str]:
     return tags
 
 
+def is_character_name(tag: str) -> bool:
+    """True for somebody's name; "character" also holds counts and kinds (``solo``, ``fox_girl``, ``6+boys``)."""
+    key = strip_prompt_emphasis(tag).strip().lower().replace(" ", "_")
+    return (
+        key in _load_storyaura_character_tags()
+        or key in _load_wd14_character_tags()
+        or _load_booru_tag_categories().get(key) == "character"
+    )
+
+
 def _load_booru_tag_categories() -> Dict[str, str]:
     """Load tagger vocab category metadata from available booru-style tag files."""
     global _booru_tag_categories

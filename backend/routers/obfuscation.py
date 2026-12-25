@@ -126,8 +126,8 @@ def _validate_output_path(path: str) -> str:
     """Validate an output path's parent directory (file does not need to exist yet)."""
     if not path or not isinstance(path, str):
         raise HTTPException(status_code=400, detail="Output path cannot be empty")
-    parent = os.path.dirname(os.path.abspath(path)) or os.getcwd()
-    is_valid, error = validate_folder_path(parent, allow_create=True)
+    # As it was sent: half a path would become a folder of the program.
+    is_valid, error = validate_folder_path(os.path.dirname(path) or ".", allow_create=True)
     if not is_valid:
         raise HTTPException(status_code=400, detail=error or "Invalid output directory")
     filename = os.path.basename(path)

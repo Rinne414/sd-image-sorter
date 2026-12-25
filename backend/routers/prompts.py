@@ -89,6 +89,8 @@ class GenerateConfig(BaseModel):
     style: Optional[str] = None
     artist: Optional[str] = None
     body: Optional[str] = None
+    action: Optional[str] = None
+    kept_tags: List[str] = Field(default_factory=list)
     quality_preset: Optional[str] = Field("high", pattern="^(high|medium|low|none)?$")
     count_tag: Optional[str] = None
     nsfw: bool = False

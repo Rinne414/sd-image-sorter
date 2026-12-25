@@ -69,6 +69,18 @@ test('a move that stops on an error says how many pictures it moved first', asyn
   )
 })
 
+test('a move stopped by hand says what was moved and what was not, and offers the way back', async ({ page }) => {
+  const state = { current: RUNNING }
+  await followMove(page, state)
+  state.current = { status: 'cancelled', step: 'cancelled', current: 1, total: 3, moved: 1, errors: 0, operation: 'move', run_token: 'run-7', message: 'Cancelled' }
+  const toast = page.locator('#toast-container .toast').last()
+  await expect(toast).toContainText('Stopped after 1 of 3 images. Not moved: 2.')
+  const undone = page.waitForRequest((request) => request.url().endsWith('/api/batch-move/undo'))
+  await page.route('**/api/batch-move/undo', (route) => route.fulfill({ status: 409, json: { detail: 'Busy' } }))
+  await toast.locator('.toast-action-btn').click()
+  expect((await undone).postDataJSON()).toEqual({ run_token: 'run-7' })
+})
+
 test('Run again while a hidden move runs brings its progress back and keeps following it', async ({ page }) => {
   const state = { current: RUNNING }
   await followMove(page, state)

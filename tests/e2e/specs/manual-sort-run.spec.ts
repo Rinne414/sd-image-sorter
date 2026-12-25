@@ -143,6 +143,9 @@ test('the folder counts on the left follow a move by a rule and its undo', async
 
 test('a double click on the answer of a question does not go through to the picture behind it', async ({ page }) => {
   await openApp(page)
+  // Only this spec's pictures: other specs leave newer ones in the shared test library.
+  await page.locator('#gallery-search-input').fill(SEED.token)
+  await page.locator('#gallery-search-input').press('Enter')
   const card = page.locator(`.gallery-item[data-id="${ids[0]}"]`)
   await expect(card).toBeVisible()
   const opened = await page.evaluate(() => {

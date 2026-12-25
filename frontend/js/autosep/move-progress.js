@@ -427,11 +427,13 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
                     _formatAutoSepI18n(
                         operationMode === 'copy' ? 'autosep.copyCancelled' : 'autosep.moveCancelled',
                         operationMode === 'copy'
-                            ? 'Copy cancelled. {count} images copied so far.'
-                            : 'Move cancelled. {count} images moved so far.',
-                        { count: movedCount }
+                            ? 'Stopped after {count} of {total} images. Not copied: {rest}.'
+                            : 'Stopped after {count} of {total} images. Not moved: {rest}.',
+                        { count: movedCount, total: Number(progress.total || 0), rest: Math.max(0, Number(progress.total || 0) - movedCount) }
                     ),
-                    errorCount > 0 ? 'warning' : 'info'
+                    errorCount > 0 ? 'warning' : 'info',
+                    // Undo for what did go through.
+                    movedCount > 0 && typeof moveUndoToastOptions === 'function' ? moveUndoToastOptions(progress) : {}
                 );
                 // Refresh the gallery so the partially-moved files reflect
                 // their new on-disk locations. Skip the refresh when nothing

@@ -524,14 +524,6 @@ Object.assign(window.Gallery, {
         const { AppState } = getGalleryAppContext();
         const img = item.querySelector('img');
         if (img && img.dataset.src) {
-            img.onerror = () => {
-                img.src = 'data:image/svg+xml,' + encodeURIComponent(`
-                    <svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
-                        <rect fill="#1e293b" width="200" height="200"/>
-                        <text fill="#64748b" font-family="sans-serif" font-size="14" x="100" y="100" text-anchor="middle">Not found</text>
-                    </svg>
-                `);
-            };
             img.src = img.dataset.src;
             delete img.dataset.src;
 

@@ -64,6 +64,24 @@ def test_bulk_add_is_idempotent(test_client, test_db, tmp_path: Path):
     assert sorted(listed) == sorted(ids)
 
 
+def test_bulk_add_names_only_the_pictures_that_were_not_there(test_client, test_db, tmp_path: Path):
+    ids = _add_images(tmp_path, 3, prefix="undo")
+    url = f"/api/collections/{_make_collection(test_client, 'Undo Set')}/items/bulk"
+    test_client.post("/api/collections/favorites", json={"image_id": ids[0]})
+    favorites = f"/api/collections/{_favorites_id(test_client)}/items/bulk"
+
+    assert test_client.post(url, json={"image_ids": ids[:1]}).json()["added_ids"] == ids[:1]
+    assert test_client.post(url, json={"image_ids": [*ids, 987654]}).json()["added_ids"] == ids[1:]
+    assert test_client.post(url, json={"image_ids": ids}).json()["added_ids"] == []
+    # Kept pictures belong to their file, not to a row of the collection.
+    assert test_client.post(favorites, json={"image_ids": ids}).json()["added_ids"] == ids[1:]
+
+
+def _favorites_id(test_client) -> int:
+    collections = test_client.get("/api/collections").json()["collections"]
+    return next(one["id"] for one in collections if one["slug"] == "favorites")
+
+
 def test_bulk_add_dedupes_input_and_skips_missing_ids(test_client, test_db, tmp_path: Path):
     image_id = _add_image(tmp_path, "only.png")
     cid = _make_collection(test_client, "Dedupe Set")

@@ -334,6 +334,11 @@ def validate_folder_path(
     except (ValueError, OSError) as e:
         return False, f"Invalid path format: {str(e)}"
 
+    # Half a name would become a folder inside the program's own folder, with
+    # the user's pictures in it.
+    if allow_create and not path_obj.root:
+        return False, "Choose a full folder path, for example D:/SD outputs."
+
     # Check path depth
     if not _validate_path_depth(path_obj):
         return False, f"Path depth exceeds maximum of {MAX_PATH_DEPTH}"

@@ -70,22 +70,28 @@ Object.assign(window.PromptLab, {
             return;
         }
 
-        for (const cat of Object.keys(this.categories)) {
-            if (this.randomizeExcludedCategories.has(cat)) continue;
-            if (this.locked[cat]) continue;
-
-            const tags = this.categories[cat] || [];
-            if (tags.length === 0) continue;
-
-            const weight = (this.weights[cat] ?? 50) / 100;
-            if (Math.random() > weight) {
-                this.slots[cat] = [];
-                continue;
-            }
-
-            const count = Math.min(tags.length, Math.floor(Math.random() * 3) + 1);
-            const shuffled = [...tags].sort(() => Math.random() - 0.5);
-            this.slots[cat] = shuffled.slice(0, count);
+        // The program draws what fits together: one outfit, one pose, nothing twice or against a locked kind.
+        const kinds = Object.keys(this.categories).filter((cat) => !this.randomizeExcludedCategories.has(cat)
+            && !this.locked[cat] && this.categories[cat]?.length);
+        const isDrawn = (cat) => kinds.includes(cat) && Math.random() * 100 < (this.weights[cat] ?? 50);
+        const wanted = Object.fromEntries(['character', 'outfit', 'pose', 'expression', 'body', 'action', 'angle', 'background', 'style', 'artist']
+            .map((cat) => [cat, isDrawn(cat) ? 'random' : 'none']));
+        try {
+            const drawn = await window.App.API.post('/api/prompts/generate', {
+                ...wanted,
+                quality_preset: isDrawn('quality') ? 'high' : 'none',
+                // How many are in the picture belongs to the character: always said, unless that kind is off or locked.
+                count_tag: kinds.includes('character') && (this.weights.character ?? 50) > 0 ? 'library' : '',
+                kept_tags: Object.entries(this.slots).flatMap(([cat, tags]) => (kinds.includes(cat) ? [] : tags)),
+                include_negative: false,
+            });
+            const kindOf = (tag) => (tag.category === 'meta' ? 'character' : tag.category);
+            kinds.forEach((cat) => {
+                this.slots[cat] = (drawn.tags_used || []).filter((tag) => kindOf(tag) === cat).map((tag) => tag.tag);
+            });
+        } catch (e) {
+            window.App.showToast(formatUserError(e, this._t('promptlab.generateFailed', 'Prompt generation failed')), 'error');
+            return;
         }
 
         if (!this.hasBuilderSelection()) {

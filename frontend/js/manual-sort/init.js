@@ -75,9 +75,15 @@ async function initManualSort() {
 
         input.addEventListener('change', () => {
             ManualSortState.folders[input.dataset.key] = input.value;
-            localStorage.setItem(`sort-folder-${input.dataset.key}`, input.value);
+            // Half a path is refused by the program: not worth remembering.
+            if (!input.value || /^([a-z]:)?[\\/]/i.test(input.value.trim())) localStorage.setItem(`sort-folder-${input.dataset.key}`, input.value);
         });
         input.addEventListener('blur', () => showFolderPathEnd(input));
+        input.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || event.isComposing || !takeBackFolderTyping(input)) return;
+            event.preventDefault();
+            event.stopPropagation();
+        });
     });
 
     // Browse folder buttons

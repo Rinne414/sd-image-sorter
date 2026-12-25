@@ -189,15 +189,6 @@ async function startSorting() {
     ManualSortState.folders = folders;
     setManualSortOperationMode(operationMode, { persist: true, updateUi: true });
 
-    // Save destination folders for quick access later
-    Object.keys(folders).forEach(key => {
-        const path = folders[key];
-        localStorage.setItem(`sort-folder-${key}`, path);
-        if (window.App && window.App.addRecentFolder) {
-            window.App.addRecentFolder(path);
-        }
-    });
-
     // Manual Sort keeps its own filter state so queue/sort work does not pollute Gallery.
     const f = buildManualSortFilterContract(getManualSortFilters());
     const generators = f.generators?.length > 0 ? f.generators : null;
@@ -211,6 +202,15 @@ async function startSorting() {
     try {
         // Set folders + collection slots on server
         await API.setSortFolders(folders, collectionSlots);
+
+        // The program took them: only now they are worth remembering.
+        Object.keys(folders).forEach(key => {
+            const path = folders[key];
+            localStorage.setItem(`sort-folder-${key}`, path);
+            if (window.App && window.App.addRecentFolder) {
+                window.App.addRecentFolder(path);
+            }
+        });
 
         // Start session with unified filters including prompts and dimensions
         // (the same arguments the setup-page count posts).
@@ -369,6 +369,15 @@ function restoreFolderInputs() {
         showFolderPathEnd(input);
     });
     updateFolderNames();
+}
+
+// Escape while a folder is typed: the key keeps the folder it had. False when nothing was typed.
+function takeBackFolderTyping(input) {
+    const kept = ManualSortState.folders[input.dataset.key] || '';
+    if (input.value === kept) return false;
+    input.value = kept;
+    showFolderPathEnd(input);
+    return true;
 }
 
 // A long path shows its start (C:/Users/me/AppData/Loc...) in a narrow field,

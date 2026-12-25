@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 from tag_rules import (
     categorize_tag,
+    is_character_name,
     strip_prompt_emphasis,
     get_exclusion_targets,
     BUILTIN_TAG_SETS,
@@ -59,6 +60,7 @@ def _build_character_count_tags() -> Dict[str, Tuple[str, int]]:
 
 
 _CHARACTER_COUNT_TAGS = _build_character_count_tags()
+_BREAST_SIZES = ("large_breasts", "medium_breasts", "small_breasts", "flat_chest")
 
 
 def _normalize_tag_key(tag: Any) -> str:
@@ -578,7 +580,9 @@ class PromptGenerator:
             style: str or None (specific or random)
             artist: str or None (specific or random or none)
             quality_preset: str ("high", "medium", "none")
-            count_tag: str ("1girl", "2girls", etc.)
+            count_tag: str ("1girl", "2girls", etc., or "library": the one the library has more of)
+            action: str or None (specific or random; None adds none)
+            kept_tags: [str] (stand in the prompt already: nothing drawn repeats or contradicts them)
             nsfw: bool (allow NSFW tags)
             include_negative: bool (generate negative prompt too)
             seed: int or None (for reproducible generation)
@@ -608,7 +612,9 @@ class PromptGenerator:
         # different slots (character and count_tag both "1girl" is the default
         # configuration) is emitted once. A repeated token silently re-weights
         # the concept in Stable Diffusion.
-        seen_tags: Set[str] = set()
+        kept_tags = [str(tag).strip() for tag in config.get("kept_tags") or [] if str(tag or "").strip()]
+        seen_tags: Set[str] = {_normalize_tag_key(tag) for tag in kept_tags}
+        active_tag_set.update(kept_tags)
         warnings = []
         all_rules = self.get_all_rules()
 
@@ -626,6 +632,8 @@ class PromptGenerator:
 
         # Step 2: Count/meta tag
         count_tag = config.get("count_tag", "1girl")
+        if count_tag == "library":
+            count_tag = self._usual_count_tag()
         injected_solo = False
         if count_tag:
             self._select_tag(selected_tags, seen_tags, active_tag_set, count_tag, "meta")
@@ -636,13 +644,14 @@ class PromptGenerator:
 
         # Step 3: Character (optional)
         character = config.get("character")
-        if character == "random" and "character" in self._tag_pool:
-            char_tags = self._tag_pool["character"]
-            if char_tags:
-                chosen = self._rng.choice(char_tags)
-                self._select_tag(
+        has_drawn_name = any(is_character_name(tag) for tag in kept_tags)
+        if character == "random":
+            names = [t for t in self._tag_pool.get("character", []) if is_character_name(t["tag"])]
+            if names:
+                chosen = self._rng.choices(names, weights=[t["count"] for t in names], k=1)[0]
+                has_drawn_name = self._select_tag(
                     selected_tags, seen_tags, active_tag_set, chosen["tag"], "character"
-                )
+                ) or has_drawn_name
         elif character and character != "none":
             self._select_tag(selected_tags, seen_tags, active_tag_set, character, "character")
 
@@ -652,12 +661,15 @@ class PromptGenerator:
 
         if outfit == "random" and all_sets:
             nsfw = config.get("nsfw", False)
-            available_sets = all_sets
+            excluded = self._exclusions(active_tag_set, all_rules)
+            available_sets = [s for s in all_sets if not any(
+                member.get("required") and _normalize_tag_key(member["tag"]) in excluded for member in s["tags"]
+            )]
             if not nsfw:
-                available_sets = [s for s in all_sets if s["name"] not in ("Nude", "Lingerie")]
+                available_sets = [s for s in available_sets if s["name"] not in ("Nude", "Lingerie")]
             if available_sets:
                 chosen_set = self._rng.choice(available_sets)
-                self._apply_tag_set(chosen_set, selected_tags, active_tag_set, seen_tags)
+                self._apply_tag_set(chosen_set, selected_tags, active_tag_set, seen_tags, excluded)
         elif outfit and outfit != "none":
             matching_sets = [s for s in all_sets if s["name"] == outfit]
             if matching_sets:
@@ -688,8 +700,10 @@ class PromptGenerator:
 
         # Step 7: Body features (hair, eyes - respecting exclusions)
         body = config.get("body")
-        if body != "none":
-            body_tags = self._pick_body_features(excluded)
+        # Somebody drawn by name brings their own hair and eyes.
+        if body != "none" and not has_drawn_name:
+            not_his = set() if self._has_a_girl(active_tag_set) else set(_BREAST_SIZES)
+            body_tags = self._pick_body_features(excluded | not_his)
             for bt in body_tags:
                 self._select_tag(selected_tags, seen_tags, active_tag_set, bt, "body")
             excluded = self._exclusions(active_tag_set, all_rules)
@@ -701,6 +715,12 @@ class PromptGenerator:
         )
         if expr_tag:
             self._select_tag(selected_tags, seen_tags, active_tag_set, expr_tag, "expression")
+
+        if config.get("action"):
+            action_tag = self._pick_from_category("action", config["action"], excluded)
+            if action_tag:
+                self._select_tag(selected_tags, seen_tags, active_tag_set, action_tag, "action")
+                excluded = self._exclusions(active_tag_set, all_rules)
 
         # Step 9: Background
         background = config.get("background")
@@ -725,7 +745,7 @@ class PromptGenerator:
         # character, in which case the `solo` added in step 2 was the
         # generator's own contribution and must not contradict the user.
         if injected_solo and implies_multiple_characters(
-            entry["tag"] for entry in selected_tags
+            [*kept_tags, *(entry["tag"] for entry in selected_tags)]
         ):
             self._drop_injected_solo(selected_tags, active_tag_set, seen_tags)
 
@@ -822,14 +842,20 @@ class PromptGenerator:
             "suggestions": suggestions,
         }
 
+    def _usual_count_tag(self) -> str:
+        """One girl or one boy, whichever the library has more of."""
+        counts = {t["tag"]: t["count"] for t in self._tag_pool.get("character", [])}
+        return "1boy" if counts.get("1boy", 0) > counts.get("1girl", 0) else "1girl"
+
     def _apply_tag_set(
         self,
         tag_set: dict,
         selected_tags: list,
         active_set: set,
         seen_tags: Optional[Set[str]] = None,
+        excluded: Iterable[str] = (),
     ):
-        """Apply a tag set, adding required tags and randomly selecting optional ones.
+        """Apply a tag set, adding required tags and randomly selecting optional ones that nothing excludes.
 
         ``self._rng.random()`` is drawn for every optional member whether or not
         the tag is a duplicate, so deduplication cannot shift the seeded
@@ -842,7 +868,7 @@ class PromptGenerator:
             weight = member.get("weight", 1.0)
             required = member.get("required", False)
 
-            if required or self._rng.random() < weight:
+            if (required or self._rng.random() < weight) and _normalize_tag_key(tag) not in excluded:
                 self._select_tag(selected_tags, seen_tags, active_set, tag, "outfit")
 
     def _pick_from_category(
@@ -885,6 +911,13 @@ class PromptGenerator:
 
         return None
 
+    @staticmethod
+    def _has_a_girl(active_tag_set: Set[str]) -> bool:
+        """False only when the prompt says that there are boys and no girls in it."""
+        counts = map(_CHARACTER_COUNT_TAGS.get, map(_normalize_tag_key, active_tag_set))
+        sexes = {sex for sex, _count in filter(None, counts)}
+        return sexes != {"boys"}
+
     def _pick_body_features(self, excluded: Set[str]) -> List[str]:
         """Pick random body features (hair color, eye color, etc.)."""
         features = []
@@ -914,8 +947,7 @@ class PromptGenerator:
 
         # Maybe add breast size (50% chance, only for female characters)
         if self._rng.random() < 0.3:
-            sizes = ["large_breasts", "medium_breasts", "small_breasts", "flat_chest"]
-            available_sizes = [s for s in sizes if s not in excluded]
+            available_sizes = [s for s in _BREAST_SIZES if s not in excluded]
             if available_sizes:
                 features.append(self._rng.choice(available_sizes))
 

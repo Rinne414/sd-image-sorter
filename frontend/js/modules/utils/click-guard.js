@@ -12,20 +12,21 @@
  *
  * A double click on a button that closes its window or menu is one press too:
  * the second click would land on what lay behind it (a double click on "Yes,
- * proceed" opened the picture under the question).
+ * proceed" opened the picture under the question). The same for a button that
+ * leads to another page.
  */
 (function () {
-    const OVERLAY = '.modal, [role="dialog"], [role="menu"]';
-    let pressedIn = null; // the window or menu the first click of a row of clicks was in
+    const PLACE = '.modal, [role="dialog"], [role="menu"], .view';
+    let pressedIn = null; // the window, menu or page the first click of a row of clicks was in
 
-    const isGone = (overlay) => !overlay.isConnected
-        || (overlay.classList.contains('modal') && !overlay.classList.contains('visible'))
-        || overlay.getClientRects().length === 0;
+    const isGone = (place) => !place.isConnected
+        || (place.classList.contains('modal') && !place.classList.contains('visible'))
+        || place.getClientRects().length === 0;
 
     function dropWhatFallsThrough(event) {
         // `detail` counts the clicks of a row; a click by keyboard or script has 0.
         if (event.type === 'click' && event.detail <= 1) {
-            pressedIn = event.target.closest?.(OVERLAY) || null;
+            pressedIn = event.target.closest?.(PLACE) || null;
             return;
         }
         if (!pressedIn || pressedIn.contains(event.target) || !isGone(pressedIn)) return;

@@ -161,7 +161,7 @@ function updateCullProgress(result) {
     const fill = $('#cull-progress-fill');
     if (fill) fill.style.width = total ? `${Math.min(100, (index / total) * 100)}%` : '0%';
     const text = $('#cull-progress-text');
-    if (text) text.textContent = `${Math.min(index + 1, total)} / ${total}`;
+    if (text) text.textContent = `${Math.min(index + 1, total).toLocaleString()} / ${total.toLocaleString()}`;
     // Write only the count spans: the sibling glyph and screen-reader word are
     // the non-colour keep/reject distinction and must survive every update.
     const keepTally = $('#cull-tally-keep-count');

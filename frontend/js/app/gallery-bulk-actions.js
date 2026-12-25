@@ -502,9 +502,11 @@ async function moveOrCopyGalleryImages(imageIds, operation = 'move', options = {
 
             if (finalProgress?.status === 'cancelled') {
                 showToast(
-                    I18n.format(appT('selection.moveCopyCancelled', '{operation} cancelled after {count} images.'), {
+                    I18n.format(appT('selection.moveCopyCancelled', '{operation} stopped after {count} of {total} images. Not done: {rest}.'), {
                         operation: operationLabel,
                         count: successes.length,
+                        total: Number(finalProgress.total || 0),
+                        rest: Math.max(0, Number(finalProgress.total || 0) - successes.length),
                     }),
                     'info',
                     moveUndoToastOptions(finalProgress)

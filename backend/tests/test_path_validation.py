@@ -144,6 +144,13 @@ class TestValidateFolderPath:
         assert is_valid is True
         assert error is None
 
+    @pytest.mark.parametrize("path", ["abc", "sorted/girls", "./out"])
+    def test_half_a_path_is_never_a_place_to_save(self, path):
+        """It would be made inside the program's own folder."""
+        is_valid, error = validate_folder_path(path, allow_create=True)
+        assert is_valid is False
+        assert "full folder path" in error
+
     def test_moderately_deep_path_is_allowed(self, tmp_path: Path):
         """Valid nested paths below the configured depth should still pass."""
         base_depth = len(tmp_path.parts)
@@ -563,3 +570,18 @@ class TestSQLInjectionInPaths:
 
         # The important thing is it doesn't crash
         assert isinstance(sanitized, str)
+
+
+def test_a_scrambled_picture_is_not_written_beside_the_program(tmp_path: Path, monkeypatch):
+    """"out.png" or "folder/out.png" without a drive would land in the program's own folder."""
+    from fastapi import HTTPException
+
+    from routers.obfuscation import _validate_output_path
+
+    monkeypatch.chdir(tmp_path)
+    for half in ("out.png", "folder/out.png"):
+        with pytest.raises(HTTPException) as refused:
+            _validate_output_path(half)
+        assert refused.value.status_code == 400
+    assert list(tmp_path.iterdir()) == []
+    assert _validate_output_path(str(tmp_path / "out.png")) == str(tmp_path / "out.png")

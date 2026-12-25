@@ -175,3 +175,31 @@ test('a stopped program is said in words, wherever its answer was missed', async
   await expect(page.locator('#server-gone-banner')).toBeVisible()
   expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/failed to fetch|networkerror/i)
 })
+
+test('a picture whose file is on its way shows a plain tile, and comes by itself', async ({ page }) => {
+  await page.clock.install()
+  const missing = { 5202: true, 5203: true }
+  await gallery(page)
+  // Registered after the pictures of the page, so it answers first.
+  await page.route(/\/api\/image-thumbnail\/520[23]/, async (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split('/').pop()) as 5202 | 5203
+    if (missing[id]) await route.fulfill({ status: 404, json: { detail: 'Image file not found on disk' } })
+    else await route.fallback()
+  })
+  await page.reload()
+  const picture = (id: number) => page.locator(`#gallery-grid .gallery-item[data-id="${id}"] img`)
+  const words = async (id: number) => decodeURIComponent((await picture(id).getAttribute('src')) ?? '')
+  await expect(picture(5202)).toHaveAttribute('src', /^data:image\/svg/)
+  await expect(picture(5203)).toHaveAttribute('src', /^data:image\/svg/)
+  expect(await words(5202)).not.toContain('<text')
+
+  // The move of this one is over; the other file is really gone.
+  missing[5202] = false
+  await page.clock.fastForward(2500)
+  await expect(picture(5202)).toHaveAttribute('src', /image-thumbnail\/5202/)
+  await expect.poll(async () => {
+    await page.clock.fastForward(31_000)
+    return words(5203)
+  }).toContain('No preview')
+  await expect(picture(5202)).toHaveAttribute('src', /image-thumbnail\/5202/)
+})

@@ -60,6 +60,14 @@ async function open(page: Page) {
 const row = (page: Page, id: number) => page.locator(`#collections-list .collection-row[data-id="${id}"]`)
 
 /** A row's buttons show on hover (or keyboard focus), as a person reaches them. */
+/** Only this spec's pictures: other specs leave newer ones in the shared test library. */
+async function onlyMine(page: Page) {
+  await page.locator('#gallery-search-input').fill('nestcoltoken')
+  await page.locator('#gallery-search-input').press('Enter')
+  await expect(page.locator(`#gallery-grid .gallery-item[aria-label^="${PREFIX}00.png"]`)).toBeVisible()
+  await settled(page)
+}
+
 async function openMore(page: Page, id: number) {
   await row(page, id).hover()
   await row(page, id).locator('[data-action="more"]').click()
@@ -169,6 +177,7 @@ test('Move to... offers only places the collection may go, and moves it', async 
 
 test('one Esc closes the "Add to collection" menu, the next one closes the picture', async ({ page }) => {
   await open(page)
+  await onlyMine(page)
   await page.locator(`#gallery-grid .gallery-item[aria-label^="${PREFIX}01.png"]`).click()
   const large = page.locator('#image-modal')
   await expect(large).toHaveClass(/visible/)
@@ -189,11 +198,7 @@ test('dragging pictures onto a collection adds them; a picked picture brings eve
   const target = await make(page, 'Drop')
   await open(page)
   const card = (n: number) => page.locator(`#gallery-grid .gallery-item[aria-label^="${PREFIX}0${n}.png"]`)
-  // Only this spec's pictures: other specs leave newer ones in the shared test library.
-  await page.locator('#gallery-search-input').fill('nestcoltoken')
-  await page.locator('#gallery-search-input').press('Enter')
-  await expect(card(0)).toBeVisible()
-  await settled(page)
+  await onlyMine(page)
 
   await drag(page, card(0), () => row(page, target))
   await expect(page.locator('.toast').filter({ hasText: `to ${NAME}Drop` }).last()).toContainText(/Added 1 images? to/)
@@ -207,6 +212,10 @@ test('dragging pictures onto a collection adds them; a picked picture brings eve
   await drag(page, card(1), () => row(page, target))
   await expect.poll(async () => (await collections(page)).find((r) => r.id === target)?.item_count).toBe(3)
   await expect(row(page, target).locator('.collection-row-count')).toHaveText('3')
+  // The way back takes out what this drop put in, not what was there before.
+  await page.locator('.toast').filter({ hasText: `Added 2 images to ${NAME}Drop` }).locator('.toast-action-btn').click()
+  await expect(page.locator('.toast').filter({ hasText: `Taken out of ${NAME}Drop again: 2.` })).toBeVisible()
+  await expect(row(page, target).locator('.collection-row-count')).toHaveText('1')
 })
 
 test('a dragged stack carries its whole run unless the stack itself is picked', async ({ page }) => {

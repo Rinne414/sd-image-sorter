@@ -1202,7 +1202,7 @@ List the image ids that are members of the collection.
 Set collection membership for one image. Body carries `image_id` and a `member` flag (add when true, remove when false). Uses the reference model — no image files are copied. Returns `{ "member": bool }`.
 
 #### POST /api/collections/{collection_id}/items/bulk
-Set collection membership for many images in one call. Body carries either `image_ids` (explicit list) or `selection_token` (a token from `POST /api/images/selection-token` covering a filtered scope), plus a `member` flag. Favorites membership is diverted to the path-anchored favorites store. Returns `{ "success": bool, "added": int, "removed": int, "requested": int }`.
+Set collection membership for many images in one call. Body carries either `image_ids` (explicit list) or `selection_token` (a token from `POST /api/images/selection-token` covering a filtered scope), plus a `member` flag. Favorites membership is diverted to the path-anchored favorites store. Returns `{ "success": bool, "added": int, "added_ids": [int], "removed": int, "requested": int }`; `added` counts every picture written, `added_ids` only the ones that were not in the collection before (what an undo takes out again).
 
 #### POST /api/collections/pinned
 Store pictures as a hidden "show only these" set. JSON body `{"image_ids": [..], "purpose": "view"}` (at least one id, no upper limit; `purpose` is `view`, the default, or `token`). Returns `{"collection_id": 12, "count": 80}`; `count` is how many of the ids exist in the active library (duplicates, unknown ids and other libraries' pictures are left out). The set is an ordinary collection row with a `~pin-` slug: it is not listed by `GET /api/collections`, and the Gallery opens it with the existing `collection_id` filter, so listing, counting, selection tokens, bulk actions, Auto-Separate and Manual Sort all see exactly those pictures with no second filter. Hidden sets are not collections: `PATCH`, `DELETE`, `GET .../images` and `POST .../items[/bulk]` on `/api/collections/{id}` answer 404 for them, and `GET /api/collections` does not list them. A `view` set (`~pin-`) is what the Gallery opens; only the newest 8 per library are kept. A `token` set (`~tok-`) stands behind a selection token handed to another tool that pages through it lazily (Censor), so views never prune it; it is dropped 30 days after it was made.
@@ -1859,7 +1859,7 @@ Generate one or more prompts.
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `character` | string | null | Character tag |
+| `character` | string | null | Character tag; `random` draws a name the library has, the common ones more often (a drawn name gets no random hair and eyes) |
 | `outfit` | string | null | Outfit category or tag |
 | `pose` | string | null | Pose category or tag |
 | `expression` | string | null | Expression category or tag |
@@ -1868,8 +1868,10 @@ Generate one or more prompts.
 | `style` | string | null | Art style |
 | `artist` | string | null | Artist style |
 | `body` | string | null | Body features |
+| `action` | string | null | Action tag; `random` draws one, null adds none |
+| `kept_tags` | array | [] | Tags that already stand in the prompt: nothing drawn repeats or contradicts them, and they are not in the answer |
 | `quality_preset` | string | "high" | Quality level (high/medium/low/none) |
-| `count_tag` | string | "1girl" | Character count tag |
+| `count_tag` | string | "1girl" | Character count tag; `library` takes `1girl` or `1boy`, whichever the library has more of |
 | `nsfw` | bool | false | Include NSFW tags |
 | `include_negative` | bool | true | Generate negative prompt |
 | `seed` | int | null | Random seed for reproducibility |
