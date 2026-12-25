@@ -86,6 +86,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **随机提示词不再互相矛盾**：以前“随机”是从每一类里零散抽标签，一条提示词里会同时出现几种发色、好几个角色名和两套衣服。现在会抽图库里真有的角色、一整套衣服和一个姿势；锁定的内容会保留，和它矛盾的不会出现。
 - **A picture whose file is on its way comes by itself**: when a file was just being moved, its thumbnail said "Not found" until the page was reloaded. It is asked for again a few times now, and only then the card says that there is no preview.
   - **刚移动的图片，缩略图会自己出来**：以前文件正在移动时，缩略图会写“找不到”，要重新载入才会好。现在会自动再试几次，还是没有才写“没有预览图”。
+- **A deleted collection can be brought back**: deleting one could not be undone. The message has an Undo button now, and the collection comes back with its pictures, their order, its place and the collections that were inside it, so the question before deleting is gone.
+  - **删掉的合集可以恢复**：以前删了合集就找不回来。现在提示上有“撤销”，图片、顺序、位置和里面的合集都会原样回来，所以删除前也不再多问一次。
+- **A collection on show takes in what was added elsewhere**: with a collection open in the Gallery, pictures added to it from another page were missing until the page was opened anew.
+  - **在别的页面加进合集的图，回来就看得到**：图库正开着某个合集时，从别的页面加进去的图以前要重新打开才会出现。
 - **Undo after adding to a collection**: the message has an Undo button that takes out exactly the pictures that were new in it, and says so when all of them were there before.
   - **加进合集后可以撤销**：提示上多了“撤销”，只会拿掉这次新加的图；如果本来就都在里面，也会直接说明。
 - **A stopped move says what is left**: "cancelled" did not say how many pictures had moved and how many had not. Both numbers stand there now, with Undo for what did go through.
@@ -126,6 +130,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **打标窗口的字更好懂**：“chunk”“CUDA 就绪”这类词改成大白话（“每次 8 张”“显卡加速可用”）。
 - **The color chart belongs to the picture you see**: going on to the next picture, the chart was often still drawn from the one before.
   - **颜色分布就是眼前这张图的**：翻到下一张时，画出来的常常还是上一张的颜色分布。
+- **Tags stand in the right group**: "restaurant", "rice paddy" and "transparent umbrella" were taken for styles and "sweater" for a facial expression, because parts of their names say so. The most used tags were read through one by one, so the groups of the prompt pages, tag lists sorted by kind and random prompts are right: a random background is a place, not a beer, and a dress comes without a shirt and shorts.
+  - **标签归到对的分类**：“餐厅”“稻田”“透明雨伞”以前被当成画风，“毛衣”被当成表情，因为英文名字里刚好有那几个字母。最常用的标签逐个看过了，提示词页的分类、按种类排的标签和随机提示词都跟着对了：随机的背景是一个地方，不会是一杯啤酒；抽到连衣裙，就不会再配衬衫和短裤。
+- **A search that stands for a minute keeps its filters**: after more than a minute the filters that the words of a search had made (like tag:cat_ears) were forgotten by the search for the closest pictures and shown as filters of their own.
+  - **搜索放久了，条件不会丢**：同一个搜索放着超过一分钟，由搜索词变成的条件（例如 tag:cat_ears）在找最接近的图片时会被忘掉，还会显示成另外加的条件。
+- **The numbers beside prompt words are right**: the filter window said far more pictures than a word then showed, and words after a line break, with NovelAI weights like 1.2::cat:: or in escaped brackets were not found at all. The number, the pictures and "leave out" now read a prompt in the same way.
+  - **提示词旁边的数字准了**：筛选窗口里写的张数以前比点下去看到的多很多；换行后面的词、带 NovelAI 权重的词（例如 1.2::cat::）和有反斜杠括号的词根本找不到。现在数字、图片和“排除”读提示词的方法完全一样。
+- **A changed picture shows its new state at once**: after editing the info in a picture file, the Reader could go on showing the old prompt for days, because the browser had kept the old file.
+  - **改过的图片马上就是新的样子**：改了图片文件里的信息后，看图页以前可能好几天都还显示旧提示词，因为浏览器留着旧文件。
+- **Scrambling is honest about passwords**: the "Big Tomato" way takes four digits and ignored everything else without a word, so a picture with the password "hello" could be restored by anyone. The page says it while you type. And a picture restored with a wrong password was called "restored" while it was still scrambled; it now says that it still looks scrambled.
+  - **打乱图片时，密码有没有用会写清楚**：“大番茄”的密码只认四位数字，别的字符以前会被直接忽略，也不会说：密码填“hello”，谁都能还原。现在打字时就会提醒。密码填错还原出来仍是乱的，以前也写“已还原”，现在会写看起来还是乱的。
+- **Cancel means cancel when importing tags**: the tags were read in even when Cancel or Esc was pressed. It is one question now, with Import and Cancel, and says how many pictures the file holds.
+  - **导入标签时，取消就是取消**：以前按“取消”或 Esc 也照样导入。现在是一个窗口，写明文件里有几张图，按钮是“导入”和“取消”。
+- **Buttons of a question say what they do**: "Delete", "Import" or "Remove" instead of "Yes, proceed".
+  - **确认窗口的按钮写明会做什么**：写“删除”“导入”“移除”，不再一律是“确认执行”。
+- **What a filter leaves out is named**: the summary said "2 excluded". It names them now, like "umbrella, -rain".
+  - **排除了什么会写出来**：摘要以前只写“已排除 2 个”，现在直接写出来，例如“雨伞，-雨”。
+- **Random prompts know what can be seen**: a picture from behind gets no eye colour or smile, and a monochrome one no hair colour.
+  - **随机提示词会顾到看得见什么**：从背后看的画面不会再抽到眼睛颜色或微笑，黑白画面不会抽到发色。
+- **The favorites change their name with the language** in the list of Manual Sort's collections; they kept the old one until a reload.
+  - **换语言后，手动排序里“收藏”的名字也会跟着换**，以前要重新载入才会变。
 - **A comma between Chinese words in the search**: “绿发, 黄眼” took the comma for a part of the first word and found nothing; every word of such a list is read as its tag now, and each can be taken out alone. Beside a tag typed as tag:NAME the closest pictures are only looked for among the pictures with that tag.
   - **搜索里用逗号隔开的中文词**：“绿发, 黄眼”会把逗号当成第一个词的一部分，结果一张也找不到；现在每个词都会认成标签，也可以单独去掉其中一个。写了 tag:名称 时，“最接近的图片”也只在有这个标签的图里找。
 - **The buttons that decide are in sight again**: on laptop screens the Keep / Skip / Reject buttons of Organize lay below the window's edge, and those of the A/B Showdown under the list of differences. The picture leaves room for them now, and the A/B buttons stand right under the pictures.
