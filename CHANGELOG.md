@@ -86,6 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **移动文件后收藏还在**：收藏以前记的是文件的位置，移动、分类、改名，或改了文件夹的名字，爱心就会不声不响地消失。现在会跟着文件走。
 - **The desktop window asks before unsaved work is lost**: Quit, or ten minutes in the tray, closed the page without a word, and a cover that was painted but not saved was gone. Quit asks now, and a window in the tray keeps such a page open.
   - **桌面窗口关掉前会先问**：点“退出”，或收在托盘十分钟后，页面会直接关掉，画好还没保存的打码就没了。现在退出前会问一句；收在托盘时，有没保存的内容就不关。
+- **A move that breaks off can be undone from its message**: when moving or copying pictures stopped with an error halfway, the message only said that it failed; the files already moved could be put back only through "Recent moves and copies". The message has an Undo button now.
+  - **移动到一半出错也能直接撤销**：移动或复制中途出错时，以前只提示失败，已经移走的文件要到“最近的移动和复制”里才能放回。现在这条提示上就有“撤销”。
 - **Undoing a move says how far it is**: undoing a thousand files takes a minute, with nothing but a grey button to look at. The button and the bar count along now. After a reload in the middle the program said that the files had been moved; it follows the undo to its end now.
   - **撤销移动时看得到进度**：撤销一千个文件要一分钟左右，以前只有一个灰掉的按钮。现在按钮和进度条都会显示做到第几个。撤销到一半重新载入页面时，以前会说成“已移动”，现在会接着显示撤销，直到做完。
 - **The check of a training set finds nearly equal pictures without being asked**: the box for it was off, and the result said only that the check was done. It is on now, and the result says how many were found of each kind, or that this was not looked for. A second check is quicker, because the pictures are read once.

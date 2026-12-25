@@ -445,7 +445,8 @@ async function moveOrCopyGalleryImages(imageIds, operation = 'move', options = {
                     (finalProgress.message_key ? '' : finalProgress.message) || I18n.format(appT('selection.moveCopyFailed', 'Failed to {operation} selected images'), {
                         operation: operationLabel.toLowerCase(),
                     }),
-                    'error'
+                    'error',
+                    moveUndoToastOptions(finalProgress)
                 );
                 // Files moved before the failure are gone from their source —
                 // reload so the gallery doesn't keep showing stale rows.
