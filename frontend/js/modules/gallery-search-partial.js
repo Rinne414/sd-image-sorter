@@ -24,7 +24,7 @@
         checkpoints: 'checkpoints',
         excludeCheckpoints: 'checkpoints',
     };
-    // The library changes with every import; an answer is trusted this long.
+    // The library changes with every import: a new search asks again after this long.
     const KNOWN_FOR_MS = 60000;
 
     const known = new Map();
@@ -45,13 +45,13 @@
             .filter((name) => typeof name === 'string' && name);
     }
 
-    /** The names a typed value stands for: itself, or every library name containing it. */
+    /** The names a typed value stands for, as last answered: itself, or every library name containing it. */
     function expand(field, values) {
         const kind = FIELD_KIND[field];
         if (!kind) return values || [];
         const out = [];
         (values || []).forEach((value) => {
-            const entry = fresh(kind, value);
+            const entry = known.get(cacheKey(kind, value));
             (entry ? entry.names : [value]).forEach((name) => {
                 if (!out.includes(name)) out.push(name);
             });

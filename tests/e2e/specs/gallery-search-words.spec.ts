@@ -61,6 +61,25 @@ test('a tag typed by its Chinese name is that tag, also when it must not be ther
   await expect.poll(() => gallery.queries().at(-1)?.get('tags')).toBe('cat_ears,没有的')
 })
 
+test('a search that stands for minutes still knows which filters its words made', async ({ page }) => {
+  await mockGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const input = page.locator('#gallery-search-input')
+  await input.fill('猫耳 tag:黄眼')
+  await input.press('Enter')
+  await expect.poll(() => page.evaluate(() => (window as any).App.AppState.filters.tags)).toEqual(expect.arrayContaining(['cat_ears', 'yellow_eyes']))
+  const asWords = () => page.evaluate(() => {
+    const asked = (window as any).GalleryToolbar.wordsAndOtherFilters()
+    return { words: asked?.words, tags: asked?.filters.tags }
+  })
+  expect(await asWords()).toEqual({ words: '猫耳', tags: ['yellow_eyes'] })
+  // The table is asked again for a new search only; what stands on the page was read long ago.
+  await page.clock.setFixedTime(Date.now() + 5 * 60 * 1000)
+  expect(await asWords()).toEqual({ words: '猫耳', tags: ['yellow_eyes'] })
+})
+
 test('while the words are still being looked up, the page says that it is searching', async ({ page }) => {
   await mockGallery(page)
   let answer = () => {}

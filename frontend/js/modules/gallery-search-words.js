@@ -21,7 +21,7 @@
     // Hiragana, katakana and CJK ideographs: the scripts the name table is written in.
     const NAME_SCRIPT = /[぀-ヿ㐀-䶿一-鿿豈-﫿]/;
     const BETWEEN = /[,，、;；]+/;
-    // The library changes with every tagging run; an answer is trusted this long.
+    // The library changes with every tagging run: a new search asks again after this long.
     const KNOWN_FOR_MS = 60000;
 
     const known = new Map();
@@ -55,15 +55,15 @@
     /** `tag:伞` and `-tag:伞`: the tag of that name, if the library has it. */
     function asTag(value) {
         const names = namesIn(value);
-        const entry = names.length === 1 && NAME_SCRIPT.test(names[0]) ? fresh(names[0]) : null;
+        const entry = names.length === 1 && NAME_SCRIPT.test(names[0]) ? known.get(names[0]) : null;
         return entry?.tag && entry.pictures > 0 ? entry.tag : value;
     }
 
     /** One typed piece as [{ tag, name }] and [text]: the words that are tags here, and what is still looked for as text. */
     function readPiece(piece) {
         const names = namesIn(piece);
-        if (!names.some((name) => NAME_SCRIPT.test(name) && fresh(name)?.tag)) return { tags: [], texts: [piece] };
-        const read = names.map((name) => ({ name, entry: NAME_SCRIPT.test(name) ? fresh(name) : null }));
+        if (!names.some((name) => NAME_SCRIPT.test(name) && known.get(name)?.tag)) return { tags: [], texts: [piece] };
+        const read = names.map((name) => ({ name, entry: NAME_SCRIPT.test(name) ? known.get(name) : null }));
         const isTag = ({ entry }) => Boolean(entry?.tag) && entry.pictures > 0;
         const rest = read.filter((one) => !isTag(one));
         return {
@@ -102,10 +102,12 @@
 
     /**
      * The parsed query with its known words read as tags. Returns the same
-     * object when nothing is known, a changed copy otherwise.
+     * object when nothing is known, a changed copy otherwise. The last answer
+     * counts here however old it is: the filters of a search that stands hold
+     * what its words were read as, and must still be recognised as theirs.
      */
     function apply(parsed) {
-        const words = candidateWords(parsed).filter((word) => fresh(word)?.tag);
+        const words = candidateWords(parsed).filter((word) => known.get(word)?.tag);
         if (!words.length) return parsed;
         const tags = [...new Set((parsed.tags || []).map(asTag))];
         const excludeTags = [...new Set((parsed.excludeTags || []).map(asTag))];
