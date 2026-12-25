@@ -317,6 +317,22 @@ def test_a_colour_by_itself_finds_everything_in_that_colour(library):
     ]
 
 
+def test_a_colour_in_chinese_is_no_fruit_and_nobody_s_name(library, picture):
+    dress = picture("dress", "orange_dress")
+    fruit = picture("fruit", "orange_(fruit)")
+    everything = [*library.values(), dress, fruit]
+    result = closest_search.rank("橙色", everything)
+
+    assert result.ids == [dress]
+    assert result.words[0].tags == ["orange_dress"]
+    assert fruit in closest_search.rank("orange", everything).ids
+
+
+def test_yellow_is_not_read_as_blonde_hair():
+    assert word_meanings.english("yellow") == {}
+    assert "blonde_hair" in word_meanings.english("yellow hair")
+
+
 def test_a_part_of_the_body_is_looked_for_by_its_english_word(library, picture):
     hands = picture("hands", "hand_on_own_hip")
     written = picture("written", prompt="open hands")

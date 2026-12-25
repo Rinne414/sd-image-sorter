@@ -381,8 +381,12 @@ def _read_cjk(library: _Library, word: TypedWord) -> _Meant:
     in_english = word_meanings.in_english(word.compared)
     if in_english:
         read = [_read_latin(library, one) for one in in_english]
-        tags, prompts, *_ = zip(*read)
-        return _Meant(_surest(*tags), _surest(said, *prompts))
+        tags = [
+            # 橙色 is a colour: no orange_(fruit), and nobody whose name is Red.
+            {tag: sure for tag, sure in one.tags.items() if "_(" not in tag}
+            for one in read
+        ]
+        return _Meant(_surest(*tags), _surest(said, *(one.said for one in read)))
     meant = word_meanings.exact(word.compared, word.has_company)
     known = bool(meant)
     said = _surest(said, _said_in_english(library, meant))

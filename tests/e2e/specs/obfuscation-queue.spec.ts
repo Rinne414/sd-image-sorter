@@ -190,6 +190,30 @@ test('an emptied queue offers no download', async ({ page }) => {
   await expect(bar).toHaveCSS('display', 'none')
 })
 
+test('a picture scrambled twice and restored once still looks scrambled', async ({ page }) => {
+  await openApp(page)
+  const says = await page.evaluate(async () => {
+    const engine = (window as any).ObfuscateEngine
+    const canvas = document.createElement('canvas')
+    canvas.width = 320
+    canvas.height = 240
+    const ctx = canvas.getContext('2d')!
+    const colours = ctx.createLinearGradient(0, 0, 320, 240)
+    for (let n = 0; n <= 8; n += 1) colours.addColorStop(n / 8, `hsl(${n * 70}, 60%, ${20 + (n % 4) * 20}%)`)
+    ctx.fillStyle = colours
+    ctx.fillRect(0, 0, 320, 240)
+    const picture: Blob = await new Promise((resolve) => canvas.toBlob((blob) => resolve(blob!), 'image/png'))
+    // The last two digits make the picture 3 pixels wider and 4 higher.
+    const once = await engine.encode(picture, '1234', {})
+    const twice = await engine.encode(once.blob, '', {})
+    const halfway = await engine.decode(twice.blob, '', {})
+    const whole = await engine.decode(halfway.blob, '1234', {})
+    return { width: once.width, halfway: halfway.isStillScrambled, whole: whole.isStillScrambled }
+  })
+
+  expect(says).toEqual({ width: 323, halfway: true, whole: false })
+})
+
 test('a restored picture of grain, dots or hatching is not taken for a scrambled one', async ({ page }) => {
   await openApp(page)
   const says = await page.evaluate(() => {

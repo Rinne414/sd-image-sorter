@@ -245,13 +245,36 @@
     const TOO_SMALL_TO_TELL = 64;
     const ALMOST_FLAT = 0.5;
 
+    const MOST_PADDING = 9;
+
+    /** How many of the last lines are copies of the one before: what the padding of a password looks like. */
+    function copiedLines(lines, length, colourAt) {
+        const isCopy = (line) => {
+            let differ = 0;
+            for (let at = 0; at < length; at += 1) differ += Math.abs(colourAt(line, at) - colourAt(line - 1, at));
+            return differ < length;
+        };
+        let copies = 0;
+        while (copies < MOST_PADDING && isCopy(lines - 1 - copies)) copies += 1;
+        return copies;
+    }
+
+    function isStillScrambled(result) {
+        const { data, width, height } = result;
+        if (Math.min(width, height) < TOO_SMALL_TO_TELL) return false;
+        if (isRoughAcrossTheCurve(result)) return true;
+        // Scrambled twice and restored once: the first curve was that of the picture without its padding.
+        const columns = copiedLines(width, height, (x, y) => data[(x + y * width) * 4 + 1]);
+        const rows = copiedLines(height, width, (y, x) => data[(x + y * width) * 4 + 1]);
+        return Boolean(columns || rows) && isRoughAcrossTheCurve(cropPadding(data, width, height, columns, rows));
+    }
+
     /**
      * Scrambling carries the pixels along a curve, so each still stands beside the ones before and after it there:
      * a scrambled picture is as smooth as ever along the curve and rough across it. In a restored one neighbours
      * differ as much one way as the other, whatever the picture shows.
      */
-    function isStillScrambled({ data, width, height }) {
-        if (Math.min(width, height) < TOO_SMALL_TO_TELL) return false;
+    function isRoughAcrossTheCurve({ data, width, height }) {
         const { oldPos } = pixelPositions(width, height);
         const row = width * 4;
         const total = width * height;
