@@ -204,16 +204,6 @@
     display: none;
 }
 
-.vlm-preset-status .btn-link {
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    font-weight: 600;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
 .export-preview-header {
     display: grid;
     /* Title, help, Refresh and Open Editor on one line; Open Editor used to

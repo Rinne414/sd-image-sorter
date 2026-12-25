@@ -79,3 +79,37 @@ test('the line of folders goes when a condition changes and the pictures have no
   await expect(says).toBeHidden()
   await expect(page.locator('#autosep-split-by-help')).toBeVisible()
 })
+
+test('many folders: every one of them can be read, on the page and in the question', async ({ page }) => {
+  const folders = Array.from({ length: 20 }, (_, index) => ({ folder: `model-${index + 1}`, count: 40 - index }))
+  await page.route('**/api/batch-move/folders', (route) => route.fulfill({ json: { folders } }))
+  await openWordLibrary(page, library!, 'en')
+  await page.evaluate(() => {
+    const w = window as any
+    w.App.switchView('sorting')
+    w._switchSortingSub('autosep')
+    w.setAutoSepFilters({ ...w.FilterStore.createDefaultFilterState(), tags: ['1girl'] })
+    w.updateAutoSepPreview()
+  })
+  await expect(page.locator('#autosep-preview .stat-number')).toHaveText('12')
+  await page.locator('#autosep-split-by').selectOption('checkpoint')
+  const says = page.locator('#autosep-split-result')
+  await expect(says).toHaveText('20 folders: model-1 (40), model-2 (39), model-3 (38), model-4 (37) and 16 more')
+
+  await says.getByRole('button', { name: 'and 16 more' }).click()
+  await expect(says).toContainText('model-20 (21)')
+  await expect(says.getByRole('button', { name: 'Show fewer' })).toBeFocused()
+  await says.getByRole('button', { name: 'Show fewer' }).click()
+  await expect(says).not.toContainText('model-20')
+
+  await page.locator('#autosep-destination').fill('L:\\nowhere\\sorted')
+  await page.locator('#btn-execute-autosep').click()
+  // The conditions, then all twenty; the buttons of the question stay on the screen.
+  const rows = page.locator('#confirm-list li')
+  await expect(rows).toHaveCount(21)
+  await rows.last().scrollIntoViewIfNeeded()
+  await expect(rows.last()).toBeInViewport()
+  await expect(rows.last()).toHaveText(/^model-20\s*21 pictures$/)
+  await expect(page.locator('#btn-confirm-ok')).toBeInViewport()
+  await page.locator('#btn-confirm-cancel').click()
+})

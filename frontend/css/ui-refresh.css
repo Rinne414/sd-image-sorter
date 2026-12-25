@@ -13434,7 +13434,9 @@ html .nav-bar.nav-measuring * {
     list-style: none;
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
-    overflow: hidden;
+    /* A long list scrolls by itself: the buttons of the question stay in sight. */
+    max-height: calc(40 * var(--ui-vh));
+    overflow: hidden auto;
 }
 
 .confirm-list[hidden],

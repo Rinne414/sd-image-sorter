@@ -965,6 +965,17 @@ a:hover,
     color: var(--blue-hover);
 }
 
+/* A press inside a sentence. */
+button.btn-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 /* --- Gen tabs / segment controls ----------------------------------------- */
 
 .gen-tab[aria-selected="true"],

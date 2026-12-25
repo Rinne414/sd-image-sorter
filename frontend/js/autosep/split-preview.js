@@ -10,13 +10,15 @@
     'use strict';
 
     const LINE_SHOWS = 4;
-    const ROWS_SHOWN = 8;
     const byId = (id) => document.getElementById(id);
     const say = (key, fallback, params) => window.I18n.format(window.appT(key, fallback), params);
     const splitNow = () => byId('autosep-split-by').value || null;
 
     /** The answer for one set of conditions and one kind of split; asked once until the pictures are read again. */
     let asked = { key: '', answer: null };
+
+    /** The line names every folder, not only the fullest ones. */
+    let isUnfolded = false;
 
     /** [{ folder, count }], the fullest first; null without a split or without an answer. */
     function folders() {
@@ -52,12 +54,25 @@
         const named = ({ folder, count }) => say('autosep.splitOne', '{folder} ({n})', { folder, n: count.toLocaleString() });
         const between = window.appT('autosep.splitBetween', ', ');
         const rest = found.length - LINE_SHOWS;
-        const shown = found.slice(0, LINE_SHOWS).map(named).join(between);
-        line.textContent = say('autosep.splitInto', '{count} folders: {list}', {
-            count: found.length,
-            list: rest > 0 ? say('autosep.splitMore', '{list} and {n} more', { list: shown, n: rest }) : shown,
+        const list = (isUnfolded ? found : found.slice(0, LINE_SHOWS)).map(named).join(between);
+        line.replaceChildren(say('autosep.splitInto', '{count} folders: {list}', { count: found.length, list }));
+        if (rest > 0) line.append(' ', foldButton(rest));
+    }
+
+    function foldButton(rest) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn-link';
+        button.textContent = isUnfolded
+            ? window.appT('autosep.splitFewer', 'Show fewer')
+            : say('autosep.splitMore', 'and {n} more', { n: rest });
+        button.setAttribute('aria-expanded', String(isUnfolded));
+        button.addEventListener('click', async () => {
+            isUnfolded = !isUnfolded;
+            await draw();
+            byId('autosep-split-result').querySelector('button')?.focus();
         });
-        line.title = found.map(named).join(between);
+        return button;
     }
 
     /** What the page says about the conditions that are on, in one row: "Tags: solo · Rating: General". */
@@ -73,15 +88,7 @@
     async function questionRows() {
         const found = await folders() || [];
         const count = (n) => say('autosep.splitPictures', '{count} pictures', { count: n });
-        const rest = found.slice(ROWS_SHOWN);
-        return [
-            ...conditions(),
-            ...found.slice(0, ROWS_SHOWN).map((one) => ({ text: one.folder, meta: count(one.count) })),
-            ...(rest.length ? [{
-                text: say('autosep.splitRest', '{count} more folders', { count: rest.length }),
-                meta: count(rest.reduce((sum, one) => sum + one.count, 0)),
-            }] : []),
-        ];
+        return [...conditions(), ...found.map((one) => ({ text: one.folder, meta: count(one.count) }))];
     }
 
     byId('autosep-split-by').addEventListener('change', draw);
