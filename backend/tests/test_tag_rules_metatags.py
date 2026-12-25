@@ -69,6 +69,8 @@ def test_the_table_of_common_tags_says_each_tag_once_and_only_what_the_patterns_
     assert len(words) == len(set(words))
     assert set(common_tags._BY_CATEGORY) <= CATEGORIES
     monkeypatch.setattr(tag_rules, "COMMON_TAG_CATEGORIES", {})
+    # The tag lists of downloaded taggers know some of them too; not every PC has those.
+    monkeypatch.setattr(tag_rules, "_booru_tag_categories", {})
     needless = [tag for tag, category in common_tags.COMMON_TAG_CATEGORIES.items() if categorize_tag(tag) == category]
     assert not needless
 
