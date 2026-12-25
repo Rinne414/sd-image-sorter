@@ -13,7 +13,7 @@ register before ``GET /api/images/{image_id}`` or they 422-shadow).
 import subprocess
 import sys
 
-from fastapi import Depends, HTTPException, Query, UploadFile, File
+from fastapi import Depends, HTTPException, Query, Request, UploadFile, File
 
 # parse_uploaded_image reads the four upload constants through the facade
 # module object AT CALL TIME (not by value at import) so
@@ -134,10 +134,11 @@ def undo_edited_image_metadata(
 )
 async def get_image_file(
     image_id: int,
+    request: Request,
     service: ImageService = Depends(get_image_service),
 ):
     """Serve the actual image file."""
-    return service.get_image_file(image_id)
+    return service.get_image_file(image_id, request.headers.get("if-none-match", ""))
 
 
 @router.get(

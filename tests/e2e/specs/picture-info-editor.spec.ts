@@ -90,3 +90,26 @@ test('an edit is saved, shown and taken back to the byte', async ({ page }) => {
   expect(fs.readFileSync(file).equals(before)).toBe(true)
   expect(errors).toEqual([])
 })
+
+test('the reader shows the new info of a picture it had open before', async ({ page }) => {
+  // Older than the edit by a month: a browser that is told nothing keeps such a file for days.
+  const monthAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000)
+  fs.utimesSync(file, monthAgo, monthAgo)
+  await openPicture(page)
+  const inReader = () => page.evaluate(async (word) => {
+    const found = await (await fetch(`/api/images?search=${word}`)).json()
+    const id = (window as any).infoProbe ??= found.images[0].id
+    await (window as any).ImageReader.openLibraryImage(id)
+    return document.getElementById('reader-prompt-text')?.textContent
+      ?? document.getElementById('view-reader')!.textContent
+  }, WORD)
+  await expect.poll(inReader).toContain(WORD)
+
+  await page.locator('#meta-edit-prompt').fill('blue sky')
+  await page.locator('#btn-meta-edit-save').click()
+  await expect(page.locator('#metadata-editor-modal')).toBeHidden()
+
+  const shown = await inReader()
+  expect(shown).toContain('blue sky')
+  expect(shown).not.toContain(WORD)
+})

@@ -1305,6 +1305,29 @@ class TestImageFileServing:
         assert response.status_code == 404
 
 
+    def test_a_file_changed_in_place_is_never_taken_from_the_browsers_memory(
+        self, test_client, test_db, tmp_path
+    ):
+        """Unchanged: no bytes again. Changed (picture info, a cover): the new file."""
+        picture = tmp_path / "one.png"
+        Image.new("RGB", (32, 32), "red").save(picture)
+        image_id = test_client.test_db.add_image(path=str(picture), filename="one.png")
+        url = f"/api/image-file/{image_id}"
+
+        first = test_client.get(url)
+        assert first.status_code == 200
+        assert first.headers["cache-control"] == "no-cache"
+        known = {"If-None-Match": first.headers["etag"]}
+
+        again = test_client.get(url, headers=known)
+        assert (again.status_code, again.content) == (304, b"")
+
+        Image.new("RGB", (48, 48), "blue").save(picture)
+        changed = test_client.get(url, headers=known)
+        assert changed.status_code == 200
+        assert changed.content == picture.read_bytes()
+
+
 class TestThumbnailGeneration:
     """Tests for GET /api/image-thumbnail/{image_id} endpoint."""
 

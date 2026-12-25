@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from fastapi import HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
@@ -533,15 +533,20 @@ class ServingMixin:
                         cleanup_exc,
                     )
 
-    def get_image_file(self, image_id: int) -> FileResponse:
+    def get_image_file(self, image_id: int, known_etags: str = "") -> Response:
         """
         Serve the actual image file.
 
+        The program changes files in place (picture info, a cover), and without a
+        word about caching a browser goes on showing the bytes it had. So it asks
+        each time, and an unchanged file is answered without its bytes.
+
         Args:
             image_id: The unique identifier of the image
+            known_etags: What the browser has already (its ``If-None-Match``)
 
         Returns:
-            FileResponse with the image binary data
+            FileResponse with the image binary data, or 304 without a body
 
         Raises:
             HTTPException 404: Image not found or file missing
@@ -566,12 +571,22 @@ class ServingMixin:
             ".webm": "video/webm",
             ".mkv": "video/x-matroska",
         }
-        return FileResponse(
+        try:
+            stat_result = os.stat(file_path)
+        except OSError as exc:
+            raise HTTPException(status_code=404, detail="Image file not found on disk") from exc
+        response = FileResponse(
             file_path,
             media_type=media_types.get(ext),
             filename=filename,
             content_disposition_type="inline",
+            stat_result=stat_result,
+            headers={"Cache-Control": "no-cache"},
         )
+        etag = response.headers["etag"]
+        if etag in (part.strip().removeprefix("W/") for part in known_etags.split(",")):
+            return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
+        return response
 
     async def get_image_thumbnail(
         self,
