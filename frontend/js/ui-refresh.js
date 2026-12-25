@@ -217,7 +217,7 @@
             // An in-place refresh puts its own key on the button meanwhile.
             this._setText('#load-more-btn', document.getElementById('load-more-btn')?.dataset.i18n || 'gallery.loadMore');
             this._setText('#gallery-loading span', 'gallery.loading');
-            this._setSummaryStrongs('#autosep-filter-summary', [
+            this._setSummaryStrongs('#autosep-filter-summary > .summary-item:not(.is-other)', [
                 'summary.generators',
                 'summary.tags',
                 'summary.ratings',

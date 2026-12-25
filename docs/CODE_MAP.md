@@ -675,7 +675,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `serialize.js`: autosep/serialize.js — autosep.js decomposition (from frontend/js/autosep.js,
 - `settings.js`: autosep/settings.js — autosep.js decomposition.
 - `state-constants.js`: autosep/state-constants.js — autosep.js decomposition (the base).
-- `summary-chips.js`: autosep/summary-chips.js — autosep.js decomposition.
+- `summary-chips.js`: autosep/summary-chips.js - the conditions of "By rule": what each one says, its x, and the way to change it.
 
 ### `frontend/js/censor/` (tests: `censor-auto-block-size.spec.ts`, `censor-batch-stops.spec.ts`, `censor-detect-review.spec.ts` and 12 more)
 
@@ -688,7 +688,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `ops-engine.js`: Censor Editor - edit-operation engine (split VERBATIM from censor-edit.js; god-file decomposition).
 - `queue-render.js`: Censor Editor - queue rendering (split VERBATIM from censor-edit.js; god-file decomposition).
 - `queue.js`: Censor Editor - queue composition (split VERBATIM from censor-edit.js; god-file decomposition).
-- `remove-bg.js`: Censor Editor - remove background (split VERBATIM from censor-edit.js; god-file decomposition).
+- `remove-bg.js`: censor/remove-bg.js - the window that cuts the background out of the open picture (tool "Remove BG", key R).
 - `rename.js`: Censor Editor - batch rename (split VERBATIM from censor-edit.js; god-file decomposition).
 - `review.js`: Censor Editor - review conveyor (split VERBATIM from censor-edit.js; god-file decomposition).
 - `save.js`: Censor Editor - saving (split VERBATIM from censor-edit.js; god-file decomposition).
@@ -889,6 +889,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `color-swatches.js`: A picture's main colours as small buttons; pressing one copies its code.
 - `dom.js`: @fileoverview DOM utilities for element selection and manipulation
 - `errors.js`: @fileoverview User-friendly error message utilities
+- `filter-others.js`: modules/utils/filter-others.js - conditions without a row of their own in the short lists of "Sort with...
 - `filters.js`: SD Image Sorter - Filter Summary Utilities
 - `hsv-palette.js`: The program's one way to find a picture's main colours, in HSV.
 - `model-source.js`: Where the model and the LoRAs of a picture were found, in words for the screen.
@@ -1052,7 +1053,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 568 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 259 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 260 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

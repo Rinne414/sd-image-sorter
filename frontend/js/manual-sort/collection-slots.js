@@ -38,9 +38,12 @@ function isManualSortCollectionSlot(key) {
     return Number.isInteger(id) && id > 0;
 }
 
+/** A collection's name; the list of favorites is called what the rest of the page calls it, not "Favorites" in every language. */
+const collectionNameOf = (c) => (c.isFavorites ? manualSortText('manual.bracketWinnerFav', 'Favorites', '收藏') : c.name);
+
 function getManualSortCollectionName(collectionId) {
     const match = (ManualSortState.collectionsCache || []).find((c) => c.id === collectionId);
-    return match ? match.name : '';
+    return match ? collectionNameOf(match) : '';
 }
 
 // Build the non-folder ({ key: collectionId }) map to send to the backend.
@@ -57,7 +60,7 @@ function populateManualSortCollectionSelects() {
     if (!selects.length) return;
     const placeholder = manualSortText('manual.collectChoose', 'Choose a collection…', '选择一个收藏夹…');
     const options = (ManualSortState.collectionsCache || [])
-        .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
+        .map((c) => `<option value="${c.id}">${escapeHtml(collectionNameOf(c))}</option>`)
         .join('');
     selects.forEach((select) => {
         const key = select.dataset.key;
@@ -73,12 +76,18 @@ function isCollectionDestination(value) {
         || (ManualSortState.collectionsCache || []).some((c) => String(c.id) === String(value));
 }
 
+/** The list of favorites stands in the lists once, as 'fav'; it could be remembered by its number before. */
+function asDestination(value) {
+    const favorites = (ManualSortState.collectionsCache || []).find((c) => c.isFavorites);
+    return favorites && String(favorites.id) === String(value) ? 'fav' : value;
+}
+
 // v3.3.2 WB-S6: A/B Showdown winner destination selector. '' = don't save,
 // 'fav' = Favorites, otherwise a collection id. Persisted across reloads.
 function getBracketWinnerDest() {
     try {
         const stored = localStorage.getItem(MANUAL_SORT_BRACKET_WINNER_KEY);
-        if (stored != null && isCollectionDestination(stored)) return stored;
+        if (stored != null && isCollectionDestination(stored)) return asDestination(stored);
     } catch (_) { /* ignore */ }
     return '';
 }
@@ -89,6 +98,7 @@ function collectionDestinationOptions() {
     return fixed('', 'manual.bracketWinnerNone', manualSortText('manual.bracketWinnerNone', "Don't save", '不收藏'))
         + fixed('fav', 'manual.bracketWinnerFav', manualSortText('manual.bracketWinnerFav', 'Favorites', '收藏'))
         + (ManualSortState.collectionsCache || [])
+            .filter((c) => !c.isFavorites)
             .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
             .join('');
 }
@@ -107,7 +117,7 @@ function getCullDest(which) {
     const key = which === 'reject' ? MANUAL_SORT_CULL_REJECT_KEY : MANUAL_SORT_CULL_KEEP_KEY;
     try {
         const stored = localStorage.getItem(key);
-        if (stored != null && isCollectionDestination(stored)) return stored;
+        if (stored != null && isCollectionDestination(stored)) return asDestination(stored);
     } catch (_) { /* ignore */ }
     return which === 'keep' ? 'fav' : '';
 }

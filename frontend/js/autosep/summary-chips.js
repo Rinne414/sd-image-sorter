@@ -1,45 +1,24 @@
 /**
- * autosep/summary-chips.js — autosep.js decomposition.
- * Extracted VERBATIM (byte-identical) from frontend/js/autosep.js, pre-split
- * lines 899-1037 + 1465-1466: the filter-active/clear/open-modal/chip
- * helpers and updateAutoSepSummary (strips each data-i18n so a later
- * languageChanged applyToDOM can't reset the JS-owned scope spans) with
- * its window publish (each publish stays in the file that declares its
- * function). Classic script: loads after autosep/state-constants.js (base).
+ * autosep/summary-chips.js - the conditions of "By rule": what each one says, its x, and the way to change it.
+ *
+ * Eight rows are always there; every other condition that is on gets a row
+ * over them (modules/utils/filter-others.js), so nothing limits a move unseen.
+ * The data-i18n of a value goes when it is written: a later applyToDOM would
+ * put "All" back. Classic script: loads after autosep/state-constants.js (base).
  */
-// ============== Update Summary Display ==============
+const _AUTOSEP_ROW_FILTERS = {
+    generators: ['generators', 'excludeGenerators'],
+    ratings: ['ratings', 'excludeRatings'],
+    tags: ['tags', 'excludeTags'],
+    checkpoints: ['checkpoints', 'excludeCheckpoints'],
+    loras: ['loras', 'excludeLoras'],
+    prompts: ['prompts'],
+    search: ['search'],
+    dimensions: ['minWidth', 'maxWidth', 'minHeight', 'maxHeight', 'aspectRatio'],
+};
 
-function _isAutoSepFilterActive(field, filters) {
-    const allGens = ['comfyui', 'nai', 'webui', 'forge', 'unknown'];
-    const allRatings = ['general', 'sensitive', 'questionable', 'explicit'];
-    switch (field) {
-        case 'generators': return Array.isArray(filters.generators) && filters.generators.length > 0 && filters.generators.length < allGens.length;
-        case 'ratings': return Array.isArray(filters.ratings) && filters.ratings.length > 0 && filters.ratings.length < allRatings.length;
-        case 'tags': return Array.isArray(filters.tags) && filters.tags.length > 0;
-        case 'checkpoints': return Array.isArray(filters.checkpoints) && filters.checkpoints.length > 0;
-        case 'loras': return Array.isArray(filters.loras) && filters.loras.length > 0;
-        case 'prompts': return Array.isArray(filters.prompts) && filters.prompts.length > 0;
-        case 'search': return Boolean(filters.search && String(filters.search).trim());
-        case 'dimensions': return Boolean(filters.minWidth || filters.maxWidth || filters.minHeight || filters.maxHeight || filters.aspectRatio);
-        default: return false;
-    }
-}
-
-function _clearAutoSepFilterField(field) {
-    const filters = getAutoSepFilters();
-    const allGens = ['comfyui', 'nai', 'webui', 'forge', 'unknown'];
-    const allRatings = ['general', 'sensitive', 'questionable', 'explicit'];
-    switch (field) {
-        case 'generators': filters.generators = [...allGens]; filters.excludeGenerators = []; break;
-        case 'ratings': filters.ratings = [...allRatings]; filters.excludeRatings = []; break;
-        case 'tags': filters.tags = []; filters.excludeTags = []; break;
-        case 'checkpoints': filters.checkpoints = []; filters.excludeCheckpoints = []; break;
-        case 'loras': filters.loras = []; filters.excludeLoras = []; break;
-        case 'prompts': filters.prompts = []; break;
-        case 'search': filters.search = ''; break;
-        case 'dimensions': filters.minWidth = null; filters.maxWidth = null; filters.minHeight = null; filters.maxHeight = null; filters.aspectRatio = ''; break;
-    }
-    setAutoSepFilters(filters);
+function _clearAutoSepFilters(fields) {
+    setAutoSepFilters(window.FilterOthers.dropped(getAutoSepFilters(), fields));
     markAutoSepScopeCustomized();
     updateAutoSepSummary();
     renderAutoSepConfigControls();
@@ -47,6 +26,18 @@ function _clearAutoSepFilterField(field) {
     _autosepPreviewTimer = setTimeout(() => {
         invalidateAutoSepPreview();
     }, 350);
+}
+
+/** The x at the end of a row that is on. */
+function _autoSepClearButton(label, fields) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'autosep-chip-btn autosep-filter-chip-clear';
+    button.title = `${window.I18n.t('searchPreview.remove')} ${label}`;
+    button.setAttribute('aria-label', button.title);
+    button.textContent = '\u00d7';
+    button.addEventListener('click', (event) => { event.stopPropagation(); _clearAutoSepFilters(fields); });
+    return button;
 }
 
 function _openAutoSepFilterModalForField(focusField) {
@@ -75,8 +66,7 @@ function _openAutoSepFilterModalForField(focusField) {
     });
 }
 
-function _applyAutoSepChip(el, field, filters) {
-    const active = _isAutoSepFilterActive(field, filters);
+function _applyAutoSepChip(el, field, active) {
     const parent = el.closest('.summary-item');
     if (!parent) return;
 
@@ -86,14 +76,7 @@ function _applyAutoSepChip(el, field, filters) {
     if (active) {
         parent.classList.add('autosep-filter-chip-active');
         parent.classList.remove('autosep-filter-chip-add');
-        // Clear button
-        const clearBtn = document.createElement('button');
-        clearBtn.type = 'button';
-        clearBtn.className = 'autosep-chip-btn autosep-filter-chip-clear';
-        clearBtn.title = 'Clear';
-        clearBtn.textContent = '\u00d7';
-        clearBtn.addEventListener('click', (e) => { e.stopPropagation(); _clearAutoSepFilterField(field); });
-        parent.appendChild(clearBtn);
+        parent.appendChild(_autoSepClearButton(parent.querySelector('strong')?.textContent.replace(/[:\uFF1A]\s*$/, '') || '', _AUTOSEP_ROW_FILTERS[field]));
         // Click label/value to open modal (focus that field)
         parent.style.cursor = 'pointer';
         parent.onclick = (e) => {
@@ -118,12 +101,31 @@ function _applyAutoSepChip(el, field, filters) {
     }
 }
 
+/** The conditions without a row of their own, over the eight. */
+function _drawAutoSepOthers(filters) {
+    const host = document.getElementById('autosep-filter-summary');
+    if (!host) return;
+    host.querySelectorAll('.is-other').forEach((row) => row.remove());
+    host.prepend(...window.FilterOthers.parts(filters).map(({ fields, label, says }) => {
+        const row = document.createElement('span');
+        const name = document.createElement('strong');
+        const value = document.createElement('span');
+        row.className = 'summary-item is-other autosep-filter-chip-active';
+        name.textContent = window.I18n.labelColon(label);
+        value.textContent = says;
+        value.title = says;
+        row.append(name, ' ', value, _autoSepClearButton(says, fields));
+        return row;
+    }));
+}
+
 function updateAutoSepSummary() {
     const { $ } = window.App;
     const filters = getAutoSepFilters();
     if (!filters) return;
 
     const summary = window.formatFilterSummary(filters);
+    const plain = window.formatFilterSummary(window.FilterStore.createDefaultFilterState());
 
     const fields = [
         { id: '#autosep-summary-generators', key: 'generators', field: 'generators' },
@@ -145,8 +147,9 @@ function updateAutoSepSummary() {
         // sidebar / manual-sort summary writers.
         el.removeAttribute('data-i18n');
         el.textContent = summary[key];
-        _applyAutoSepChip(el, field, filters);
+        _applyAutoSepChip(el, field, summary[key] !== plain[key]);
     }
+    _drawAutoSepOthers(filters);
 
     updateAutoSepScopeStatus();
 }

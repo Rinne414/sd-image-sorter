@@ -452,18 +452,15 @@ function updateManualSortFilterSummary() {
         el.textContent = value;
     };
 
-    // A scope that is one set of pictures (a collection, or a set the Gallery
-    // shows such as "56 new pictures") says so first: every row below would
+    // What has no row below (a collection, a set the Gallery shows such as
+    // "56 new pictures", a day, stars) says so first: every row would
     // otherwise read "All / None" as if the whole library were in scope.
     const setRow = $('#manual-sort-summary-set-row');
     if (setRow) {
-        const setId = Number(filters.collectionId);
-        const isSet = Number.isInteger(setId) && setId > 0;
-        setRow.hidden = !isSet;
-        if (isSet) {
-            $('#manual-sort-summary-set').textContent = window.GalleryPin?.titleOf(setId)
-                || formatManualSortI18n('manual.summarySetCollection', 'the pictures of one collection');
-        }
+        const others = window.FilterOthers.line(filters);
+        setRow.hidden = !others;
+        $('#manual-sort-summary-set').textContent = others;
+        $('#manual-sort-summary-set').title = others;
     }
     setSummary('#manual-sort-summary-generators', summary.generators);
     setSummary('#manual-sort-summary-tags', summary.tags);

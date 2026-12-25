@@ -508,6 +508,33 @@ test('the filter summary renders saved tags and strips data-i18n defaults', asyn
   expect(probe.generators).toBe(false)
 })
 
+test('conditions without a row of their own are named, and each x takes away only its own', async ({ page }) => {
+  await gotoAutosep(page)
+  await page.evaluate(() => {
+    const w = window as AutoSepWin & Record<string, any>
+    w.setAutoSepFilters({ ...w.getAutoSepFilters(), minUserRating: 4, dateFrom: '2026-12-01', generators: ['nai', 'webui', 'forge', 'comfyui', 'unknown'] })
+    w.updateAutoSepSummary()
+  })
+  const rows = page.locator('#autosep-filter-summary .summary-item.is-other')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(0)).toContainText('≥ 2026-12-01')
+  await expect(rows.nth(1)).toContainText('≥ 4')
+
+  await rows.nth(1).locator('.autosep-filter-chip-clear').click()
+  await expect(rows).toHaveCount(1)
+  await expect(rows).toContainText('2026-12-01')
+
+  // Five sources are not all of them; the x brings every one back.
+  const count = () => page.evaluate(() => {
+    const w = window as AutoSepWin & Record<string, any>
+    return [w.getAutoSepFilters().generators.length, w.FilterStore.DEFAULT_FILTER_GENERATORS.length]
+  })
+  expect((await count())[0]).toBe(5)
+  await page.locator('#autosep-filter-summary .summary-item:not(.is-other)').first().locator('.autosep-filter-chip-clear').click()
+  const [now, all] = await count()
+  expect(now).toBe(all)
+})
+
 // ---------------------------------------------------------------------------
 // 11. The list of last used folders holds folders, not what is being typed
 // ---------------------------------------------------------------------------

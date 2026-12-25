@@ -377,7 +377,7 @@ async function updateAutoSepPreview() {
 
     // Check if any meaningful filters are set
     const hasFilters =
-        (filters.generators?.length > 0 && filters.generators.length < 5) ||
+        (filters.generators?.length > 0 && filters.generators.length < window.FilterStore.DEFAULT_FILTER_GENERATORS.length) ||
         (filters.tags?.length > 0) ||
         (filters.ratings?.length > 0 && filters.ratings.length < 4) ||
         (filters.checkpoints?.length > 0) ||
