@@ -262,6 +262,7 @@ function clearAutoSepPreviewAfterMove() {
     const count = document.querySelector('#autosep-preview .stat-number');
     if (count) count.textContent = '0';
     renderAutoSepPreviewList([], 0);
+    void window.AutoSepSplit?.refresh();
 }
 
 async function pollAutosepMoveProgress(expectedTotal, destination) {

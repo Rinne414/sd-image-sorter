@@ -467,6 +467,7 @@ function invalidateAutoSepPreview() {
     _resetAutoSepOverflowState(null);
     if (statNumber) statNumber.textContent = '0';
     renderAutoSepPreviewList([], 0);
+    void window.AutoSepSplit?.refresh();
 
     if (AutoSepState.settings.autoPreview) {
         clearTimeout(_autosepPreviewTimer);

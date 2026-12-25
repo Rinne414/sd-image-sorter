@@ -58,3 +58,24 @@ test('the page and the question before a run name the folders, their pictures an
   await expect(says).toBeHidden()
   await expect(page.locator('#autosep-split-by-help')).toBeVisible()
 })
+
+test('the line of folders goes when a condition changes and the pictures have not been counted again', async ({ page }) => {
+  await openWordLibrary(page, library!, 'en')
+  await page.evaluate(() => {
+    const w = window as any
+    w.App.switchView('sorting')
+    w._switchSortingSub('autosep')
+    w.setAutoSepFilters({ ...w.FilterStore.createDefaultFilterState(), tags: ['1girl'] })
+    w.updateAutoSepSummary()
+    w.updateAutoSepPreview()
+  })
+  await expect(page.locator('#autosep-preview .stat-number')).toHaveText('12')
+  await page.locator('#autosep-split-by').selectOption('generator')
+  const says = page.locator('#autosep-split-result')
+  await expect(says).toHaveText('2 folders: comfyui (8), nai (4)')
+
+  await page.locator('#autosep-filter-summary .autosep-filter-chip-clear').first().click()
+  await expect(page.locator('#autosep-preview .stat-number')).toHaveText('0')
+  await expect(says).toBeHidden()
+  await expect(page.locator('#autosep-split-by-help')).toBeVisible()
+})
