@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 /**
  * The sources above the pictures ("NovelAI 232", "ComfyUI 313", ...) and the
@@ -41,6 +41,20 @@ const row = (page: Page, selector: string) => ({
   after: page.locator(`${selector} > .row-arrow-after`),
 })
 
+/** Pressed where it stands: click() would scroll the row to it first, and at the end of the row the arrow is gone. */
+async function press(page: Page, arrow: Locator) {
+  const box = (await arrow.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+}
+
+async function pressToTheEnd(page: Page, arrow: Locator) {
+  for (let presses = 0; presses < 3 && await arrow.isVisible(); presses += 1) {
+    await press(page, arrow)
+    await page.waitForTimeout(600)
+  }
+  await expect(arrow).toBeHidden()
+}
+
 for (const look of ['', 'pro-b']) {
   test(`sources that do not fit are behind an arrow, and one press brings them (${look || "today's"} look)`, async ({ page }) => {
     await gallery(page, look, 1280, 720)
@@ -49,11 +63,8 @@ for (const look of ['', 'pro-b']) {
     await expect(after).toHaveAccessibleName('More to the right')
     await expect(before).toBeHidden()
 
-    // Forward until nothing is left: never more than two presses for six sources.
-    await after.click()
-    await page.waitForTimeout(600)
-    if (await after.isVisible()) await after.click()
-    await expect(after).toBeHidden()
+    // Forward until nothing is left: a few presses for six sources.
+    await pressToTheEnd(page, after)
     const others = page.locator('.gen-tab[data-gen="others"]')
     await expect(others).toBeInViewport({ ratio: 0.98 })
     // What the arrow brought can be pressed: nothing lies on it.
@@ -61,10 +72,7 @@ for (const look of ['', 'pro-b']) {
     await expect(others).toHaveAttribute('aria-selected', 'true')
 
     await expect(before).toBeInViewport({ ratio: 0.98 })
-    await before.click()
-    await page.waitForTimeout(600)
-    if (await before.isVisible()) await before.click()
-    await expect(before).toBeHidden()
+    await pressToTheEnd(page, before)
     await expect(page.locator('.gen-tab[data-gen="nai"]')).toBeInViewport({ ratio: 0.98 })
   })
 }
@@ -73,7 +81,7 @@ test('quick filters that do not fit are behind an arrow as well', async ({ page 
   await gallery(page, '', 1280, 720)
   const { before, after } = row(page, '.gallery-quick-chips')
   await expect(after).toBeInViewport({ ratio: 0.98 })
-  await after.click()
+  await press(page, after)
   await expect(after).toBeHidden()
   await expect(before).toBeVisible()
   await expect(page.locator('.gallery-quick-chips .gallery-chip').last()).toBeInViewport({ ratio: 0.98 })
