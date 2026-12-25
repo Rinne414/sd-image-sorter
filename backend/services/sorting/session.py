@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 from fastapi import HTTPException
 
 import database as db
+from services.sorting.session_run import write_run_of
 from services.sorting_models import (
     FolderConfig,
     SORT_MODE_BRACKET,
@@ -192,6 +193,7 @@ class SortSessionMixin:
         initial_index = 1 if normalized_mode == SORT_MODE_BRACKET else 0
 
         with self._sort_session_lock:
+            write_run_of(self._sort_session)
             self._sort_session = self._coerce_sort_session_state({
                 "active": True,
                 "mode": normalized_mode,
@@ -797,10 +799,11 @@ class SortSessionMixin:
                 "collection_slots": dict(self._sort_session.get("collection_slots", {})),
             }
 
-    def clear_sort_session(self) -> Dict[str, str]:
-        """Clear the current sort session."""
+    def clear_sort_session(self) -> Dict[str, Any]:
+        """End the current sort session; what it moved or copied is one run now, named in the answer."""
         with self._sort_session_lock:
+            run = write_run_of(self._sort_session)
             self._sort_session = self._build_default_sort_session_state()
             self._sort_session_save_error = None
         remove_session_files(self._get_session_file_candidates())
-        return {'status': 'ok'}
+        return {'status': 'ok', **(run or {})}

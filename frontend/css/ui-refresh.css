@@ -14482,7 +14482,7 @@ p.modal-change-seed {
 /* The "what next" line with four or more actions: the sentence gets the first
    row to itself (a long folder path wraps there), the actions share one row
    under it. Before, a long sentence squeezed the actions into two or three rows. */
-.pipeline-next-step:has(.pns-actions > .btn:nth-child(4)) {
+.pipeline-next-step:not([hidden]):has(.pns-actions > .btn:nth-child(4)) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:

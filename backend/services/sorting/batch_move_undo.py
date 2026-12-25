@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import BackgroundTasks, HTTPException
 
 import database as db
+from exceptions import FileOperationError
 from services.sorting import move_journal
 from services.sorting_models import BatchMoveUndoRequest
 from utils.reported_cause import normalize_reported_cause
@@ -29,23 +30,43 @@ from text_counts import count_text
 
 logger = logging.getLogger("services.sorting_service")
 
-# Reasons shown for files an undo leaves alone (the page words its own summary).
-MOVED_AGAIN = "It was moved again since; left where it is now"
-NOT_IN_LIBRARY = "It is no longer in the library; left where it is"
-COPY_CHANGED = "The copy was changed since; kept"
-COPY_INDEXED = "The copy has been imported into the library since; kept"
+# Reasons shown for files an undo leaves alone, "English / 中文": the page shows the
+# half of its language (pickUiLanguageHalf in modules/utils/errors.js).
+MOVED_AGAIN = "It was moved again since; left where it is now / 它后来又被移动过，留在现在的位置"
+NOT_IN_LIBRARY = "It is no longer in the library; left where it is / 它已经不在图库里，留在现在的位置"
+COPY_CHANGED = "The copy was changed since; kept / 副本后来被改过，已保留"
+COPY_WORKED_ON = (
+    "The copy is in the library with tags, marks or notes of its own; kept"
+    " / 副本已在图库里，并且有自己的标签、记号或备注，已保留"
+)
 # A file the run began on but never recorded as done.
 STOPPED_BEFORE = (
     "The run stopped before this file moved; it is still in its original place"
+    " / 移动到它之前就停了，它还在原来的位置"
 )
-STOPPED_CHECK = "The run stopped part-way through this file; check the disk: '{folder}' and its old place"
-STOPPED_COPY = "The run stopped while copying this file; check '{folder}' for a copy, which was kept"
+STOPPED_CHECK = (
+    "The run stopped part-way through this file; check the disk: '{folder}' and its old place"
+    " / 移动到它时中途停了，请到“{folder}”和原来的位置看看"
+)
+STOPPED_COPY = (
+    "The run stopped while copying this file; check '{folder}' for a copy, which was kept"
+    " / 复制到它时中途停了，请到“{folder}”看看有没有副本（没有删除）"
+)
+MOVE_BACK_FAILED = "Could not move it back / 没能移回去"
+COPY_REMOVE_FAILED = "Could not remove the copy / 没能删除副本"
 
 
 def _same_path(a: Optional[str], b: Optional[str]) -> bool:
     if not a or not b:
         return False
     return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _why_not_back(exc: Exception) -> str:
+    """Why a file could not go back; what this program worded itself is path-free already and stays whole."""
+    if isinstance(exc, FileOperationError):
+        return str(exc) or MOVE_BACK_FAILED
+    return normalize_reported_cause(str(exc)) or MOVE_BACK_FAILED
 
 
 def _stopped(reason: str, entry: Dict[str, Any]) -> str:
@@ -71,10 +92,8 @@ class BatchMoveUndoMixin:
             self._restore_file_to_original_path(
                 int(image["id"]), current, entry["source"]
             )
-        except (
-            Exception
-        ) as exc:  # FileOperationError, or the database refusing the path
-            return normalize_reported_cause(str(exc)) or "Could not move it back"
+        except Exception as exc:  # FileOperationError, or the database refusing the path
+            return _why_not_back(exc)
         return None
 
     def _undo_interrupted_move(self, entry: Dict[str, Any]) -> Optional[str]:
@@ -98,7 +117,7 @@ class BatchMoveUndoMixin:
         try:
             self._restore_file_to_original_path(int(image["id"]), moved_to, source)
         except Exception as exc:  # FileOperationError, or the database refusing the path
-            return normalize_reported_cause(str(exc)) or "Could not move it back"
+            return _why_not_back(exc)
         return None
 
     @staticmethod
@@ -132,12 +151,16 @@ class BatchMoveUndoMixin:
             "mtime_ns": entry.get("mtime_ns"),
         }:
             return COPY_CHANGED
-        if db.get_image_by_path(target):
-            return COPY_INDEXED
+        # A copy in a watched folder is in the library by itself soon after: that alone keeps nothing.
+        imported = db.get_image_by_path(target)
+        if imported and db.image_has_user_work(int(imported["id"])):
+            return COPY_WORKED_ON
         try:
             os.remove(target)
         except OSError as exc:
-            return normalize_reported_cause(str(exc)) or "Could not remove the copy"
+            return normalize_reported_cause(str(exc)) or COPY_REMOVE_FAILED
+        if imported:
+            db.delete_image(int(imported["id"]))
         return None
 
     def _start_undo_run(self, token: str, total: int) -> tuple:
@@ -246,6 +269,8 @@ class BatchMoveUndoMixin:
                     }
                 )
             else:
+                # What a manual sort had marked as sorted waits again.
+                self._restore_prior_sorted_mark(entry)
                 restored += 1
             self._update_batch_move_progress_if_current(
                 run_id,

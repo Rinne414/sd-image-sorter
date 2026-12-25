@@ -2,7 +2,7 @@
  * Recent moves: undo a move or copy after its toast is gone.
  *
  * Every batch move or copy (the Gallery's Move…, a drop on a folder,
- * Auto-Separate) can be undone, but the Undo button lived only in the result
+ * Auto-Separate, a manual sort that ended) can be undone, but the Undo button lived only in the result
  * toast or banner: twelve seconds, or until the page changed. The server
  * keeps the record of the last 100 runs, so this dialog lists them, newest
  * first, each with when, what, where to and how many files, and an Undo for
@@ -75,6 +75,14 @@
         return parts.length > 2 ? `…/${parts.slice(-2).join('/')}` : parts.join('/');
     }
 
+    /** Where a run went: its folder, or the names of all of them when a sort had several. */
+    function goal(run) {
+        const folders = (run.folders || []).filter(Boolean);
+        if (folders.length < 2) return { text: folderEnd(run.destination), tip: run.destination || '' };
+        const names = folders.map((folder) => folder.split(/[\\/]+/).filter(Boolean).pop());
+        return { text: names.join(tr('recentMoves.folderJoin', ', ')), tip: folders.join('\n') };
+    }
+
     function row(run) {
         const item = el('li', 'recent-moves-row');
         item.dataset.runToken = run.run_token;
@@ -84,10 +92,10 @@
             el('span', 'recent-moves-what', copy
                 ? tr('recentMoves.copied', 'Copied {n} files', { n: run.files })
                 : tr('recentMoves.moved', 'Moved {n} files', { n: run.files })),
-            el('span', 'recent-moves-where', folderEnd(run.destination)),
+            el('span', 'recent-moves-where', goal(run).text),
             el('span', 'recent-moves-when', when(run.started_at)),
         );
-        text.querySelector('.recent-moves-where').title = run.destination || '';
+        text.querySelector('.recent-moves-where').title = goal(run).tip;
         item.appendChild(text);
         if (run.undone) {
             item.appendChild(el('span', 'recent-moves-state', tr('recentMoves.undone', 'Undone')));

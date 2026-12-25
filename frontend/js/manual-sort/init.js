@@ -256,11 +256,18 @@ async function initManualSort() {
                 ),
                 async () => {
                     try {
-                        await window.App.API.delete('/api/sort/session');
+                        const ended = await window.App.API.delete('/api/sort/session');
                         renderManualSortResumeBanner(null, { visible: false });
                         window.App.showToast(
-                            manualSortText('manual.discardSessionSuccess', 'Saved session discarded', '已丢弃已保存会话'),
-                            'success'
+                            ended?.run_token
+                                ? formatManualSortI18n(
+                                    'manual.discardSessionKeepsFiles',
+                                    'Saved session discarded. The {count} files it sorted stay where they are now; "Recent moves and copies" can take them back.',
+                                    { count: ended.moved }
+                                )
+                                : manualSortText('manual.discardSessionSuccess', 'Saved session discarded', '已丢弃已保存会话'),
+                            'success',
+                            ended?.run_token ? { duration: 10000 } : {}
                         );
                     } catch (e) {
                         if (window.Logger) Logger.warn('Failed to discard session:', e);

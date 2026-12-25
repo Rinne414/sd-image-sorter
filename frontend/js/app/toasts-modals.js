@@ -551,9 +551,10 @@ function _runPipelineNextStepAction(action) {
     }
 }
 
-function hidePipelineNextStep() {
+/** With a run token: only the banner that reports this move or copy goes. */
+function hidePipelineNextStep(runToken = null) {
     const banner = document.getElementById('pipeline-next-step');
-    if (!banner) return;
+    if (!banner || (runToken && banner.dataset.runToken !== runToken)) return;
     banner.classList.remove('visible');
     banner.hidden = true;
 }
@@ -623,8 +624,10 @@ function showPipelineNextStep(opts = {}) {
     // Bind the dismiss (×) once.
     if (!_pipelineNextStepDismissBound) {
         _pipelineNextStepDismissBound = true;
-        banner.querySelector('.pns-dismiss')?.addEventListener('click', hidePipelineNextStep);
+        banner.querySelector('.pns-dismiss')?.addEventListener('click', () => hidePipelineNextStep());
     }
+    // The move or copy this banner reports, if any: undone from anywhere, the banner goes.
+    banner.dataset.runToken = opts.runToken || '';
 
     banner.hidden = false;
     void banner.offsetWidth; // force reflow so the slide-in transition replays

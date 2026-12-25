@@ -378,10 +378,12 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
                         if (window.App && window.App.loadImages) {
                             window.App.loadImages();
                         }
+                        window.FolderTreeUI?.refresh?.(); // folders gained, lost or changed counts
                         // FLOW-07: persistent next-step CTA after a successful separate,
                         // so sorting no longer dead-ends (the toast above still confirms
                         // the destination). Reuses window.App.showPipelineNextStep.
                         window.App?.showPipelineNextStep?.({
+                            runToken: progress.run_token,
                             icon: 'i-folders',
                             title: doneSummary
                                 ? _formatAutoSepI18n('flow.sortSummaryTitle', '{summary}. What next?', { summary: doneSummary })
@@ -437,6 +439,7 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
                 if (movedCount > 0) {
                     clearAutoSepPreviewAfterMove();
                     window.App?.loadImages?.();
+                    window.FolderTreeUI?.refresh?.(); // folders gained, lost or changed counts
                 }
                 break;
             }
@@ -459,6 +462,7 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
                     );
                     clearAutoSepPreviewAfterMove();
                     window.App.loadImages?.();
+                    window.FolderTreeUI?.refresh?.(); // folders gained, lost or changed counts
                 } else {
                     window.App.showToast(
                         _formatAutoSepI18n(

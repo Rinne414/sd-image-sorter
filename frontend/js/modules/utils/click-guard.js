@@ -9,7 +9,33 @@
  * This does NOT interfere with buttons that manage their own disabled state
  * (e.g., form submit buttons that disable themselves). It only guards
  * against the "user clicks 3 times because nothing happened" pattern.
+ *
+ * A double click on a button that closes its window or menu is one press too:
+ * the second click would land on what lay behind it (a double click on "Yes,
+ * proceed" opened the picture under the question).
  */
+(function () {
+    const OVERLAY = '.modal, [role="dialog"], [role="menu"]';
+    let pressedIn = null; // the window or menu the first click of a row of clicks was in
+
+    const isGone = (overlay) => !overlay.isConnected
+        || (overlay.classList.contains('modal') && !overlay.classList.contains('visible'))
+        || overlay.getClientRects().length === 0;
+
+    function dropWhatFallsThrough(event) {
+        // `detail` counts the clicks of a row; a click by keyboard or script has 0.
+        if (event.type === 'click' && event.detail <= 1) {
+            pressedIn = event.target.closest?.(OVERLAY) || null;
+            return;
+        }
+        if (!pressedIn || pressedIn.contains(event.target) || !isGone(pressedIn)) return;
+        event.stopImmediatePropagation();
+        event.preventDefault();
+    }
+    document.addEventListener('click', dropWhatFallsThrough, true);
+    document.addEventListener('dblclick', dropWhatFallsThrough, true);
+})();
+
 (function () {
     const DEBOUNCE_MS = 300;
     const busyButtons = new WeakMap();

@@ -86,6 +86,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **移动文件后收藏还在**：收藏以前记的是文件的位置，移动、分类、改名，或改了文件夹的名字，爱心就会不声不响地消失。现在会跟着文件走。
 - **The desktop window asks before unsaved work is lost**: Quit, or ten minutes in the tray, closed the page without a word, and a cover that was painted but not saved was gone. Quit asks now, and a window in the tray keeps such a page open.
   - **桌面窗口关掉前会先问**：点“退出”，或收在托盘十分钟后，页面会直接关掉，画好还没保存的打码就没了。现在退出前会问一句；收在托盘时，有没保存的内容就不关。
+- **A manual sort can be taken back after it ended**: its own undo goes back key by key and ended with the sort; "Recent moves and copies" did not know it, so files sorted into the wrong folders had to be put back by hand. An ended sort (finished, discarded, or replaced by a new one) is one entry there now, with all its folders, and the "What next?" message has "Undo this move".
+  - **手动排序结束后也能整批撤回**：它自己的撤销是一张一张退，排序一结束就没了，「最近的移动和复制」里也查不到，分错文件夹只能手动搬回来。现在结束的排序（做完、丢弃，或被新的取代）会在那里列成一条，写出分到哪些文件夹；完成时的提示上也有“撤销这次移动”。
+- **Undoing a copy works when the copies are already in the library**: with a watched folder the copies are imported within seconds, and Undo then left every one of them. It removes them now, unless you gave a copy tags, a heart, stars, a note, a caption or a place in a collection. The reasons for files left alone are also shown in Chinese.
+  - **副本已自动导入图库时，“撤销复制”也有用了**：目的地是监视中的文件夹时，副本几秒内就会导入，之后按撤销一张都不会删。现在会删掉，除非你已经给副本加了标签、收藏、评分、备注、描述或放进合集。没能撤销的原因也有中文了。
+- **After a move, the folder counts and the "What next?" message are right**: the numbers in the Gallery's folder list stayed old after Auto-Separate and Manual Sort, and "Moved 123 images. What next?" stayed on screen after that move had been undone.
+  - **移动之后，文件夹的数字和“接下来做什么”是对的**：自动分类和手动排序之后，图库左边文件夹的数字还是旧的；移动已经撤销，“已移动 123 张，接下来做什么？”却还留在画面上。
+- **A double click on "Yes, proceed" no longer opens the picture behind the question.**
+  - **在确认按钮上双击，不会再打开窗口后面的图片。**
 - **Hearts are right after Keep / Reject and Showdown**: pictures these sorts put into the favorites showed no heart in the Gallery, and the counts beside the collections stayed old, until the program was opened again. Also, the favorites stood twice in the lists of destinations.
   - **“留汰”和“擂台”之后，爱心是对的**：这两种整理放进收藏的图，在图库里没有爱心，合集旁边的数字也是旧的，要重开程序才会更新。另外，“收藏”在目的地列表里出现了两次。
 - **Undo after two moves in a row takes back the last one**: when two moves or copies had the same message (such as "Moved 1 image"), the second message was left out while the first was still on the screen, so its Undo button put back the files of the first move. The newer message takes its place now, everywhere in the program.

@@ -859,6 +859,34 @@ def count_checkpoints(*, search_query: Optional[str]) -> int:
     return int(row[0] or 0) if row else 0
 
 
+def image_has_user_work(image_id: int) -> bool:
+    """Whether removing this picture's row would lose something importing its file again does not bring back."""
+    from db_collections import is_favorited
+
+    with get_db() as conn:
+        row = conn.execute(
+            """
+            SELECT COALESCE(i.user_rating, 0) > 0
+                OR TRIM(COALESCE(i.note, '')) != ''
+                OR TRIM(COALESCE(i.ai_caption, '')) != ''
+                OR TRIM(COALESCE(i.nl_caption, '')) != ''
+                OR EXISTS (SELECT 1 FROM tags t WHERE t.image_id = i.id)
+                OR EXISTS (
+                    SELECT 1 FROM collection_items ci
+                    JOIN collections c ON c.id = ci.collection_id
+                    WHERE ci.source_image_id = i.id AND c.slug NOT LIKE '~%'
+                )
+                OR EXISTS (
+                    SELECT 1 FROM dataset_project_items dpi
+                    WHERE dpi.source_image_id = i.id OR dpi.image_id = i.id
+                )
+            FROM images i WHERE i.id = ?
+            """,
+            (image_id,),
+        ).fetchone()
+    return bool(row and row[0]) or is_favorited(image_id)
+
+
 def get_unreadable_images_with_user_work() -> List[Dict[str, Any]]:
     """Every unreadable row, with whether clearing it would destroy user work.
 

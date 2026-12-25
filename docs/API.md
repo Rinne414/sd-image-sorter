@@ -277,7 +277,7 @@ Body: `{path}`. Starts bringing the library into the open library in the backgro
 With `collection_id`: the pictures of that collection in the order they were put into it. A pinned set (`POST /api/collections/pinned`) keeps the order of the ids it was given, so a set made from a ranking (the Gallery's "Search by meaning") lists closest first. Paged by `offset`, like every sort but newest and oldest. Without `collection_id` it is newest first.
 
 #### GET /api/batch-move/runs
-Query: `limit` (1 to 100, default 20), `offset`. The recent move and copy runs, newest first: `{runs: [{run_token, operation, destination, started_at, files, interrupted, undone}], total}`. `run_token` is what `POST /api/batch-move/undo` takes; `interrupted` counts files a run began on and never finished. The last 100 runs are kept.
+Query: `limit` (1 to 100, default 20), `offset`. The recent move and copy runs, newest first: `{runs: [{run_token, operation, destination, folders, started_at, files, interrupted, undone}], total}`. A manual sort is one run from the moment it ends; `folders` are all it sorted into, `destination` the folder they lie in. `run_token` is what `POST /api/batch-move/undo` takes; `interrupted` counts files a run began on and never finished. The last 100 runs are kept.
 
 #### GET /api/new-pictures
 Query: `after?`, `default_days?`. The open library's pictures made after a moment, newest first, by the picture's own time (the key of the newest-first order), not by when it was last indexed. The moment is `after` when given (a `newest_time` from an earlier answer, or a local `YYYY-MM-DD HH:MM:SS`), else the library's stored marker, else `default_days` ago, else every picture counts. Returns `{after, ids, count, newest_time, remembered}`; `newest_time` is the library's newest picture and is the marker to store; `remembered` says a stored marker was used.
@@ -1069,7 +1069,7 @@ Set manual sort folders.
 Get manual sort folders.
 
 #### DELETE /api/sort/session
-Clear current sort session.
+End the current sort session. What it moved or copied becomes one run, named in the answer: `{status: "ok", run_token, moved, operation}`; `POST /api/batch-move/undo` takes it back. Only `{status: "ok"}` when it moved nothing.
 
 #### DELETE /api/clear-gallery
 Clear all image records.

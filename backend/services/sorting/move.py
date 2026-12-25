@@ -173,6 +173,7 @@ class MoveMixin:
         if not is_valid:
             raise FileOperationError(
                 f"the original folder is no longer usable ({error or 'invalid path'})"
+                " / 原来的文件夹现在不能用"
             )
         os.makedirs(destination_folder, exist_ok=True)
 
@@ -183,6 +184,8 @@ class MoveMixin:
                 f"another file named '{os.path.basename(restored_path)}' is already in "
                 f"'{os.path.basename(destination_folder) or destination_folder}'. "
                 "Move or rename it, then undo again."
+                f" / “{os.path.basename(destination_folder) or destination_folder}”里已经有另一个"
+                f"“{os.path.basename(restored_path)}”。请先把它移走或改名，再撤销"
             )
 
         try:
@@ -200,10 +203,12 @@ class MoveMixin:
                     "the library entry could not be updated and the file could not be "
                     f"put back ({_describe_file_operation_cause(db_error)}; "
                     f"{_describe_file_operation_cause(rollback_error)})"
+                    " / 图库记录没能更新，文件也没能放回去"
                 ) from db_error
             raise FileOperationError(
                 "the library entry could not be updated, so the file was left in place "
                 f"({_describe_file_operation_cause(db_error)})"
+                " / 图库记录没能更新，文件留在现在的位置"
             ) from db_error
 
         return restored_path

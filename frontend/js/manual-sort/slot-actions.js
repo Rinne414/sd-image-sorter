@@ -532,7 +532,40 @@ function updateComboDisplay() {
 
 // ============== Finish/Exit ==============
 
-function finishSorting() {
+/** Ends the session on the server; what it moved or copied, as one run that can be taken back, or null. */
+async function endSortSession() {
+    try {
+        const ended = await window.App.API.delete('/api/sort/session');
+        return ended?.run_token ? ended : null;
+    } catch (e) {
+        if (window.Logger) Logger.warn('Failed to clean up sort session:', e);
+        return null;
+    }
+}
+
+/** "What next?" after a sort, with the way back for all of it. */
+function offerNextStepAfterSort(run) {
+    const isCopy = run?.operation === 'copy';
+    window.App?.showPipelineNextStep?.({
+        runToken: run?.run_token,
+        icon: 'i-folders',
+        title: formatManualSortI18n('flow.sortDoneTitle', 'Sorting done. What next?'),
+        actions: [
+            { icon: '#i-grid', label: formatManualSortI18n('nav.censor', 'Censor Edit'), action: 'view:censor' },
+            { icon: '#i-package', label: formatManualSortI18n('nav.dataset', 'Dataset'), action: 'view:dataset' },
+            { icon: '#i-image', label: formatManualSortI18n('nav.gallery', 'Gallery'), action: 'view:gallery' },
+            ...(run ? [{
+                icon: '#i-undo',
+                label: isCopy
+                    ? formatManualSortI18n('autosep.undoCopy', 'Undo this copy')
+                    : formatManualSortI18n('autosep.undoMove', 'Undo this move'),
+                action: () => undoGalleryMove(run.run_token, isCopy),
+            }] : []),
+        ],
+    });
+}
+
+async function finishSorting() {
     const { showToast } = window.App;
 
     ManualSortState.active = false;
@@ -562,30 +595,17 @@ function finishSorting() {
         'success'
     );
 
-    // FLOW-07: persistent next-step CTA after finishing a manual sort, so the
-    // session no longer dead-ends (the summary toast above still reports the
-    // stats). Reuses window.App.showPipelineNextStep.
-    window.App?.showPipelineNextStep?.({
-        icon: 'i-folders',
-        title: formatManualSortI18n('flow.sortDoneTitle', 'Sorting done. What next?'),
-        actions: [
-            { icon: '#i-grid', label: formatManualSortI18n('nav.censor', 'Censor Edit'), action: 'view:censor' },
-            { icon: '#i-package', label: formatManualSortI18n('nav.dataset', 'Dataset'), action: 'view:dataset' },
-            { icon: '#i-image', label: formatManualSortI18n('nav.gallery', 'Gallery'), action: 'view:gallery' },
-        ],
-    });
-
     // Return to setup
     showSortSetup();
 
-    window.App.API.delete('/api/sort/session').catch(e => {
-        if (window.Logger) Logger.warn('Failed to clean up sort session:', e);
-    });
-
     // Refresh gallery
-    if (window.App && window.App.loadImages) {
-        window.App.loadImages();
-    }
+    window.App.loadImages?.();
+    window.FolderTreeUI?.refresh?.(); // folders gained, lost or changed counts
+
+    // FLOW-07: persistent next-step CTA after finishing a manual sort, so the
+    // session no longer dead-ends (the summary toast above still reports the
+    // stats). Reuses window.App.showPipelineNextStep.
+    offerNextStepAfterSort(await endSortSession());
 }
 
 function exitSorting() {
@@ -631,5 +651,6 @@ function exitSorting() {
     if (window.App && window.App.loadImages) {
         window.App.loadImages();
     }
+    window.FolderTreeUI?.refresh?.(); // folders gained, lost or changed counts
 }
 

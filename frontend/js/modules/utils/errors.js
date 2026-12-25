@@ -18,21 +18,25 @@ function localizeErrorText(enText, zhText) {
 // Backend sentences arrive as "<English> / <中文>" so either interface can
 // show them; the interface shows its own half. Anything else comes back
 // unchanged: an English line that only names a Chinese folder, or a Chinese
-// line that mentions "Linux / macOS", is not split.
+// line that mentions "Linux / macOS", is not split. A quoted name (a file, a
+// folder) says nothing about the language of the sentence around it.
 const BILINGUAL_SEPARATOR = ' / ';
 const BILINGUAL_MIN_CJK = 3;
 const BILINGUAL_LETTERS_PER_CJK = 3;
+const QUOTED_NAME = /'[^']*'|"[^"]*"|“[^”]*”/g;
 
 function pickUiLanguageHalf(text) {
     const value = String(text ?? '');
-    const firstCjk = value.search(/[\u3400-\u9fff]/);
+    const unnamed = value.replace(QUOTED_NAME, (name) => '_'.repeat(name.length));
+    const firstCjk = unnamed.search(/[\u3400-\u9fff]/);
     if (firstCjk <= 0) return value;
-    const cut = value.lastIndexOf(BILINGUAL_SEPARATOR, firstCjk);
+    const cut = unnamed.lastIndexOf(BILINGUAL_SEPARATOR, firstCjk);
     if (cut <= 0) return value;
     const english = value.slice(0, cut).trim();
     const chinese = value.slice(cut + BILINGUAL_SEPARATOR.length).trim();
-    const cjk = (chinese.match(/[\u3400-\u9fff]/g) || []).length;
-    const letters = (chinese.match(/[A-Za-z]/g) || []).length;
+    const sentence = unnamed.slice(cut);
+    const cjk = (sentence.match(/[\u3400-\u9fff]/g) || []).length;
+    const letters = (sentence.match(/[A-Za-z]/g) || []).length;
     const isChinese = cjk >= BILINGUAL_MIN_CJK && cjk * BILINGUAL_LETTERS_PER_CJK >= letters;
     if (!/[A-Za-z]/.test(english) || !isChinese) return value;
     return isZhCn() ? chinese : english;

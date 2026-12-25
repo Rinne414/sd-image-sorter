@@ -497,6 +497,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `scan.py`: start_scan: folder-scan orchestration (worker closure, heartbeat, progress). (tests: `test_scan_error_codes.py`, `test_scan_metadata_coverage.py`, `test_scan_other_library_paths.py` and 3 more)
 - `scope.py`: Which pictures a Manual Sort session queues, and which were already sorted.
 - `session.py`: Manual slot-sort session: start, current image, WASD actions, folders.
+- `session_run.py`: An ended manual sort becomes a run like any other, so it can be taken back later.
 - `session_state.py`: Sort-session state coercion + persisted-session restore.
 - `state.py`: Progress state machines: scan / batch-move / move-job + session accessors. (tests: `test_state_compat.py`)
 - `workbench.py`: Workbench sort modes: A/B bracket + keep/reject cull (v3.3.2).
@@ -787,7 +788,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `state.js`: make-set/state.js - what "Make a set" knows: pictures, choices, covered areas, order.
 - `view.js`: make-set/view.js - "Make a set": new pictures to a finished set in four steps on one page.
 
-### `frontend/js/manual-sort/` (tests: `manual-sort-library.spec.ts`, `manual-sort-pins.spec.ts`, `manual-sort-resume.spec.ts` and 2 more)
+### `frontend/js/manual-sort/` (tests: `manual-sort-library.spec.ts`, `manual-sort-pins.spec.ts`, `manual-sort-resume.spec.ts` and 3 more)
 
 - `boot-touch.js`: manual-sort/boot-touch.js — manual-sort.js decomposition (the boot).
 - `bracket.js`: manual-sort/bracket.js — manual-sort.js decomposition.
@@ -1056,9 +1057,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 570 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 571 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 264 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 265 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

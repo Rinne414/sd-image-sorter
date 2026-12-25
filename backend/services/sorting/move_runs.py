@@ -1,7 +1,7 @@
 """The recent move and copy runs, so one can be undone after its toast is gone.
 
-Every batch move or copy writes a journal (``move_journal.py``), and undo works
-from that journal alone. The Undo button, though, lived only in the result
+Every batch move or copy, and every manual sort when it ends, writes a journal
+(``move_journal.py``), and undo works from that journal alone. The Undo button, though, lived only in the result
 toast or banner: leave the page and the way back was lost while the journal
 still sat on disk. This lists the journals, newest first, with what a person
 needs to recognise a run: when, move or copy, where to, how many files, and
@@ -46,6 +46,8 @@ def _describe(path: Path) -> Dict[str, Any]:
         "run_token": token,
         "operation": header.get("operation", "move"),
         "destination": header.get("destination"),
+        # Every folder of a manual sort with several keys; else just the destination.
+        "folders": header.get("folders") or [header.get("destination")],
         "started_at": header.get("started_at"),
         "files": len(done_ids),
         # Begun but never finished (a crash in between): undo settles these by looking at the disk.

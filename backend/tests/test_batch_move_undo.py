@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 from pathlib import Path
 
@@ -19,7 +20,7 @@ import pytest
 from fastapi import BackgroundTasks, HTTPException
 
 import services.sorting_service as ss
-from services.sorting import move_journal
+from services.sorting import batch_move_undo, move_journal
 
 
 def _png(path: Path, color: str = "white") -> Path:
@@ -176,6 +177,84 @@ def test_a_run_is_undone_once_and_unknown_runs_are_refused(svc, test_db, tmp_pat
     with pytest.raises(HTTPException) as unknown:
         _undo(svc, "0" * 32)
     assert unknown.value.status_code == 404
+
+
+def _copied_and_imported(svc, test_db, tmp_path: Path) -> tuple[str, list[int], list[Path]]:
+    """Two copies in a folder the program watches: they are in the library by themselves soon after."""
+    ids, _paths = _library(test_db, tmp_path, 2)
+    dest = tmp_path / "dest"
+    token = _run(
+        svc,
+        ss.BatchMoveRequest(
+            image_ids=ids, destination_folder=str(dest), operation="copy"
+        ),
+    )["run_token"]
+    copies = sorted(dest.iterdir())
+    copy_ids = [
+        test_db.add_image(
+            path=str(path), filename=path.name, generator="nai", metadata_json="{}"
+        )
+        for path in copies
+    ]
+    return token, copy_ids, copies
+
+
+def test_undo_takes_a_copy_away_that_was_only_imported_since(svc, test_db, tmp_path):
+    token, copy_ids, copies = _copied_and_imported(svc, test_db, tmp_path)
+
+    _undo(svc, token)
+
+    progress = svc.get_batch_move_progress()
+    assert (progress["moved"], progress["errors"]) == (2, 0)
+    assert not any(path.exists() for path in copies)
+    assert [test_db.get_image_by_id(one) for one in copy_ids] == [None, None]
+
+
+@pytest.mark.parametrize("work", ["heart", "stars", "note", "collection", "tags", "caption"])
+def test_undo_keeps_an_imported_copy_somebody_worked_on(svc, test_db, tmp_path, work):
+    token, copy_ids, copies = _copied_and_imported(svc, test_db, tmp_path)
+    mine = copy_ids[0]
+    if work == "heart":
+        test_db.set_favorite(mine, True)
+    elif work == "stars":
+        test_db.set_user_rating(mine, 4)
+    elif work == "note":
+        test_db.set_image_note(mine, "for the cover")
+    elif work == "collection":
+        test_db.set_collection_membership(test_db.create_collection("Mine")["id"], mine, True)
+    elif work == "tags":
+        test_db.add_tags(mine, [{"tag": "sky", "confidence": 1.0}])
+    else:
+        test_db.update_image_caption(mine, "a lighthouse at night")
+
+    _undo(svc, token)
+
+    progress = svc.get_batch_move_progress()
+    assert (progress["moved"], progress["errors"]) == (1, 1)
+    assert [path.exists() for path in copies] == [True, False]
+    assert test_db.get_image_by_id(mine) is not None
+    assert progress["recent_errors"][0]["error"] == batch_move_undo.COPY_WORKED_ON
+
+
+def test_every_reason_for_leaving_a_file_is_there_in_both_languages(svc, test_db, tmp_path):
+    ids, paths = _library(test_db, tmp_path, 1)
+    dest = tmp_path / "dest"
+    token = _run(svc, ss.BatchMoveRequest(image_ids=ids, destination_folder=str(dest)))["run_token"]
+    _png(paths[0], "red")  # its old place is taken by now
+
+    _undo(svc, token)
+
+    (left,) = svc.get_batch_move_progress()["recent_errors"]
+    reasons = [
+        left["error"],
+        *(value for name, value in vars(batch_move_undo).items() if name.isupper() and isinstance(value, str)),
+    ]
+    assert "0.png" in left["error"]
+    assert len(reasons) > 7
+    for reason in reasons:
+        english, chinese = reason.split(" / ")
+        assert re.search("[a-z]{3}", english) and not re.search("[\u4e00-\u9fff]", english), reason
+        assert re.search("[\u4e00-\u9fff]{3}", chinese), reason
 
 
 def test_the_undo_endpoint_answers_through_the_router(

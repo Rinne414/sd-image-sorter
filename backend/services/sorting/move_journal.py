@@ -147,6 +147,38 @@ class RunJournal:
             self._handle = None
 
 
+def write_run(
+    operation: str, destination: str, folders: List[str], files: List[Dict[str, Any]]
+) -> str:
+    """Write a run that is already over (an ended manual sort); its token.
+
+    Each of ``files`` says ``image_id``, ``source`` and ``target``, and what else an undo gives back.
+    """
+    token = new_token()
+    path = _path(token)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    prune(path.parent)
+    lines: List[Dict[str, Any]] = [
+        {
+            "kind": "run",
+            "operation": operation,
+            "destination": destination,
+            "folders": folders,
+            "started_at": time.time(),
+        }
+    ]
+    lines.extend(
+        {"kind": "file", "phase": "done", **one, **file_facts(one["target"])}
+        for one in files
+    )
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.writelines(json.dumps(line, ensure_ascii=False) + "\n" for line in lines)
+        handle.flush()
+        os.fsync(handle.fileno())
+    _sync_folder(path.parent)
+    return token
+
+
 def _one_per_file(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """One record per file in run order: its done line, or its intent when no done line reached the disk.
 

@@ -301,6 +301,7 @@ from db_facets import (
     get_all_checkpoints,
     count_checkpoints,
     get_unreadable_images_with_user_work,
+    image_has_user_work,
 )
 from db_images_read import (
     get_images_in_folder_scope,
