@@ -57,6 +57,11 @@ class ClosestWord(BaseModel):
     known: bool = Field(
         description="False: a Chinese or Japanese word that no word list and no prompt has."
     )
+    either: bool = Field(
+        default=False,
+        description='True for the glasses of "hat or glasses": a picture with this word '
+        "or with the one before it is enough.",
+    )
     nearest: bool = Field(
         description="True: nothing in the library is called that. `tags` are the nearest there are, "
         "and their pictures do not count as matches."
@@ -141,6 +146,7 @@ def find_closest_images(
                 pictures=w.pictures,
                 known=w.known,
                 nearest=w.nearest,
+                either=w.either,
             )
             for w in found.words
         ],

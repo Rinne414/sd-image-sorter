@@ -127,6 +127,11 @@ _TAKEN_OFF = re.compile(
     r"([^\W\d_]{3,}) off(?=\s*(?:[,.;!?]|$))",
     re.IGNORECASE,
 )
+# Nobody looks for the viewer here.
+_AWAY_FROM_US = re.compile(
+    r"\b((?:look|fac|turn)(?:ing|ed|s)? away) from (?:the )?(?:viewer|camera|us|me)\b",
+    re.IGNORECASE,
+)
 _SUCH_AS = re.compile(r"\bsuch as\b", re.IGNORECASE)
 _AND_SIGN = re.compile(r"(?<=\s)[&+](?=\s)")
 # hat/glasses, but not w/o.
@@ -152,6 +157,13 @@ _ABSENT_BEFORE = ("没有", "不要", "没", "不", "无", "未")
 _ABSENT_AFTER = ("ていない", "いない", "ない", "无い", "なし", "无し", "なく")
 _ONLY_VERBS = re.compile(f"^[{lists.VERBS}{lists.HIRAGANA}在着了过]*$")
 _HOW_IT_LOOKS = re.compile("色$|^[黑白红蓝绿黄紫灰粉金银棕橙长短大小直卷圆尖]$")
+# "long or short hair": looks that share the noun behind them.
+_LOOKS = lists.COLOURS | set("long short medium big small large tall straight".split())
+# The noun in 黑发 and 蓝眼, as it stands beside a colour: 黑色头发.
+_NOUN_OF = {"发": "头发", "眼": "眼睛", "瞳": "眼睛"}
+# 蓝色 in 蓝色眼睛, and the long one of 不要长的.
+_COLOUR_BEFORE = re.compile("^(?:[黑白红蓝绿黄紫灰粉金银棕橙]|粉红)色?(?=.)")
+_LONG_OR_SHORT = frozenset("长短")
 # In what no list knows: 文字を入 is 文字 and 入, 气泡和边框 is 气泡 and 边框, but 柔和 one word.
 _REST_CUT = re.compile(
     "(?<=[^\u3041-\u3096])([はがをもにへでとやの])(?=[^\u3041-\u3096])"
@@ -178,6 +190,7 @@ class TypedWord(NamedTuple):
     absent: str = ""  # the shoes of "no shoes"
     # Other things stand beside it in a run without spaces: see ``word_meanings.exact``.
     has_company: bool = False
+    either: bool = False  # an "or": this one or the one before is enough
 
 
 class _Token(NamedTuple):
@@ -230,11 +243,22 @@ def _as_one(first: str, second: str, is_phrase: IsPhrase) -> str:
         # "girl without 帽子": no name is written in two languages.
         return ""
     if word_meanings.is_cjk(first):
-        # Not every two: 眼镜女孩 may be the name of somebody.
-        is_known = word_meanings.knows(first + second) and _HOW_IT_LOOKS.search(first)
-        return first + second if is_known else ""
-    stems = [*word_meanings.name_words(first), *word_meanings.name_words(second)]
-    return f"{first} {second}" if stems and is_phrase(stems) else ""
+        return _looking_so(first, second)
+    # "blue hair but not long": long hair.
+    for noun in dict.fromkeys((second, second.split()[-1])):
+        stems = [*word_meanings.name_words(first), *word_meanings.name_words(noun)]
+        if stems and is_phrase(stems):
+            return f"{first} {noun}"
+    return ""
+
+
+def _looking_so(look: str, thing: str) -> str:
+    """黑色 and 头发, or 黑色 and 长发, as 黑色头发 when that is a known name, else ""."""
+    # Not every two: 眼镜女孩 may be the name of somebody.
+    if not _HOW_IT_LOOKS.search(look):
+        return ""
+    names = [look + thing, look + _NOUN_OF.get(thing[-1], thing)]
+    return next((name for name in names if word_meanings.knows(name)), "")
 
 
 def _without_weight(part: str) -> str:
@@ -266,7 +290,7 @@ def _plain(query: str) -> str:
     text = _NOISE.sub(" ", text if text.strip() else query)
     text = _ANSWERED_NO.sub(" excluded, ", _PUSHED_AWAY.sub(_not_these, text))
     text = _TAKEN_OFF.sub(r"\1 excluded", _NOOO.sub("no", text))
-    text = _TAKE_AWAY.sub(" , not ", text)
+    text = _TAKE_AWAY.sub(" , not ", _AWAY_FROM_US.sub(r"\1", text))
     text = _FREE_OF.sub(r"not \1,", _UNWANTED_LIST.sub(_not_these, text))
     text = _LONE_LIST_COMMA.sub(",", _MINUS.sub(" not ", text))
     text = _EXCEPT.sub(r"不要\1,", _BESIDES.sub("", _NO_NEGATION.sub(" ", text)))
@@ -287,12 +311,15 @@ def _not_these(match: re.Match[str]) -> str:
 
 
 class _Found:
-    """A thing on its way: whether an "and" ties it to the one before."""
+    """A thing on its way: whether an "and" ties it to the one before, and which one an "or" does."""
 
-    def __init__(self, word: TypedWord, is_faint: bool, is_tied: bool):
+    def __init__(
+        self, word: TypedWord, is_faint: bool, is_tied: bool, other: _Found | None
+    ):
         self.word = word
         self.is_faint = is_faint
         self.is_tied = is_tied
+        self.other = other
 
     def refuse(self) -> None:
         self.word = self.word._replace(without=True, absent="")
@@ -310,7 +337,9 @@ class _Sense:
         # The next thing is unwanted: by a "not" (NOT), or by an "and" behind an unwanted one (AND).
         self._waits = ""
         # The last "not" had a thing right before it, which it may be about: "hat no".
-        self._is_behind = self._looks_back = False
+        self._looks_back = False
+        # The thing whose look may be unwanted: "hair that isn't black", "hair but not black".
+        self._looked_at: _Found | None = None
         # What carries the last "not" on to another thing: "or" only (OR), "and" too (AND).
         self._reach = AND
         self._goes_on = ""
@@ -336,24 +365,29 @@ class _Sense:
     def words(self) -> List[TypedWord]:
         refused = {f.word.compared for f in self._found if f.word.without}
         is_all_faint = all(f.is_faint and not f.word.without for f in self._found)
+        wanted = [
+            f
+            for f in self._found
+            if not f.word.without
+            and (is_all_faint or not (f.is_faint or f.word.compared in refused))
+        ]
         return list(
             dict.fromkeys(
-                f.word
+                f.word._replace(either=f in wanted and f.other in wanted)
                 for f in self._found
-                if f.word.without
-                or is_all_faint
-                or not (f.is_faint or f.word.compared in refused)
+                if f.word.without or f in wanted
             )
         )
 
     def _thing(self, word: TypedWord, is_faint: bool) -> None:
-        found = _Found(word, is_faint, self._last in (AND, OR))
+        other = self._found[-1] if self._last == OR and self._found else None
+        found = _Found(word, is_faint, self._last in (AND, OR), other)
         # "without glasses and smiling": she smiles.
         joined = self._waits == AND and not _DOING.match(word.compared)
         if self._waits == NOT or joined:
-            if self._is_behind and self._last in _NEGATIONS:
+            if self._looked_at and self._last in _NEGATIONS:
                 # "hair that isn't black": it is the black hair that must not be there.
-                name = self._as_one(word.compared, self._found[-1].word.compared)
+                name = self._as_one(word.compared, self._looked_at.word.compared)
                 found.word = TypedWord(name, name) if name else word
             found.refuse()
             self._goes_on = self._reach
@@ -363,9 +397,15 @@ class _Sense:
         self._waits = ""
 
     def _not(self, item: _Item) -> None:
-        self._is_behind = self._last in (THING, FAINT)
+        is_behind = self._last in (THING, FAINT)
+        is_same_clause = len(self._found) > self._clause
+        self._looked_at = (
+            self._found[-1]
+            if is_same_clause and (is_behind or self._last == BREAK)
+            else None
+        )
         # Never "rain without them".
-        self._looks_back = self._is_behind and item.said not in _ONLY_FORWARD
+        self._looks_back = is_behind and item.said not in _ONLY_FORWARD
         # "with no hat and red shoes": the shoes are there.
         is_narrow = item.kind == NOT_EITHER_SIDE and self._said in _HAVING
         self._reach = OR if is_narrow else AND
@@ -541,7 +581,10 @@ def _shared_noun(
     groups: List[Tuple[_Token, ...]], number: int, is_phrase: IsPhrase
 ) -> _Token | None:
     """ "long blue hair" is long hair and blue hair: the noun that 'long' belongs to as well."""
+    is_look = groups[number][0].typed.lower() in _LOOKS
     for group in groups[number + 1 :]:
+        if is_look and _mark(group[0]) == OR:
+            continue  # "long or short hair"
         if len(group) > 1:
             noun = group[-1]
             stems = [*groups[number][0].stems, *noun.stems]
@@ -580,7 +623,20 @@ def _read_run(typed: str, is_here: IsHere) -> List[_Item]:
                 items.append(_Item(FAINT, TypedWord(typed[start:at], text)))
         else:
             items += _read_rest(typed[start:at], text, _leads_to_a_thing(behind))
-    return _facing(_in_company(items), pieces)
+    return _facing(_in_company(_sharing(items)), pieces)
+
+
+def _sharing(items: List[_Item]) -> List[_Item]:
+    """黑色或红色头发 is black hair or red hair."""
+    shared = list(items)
+    for at, (item, joiner, behind) in enumerate(zip(items, items[1:], items[2:])):
+        if item.word and joiner.kind == OR and behind.word:
+            noun = _COLOUR_BEFORE.sub("", behind.word.compared)
+            is_colour = noun != behind.word.compared
+            name = _looking_so(item.word.compared, noun) if is_colour else ""
+            if name:
+                shared[at] = item._replace(word=TypedWord(name, name))
+    return shared
 
 
 def _in_company(items: List[_Item]) -> List[_Item]:
@@ -665,7 +721,13 @@ def _read_unknown(typed: str, text: str, leads_on: bool) -> List[_Item]:
     if word in lists.SUFFIXES:
         word = ""
     # 露出 in 露出肚子 only leads on; 画画 in 画画的女孩 is meant.
-    if word.strip(lists.VERBS) or (len(word) > 1 and (tail or not leads_on)):
+    # 长 is what hair does in 留长, and how it looks in 不要长的.
+    is_look = word in _LONG_OR_SHORT and tail[:1] == "的"
+    if (
+        is_look
+        or word.strip(lists.VERBS)
+        or (len(word) > 1 and (tail or not leads_on))
+    ):
         is_faint = len(word) == 1 and word not in lists.PEOPLE
         # 坐 in 没坐在椅子上 is what is done with the chair.
         is_deed = tail[0] in _AFTER_A_VERB if tail else leads_on

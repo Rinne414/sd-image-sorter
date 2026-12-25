@@ -515,6 +515,22 @@ def test_what_must_not_be_there_may_be_said_in_another_language(library, query):
     ]
 
 
+@pytest.mark.parametrize("query", ["blue hair or red hair", "blue or red hair"])
+def test_one_of_two_things_is_enough(library, query):
+    result = search(library, query)
+
+    either = [library["two words"], library["colours swapped"]]
+    assert (sorted(result.ids[:2]), result.complete) == (either, 2)
+    assert [(w.tags, w.either) for w in result.words] == [
+        (["blue_hair"], False),
+        (["red_hair"], True),
+    ]
+    # Everything else that was asked for must be there as well.
+    assert search(library, f"{query}, red eyes").complete == 1
+    # Nobody has the other one: what there is still counts.
+    assert search(library, "umbrella or 魑魅魍魉").complete == 2
+
+
 def test_without_something_nobody_knows_is_not_an_answer(library):
     alone = search(library, "没有魑魅魍魉")
     # Every picture would be called right for words that were not understood.

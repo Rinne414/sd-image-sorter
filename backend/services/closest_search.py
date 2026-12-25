@@ -130,6 +130,7 @@ class ReadWord(NamedTuple):
     known: bool  # False: a Chinese or Japanese word that no list and no prompt has
     without: bool = False
     nearest: bool = False  # nothing is called that: ``tags`` are the nearest there are
+    either: bool = False  # an "or": this one or the one before is enough
 
 
 class _Meant(NamedTuple):
@@ -502,6 +503,7 @@ def _read(library: _Library, word: TypedWord) -> Tuple[ReadWord, Dict[int, float
         meant.known or bool(meant.said),
         word.without,
         meant.nearest,
+        word.either,
     )
     return read, scores
 
@@ -654,6 +656,22 @@ def rank(
     )
 
 
+def _needed(asked: Sequence[_Asked]) -> List[Dict[int, float]]:
+    """What a picture must have, of everything that some picture has: "hat or glasses" is one thing."""
+    choices: List[Dict[int, float]] = []
+    before = None
+    for one in asked:
+        if not one.read.either:
+            choices += [one.scores] if one.counts else []
+        elif before and before.counts:
+            both = choices[-1].keys() | one.scores.keys()
+            choices[-1] = {
+                i: max(choices[-1].get(i, 0.0), one.scores.get(i, 0.0)) for i in both
+            }
+        before = one
+    return [scores for scores in choices if scores]
+
+
 def _in_order(
     asked: Sequence[_Asked],
     allowed: Sequence[int],
@@ -662,7 +680,7 @@ def _in_order(
     order: Dict[int, float],
 ) -> Tuple[List[int], int]:
     """The pictures found, best first, and how many of them have every word."""
-    needed = [one.scores for one in asked if one.counts and one.scores]
+    needed = _needed(asked)
     has: Dict[int, int] = defaultdict(int)
     for scores in needed:
         for image_id in _having(scores):

@@ -49,6 +49,15 @@
             ['closest.wordMoreOne', '1 more picture matches “{word}”'],
             ['closest.wordMore', '{n} more pictures match “{word}”'],
         ],
+        // "hat or glasses": a picture need not have every word.
+        fit: [
+            ['closest.fitOne', '1 picture matches your search'],
+            ['closest.fit', '{n} pictures match your search'],
+        ],
+        fitMore: [
+            ['closest.fitMoreOne', '1 more picture matches your search'],
+            ['closest.fitMore', '{n} more pictures match your search'],
+        ],
         every: [
             ['closest.everyOne', '1 picture matches every word'],
             ['closest.every', '{n} pictures match every word'],
@@ -359,6 +368,7 @@
         let kind = exact ? 'everyMore' : 'every';
         if (words.length === 1 && !words[0].without) kind = exact ? 'wordMore' : 'word';
         else if (!exact && words.some((word) => (word.without ? !word.known : !word.pictures))) kind = 'others';
+        else if (words.some((word) => word.either)) kind = exact ? 'fitMore' : 'fit';
         const [key, fallback] = TITLES[kind][complete === 1 ? 0 : 1];
         return tr(key, fallback, { n: count(complete), word: words[0].word });
     }
@@ -386,6 +396,14 @@
         return `${word.word} = ${tagsOf(word)}`;
     }
 
+    /** What each word of `list` was read as; "hat or glasses" stays one thing. */
+    function asChoices(list, words) {
+        const isTied = (word, at) => word.either && at > 0 && words[words.indexOf(word) - 1] === list[at - 1];
+        return list.reduce((said, word, at) => (isTied(word, at)
+            ? [...said.slice(0, -1), `${said.at(-1)} ${tr('closest.or', 'or')} ${asRead(word)}`]
+            : [...said, asRead(word)]), []);
+    }
+
     /** The tags a word stands for. */
     const tagsOf = (word) => word.tags.map((tag) => tag.replace(/_/g, ' ')).join(' / ');
 
@@ -410,7 +428,7 @@
         const unknown = words.filter((word) => !word.known && !word.without).map(asRead);
         // Nobody looks for what must not be there.
         const unknownWithout = words.filter((word) => !word.known && word.without).map(asRead);
-        const read = wanted.filter(isHere).map(asRead);
+        const read = asChoices(wanted.filter(isHere), words);
         // One word read as itself is in the title already.
         const isPlain = words.length === 1 && read[0] === words[0].word;
         line.replaceChildren(...[

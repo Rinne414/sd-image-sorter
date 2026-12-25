@@ -38,6 +38,8 @@ def names(monkeypatch):
         "reading": EverydayNames("看书", (), (), ()),
         "smile": EverydayNames("笑", (), ("笑顔",), ()),
         "black_hair": EverydayNames("黑发", ("黑色头发",), (), ()),
+        "red_hair": EverydayNames("红发", ("红色头发",), (), ()),
+        "long_hair": EverydayNames("长发", ("长头发",), (), ()),
         "sword": EverydayNames("剑", (), ("剣",), ()),
         "watermark": EverydayNames("水印", (), (), ()),
         "flower": EverydayNames("花", (), (), ()),
@@ -227,6 +229,58 @@ def test_a_not_ends_where_something_new_begins(query, words):
 )
 def test_hair_that_is_not_blue_is_still_hair(query, words):
     assert read(query) == words
+
+
+@pytest.mark.parametrize(
+    ("query", "words"),
+    [
+        # "red eyes" and "long hair" are names here: the noun belongs to the look.
+        ("blue hair but not long", ["blue hair", "-long hair"]),
+        ("女孩黑发但不是黑色", ["女孩", "黑发", "-黑色头发"]),
+        # Once read as "no black hair", the opposite.
+        ("黑色头发 不要长的", ["黑色头发", "-长头发"]),
+        ("头发很长的女孩", ["头发", "女孩"]),
+        ("a cat girl, not blue", ["cat girl", "-blue"]),
+        ("a hat but not blue", ["hat", "-blue"]),
+    ],
+)
+def test_a_look_that_must_not_be_there_is_about_the_thing_before(query, words):
+    assert read(query) == words
+
+
+@pytest.mark.parametrize(
+    ("query", "words"),
+    [
+        ("hat or glasses", ["hat", "|glasses"]),
+        ("a girl with a hat, or glasses", ["girl", "hat", "|glasses"]),
+        ("hat/glasses", ["hat", "|glasses"]),
+        ("cat or dog or bird, hat", ["cat", "|dog", "|bird", "hat"]),
+        ("戴帽子或戴眼镜的女孩", ["帽子", "|戴眼镜", "女孩"]),
+        ("帽子或者眼镜", ["帽子", "|眼镜"]),
+        ("帽子 或者 眼镜", ["帽子", "|眼镜"]),
+        # The noun both looks belong to is typed once.
+        ("long or blue hair", ["long hair", "|blue hair"]),
+        ("cat or cat girl", ["cat", "|cat girl"]),
+        ("黑色或红色头发的女孩", ["黑色头发", "|红色头发", "女孩"]),
+        ("黑色或帽子", ["黑色", "|帽子"]),
+        # Nothing to choose from: neither may be there, or nobody asked for the first.
+        ("without hat or glasses", ["-hat", "-glasses"]),
+        ("帽子或眼镜都不要", ["-帽子", "-眼镜"]),
+        ("girl, someone or a hat", ["girl", "hat"]),
+        ("hat and glasses", ["hat", "glasses"]),
+    ],
+)
+def test_one_of_two_things_is_enough(query, words):
+    found = typed_words.split(query, is_phrase, is_here)
+    marks = ["-" if w.without else "|" if w.either else "" for w in found]
+    assert [mark + w.typed for mark, w in zip(marks, found)] == words
+
+
+@pytest.mark.parametrize(
+    "query", ["looking away from the viewer", "looking away from camera"]
+)
+def test_away_from_the_viewer_does_not_ask_for_the_viewer(query):
+    assert read(f"girl {query}, hat") == ["girl", "away", "hat"]
 
 
 @pytest.mark.parametrize(

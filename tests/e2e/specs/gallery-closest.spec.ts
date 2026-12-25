@@ -159,6 +159,14 @@ test('what must not be there is not there, and a word no picture has is named', 
   await expect(section(page)).toBeHidden()
   await expect(page.locator('#gallery-empty-reading')).toHaveText('Not understood: 饕餮')
 
+  // One of two things is enough, and the line says so.
+  await search(page, 'umbrella or rain')
+  await expect(title(page)).toHaveText('5 pictures match your search')
+  await expect(reading(page)).toHaveText('Read as: umbrella or rain')
+  await search(page, 'girl, umbrella or rain')
+  await expect(title(page)).toHaveText('3 pictures match your search')
+  await expect(reading(page)).toHaveText('Read as: girl = 1girl, umbrella or rain')
+
   // Two words that are one name stay together, and one read as itself is not said twice.
   await search(page, 'girl holding umbrella carousel')
   await expect(title(page)).toHaveText('3 pictures match all the other words')
