@@ -97,7 +97,7 @@
             if (!r.ok) {
                 const body = await r.json().catch(() => ({}));
                 if (status) {
-                    status.textContent = body.error || body.detail || `${r.status} ${r.statusText}`;
+                    status.textContent = window.apiErrorText(body, `${r.status} ${r.statusText}`);
                 }
                 return;
             }

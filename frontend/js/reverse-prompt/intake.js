@@ -88,7 +88,7 @@ Object.assign(window.ReversePrompt, {
             const response = await fetch('/api/parse-image', { method: 'POST', body: form });
             const parsed = await response.json().catch(() => ({}));
             if (!response.ok) {
-                throw new Error(parsed.detail || parsed.error || `HTTP ${response.status}`);
+                throw new Error(window.apiErrorText(parsed, `HTTP ${response.status}`));
             }
 
             this.state.sourcePath = String(parsed.source_temp_path || '');

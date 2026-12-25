@@ -72,7 +72,7 @@ function mapScanPathError(error) {
 }
 
 function isScanPathError(error) {
-    const rawMessage = (error instanceof Error ? error.message : String(error || '')).toLowerCase();
+    const rawMessage = window.serverWords(error).toLowerCase();
     return rawMessage.includes('path')
         || rawMessage.includes('directory')
         || rawMessage.includes('folder')

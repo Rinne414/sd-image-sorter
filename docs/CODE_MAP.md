@@ -900,6 +900,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `hsv-palette.js`: The program's one way to find a picture's main colours, in HSV.
 - `model-source.js`: Where the model and the LoRAs of a picture were found, in words for the screen.
 - `popup-position.js`: Viewport-safe positioning for fixed popups under the app's root UI zoom.
+- `refusals-zh.js`: modules/utils/refusals-zh.js - what the program refuses, in Chinese.
 - `scroll-cue.js`: "More below" cue for fixed-height side panels, "more to the right" for rows.
 
 ### `frontend/js/prompt-lab/` (tests: `prompt-lab-empty-reasons.spec.ts`, `prompt-lab-fixed-note.spec.ts`, `prompt-lab-picker-paging.spec.ts` and 1 more)
@@ -1057,7 +1058,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 571 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 572 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 265 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.

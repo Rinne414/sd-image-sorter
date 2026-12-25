@@ -373,15 +373,7 @@
 
     function projectApiMessage(error) {
         const detail = responseDetail(error);
-        if (isRecord(detail)) {
-            if (typeof detail.message === 'string' && detail.message.trim()) {
-                return detail.message.trim();
-            }
-            if (typeof detail.error === 'string' && detail.error.trim()) {
-                return detail.error.trim();
-            }
-        }
-        return '';
+        return isRecord(detail) ? window.apiErrorText(detail, '').trim() : '';
     }
 
     Object.assign(DM, {

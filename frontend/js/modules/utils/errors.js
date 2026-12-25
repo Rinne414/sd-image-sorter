@@ -27,6 +27,8 @@ const QUOTED_NAME = /'[^']*'|"[^"]*"|“[^”]*”/g;
 
 function pickUiLanguageHalf(text) {
     const value = String(text ?? '');
+    const refusal = isZhCn() && window.refusalInChinese?.(value);
+    if (refusal) return refusal;
     const unnamed = value.replace(QUOTED_NAME, (name) => '_'.repeat(name.length));
     const firstCjk = unnamed.search(/[\u3400-\u9fff]/);
     if (firstCjk <= 0) return value;
@@ -51,24 +53,13 @@ const FILE_CAUSES_ZH = [
     [/\[WinError 206\]|\[Errno (?:36|63)\]/i, '路径太长。'],
     [/\[WinError (?:5|19)\]|\[Errno (?:1|13|30)\]|Permission denied|Access is denied/i, '没有权限读写这个文件或文件夹。'],
     [/\[WinError [23]\]|\[Errno 2\]|^(?:Image )?file not found(?: on disk)?$/i, '找不到这个文件或文件夹。'],
-    [/^Image not found$/i, '找不到这张图。'],
     [/cannot identify image file|image file is truncated|broken data stream|broken PNG|^Unreadable image$/i, '图片文件已损坏或不完整，打不开。'],
-    [/^Folder (\S+) is not configured$/i, '$1 键还没有选文件夹。'],
-    [/^Slot (\S+) is not assigned to a collection$/i, '$1 键还没有选合集。'],
-    [/^Failed to add image to collection$/i, '没能放进合集。'],
-    [/already in progress$/i, '同样的工作还在进行，等它结束再试。'],
-    [/^There is no such sort run/i, '找不到这次移动的记录。'],
-    [/^This sort run was already undone$/i, '这次移动已经撤销过了。'],
 ];
 const FILE_CAUSE_PREAMBLE = /^(?:Failed to (?:move|copy) (?:image|file): )+/i;
 
 /** The reason as a Chinese sentence, or null when it is not one of the known ones. */
 function chineseFileCause(text) {
-    for (const [pattern, sentence] of FILE_CAUSES_ZH) {
-        const found = pattern.exec(text);
-        if (found) return sentence.replace('$1', found[1] || '');
-    }
-    return null;
+    return FILE_CAUSES_ZH.find(([pattern]) => pattern.test(text))?.[1] || null;
 }
 
 /** Why one file could not be moved, copied or read, in the language of the page; an unknown reason stays as it came. */
@@ -196,6 +187,9 @@ function formatUserError(error, context = '') {
     if (errorMessageMap[errorMsg]) {
         return withContext(errorMessageMap[errorMsg]);
     }
+
+    const refusal = isZhCn() && window.refusalInChinese?.(errorMsg);
+    if (refusal) return withContext(refusal);
 
     const fileCause = isZhCn() && chineseFileCause(pickUiLanguageHalf(errorMsg).replace(FILE_CAUSE_PREAMBLE, ''));
     if (fileCause) return withContext(fileCause);

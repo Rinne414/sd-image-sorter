@@ -79,10 +79,7 @@
     }
 
     function smartTagResponseErrorMessage(data, status) {
-        const candidate = data && (data.error || data.detail);
-        return typeof candidate === 'string' && candidate.trim()
-            ? candidate
-            : `HTTP ${status}`;
+        return window.apiErrorText(data, `HTTP ${status}`);
     }
 
     async function postJson(url, body) {

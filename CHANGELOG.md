@@ -225,6 +225,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Esc 只关掉打开的菜单**：右键菜单、“加入合集”或“发送到生成器”开着时，按 Esc 会顺带跳回开始页；现在只关菜单。
 - **Why a file was not moved, in plain words**: moving pictures in the Gallery only said how many failed; it says the reason now. In Chinese the usual reasons (in use by another program, no permission, disk full, drive gone, broken picture) are Chinese sentences here, in Auto-Separate and in Manual Sort, no longer lines like "[WinError 32]".
   - **说清楚文件为什么没移动**：在图库里移动图片时，以前只说几张失败，现在会写出原因。常见的原因（被别的程序占用、没有权限、磁盘满了、磁盘断开、图片损坏）在图库、自动分类和手动排序里都是中文句子，不再是“[WinError 32]”之类。
+- **What the program refuses is said in Chinese**: in the Chinese interface most answers came in English when something could not be done ("Collection not found", "Dataset project changed since it was loaded"). They are Chinese sentences now, and say what to do where that helps.
+  - **做不到的时候用中文说明**：以前在中文界面里，做不到时的回答多半是英文（如“Collection not found”“Dataset project changed since it was loaded”）。现在都是中文，有办法解决的也会写出该怎么做。
 - **A long job is not called failed for one lost answer**: when the computer was too busy to answer a single question about the progress, moving, copying, deleting, taking out, undoing a move, identifying artists, scoring and building the similarity index were reported as failed while they went on. The question is asked again now, and when nobody can say how a move goes on, the message says that instead of "failed". A move that was being cancelled is followed again after a reload.
   - **长时间的工作不会因为一次没连上就说失败**：电脑很忙的时候，只要有一次读不到进度，移动、复制、删除、移除、撤销移动、识别画师、美学评分和建立相似索引就会显示失败，其实还在进行。现在会再问几次；真的读不到移动的进度时，也会照实说读不到，而不是说失败。正在取消的移动在刷新页面后也会继续显示。
 

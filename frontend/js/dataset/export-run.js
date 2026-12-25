@@ -55,7 +55,7 @@
             return '';
         };
         const fromPayload = pick(payload) || pick(payload && payload.detail);
-        if (fromPayload) return fromPayload.slice(0, 400);
+        if (fromPayload) return window.apiErrorText({ ...payload, error: fromPayload, message: '' }, '').slice(0, 400);
         if (typeof rawText === 'string') {
             const trimmed = rawText.trim();
             if (trimmed && !trimmed.startsWith('{') && !trimmed.startsWith('[')) {

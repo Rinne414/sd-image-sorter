@@ -324,7 +324,7 @@
                     body: JSON.stringify({ method }),
                 });
                 const body = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+                if (!response.ok) throw new Error(window.apiErrorText(body, `HTTP ${response.status}`));
                 const generated = await this._loadImage(body.data_url);
                 const ctx = this._maskCanvas.getContext('2d');
                 ctx.fillStyle = '#000000';
@@ -372,7 +372,7 @@
                     ));
                 }
                 if (!started.ok) {
-                    throw new Error(startBody.detail || startBody.error || `HTTP ${started.status}`);
+                    throw new Error(window.apiErrorText(startBody, `HTTP ${started.status}`));
                 }
                 const jobId = startBody.job_id || startBody.id;
                 let body = startBody;
@@ -425,7 +425,7 @@
                     body: JSON.stringify({ data_url: this._maskCanvas.toDataURL('image/png') }),
                 });
                 const body = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+                if (!response.ok) throw new Error(window.apiErrorText(body, `HTTP ${response.status}`));
                 window.App?.showToast?.(t('Training mask saved', '训练遮罩已保存'), 'success');
                 this._refreshEntry(this._imageId);
                 this.close();

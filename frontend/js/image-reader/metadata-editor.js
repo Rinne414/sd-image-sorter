@@ -328,7 +328,7 @@ Object.assign(window.ImageReader, {
         },
 
         _extractApiErrorMessage(payload, fallback) {
-            return payload?.detail || payload?.error || payload?.message || fallback;
+            return window.apiErrorText(payload, fallback);
         },
 
         async _undoReplacedFile(undoToken, savedPath, originalPath) {

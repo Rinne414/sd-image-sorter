@@ -24,7 +24,7 @@ async function fetchFolderContents(path) {
     });
     if (!resp.ok) {
         const errData = await resp.json().catch(function() { return {}; });
-        const error = new Error(errData.error || errData.detail || 'Failed to browse folder');
+        const error = new Error(window.apiErrorText(errData, 'Failed to browse folder'));
         // The program answered: this folder cannot be listed (a folder above may).
         error.folderRefused = true;
         throw error;

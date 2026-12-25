@@ -310,7 +310,7 @@ Object.assign(window.ArtistIdent, {
             showToast(completion.message, completion.level);
 
         } catch (e) {
-            if (/already in progress/i.test(String(e?.message || ''))) {
+            if (/already in progress/i.test(window.serverWords(e))) {
                 handedOffToExistingTask = true;
                 showToast(this.tText(
                     'Artist identification is already running in the background',
@@ -443,7 +443,7 @@ Object.assign(window.ArtistIdent, {
             showToast(completion.message, completion.level);
 
         } catch (e) {
-            if (/already in progress/i.test(String(e?.message || ''))) {
+            if (/already in progress/i.test(window.serverWords(e))) {
                 handedOffToExistingTask = true;
                 showToast(this.tText(
                     'Artist identification is already running in the background',

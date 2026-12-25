@@ -296,7 +296,7 @@
             });
             if (!response.ok) {
                 const body = await response.json().catch(() => ({}));
-                showToast(body.error || body.detail || t('pub.openFolderFailed', 'Could not open the folder'), 'warning');
+                showToast(window.apiErrorText(body, t('pub.openFolderFailed', 'Could not open the folder')), 'warning');
             }
         } catch (err) {
             showToast(String(err && err.message || err), 'warning');
@@ -651,7 +651,7 @@
                 try {
                     // The app's error answer: {"error": "..."}.
                     const body = await response.json();
-                    const reason = body && (body.error || body.detail);
+                    const reason = window.apiErrorText(body, '');
                     if (reason) detail = String(reason);
                 } catch (parseErr) { /* non-JSON error body */ }
                 showToast(t('pub.exportFailed', 'Export failed: {error}', { error: detail }), 'error');

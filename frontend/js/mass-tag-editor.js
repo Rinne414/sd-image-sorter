@@ -55,16 +55,8 @@
     const CONFIRM_DELAY_MS = 2000;       // 2-second countdown on Apply button
 
     function responseErrorMessage(payload, response) {
-        const structuredMessages = [
-            payload?.error,
-            payload?.detail,
-            payload?.message,
-        ];
-        for (const value of structuredMessages) {
-            if (typeof value === "string" && value.trim()) {
-                return value.trim();
-            }
-        }
+        const said = window.apiErrorText(payload, "").trim();
+        if (said) return said;
         const status = Number(response.status);
         const statusText = typeof response.statusText === "string"
             ? response.statusText.trim()

@@ -116,7 +116,7 @@
             });
             const body = await response.json().catch(() => ({}));
             if (!response.ok) {
-                if (found) found.textContent = body.error || body.detail || this._t('mediaCensor.badFolder', 'That folder cannot be read.');
+                if (found) found.textContent = window.apiErrorText(body, this._t('mediaCensor.badFolder', 'That folder cannot be read.'));
                 return null;
             }
             this._listing = body;
@@ -248,7 +248,7 @@
             });
             const body = await response.json().catch(() => ({}));
             if (!response.ok) {
-                this._toast(body.error || body.detail || this._t('mediaCensor.startFailed', 'Could not start.'), 'error');
+                this._toast(window.apiErrorText(body, this._t('mediaCensor.startFailed', 'Could not start.')), 'error');
                 return;
             }
             this._jobId = body.job_id;

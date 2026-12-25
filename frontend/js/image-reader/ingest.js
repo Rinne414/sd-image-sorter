@@ -179,7 +179,7 @@ Object.assign(window.ImageReader, {
 
                 if (!response.ok) {
                     const err = await response.json().catch(() => ({}));
-                    throw new Error(err.detail || err.error || `HTTP ${response.status}`);
+                    throw new Error(window.apiErrorText(err, `HTTP ${response.status}`));
                 }
 
                 const result = await window.ExactJson.read(response);

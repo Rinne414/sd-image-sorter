@@ -282,7 +282,7 @@
                 }
                 if (!response.ok) {
                     const error = new Error(
-                        String(payload?.message || payload?.error || `HTTP ${response.status}`),
+                        window.apiErrorText(payload, `HTTP ${response.status}`),
                     );
                     error.status = response.status;
                     error.payload = payload;

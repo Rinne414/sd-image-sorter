@@ -159,7 +159,7 @@ Object.assign(window.VLMCaption, {
     async _presetError(resp, fallback) {
         const body = await resp.json().catch(() => ({}));
         if (typeof window.apiErrorText === 'function') return window.apiErrorText(body, fallback);
-        return body.message || body.error || fallback;
+        return window.apiErrorText(body, fallback);
     },
 
     async applyPreset(presetId) {

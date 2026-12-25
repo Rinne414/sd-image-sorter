@@ -205,9 +205,9 @@
                                 const provider = detail.provider ? `${detail.provider}` : '';
                                 const errorType = detail.error_type ? `${detail.error_type}` : '';
                                 const prefix = [provider, errorType].filter(Boolean).join(' / ');
-                                message = `${prefix ? `${prefix}: ` : ''}${detail.error || detail.message || message}`;
+                                message = `${prefix ? `${prefix}: ` : ''}${window.apiErrorText(detail, message)}`;
                             } else if (typeof detail === 'string' && detail.trim()) {
-                                message = detail;
+                                message = window.pickUiLanguageHalf(detail);
                             }
                             throw new Error(message);
                         }
@@ -256,10 +256,7 @@
                     return;
                 }
                 const body = await r.json().catch(async () => ({ detail: await r.text().catch(() => '') }));
-                const detail = body?.detail ?? body;
-                const message = typeof detail === 'string'
-                    ? detail
-                    : (detail?.error || detail?.message || `HTTP ${r.status}`);
+                const message = window.apiErrorText(body, `HTTP ${r.status}`);
                 renderPreviewError(list, window.I18n.joinLabel(DM._t?.('dataset.exportPreviewFailed', 'Preview failed') || 'Preview failed', message));
                 return;
             }

@@ -431,20 +431,10 @@ function formatApiError(status, errorData = {}) {
         if (explained) return explained;
     }
 
-    // A coded error is said in the UI language (api-error-text.js); its
-    // English message stays the fallback.
-    if (errorData && errorData.code && typeof window.apiErrorText === 'function') {
-        const said = window.apiErrorText(errorData, '');
-        if (said) return said;
-    }
-
-    // Use error detail if provided: a sentence sent in both languages in the page's own.
-    if (typeof errorData.detail === 'string' && errorData.detail) {
-        return window.pickUiLanguageHalf ? window.pickUiLanguageHalf(errorData.detail) : errorData.detail;
-    }
-    if (errorData.detail) return errorData.detail;
-    if (errorData.error) return errorData.error;
-    if (errorData.message) return errorData.message;
+    // What the server wrote, in the language of the page (api-error-text.js).
+    const said = window.apiErrorText(errorData, '');
+    if (said) return said;
+    if (errorData?.detail) return errorData.detail;
 
     // Default messages based on status code
     const statusMessages = {
@@ -460,6 +450,6 @@ function formatApiError(status, errorData = {}) {
         503: 'Service unavailable. The server may be starting up.',
     };
 
-    return statusMessages[status] || `Request failed (${status}). Please try again.`;
+    return window.pickUiLanguageHalf(statusMessages[status] || `Request failed (${status}). Please try again.`);
 }
 

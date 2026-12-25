@@ -301,12 +301,7 @@
     }
 
     function reviewHttpMessage(response, body) {
-        if (body && typeof body === 'object') {
-            if (typeof body.detail === 'string' && body.detail) return body.detail;
-            if (typeof body.error === 'string' && body.error) return body.error;
-            if (typeof body.message === 'string' && body.message) return body.message;
-        }
-        return `Review queue request failed with HTTP ${response.status}.`;
+        return window.apiErrorText(body, `Review queue request failed with HTTP ${response.status}.`);
     }
 
     const REVIEW_ERROR_EMPTY_DATABASE_SCOPE = 'empty_database_scope';

@@ -605,7 +605,7 @@
 
         async _errorText(response, fallback) {
             const body = await response.json().catch(() => ({}));
-            return body.error || body.detail || fallback;
+            return window.apiErrorText(body, fallback);
         },
 
         _toast(message, kind) {

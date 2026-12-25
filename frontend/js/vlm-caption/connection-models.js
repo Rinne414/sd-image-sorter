@@ -249,7 +249,7 @@ Object.assign(window.VLMCaption, {
                 this._showStatus(
                     'vlm-status',
                     I18n.format(this._t('vlmSettings.deleteModelFailed', 'Delete failed: {reason}'), {
-                        reason: err.error || err.detail || resp.statusText,
+                        reason: window.apiErrorText(err, resp.statusText),
                     }),
                     'error'
                 );

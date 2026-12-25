@@ -91,7 +91,7 @@ Object.assign(SeparationConsole, {
                 // A 400 carries the actionable bilingual message (e.g. the
                 // exact pip install hint when the opt-in runtime is missing)
                 // — surface it verbatim, like the mask editor's auto handler.
-                if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+                if (!response.ok) throw new Error(window.apiErrorText(body, `HTTP ${response.status}`));
                 this._renderTipo(panel, body);
             } catch (e) {
                 panel.textContent = sepconT('Tag suggestion failed: ', '标签推荐失败：') + String(e.message || e);

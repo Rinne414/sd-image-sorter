@@ -36,7 +36,7 @@ async function failureOf(response) {
     if (response.status === 400 && /image/i.test(detail)) {
         return ['stylemap.nearErrNotImage', 'This file is not a picture the program can read', {}];
     }
-    return ['stylemap.nearErr', 'The lookup failed: {error}', { error: detail || `HTTP ${response.status}` }];
+    return ['stylemap.nearErr', 'The lookup failed: {error}', { error: window.apiErrorText(body, `HTTP ${response.status}`) }];
 }
 
 export class NeighbourCard {

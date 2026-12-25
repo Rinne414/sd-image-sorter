@@ -158,7 +158,7 @@
                 const response = await fetch(`${API_BASE}/prepare`, { method: 'POST' });
                 if (!response.ok && response.status !== 409) {
                     const body = await response.json().catch(() => ({}));
-                    throw new Error(body.error || `HTTP ${response.status}`);
+                    throw new Error(window.apiErrorText(body, `HTTP ${response.status}`));
                 }
             } catch (e) {
                 this._setStatus(t('Model download failed to start: ', '模型下载启动失败：') + String(e.message || e));
@@ -192,7 +192,7 @@
                 });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) {
-                    this._setStatus(data.error || `HTTP ${response.status}`);
+                    this._setStatus(window.apiErrorText(data, `HTTP ${response.status}`));
                     if (runBtn) runBtn.disabled = false;
                     // A 400 here usually means the model is missing — refresh
                     // the card so the prepare affordance shows up.

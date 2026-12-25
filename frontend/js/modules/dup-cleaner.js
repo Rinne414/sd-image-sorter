@@ -468,7 +468,7 @@
                 }),
             });
             const data = await r.json().catch(() => ({}));
-            if (!r.ok) throw new Error(data.error || data.detail || `HTTP ${r.status}`);
+            if (!r.ok) throw new Error(window.apiErrorText(data, `HTTP ${r.status}`));
             if (useBackground && data.job_id) {
                 const job = await waitForJob(data.job_id);
                 if (!job) return { moved: null, failed: null, reason: '' };

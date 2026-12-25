@@ -666,7 +666,7 @@
 
                             if (!response.ok) {
                                 const err = await response.json().catch(() => ({}));
-                                throw new Error(err.detail || err.error || this._t('tools.processingFailed', 'Processing failed'));
+                                throw new Error(window.apiErrorText(err, this._t('tools.processingFailed', 'Processing failed')));
                             }
 
                             const blob = await response.blob();

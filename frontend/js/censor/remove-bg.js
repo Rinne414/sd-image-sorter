@@ -46,7 +46,7 @@ async function askForCutOut(imageId, fillMode, threshold) {
         body: JSON.stringify({ image_id: imageId, fill_mode: fillMode, edge_threshold: threshold }),
     });
     const body = await response.json();
-    if (!response.ok) throw new Error(body.error || body.detail || window.I18n.t('censor.removeBgFailed'));
+    if (!response.ok) throw new Error(window.apiErrorText(body, window.I18n.t('censor.removeBgFailed')));
     return body.status === 'no_match' ? null : body.preview;
 }
 

@@ -201,7 +201,7 @@ Object.assign(window.SimilarImages, {
             });
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || errorData.detail || `API Error: ${response.status}`);
+                throw new Error(window.apiErrorText(errorData, `API Error: ${response.status}`));
             }
             const result = await response.json();
             if (requestToken !== this.activeSearchToken) return;
@@ -268,7 +268,7 @@ Object.assign(window.SimilarImages, {
             );
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.error || errorData.detail || `API Error: ${response.status}`);
+                throw Object.assign(new Error(window.apiErrorText(errorData, `API Error: ${response.status}`)), { apiData: errorData });
             }
             const result = await response.json();
             if (requestToken !== this.activeSearchToken) return;
@@ -283,7 +283,7 @@ Object.assign(window.SimilarImages, {
         } catch (e) {
             if (requestToken !== this.activeSearchToken) return;
             const message = String(e?.message || this._t('similar.uploadSearchFailed', 'Upload search failed'));
-            if (message.includes('Invalid image file')) {
+            if (window.serverWords(e).includes('Invalid image file')) {
                 this.searchResults = [];
                 this.searchEmptyMessage = message;
                 this.renderSearchResults();

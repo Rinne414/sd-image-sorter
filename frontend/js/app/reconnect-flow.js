@@ -456,7 +456,7 @@ async function startReconnectMissing() {
     } catch (error) {
         // The backend refuses a second search with an English sentence; say it
         // plainly in the UI language instead of leaking it.
-        if (/already in progress/i.test(error instanceof Error ? error.message : String(error || ''))) {
+        if (/already in progress/i.test(window.serverWords(error))) {
             showToast(
                 appT('reconnect.alreadyRunning', 'A search for moved files is already running. Wait for it to finish or stop it first.'),
                 'warning',
