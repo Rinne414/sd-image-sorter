@@ -138,6 +138,8 @@ async function loadCanvasImage(id) {
     showLoading(true, censorT('censor.loadingImage', null, 'Loading image...'));
 
     try {
+        const comingBack = CensorWork.of(item);
+        if (comingBack) await comingBack;
         let fallbackImage = null;
         let logicalDims = getCensorItemLogicalDimensions(item);
         if (logicalDims.width <= 0 || logicalDims.height <= 0) {
@@ -378,6 +380,7 @@ function saveCurrentCanvasToState(serializedState = null) {
         if (CensorState.baseCanvasState && nextState === CensorState.baseCanvasState) {
             item.currentDataUrl = CensorState.baseItemState?.currentDataUrl || null;
             item.isModified = Boolean(CensorState.baseItemState?.isModified);
+            item.isProcessed = Boolean(item.currentDataUrl);
             return;
         }
 

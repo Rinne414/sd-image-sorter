@@ -246,6 +246,7 @@
         }
 
         showLoading(true, censorT('censor.filterApplyBatchLoading', { count: targetIds.length }, 'Filter · applying to {count} images...'));
+        await CensorWork.settled();
         let applied = 0;
         const historyEntry = {
             type: 'filter-batch',

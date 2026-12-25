@@ -683,7 +683,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `state-constants.js`: autosep/state-constants.js — autosep.js decomposition (the base).
 - `summary-chips.js`: autosep/summary-chips.js - the conditions of "By rule": what each one says, its x, and the way to change it.
 
-### `frontend/js/censor/` (tests: `censor-auto-block-size.spec.ts`, `censor-batch-stops.spec.ts`, `censor-detect-review.spec.ts` and 12 more)
+### `frontend/js/censor/` (tests: `censor-auto-block-size.spec.ts`, `censor-batch-stops.spec.ts`, `censor-detect-review.spec.ts` and 13 more)
 
 - `canvas-loader.js`: Censor Editor - canvas loading (split VERBATIM from censor-edit.js; god-file decomposition).
 - `detect-models.js`: Censor Editor - detection model UI (split VERBATIM from censor-edit.js; god-file decomposition).
@@ -691,6 +691,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `events.js`: Censor Editor - init + event wiring (split VERBATIM from censor-edit.js; god-file decomposition).
 - `filters.js`: Censor Editor - image filters (adjust tab) (split VERBATIM from censor-edit.js; god-file decomposition).
 - `history.js`: Censor Editor - undo/redo history (split VERBATIM from censor-edit.js; god-file decomposition).
+- `kept-work.js`: Censor Editor - censoring that is not saved yet outlives the window.
 - `ops-engine.js`: Censor Editor - edit-operation engine (split VERBATIM from censor-edit.js; god-file decomposition).
 - `queue-render.js`: Censor Editor - queue rendering (split VERBATIM from censor-edit.js; god-file decomposition).
 - `queue.js`: Censor Editor - queue composition (split VERBATIM from censor-edit.js; god-file decomposition).
@@ -1064,7 +1065,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 578 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 265 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 266 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

@@ -39,6 +39,8 @@ function pushUndoState(serializedState = null) {
 }
 
 function updateUndoRedoButtons() {
+    // Called after every step: a stroke on a normal picture does not redraw the queue.
+    CensorWork.note();
     const activeItem = getActiveCensorItem();
     const canUndoCanvas = !isProxyEditActive() && CensorState.undoStack.length > 1;
     const canRedoCanvas = !isProxyEditActive() && CensorState.redoStack.length > 0;
@@ -152,6 +154,8 @@ async function undo() {
         if (!item?.editOperations?.length) return;
         const operation = item.editOperations.pop();
         CensorState.operationRedoStack.push(operation);
+        // Without a single edit the picture is uncensored again, also after an automatic one.
+        if (!item.editOperations.length) Object.assign(item, { isProcessed: false, isModified: false });
         await loadCanvasImage(item.id);
         CensorState.lastHistorySource = 'operation';
         updateUndoRedoButtons();
@@ -215,6 +219,7 @@ function clearAllEdits() {
     const item = CensorState.queue.find(i => i.id === CensorState.activeId);
     if (item) {
         item.isModified = false;
+        item.isProcessed = false;
         item.currentDataUrl = null;
         item.previewDataUrl = null;
         item.editOperations = [];

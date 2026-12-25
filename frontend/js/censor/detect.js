@@ -845,6 +845,7 @@ async function runSam3BatchRefine() {
         return;
     }
 
+    await CensorWork.settled();
     // Build batch items from queue items that have detection regions with boxes
     const batchItems = [];
     for (const item of CensorState.queue) {

@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Remove background opens its window**: the button in the censor editor did nothing that could be seen. The window now shows the picture before and after, says what it is doing, and nothing is changed until you apply it.
   - **“去除背景”的窗口能打开了**：以前在打码编辑器里按这个按钮，什么也看不到。现在窗口会显示处理前后的样子，写明正在做什么；按应用之前不会改动图片。
+- **Covers that are not saved yet survive closing the program**: a reload, a crash or a power cut threw away everything painted or detected in the censor editor since the last save. It is now kept in the browser a moment after every change and comes back with the queue, so closing no longer asks. Pictures already saved do not come back, a cover never lands on another library's picture, and when something cannot be kept or brought back the program says so.
+  - **还没存档的打码，关掉程序也不会丢**：以前刷新、崩溃或断电，会丢掉打码编辑器里上次存档之后画的和检测到的一切。现在每次改动后马上留在浏览器里，下次和队列一起回来，所以关闭时也不再询问。已经存好的图不再列出；打码绝不会跑到另一个图库的图上；留不住或找不回来时会明说。
 - **Saving covered pictures says what happens to the originals**: the message after saving says that they are unchanged, and the window warns that "Replace the old file" in the folder of the originals replaces them too.
   - **保存打码图时会说明原图怎样**：保存后的提示会写明原图没有改动；窗口里也会提醒：选“覆盖旧文件”又存到原图所在的文件夹，原图也会被覆盖。
 - **Cards of the large view say what they know**: every card said "No prompt info yet", also for pictures with a prompt, and its last line was cut in half. A card now shows how the prompt begins, and says that there is none only when that is so.
@@ -80,8 +82,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
-- **A caption that was not read is no longer taken for an empty one**: in the batch export, changing an option while a picture below the 50th was open showed its caption empty, and a word added there was exported as the whole caption. The open picture is always read again now, and one that cannot be read says why, with a button to try again.
-  - **没读到的描述不再当成空白**：批量导出时，正开着第 50 张以后的图片改一个选项，它的描述会变成空白；这时加一个词，导出的描述就只剩这个词。现在开着的那张一定会重新读取，读不到时会说明原因，并可以重试。
 - **Covering painted after a save is no longer lost without a word**: once a picture was saved, everything painted on it afterwards counted as saved too, so closing the window or taking the picture out of the queue threw it away without asking. It asks again now, and the queue no longer calls such a picture saved.
   - **存过之后再画的打码不会悄悄丢掉**：图片存过一次之后，再画上去的内容以前也算“已保存”，关掉窗口或把图移出队列时不会询问，直接丢掉。现在会先问，队列也不再把这样的图标成已保存。
 - **Restoring a picture that was never scrambled says so**: it was mixed up by the restoring and then told you to check the password.
@@ -92,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **画风地图上各颜色的数量对得上了**：几乎一样的图共用一个点，以前只算一张，所以加起来比地图上的图片少。
 - **Keep or reject counts like the other two ways of sorting**: the number says how many are answered, no longer which one is open.
   - **留汰的进度和另外两种排序一样算**：数字现在是已经选过几张，不再是正看着第几张。
+- **A caption that was not read is no longer taken for an empty one**: in the batch export, changing an option while a picture below the 50th was open showed its caption empty, and a word added there was exported as the whole caption. The open picture is always read again now, and one that cannot be read says why, with a button to try again.
+  - **没读到的描述不再当成空白**：批量导出时，正开着第 50 张以后的图片改一个选项，它的描述会变成空白；这时加一个词，导出的描述就只剩这个词。现在开着的那张一定会重新读取，读不到时会说明原因，并可以重试。
 - **A note that could not be saved is not lost**: when saving failed after the large view was closed or showed the next picture, nothing said so. The words stay in a message now, with a button to try again.
   - **没存成功的备注不会丢**：关掉大图或翻到下一张之后才存失败，以前完全没有提示。现在会留下一条写着原文的提示，并可以重试。
 - **Auto-Separate says when it could not read the pictures**: when the library did not answer, the preview said "0 images" and nothing else. It names the reason now, with a button to try again.

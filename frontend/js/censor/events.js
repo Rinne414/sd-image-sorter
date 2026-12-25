@@ -14,14 +14,14 @@ function initCensorEdit() {
         window.addEventListener('resize', _handleCensorResize);
     }
 
-    // Warn before reload/close when the queue holds unsaved censoring work — the
-    // in-memory queue and edits are not persisted, so an accidental F5 silently
-    // discarded them. Mirrors the dataset-maker beforeunload guard (Chrome/Edge
-    // need returnValue set as well as preventDefault). Registered once.
+    // Warn before reload/close while unsaved censoring is not kept yet (it is
+    // written a moment after each change, see censor/kept-work.js) or cannot be.
+    // Mirrors the dataset-maker beforeunload guard (Chrome/Edge need
+    // returnValue set as well as preventDefault). Registered once.
     if (!boundHandlers.beforeUnload) {
         boundHandlers.beforeUnload = (e) => {
             const hasUnsaved = Array.isArray(CensorState.queue) && CensorState.queue.some(
-                (it) => it && !isCensorSaveCurrent(it) && itemHasCensorContent(it)
+                (it) => it && !isCensorSaveCurrent(it) && itemHasCensorContent(it) && !CensorWork.isKept(it)
             );
             if (hasUnsaved) {
                 e.preventDefault();
@@ -50,16 +50,8 @@ function initCensorEdit() {
         censorEventsInitialized = true;
     }
 
-    // QA P3-11: bring back the previous session's queue (composition only —
-    // edits and processing state intentionally reset, see persistCensorQueue).
-    const restoredCount = restoreCensorQueueFromStorage();
-    if (restoredCount > 0) {
-        renderQueue();
-        window.App?.showToast?.(
-            censorT('censor.queueRestored', { count: restoredCount }, 'Restored your last censor queue ({count} images). Canvas edits and progress don\'t survive a page reload.'),
-            'info'
-        );
-    }
+    // QA P3-11: bring back the previous session's queue.
+    restoreCensorQueue();
 
     updateUndoRedoButtons();
 }

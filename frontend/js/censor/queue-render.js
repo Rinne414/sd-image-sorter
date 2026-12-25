@@ -42,6 +42,7 @@ function renderQueue() {
     // Every queue mutation funnels through a re-render, so this is the single
     // chokepoint that keeps the persisted copy in sync (QA P3-11).
     persistCensorQueue();
+    CensorWork.note();
 
     const list = document.getElementById('censor-queue-list');
     if (!list) return;

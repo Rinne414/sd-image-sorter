@@ -118,12 +118,11 @@ function appendCensorQueueImages(images = [], { tokenSource = null } = {}) {
 }
 
 // ---------------------------------------------------------------------------
-// Queue persistence (QA P3-11): the sort session survives a reload, but the
-// censor queue used to vanish on F5. Persist the queue COMPOSITION (ids,
-// order, output names) in localStorage and restore it on init. Canvas edits
-// and processing state deliberately do NOT survive: an item must never LOOK
-// censored without its pixels (never-fallback-to-uncensored invariant), so
-// restored items always come back as unprocessed.
+// Queue persistence (QA P3-11): the queue COMPOSITION (ids, order, output
+// names) lives in localStorage and comes back on init. Censoring that is not
+// saved yet comes back through censor/kept-work.js, with its pixels: an item
+// must never LOOK censored without them (never-fallback-to-uncensored
+// invariant). Pictures that were saved are finished and do not come back.
 // ---------------------------------------------------------------------------
 
 const CENSOR_QUEUE_STORE_KEY = 'censor-queue-v1';
@@ -131,7 +130,23 @@ const CENSOR_QUEUE_STORE_KEY = 'censor-queue-v1';
 const CENSOR_QUEUE_STORE_FALLBACK_LIMIT = 5000;
 let censorQueueStoreWarned = false;
 
-function persistCensorQueue() {
+/** 'saved' = finished, 'covered' = censored and not saved yet, undefined = neither. */
+function storedCensorState(item) {
+    if (isCensorSaveCurrent(item)) return 'saved';
+    return itemHasCensorContent(item) ? 'covered' : undefined;
+}
+
+/** The queues whose unsaved censoring is kept (censor/kept-work.js). */
+function censorWorkQueues() {
+    return [{ library: '', queue: CensorState.queue }];
+}
+
+// While covers are on their way back their pictures look uncovered: the list keeps saying they are not.
+let censorQueueComingBack = null;
+
+/** Its time says when the queue last changed: opening it is no change, new censoring is. */
+function persistCensorQueue({ hasNewWork = false } = {}) {
+    if (censorQueueComingBack) return;
     const items = CensorState.queue
         .filter((item) => Number.isFinite(Number(item?.id)) && Number(item.id) > 0 && item.originalFilename)
         .map((item) => ({
@@ -140,19 +155,23 @@ function persistCensorQueue() {
             outputFilename: String(item.outputFilename || item.originalFilename),
             width: Number(item.width || 0),
             height: Number(item.height || 0),
+            state: storedCensorState(item),
         }));
+    const storedText = (list) => JSON.stringify({ version: 1, at: new Date().toISOString(), items: list });
     try {
         if (!items.length) {
             localStorage.removeItem(CENSOR_QUEUE_STORE_KEY);
             return;
         }
-        localStorage.setItem(CENSOR_QUEUE_STORE_KEY, JSON.stringify({ version: 1, items }));
+        const isUnchanged = localStorage.getItem(CENSOR_QUEUE_STORE_KEY)?.endsWith(`"items":${JSON.stringify(items)}}`);
+        if (isUnchanged && !hasNewWork) return;
+        localStorage.setItem(CENSOR_QUEUE_STORE_KEY, storedText(items));
     } catch (_) {
         // Storage full or blocked: keep what fits and say so once, instead of
         // silently losing the order and names on the next reload.
         try {
             const kept = items.slice(0, CENSOR_QUEUE_STORE_FALLBACK_LIMIT);
-            localStorage.setItem(CENSOR_QUEUE_STORE_KEY, JSON.stringify({ version: 1, items: kept }));
+            localStorage.setItem(CENSOR_QUEUE_STORE_KEY, storedText(kept));
         } catch (_retry) {
             // Nothing fits; the workspace itself keeps working.
         }
@@ -165,21 +184,62 @@ function persistCensorQueue() {
     }
 }
 
-function restoreCensorQueueFromStorage() {
+/** The queue of the last time with its unsaved censoring. */
+async function restoreCensorQueue() {
     // One attempt per page load: a queue the user emptied later in the session
     // must not resurrect on the next view switch.
-    if (CensorState._queueRestoreDone) return 0;
+    if (CensorState._queueRestoreDone) return;
     CensorState._queueRestoreDone = true;
-    if (CensorState.queue.length > 0 || hasTokenQueueSource()) return 0;
+    if (CensorState.queue.length > 0 || hasTokenQueueSource()) return;
 
+    const mine = {};
+    censorQueueComingBack = mine;
+    const { ids, covered, savedCount } = restoreCensorQueueFromStorage();
+    const [{ library }] = censorWorkQueues();
+    const back = CensorWork.restore(library);
+    if (CensorState.queue.length > 0) renderQueue();
+    const { cameBack, isElsewhere } = await back;
+    if (censorQueueComingBack === mine) censorQueueComingBack = null;
+    if (cameBack.size > 0) renderQueue();
+    else persistCensorQueue();
+    tellCensorQueueRestored({
+        count: new Set([...ids, ...cameBack]).size,
+        covered: cameBack.size,
+        lostCount: covered.filter((id) => !cameBack.has(id)).length,
+        savedCount,
+        isElsewhere,
+    });
+}
+
+function tellCensorQueueRestored({ count, covered, lostCount, savedCount, isElsewhere }) {
+    if (!count) return;
+    const parts = [covered > 0
+        ? censorT('censor.queueRestoredCovered', { count, covered }, 'Your last censor queue is back: {count} images. Censored and not saved yet: {covered}.')
+        : censorT('censor.queueRestored', { count }, 'Your last censor queue is back: {count} images.')];
+    if (savedCount > 0) parts.push(censorT('censor.queueRestoredSaved', { count: savedCount }, 'Already saved and left out: {count}.'));
+    if (lostCount > 0 && isElsewhere) {
+        parts.push(censorT('censor.queueRestoredElsewhere', null,
+            'The censoring that is not saved yet is open in another window. Here the images are shown without it.'));
+    } else if (lostCount > 0) {
+        parts.push(censorT('censor.queueRestoredLost', { count: lostCount },
+            'Censoring that could not be brought back: {count}. These images are shown uncensored: censor them again before you save.'));
+    }
+    // Chinese sentences stand side by side without a space.
+    const between = window.I18n?.getLang?.() === 'zh-CN' ? '' : ' ';
+    window.App?.showToast?.(parts.join(between), lostCount > 0 ? 'warning' : 'info', lostCount > 0 ? { persistent: true } : undefined);
+}
+
+/** Puts the stored pictures into the empty queue. Answers which were censored and how many were finished. */
+function restoreCensorQueueFromStorage() {
     let payload = null;
     try {
         payload = JSON.parse(localStorage.getItem(CENSOR_QUEUE_STORE_KEY) || 'null');
     } catch (_) {
-        return 0;
+        payload = null;
     }
-    const saved = Array.isArray(payload?.items) ? payload.items : [];
-    if (!saved.length) return 0;
+    const stored = Array.isArray(payload?.items) ? payload.items : [];
+    const saved = stored.filter((item) => item.state !== 'saved');
+    const covered = saved.filter((item) => item.state === 'covered').map((item) => Number(item.id));
 
     const restored = appendCensorQueueImages(saved.map((item) => ({
         id: item.id,
@@ -189,10 +249,10 @@ function restoreCensorQueueFromStorage() {
     })));
     const savedById = new Map(saved.map((item) => [Number(item.id), item]));
     restored.forEach((item) => {
-        const stored = savedById.get(Number(item.id));
-        if (stored?.outputFilename) item.outputFilename = String(stored.outputFilename);
+        const kept = savedById.get(Number(item.id));
+        if (kept?.outputFilename) item.outputFilename = String(kept.outputFilename);
     });
-    return restored.length;
+    return { ids: restored.map((item) => item.id), covered, savedCount: stored.length - saved.length };
 }
 
 async function fetchTokenQueueDataPage(offset = 0, limit = CENSOR_TOKEN_QUEUE_WINDOW_SIZE) {
@@ -538,6 +598,11 @@ function _summarizeBatchDetections(items = CensorState.queue) {
 }
 
 async function processCensorBatchItems(handler, { pageSize = CENSOR_TOKEN_QUEUE_WINDOW_SIZE } = {}) {
+    if (!await CensorWork.settled()) {
+        // Pictures without their covers would go out as uncensored ones.
+        const stopError = new Error(censorT('censor.workMissing', null, 'censoring that is not saved yet could not be brought back'));
+        return { completed: 0, total: getCensorQueueWorkCount(), stopError };
+    }
     const seenIds = new Set();
     // Late (token) images are named against every name in this save.
     const takenNames = censorQueueOutputNames();

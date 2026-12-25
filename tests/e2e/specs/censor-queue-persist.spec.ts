@@ -4,8 +4,9 @@
  * The sort session survives a reload; the censor queue used to vanish on F5.
  * censor-edit.js now persists the queue COMPOSITION (ids / order / output
  * names) in localStorage and restores it when the workspace initializes.
- * Canvas edits and processing state deliberately reset on restore — an item
- * must never look censored without its pixels (never-fallback invariant).
+ * Censoring that is not saved yet comes back with its pixels through another
+ * store: censor-kept-work.spec.ts. An item must never look censored without
+ * them (never-fallback invariant).
  */
 import { expect, test, type Page, type Route } from '../fixtures/click-ledger'
 
