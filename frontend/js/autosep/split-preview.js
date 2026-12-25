@@ -51,12 +51,27 @@
         line.hidden = !isTold;
         help.hidden = isTold;
         if (!isTold) return;
-        const named = ({ folder, count }) => say('autosep.splitOne', '{folder} ({n})', { folder, n: count.toLocaleString() });
-        const between = window.appT('autosep.splitBetween', ', ');
         const rest = found.length - LINE_SHOWS;
-        const list = (isUnfolded ? found : found.slice(0, LINE_SHOWS)).map(named).join(between);
+        const isLong = isUnfolded && rest > 0;
+        const list = isLong ? '' : found.slice(0, LINE_SHOWS).map(named).join(window.appT('autosep.splitBetween', ', '));
         line.replaceChildren(say('autosep.splitInto', '{count} folders: {list}', { count: found.length, list }));
+        if (isLong) line.append(...found.map(rowOf));
         if (rest > 0) line.append(' ', foldButton(rest));
+    }
+
+    const named = ({ folder, count }) => say('autosep.splitOne', '{folder} ({n})', { folder, n: count.toLocaleString() });
+
+    /** One folder on a line of its own: a long list is looked through, not read. */
+    function rowOf({ folder, count }) {
+        const row = document.createElement('span');
+        row.className = 'autosep-split-row';
+        const [name, number] = [folder, count.toLocaleString()].map((text) => {
+            const part = document.createElement('span');
+            part.textContent = text;
+            return part;
+        });
+        row.append(name, number);
+        return row;
     }
 
     function foldButton(rest) {

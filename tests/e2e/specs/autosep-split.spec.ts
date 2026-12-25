@@ -97,7 +97,8 @@ test('many folders: every one of them can be read, on the page and in the questi
   await expect(says).toHaveText('20 folders: model-1 (40), model-2 (39), model-3 (38), model-4 (37) and 16 more')
 
   await says.getByRole('button', { name: 'and 16 more' }).click()
-  await expect(says).toContainText('model-20 (21)')
+  await expect(says.locator('.autosep-split-row')).toHaveCount(20)
+  await expect(says.locator('.autosep-split-row').last()).toHaveText(/^model-20\s*21$/)
   await expect(says.getByRole('button', { name: 'Show fewer' })).toBeFocused()
   await says.getByRole('button', { name: 'Show fewer' }).click()
   await expect(says).not.toContainText('model-20')

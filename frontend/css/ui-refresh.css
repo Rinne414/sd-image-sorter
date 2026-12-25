@@ -13427,6 +13427,23 @@ html .nav-bar.nav-measuring * {
 
 /* The confirm dialog's optional rows and note (js/modules/confirm-details.js):
    folders as real rows with their counts aligned, the reassurance quieter. */
+/* The folders of a split, one under the other (autosep/split-preview.js). */
+.autosep-split-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+}
+
+.autosep-split-row > :first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.autosep-split-row > :last-child {
+    font-variant-numeric: tabular-nums;
+}
+
 .confirm-list {
     display: grid;
     margin: 12px 0 0;
