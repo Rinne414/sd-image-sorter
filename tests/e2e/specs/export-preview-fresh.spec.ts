@@ -318,6 +318,7 @@ test('after typing in a caption the first click on another picture opens it, and
   await page.keyboard.type('new_word_one, ')
   // Leaving the field used to build the whole preview anew: the row under the
   // mouse was gone before the button came up, and its click with it.
+  await rows.nth(2).scrollIntoViewIfNeeded()
   const box = (await rows.nth(2).boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()

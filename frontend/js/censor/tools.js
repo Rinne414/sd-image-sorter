@@ -641,7 +641,7 @@ async function loadMoreCensorQueue() {
 /** Censoring on this picture that no save has written yet (the same test as
  *  the leave-page warning: auto-censoring counts, not only brush edits). */
 function censorItemHasUnsavedWork(item) {
-    return Boolean(item) && item.batchStatus !== 'saved' && (item.isModified || itemHasCensorContent(item));
+    return Boolean(item) && !isCensorSaveCurrent(item) && (item.isModified || itemHasCensorContent(item));
 }
 
 /** Delete: take the picture out of the queue. The file itself is never touched;

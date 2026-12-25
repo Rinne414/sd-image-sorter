@@ -391,11 +391,23 @@ function censorItemSaveSignature(item) {
     return `${operations}:${pixels.length}:${pixels.slice(-48)}`;
 }
 
+function noteCensorItemSaved(item) {
+    item.batchStatus = 'saved';
+    item.savedSignature = censorItemSaveSignature(item);
+    // Of a large picture only the edits are kept: one taken back and another made leaves as many as before.
+    item.savedOperations = [...(item.editOperations || [])];
+}
+
+/** The saved file shows this picture as it is now. */
+function isCensorSaveCurrent(item) {
+    if (item?.batchStatus !== 'saved') return false;
+    if (item.savedSignature !== undefined && item.savedSignature !== censorItemSaveSignature(item)) return false;
+    return (item.savedOperations || []).every((operation, index) => operation === item.editOperations?.[index]);
+}
+
 function getCensorBatchOutcome(item) {
     const status = typeof item?.batchStatus === 'string' ? item.batchStatus : '';
-    if (status === 'saved' && item.savedSignature !== undefined && item.savedSignature !== censorItemSaveSignature(item)) {
-        return null;
-    }
+    if (status === 'saved' && !isCensorSaveCurrent(item)) return null;
     if (status === 'saved' || status === 'skipped' || status === 'failed' || status === 'refined') {
         return status;
     }

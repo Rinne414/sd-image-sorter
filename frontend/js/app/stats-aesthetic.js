@@ -530,14 +530,19 @@ async function pollAestheticProgress() {
     }
 }
 
+/** How the scoring model is named and asked for, wherever it is missing. */
+function aestheticSetupSpec() {
+    return {
+        label: appT('gallery.aestheticModelName', 'Aesthetic scoring'),
+        sizeHint: '~2 GB',
+        confirmBytes: 2 * 1024 * 1024 * 1024,
+    };
+}
+
 async function startAestheticScoring(force = false) {
     if (_aestheticStartRequestPending) return;
     if (typeof window.ensureFeatureModel === 'function') {
-        const ensured = await window.ensureFeatureModel('aesthetic', {
-            label: appT('gallery.aestheticModelName', 'Aesthetic scoring'),
-            sizeHint: '~2 GB',
-            confirmBytes: 2 * 1024 * 1024 * 1024,
-        });
+        const ensured = await window.ensureFeatureModel('aesthetic', aestheticSetupSpec());
         if (!ensured.ok) return;
         await refreshAestheticStatus();
     }

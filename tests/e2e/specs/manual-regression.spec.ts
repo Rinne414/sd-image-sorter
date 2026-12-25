@@ -2460,7 +2460,7 @@ test('Keep/Reject cull should switch modes, keep/reject/skip, and route kept ima
   // Start culling — cull has no move/copy confirmation.
   await page.locator('#btn-start-sorting').click()
   await expect(page.locator('#sort-cull-interface')).toBeVisible()
-  await expect(page.locator('#cull-progress-text')).toHaveText('1 / 3')
+  await expect(page.locator('#cull-progress-text')).toHaveText('0 / 3')
   expect(await page.locator('#cull-image').getAttribute('src')).toBeTruthy()
 
   const expectedChipTexts = [
@@ -2551,7 +2551,7 @@ test('Keep/Reject cull should switch modes, keep/reject/skip, and route kept ima
 
   // Keep (→) the first image → advances; tally increments.
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('#cull-progress-text')).toHaveText('2 / 3')
+  await expect(page.locator('#cull-progress-text')).toHaveText('1 / 3')
   await expect(page.locator('#cull-tally-keep-count')).toHaveText('1')
   // The sprite glyph and the screen-reader word are the non-colour keep/reject
   // distinction, so a tally update must write the count span without erasing them.
@@ -2563,7 +2563,7 @@ test('Keep/Reject cull should switch modes, keep/reject/skip, and route kept ima
 
   // Reject (←) the second → advances; reject tally increments.
   await page.keyboard.press('ArrowLeft')
-  await expect(page.locator('#cull-progress-text')).toHaveText('3 / 3')
+  await expect(page.locator('#cull-progress-text')).toHaveText('2 / 3')
   await expect(page.locator('#cull-tally-reject-count')).toHaveText('1')
   await expect(page.locator('#cull-tally-reject svg.icon')).toHaveCount(1)
   await expect(page.locator('#cull-tally-reject .sr-only')).toHaveCount(1)

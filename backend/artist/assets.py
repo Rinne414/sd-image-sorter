@@ -204,9 +204,9 @@ def _ensure_kaloscope_modelscope_files() -> Tuple[str, str]:
 
 
 ARTIST_NOT_PREPARED_ERROR = (
-    "Artist Identify is not prepared on this machine. Open Model Setup and Prepare "
-    "Artist Identify (~2.8 GB) first. Identify does not download automatically. / "
-    "画师识别尚未在本机准备。请先在模型设置里准备 Artist Identify（约 2.8 GB）。识别不会自动下载。"
+    "Artist Identify is not prepared on this machine. Prepare it in the Model Center "
+    "(about 2.8 GB) first. Nothing is downloaded on its own. / "
+    "这台电脑上还没有准备画师识别。先到模型中心准备它（约 2.8 GB），不会自动下载。"
 )
 
 

@@ -121,6 +121,8 @@ const HEADERS = [
 ] as const
 
 test('a search that finds nothing does not make the page taller than a small screen', async ({ page }) => {
+  // Files other specs left behind bring a banner of their own.
+  await page.route('**/api/images/missing-summary', (route) => route.fulfill({ json: { total: 0 } }))
   await open(page, 'today', { width: 1366, height: 768 })
   await page.fill('#gallery-search-input', 'zzqqxxnothing')
   await page.press('#gallery-search-input', 'Enter')

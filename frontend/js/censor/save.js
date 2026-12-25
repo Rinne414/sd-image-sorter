@@ -304,8 +304,7 @@ async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', 
                 existingSkippedCount += 1;
                 return;
             }
-            item.batchStatus = 'saved';
-            item.savedSignature = censorItemSaveSignature(item);
+            noteCensorItemSaved(item);
             count++;
             if (isUnedited) asIsCount += 1;
         } catch (e) {

@@ -160,6 +160,26 @@ test('restoring with a wrong password says that the picture still looks scramble
   expect(await restoreWith(page, ['', ''])).toContain('Restored')
 })
 
+test('restoring a picture that was never scrambled says so, not that the password is wrong', async ({ page }) => {
+  await openApp(page)
+  const says = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 192 })
+    const paint = canvas.getContext('2d')!
+    const sky = paint.createLinearGradient(0, 0, 256, 192)
+    sky.addColorStop(0, '#204060')
+    sky.addColorStop(1, '#f0d0a0')
+    paint.fillStyle = sky
+    paint.fillRect(0, 0, 256, 192)
+    const blob: Blob = await new Promise((done) => canvas.toBlob((made) => done(made!), 'image/png'))
+    const queue = (window as any).ImageObfuscator
+    queue._addFiles([new File([blob], 'plain.png', { type: 'image/png' })])
+    await queue._processAll('decode')
+    return document.querySelector('#obfuscate-queue .obfuscate-item-status')!.textContent
+  })
+  expect(says).toContain('was not scrambled here')
+  await expect(page.locator('#toast-container .toast').last()).toContainText('Not scrambled here in the first place: 1 of 1.')
+})
+
 test('a password that does nothing is said where it is typed', async ({ page }) => {
   await openApp(page)
   await page.evaluate(() => (window as any).App.switchView('reader'))

@@ -912,12 +912,15 @@
             });
         }
 
+        const isUnsure = mode === 'decode' && isStillScrambled(pixelResult);
         return {
             blob: outputBlob,
             url: URL.createObjectURL(outputBlob),
             width: pixelResult.width,
             height: pixelResult.height,
-            isStillScrambled: mode === 'decode' && isStillScrambled(pixelResult),
+            isStillScrambled: isUnsure,
+            // Restoring an ordinary picture is what scrambled it: no password would help.
+            wasNotScrambled: isUnsure && !isStillScrambled({ data: imageData.data, width, height }),
             preservedTextChunks: textChunks.length,
         };
     }

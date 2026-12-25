@@ -39,7 +39,7 @@ async function stubCensorBackend(page: Page): Promise<string[]> {
     await route.fulfill({ json: { images: IMAGES.map((image) => ({ ...image, prompt: '', tags: [] })), missing_ids: [] } })
   })
   page.on('request', (request) => {
-    if (request.method() === 'DELETE' || /delete/i.test(new URL(request.url()).pathname)) deletes.push(request.url())
+    if (request.method() === 'DELETE' || /delete\b/i.test(new URL(request.url()).pathname)) deletes.push(request.url())
   })
   return deletes
 }
@@ -139,6 +139,35 @@ test('Delete asks first when the picture has unsaved censoring', async ({ page }
   await waitForActive(page, IMAGES[1].id)
   expect(await queueIds(page)).toEqual([IMAGES[1].id, IMAGES[2].id])
 })
+
+for (const way of ['pixels', 'operations'] as const) {
+  test(`what is changed after a save counts as not saved (${way})`, async ({ page }) => {
+    /** Would closing the window ask, and does the queue still say "saved"? */
+    const state = () => page.evaluate(() => {
+      const item = (window as any).__CENSOR_STATE__.queue[0]
+      const closing = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(closing)
+      return { asks: closing.defaultPrevented, outcome: (window as any).getCensorBatchOutcome(item) }
+    })
+    const edit = (mark: string) => page.evaluate(({ kind, mark: made }) => {
+      const item = (window as any).__CENSOR_STATE__.queue[0]
+      if (kind === 'pixels') item.currentDataUrl = `data:image/png;base64,${made}`
+      else item.editOperations = [{ kind: 'stroke', made }]
+      item.isModified = true
+    }, { kind: way, mark })
+    await edit('first')
+    expect(await state()).toEqual({ asks: true, outcome: null })
+    await page.evaluate(() => (window as any).noteCensorItemSaved((window as any).__CENSOR_STATE__.queue[0]))
+    expect(await state()).toEqual({ asks: false, outcome: 'saved' })
+
+    // One edit taken back and another made: as many as before, but not the ones in the file.
+    await edit('other')
+    expect(await state()).toEqual({ asks: true, outcome: null })
+    await page.keyboard.press('Delete')
+    await expect(page.locator('#confirm-modal')).toHaveClass(/visible/)
+    await page.locator('#btn-confirm-cancel').click()
+  })
+}
 
 test('right-drag erases with the brush size and keeps the chosen tool', async ({ page }) => {
   await page.evaluate(() => {

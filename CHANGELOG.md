@@ -82,6 +82,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A caption that was not read is no longer taken for an empty one**: in the batch export, changing an option while a picture below the 50th was open showed its caption empty, and a word added there was exported as the whole caption. The open picture is always read again now, and one that cannot be read says why, with a button to try again.
   - **没读到的描述不再当成空白**：批量导出时，正开着第 50 张以后的图片改一个选项，它的描述会变成空白；这时加一个词，导出的描述就只剩这个词。现在开着的那张一定会重新读取，读不到时会说明原因，并可以重试。
+- **Covering painted after a save is no longer lost without a word**: once a picture was saved, everything painted on it afterwards counted as saved too, so closing the window or taking the picture out of the queue threw it away without asking. It asks again now, and the queue no longer calls such a picture saved.
+  - **存过之后再画的打码不会悄悄丢掉**：图片存过一次之后，再画上去的内容以前也算“已保存”，关掉窗口或把图移出队列时不会询问，直接丢掉。现在会先问，队列也不再把这样的图标成已保存。
+- **Restoring a picture that was never scrambled says so**: it was mixed up by the restoring and then told you to check the password.
+  - **“还原”没打乱过的图时会说清楚**：以前会把好好的图弄乱，再叫你检查密码。现在会写明这张图不是在这里打乱的。
+- **The large view asks before a model is needed**: "Score" and "Artist" only showed a message for a few seconds when the model was missing. They offer to prepare it now, with its size, like the pages do.
+  - **大图里也会先问要不要准备模型**：以前缺模型时，“评分”和“画师”只跳出几秒的提示。现在和功能页一样，会写出大小，问你要不要准备。
+- **The numbers beside the colours of the style map add up**: near-identical pictures share one dot and were counted once, so the numbers were smaller than the pictures on the map.
+  - **画风地图上各颜色的数量对得上了**：几乎一样的图共用一个点，以前只算一张，所以加起来比地图上的图片少。
+- **Keep or reject counts like the other two ways of sorting**: the number says how many are answered, no longer which one is open.
+  - **留汰的进度和另外两种排序一样算**：数字现在是已经选过几张，不再是正看着第几张。
 - **A note that could not be saved is not lost**: when saving failed after the large view was closed or showed the next picture, nothing said so. The words stay in a message now, with a button to try again.
   - **没存成功的备注不会丢**：关掉大图或翻到下一张之后才存失败，以前完全没有提示。现在会留下一条写着原文的提示，并可以重试。
 - **Auto-Separate says when it could not read the pictures**: when the library did not answer, the preview said "0 images" and nothing else. It names the reason now, with a button to try again.

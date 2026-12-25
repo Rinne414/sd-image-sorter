@@ -150,6 +150,16 @@ Object.assign(window.Gallery, {
         };
     },
 
+    /** The model this needs: asked for here as on its own page, instead of a message that it is missing. */
+    async _hasModelFor(action) {
+        const specs = {
+            aesthetic: () => aestheticSetupSpec(),
+            artist: () => window.ArtistIdent._artistSetupSpec(),
+        };
+        if (!specs[action] || typeof window.ensureFeatureModel !== 'function') return true;
+        return (await window.ensureFeatureModel(action, specs[action]())).ok;
+    },
+
     async _handleModalAnalysis(action) {
         const app = window.App || {};
         const api = getRequiredGalleryAPI();
@@ -163,6 +173,7 @@ Object.assign(window.Gallery, {
 
         this._setModalAnalysisBusy(action, true);
         try {
+            if (!await this._hasModelFor(action)) return;
             if (action === 'aesthetic') {
                 const result = await api.post(`/api/aesthetic/score/${id}`);
                 const score = Number(result?.aesthetic_score);

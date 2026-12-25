@@ -171,6 +171,37 @@ class TestService:
         assert by_id[ids[3]] is None
         assert body["missing"] == 1
 
+    def test_pictures_that_share_a_dot_are_counted_too(
+        self, test_db, tmp_path, no_umap
+    ):
+        ids = _make_images(test_db, tmp_path, 6)
+        for image_id, generator in zip(ids, ["nai", "nai", "nai", "webui"]):
+            _set(
+                test_db,
+                "UPDATE images SET generator = ?, aesthetic_score = 5.0 WHERE id = ?",
+                (generator, image_id),
+            )
+        _set(
+            test_db,
+            "UPDATE images SET generator = NULL WHERE id IN (?, ?)",
+            (ids[4], ids[5]),
+        )
+        vectors = _random_units(6, seed=3)
+        # Three pictures on one dot, one alone, two without a value on one.
+        vectors[1] = vectors[2] = vectors[0]
+        vectors[5] = vectors[4]
+        _store_kaloscope(test_db, ids, vectors)
+        service = _service()
+        assert len(service.points("kaloscope")["points"]) == 3
+
+        body = service.colors("kaloscope", by="generator")
+        assert {entry["key"]: entry["count"] for entry in body["legend"]} == {
+            "nai": 3,
+            "webui": 1,
+        }
+        assert body["missing"] == 2
+        assert service.colors("kaloscope", by="aesthetic_score")["missing"] == 2
+
     def test_colors_follow_the_gallery_filter_token(self, test_db, tmp_path, no_umap):
         from services.image_service import ImageService
 
@@ -278,7 +309,7 @@ class TestService:
         assert "forge" not in keys  # the folded picture's own value is not shown
         by_id = dict(zip(body["ids"], body["values"]))
         assert keys[by_id[ids[0]]] == "nai"
-        assert sum(entry["count"] for entry in body["legend"]) == 2
+        assert sum(entry["count"] for entry in body["legend"]) == 3
 
     def test_colors_follow_the_users_local_weights(self, test_db, tmp_path, no_umap):
         from artist_identifier import kaloscope_style_vector_model_version

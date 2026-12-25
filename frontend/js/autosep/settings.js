@@ -74,7 +74,7 @@ function renderAutoSepDestinationMru() {
     }
     host.hidden = false;
     const label = window.I18n?.t?.('autosep.recentDestinations') || 'Recent';
-    host.innerHTML = `<span class="autosep-mru-label">${escapeHtml(label)}</span>` + items.map((path) => {
+    host.innerHTML = `<span class="autosep-mru-label" data-i18n="autosep.recentDestinations">${escapeHtml(label)}</span>` + items.map((path) => {
         const short = path.length > 36 ? `…${path.slice(-34)}` : path;
         return `<button type="button" class="autosep-mru-chip" data-path="${escapeHtml(path)}" title="${escapeHtml(path)}">${escapeHtml(short)}</button>`;
     }).join('');

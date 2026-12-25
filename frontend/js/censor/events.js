@@ -21,7 +21,7 @@ function initCensorEdit() {
     if (!boundHandlers.beforeUnload) {
         boundHandlers.beforeUnload = (e) => {
             const hasUnsaved = Array.isArray(CensorState.queue) && CensorState.queue.some(
-                (it) => it && it.batchStatus !== 'saved' && itemHasCensorContent(it)
+                (it) => it && !isCensorSaveCurrent(it) && itemHasCensorContent(it)
             );
             if (hasUnsaved) {
                 e.preventDefault();

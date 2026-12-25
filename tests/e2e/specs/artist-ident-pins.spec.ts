@@ -1238,6 +1238,30 @@ test('a low-confidence result is shown as an unconfirmed candidate, never as the
   }
 })
 
+for (const [action, name, size] of [['artist', 'Kaloscope 2.0', '2.8 GB'], ['aesthetic', 'Aesthetic scoring', '2 GB']]) {
+  test(`the large view offers the missing model first (${action})`, async ({ page }) => {
+    await page.evaluate(() => (window as any).I18n.setLang('en'))
+    await page.route('**/api/models/status', (route) => route.fulfill({ json: { models: [{ id: action, status: 'missing', available: false }] } }))
+    const asked: string[] = []
+    page.on('request', (request) => {
+      if (/\/api\/(artists\/identify|aesthetic\/score|models\/prepare)/.test(request.url())) asked.push(request.url())
+    })
+    await page.evaluate((what) => {
+      const G = (window as any).Gallery
+      G._currentPreviewId = 7
+      G._modalAnalysisRunning = new Set()
+      void G._handleModalAnalysis(what)
+    }, action)
+    const question = page.locator('#confirm-modal')
+    await expect(question).toHaveClass(/visible/)
+    await expect(question).toContainText(name)
+    await expect(question).toContainText(size)
+    await page.locator('#btn-confirm-cancel').click()
+    await expect.poll(() => page.evaluate('Gallery._modalAnalysisRunning.size')).toBe(0)
+    expect(asked).toEqual([])
+  })
+}
+
 test('the single-image modal toast reports the tier instead of the raw artist field', async ({ page }) => {
   await page.evaluate(() => (window as any).I18n.setLang('en'))
   let identifyBody: Record<string, unknown> | null = null

@@ -4364,6 +4364,7 @@ window.I18nLang_en = {
     'tools.obfuscateFileTooLarge': 'Image file is too large for safe browser processing (max {limit}).',
     'tools.obfuscatePixelsTooLarge': 'The image is too large: the browser can safely handle up to {limit}, and this one is {width}x{height}.',
     'tools.processFirst': 'Process this image first',
+    'tools.statusNotScrambled': 'This picture was not scrambled here: restoring it only mixed it up',
     'tools.lookLarge': 'Look at {name} large',
     'tools.copyImage': 'Copy image',
     'tools.downloadImage': 'Download image',
@@ -4443,6 +4444,7 @@ window.I18nLang_en = {
     'tools.editFilename': 'Edit filename',
     'tools.removeItem': 'Remove',
     'tools.downloadEncodePrefix': 'encoded',
+    'tools.decodeNotScrambled': 'Not scrambled here in the first place: {count} of {total}.',
     'tools.downloadDecodePrefix': 'decoded',
 
     // ========================

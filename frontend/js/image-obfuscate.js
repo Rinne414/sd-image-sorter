@@ -177,9 +177,10 @@
         _statusText(item) {
             const disguise = window.ImageDisguise?.statusText?.(item) || '';
             const way = item.compatMode ? [this._compatModeLabel(item.compatMode)] : [];
-            const restored = item.isStillScrambled
-                ? this._t('tools.statusStillScrambled', 'Still looks scrambled: check the password and the mode')
-                : this._t('tools.statusDecoded', 'Restored');
+            const unsure = item.wasNotScrambled
+                ? this._t('tools.statusNotScrambled', 'This picture was not scrambled here: restoring it only mixed it up')
+                : this._t('tools.statusStillScrambled', 'Still looks scrambled: check the password and the mode');
+            const restored = item.isStillScrambled ? unsure : this._t('tools.statusDecoded', 'Restored');
             const done = { encode: this._t('tools.statusEncoded', 'Protected'), decode: restored }[item.mode];
             const parts = disguise ? [disguise]
                 : item.status === 'done' && done ? [done, ...way]
@@ -661,6 +662,7 @@
                     // What an earlier disguise left on the row is not this result.
                     item.disguise = null;
                     item.isStillScrambled = false;
+                    item.wasNotScrambled = false;
                     this._renderQueue();
 
                     try {
@@ -685,6 +687,7 @@
                             item.resultBlob = result.blob;
                             item.resultUrl = result.url;
                             item.isStillScrambled = result.isStillScrambled;
+                            item.wasNotScrambled = result.wasNotScrambled;
                             item.resultName = this._getResultName(item, '.png');
                         } else {
                             // ── Backend fallback (only if engine unavailable) ──
@@ -746,12 +749,14 @@
                     `${mode === 'encode' ? 'Protected' : 'Restored'} ${completed}/${this._queue.length} images`,
                     { current: completed, total: this._queue.length }
                 );
-                const unsure = this._queue.filter((item) => item.isStillScrambled).length;
+                const unsure = this._queue.filter((item) => item.isStillScrambled);
+                const counts = { count: unsure.length, total: completed };
+                const warning = unsure.every((item) => item.wasNotScrambled)
+                    ? this._t('tools.decodeNotScrambled', `Not scrambled here in the first place: ${unsure.length} of ${completed}.`, counts)
+                    : this._t('tools.decodeStillScrambled', `Still scrambled by the look of it: ${unsure.length} of ${completed}. Check the password and the mode.`, counts);
                 window.App?.showToast?.(
-                    unsure
-                        ? this._t('tools.decodeStillScrambled', `Still scrambled by the look of it: ${unsure} of ${completed}. Check the password and the mode.`, { count: unsure, total: completed })
-                        : summary,
-                    completed > 0 && !unsure ? 'success' : 'warning'
+                    unsure.length ? warning : summary,
+                    completed > 0 && !unsure.length ? 'success' : 'warning'
                 );
             } finally {
                 this._processing = false;

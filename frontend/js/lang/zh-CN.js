@@ -4543,6 +4543,7 @@ window.I18nLang_zhCN = {
     'tools.obfuscateFileTooLarge': '图片文件过大，浏览器安全处理上限为 {limit}。',
     'tools.obfuscatePixelsTooLarge': '图片太大了：浏览器最多安全处理 {limit}，这张是 {width}x{height}。',
     'tools.processFirst': '请先处理这张图片',
+    'tools.statusNotScrambled': '这张图不是在这里打乱的，“还原”只会把它弄乱',
     'tools.lookLarge': '放大看 {name}',
     'tools.copyImage': '复制图片',
     'tools.downloadImage': '下载图片',
@@ -4622,6 +4623,7 @@ window.I18nLang_zhCN = {
     'tools.editFilename': '编辑文件名',
     'tools.removeItem': '移除',
     'tools.downloadEncodePrefix': 'encoded',
+    'tools.decodeNotScrambled': '{total} 张里有 {count} 张本来就不是在这里打乱的。',
     'tools.downloadDecodePrefix': 'decoded',
 
     // ========================

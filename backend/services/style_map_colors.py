@@ -14,8 +14,8 @@ page maps ids to dots without any layout knowledge:
   ``aesthetic_anime``): ``values`` are the numbers themselves (``null`` for an
   unscored picture) and ``range`` is their min and max.
 
-A merged near-duplicate group shows its representative's own value. The
-answer is read fresh every time (tagging, scoring or a Style Finder batch
+A merged near-duplicate group shows its representative's own value and counts
+as all its pictures. The answer is read fresh every time (tagging, scoring or a Style Finder batch
 change it) and is never part of the cached points payload.
 """
 
@@ -99,12 +99,21 @@ def _raw_values(ids: Sequence[int], by: str) -> Dict[int, Any]:
 
 
 def category_colors(
-    ids: Sequence[int], raw: Dict[int, Any], *, by: str, limit: int = CATEGORY_LIMIT
+    ids: Sequence[int],
+    raw: Dict[int, Any],
+    *,
+    by: str,
+    limit: int = CATEGORY_LIMIT,
+    members: Optional[Sequence[int]] = None,
 ) -> Dict[str, Any]:
     """``values`` (legend index or None per id) and ``legend`` (largest
     ``limit`` categories by count, ties by key, then ``OTHER_KEY`` when any
-    category was folded away)."""
-    counts: Counter = Counter(raw[image_id] for image_id in ids if image_id in raw)
+    category was folded away). ``members`` says how many pictures each dot
+    stands for (one when it is left out)."""
+    counts: Counter = Counter()
+    for image_id, pictures in zip(ids, members or [1] * len(ids)):
+        if image_id in raw:
+            counts[raw[image_id]] += pictures
     ordered = sorted(counts.items(), key=lambda item: (-item[1], str(item[0])))
     kept = ordered[:limit]
     rest = ordered[limit:]
@@ -169,12 +178,15 @@ def colors_of_points(points: Sequence[Sequence[Any]], *, by: str) -> Dict[str, A
     ...] rows): the representatives' own values, in point order."""
     by = require_color_field(by)
     ids = [int(point[0]) for point in points]
+    members = [int(point[4]) for point in points]
     raw = _raw_values(ids, by) if ids else {}
     if by in SCALE_FIELDS:
         body = scale_colors(ids, raw)
     else:
-        body = category_colors(ids, raw, by=by)
-    body["missing"] = sum(1 for value in body["values"] if value is None)
+        body = category_colors(ids, raw, by=by, members=members)
+    body["missing"] = sum(
+        pictures for value, pictures in zip(body["values"], members) if value is None
+    )
     return {"by": by, "ids": ids, **body}
 
 
