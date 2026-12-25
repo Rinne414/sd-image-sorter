@@ -54,8 +54,10 @@ def get_state() -> Optional[Dict[str, Any]]:
 
 
 def picked_ids() -> Set[int]:
-    """The pictures kept in the open library's set."""
-    return {int(key) for key, value in ((get_state() or {}).get("choice") or {}).items() if value == "keep"}
+    """The pictures kept in the set of any library: an id stands for one picture in all of them."""
+    with _lock:
+        states = [state for state in _read().values() if isinstance(state, dict)]
+    return {int(key) for state in states for key, value in (state.get("choice") or {}).items() if value == "keep"}
 
 
 def set_state(state: Dict[str, Any]) -> None:
