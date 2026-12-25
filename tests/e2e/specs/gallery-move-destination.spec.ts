@@ -142,6 +142,39 @@ test('a finished move offers Undo, which asks the server to put the files back',
   expect(undoBody).toEqual({ run_token: TOKEN })
 })
 
+test('of two moves with the same message Undo takes back the last one', async ({ page }) => {
+  const tokens = ['a'.repeat(32), 'b'.repeat(32)]
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await openMoveDialog(page, { [MOVES_KEY]: JSON.stringify(['D:/sorted/best']) })
+  let moves = 0
+  await page.route('**/api/move/start', (route) => route.fulfill({
+    json: { status: 'done', operation: 'move', run_token: tokens[moves++], results: [{ id: moves, success: true }] },
+  }))
+  let undone = ''
+  await page.route('**/api/batch-move/undo', async (route) => {
+    undone = route.request().postDataJSON().run_token
+    await route.fulfill({ json: { status: 'started', total: 1, run_token: undone, operation: 'undo' } })
+  })
+  await page.route('**/api/batch-move/progress', (route) =>
+    route.fulfill({ json: { status: 'done', run_token: undone, run_kind: 'undo', moved: 1, errors: 0, recent_errors: [] } }))
+  const go = async () => {
+    await page.locator('#btn-input-ok').click()
+    await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
+  }
+  const undo = page.locator('#toast-container .toast .toast-action-btn')
+  await go()
+  await expect(undo).toHaveCount(1)
+  await page.evaluate(() => { void (window as any).moveOrCopyGalleryImages([2], 'move', { source: 'context' }) })
+  await expect(page.locator('#input-modal.visible')).toBeVisible()
+  await go()
+  await expect.poll(() => moves).toBe(2)
+  await expect(page.locator('#confirm-modal.visible')).toHaveCount(0)
+  // The page reads the pictures anew before it speaks.
+  await page.waitForTimeout(1500)
+  await undo.last().click()
+  await expect.poll(() => undone).toBe(tokens[1])
+})
+
 test('a move that broke off offers Undo for what it had moved', async ({ page }) => {
   const TOKEN = '0123456789abcdef0123456789abcdef'
   await page.setViewportSize({ width: 1920, height: 1080 })

@@ -53,12 +53,14 @@ function showToast(rawMessage, type = 'info', options = {}) {
     }
 
 
-    // Deduplicate: skip if identical message+type toast already visible
+    // The same message is not shown twice. With a button the new one takes its
+    // place: "Moved 1 image" with Undo means the last move, not the one before.
     const existingToasts = container.querySelectorAll('.toast');
     for (const existing of existingToasts) {
         const existingMsg = existing.querySelector('.toast-message');
         if (existingMsg && existingMsg.textContent === message && existing.classList.contains(type)) {
-            return; // Already showing
+            if (typeof options.onAction !== 'function') return existing;
+            existing.remove();
         }
     }
     // Limit max visible toasts
