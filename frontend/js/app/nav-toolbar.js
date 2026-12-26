@@ -209,6 +209,10 @@ function setupNavToolsMenu() {
         if (toggle.contains(e.target) || menu.contains(e.target)) return;
         close();
     });
+    // A row that opens a window leaves no open menu behind it.
+    menu.addEventListener('click', (e) => {
+        if (e.target.closest('button')) close();
+    });
     // Close on Escape and return focus to the toggle.
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !menu.hidden) {

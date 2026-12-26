@@ -2637,7 +2637,7 @@ window.I18nLang_zhCN = {
     // ========================
     // Analytics Modal
     // ========================
-    'modal.analytics': '图片分析',
+    'modal.analytics': '全部统计',
     'modal.topCheckpoints': '热门模型',
     'modal.topLoras': '热门 LoRA',
     'modal.topTags': '热门标签',
@@ -4522,7 +4522,7 @@ window.I18nLang_zhCN = {
     'tools.passwordNotUsed': '小番茄模式不使用密码',
     'tools.bigTomatoPasswordHint': '留空就用固定的打乱方式。想在番茄站上也能解开，请用 4 位纯数字密码（比如 0512），其他格式在站点那边会出错。',
     'tools.smallTomatoPasswordHint': '小番茄不使用密码位。要做密码兼容，请切回大番茄模式。',
-    'tools.smallTomatoMetadataDownloadNote': '简单模式保护和还原出来的 PNG 会保留图片信息，但下载的那一份会重新编码成 .jpg 以兼容网站，而 JPEG 装不下 PNG Info。如果对方需要这些信息，请复制或拖走结果图，或改用标准模式。',
+    'tools.smallTomatoMetadataDownloadNote': '用小番茄时，打乱和还原出来的 PNG 都保留图片信息；但按它网站的要求，下载的是 .jpg，装不下这些信息。对方需要的话，请复制或拖走结果图，或改用大番茄。',
     'tools.outputFolder': '输出文件夹路径',
     'tools.legacyPngInfo': '按大番茄旧版的方式读写图片信息（还原后读不出信息时再试）',
     'tools.preserveMetadata': '保留生成信息',
@@ -6900,7 +6900,7 @@ window.I18nLang_zhCN = {
     'a11y.closeProfiles': '关闭配置管理',
     'a11y.closeImagePicker': '关闭图片选择器',
     'a11y.closeCategoryBoard': '关闭标签分类建议',
-    'a11y.closeAnalytics': '关闭图片分析',
+    'a11y.closeAnalytics': '关闭全部统计',
     'a11y.closeExport': '关闭合并导出',
     'a11y.closeBatchExport': '关闭标注导出',
     'a11y.closeRename': '关闭批量重命名',

@@ -253,7 +253,7 @@
                 passwordInput.disabled = isSmallTomato;
                 passwordInput.style.display = isSmallTomato ? 'none' : '';
                 passwordInput.placeholder = isSmallTomato
-                    ? this._t('tools.passwordNotUsed', 'Not used in Simple mode')
+                    ? this._t('tools.passwordNotUsed', 'Not used in Small Tomato mode')
                     : this._t('tools.password', 'Password (optional)');
                 // Parity finding (2026-07-07): the reference site breaks on
                 // non-4-digit passwords (its parseInt yields NaN) — steer
@@ -292,7 +292,7 @@
 
             note.textContent = this._t(
                 'tools.smallTomatoMetadataDownloadNote',
-                'Simple mode keeps image info in the protected and restored PNG, but its download is re-encoded to .jpg for site compatibility and JPEG cannot hold PNG Info. Copy or drag the result, or use Standard mode, when the receiver needs the info.'
+                'With Small Tomato the scrambled and the restored PNG keep the image info, but a download is a .jpg, as its site wants it, and a JPEG cannot hold the info. Copy or drag the result, or use Big Tomato, when the receiver needs it.'
             );
             note.hidden = !isSmallTomato;
         },

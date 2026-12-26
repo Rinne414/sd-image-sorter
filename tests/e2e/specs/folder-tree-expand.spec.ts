@@ -66,3 +66,30 @@ test('one scanned folder opens on its first level of sub-folders', async ({ page
   await expect(page.locator(`#folder-tree .folder-row-open[data-path="${ROOT}/characters"] .folder-row-count`)).toHaveText('5')
   await expect(page.locator(`#folder-tree .folder-row-open[data-path="${ROOT}/daily"] .folder-row-count`)).toHaveText('1')
 })
+
+test('a folder that just came stands in view, also when the list was scrolled past its place', async ({ page }) => {
+  const ROOT = 'D:/library'
+  let folders = Array.from({ length: 24 }, (_, n) => `${ROOT}/day-${n + 10}`)
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders } }))
+  await page.addInitScript(() => {
+    localStorage.setItem('sd-image-sorter-lang', 'en')
+    localStorage.setItem('sd-sorter-entry-skip-session', '1')
+    localStorage.setItem('aurora-entry-skip', '1')
+  })
+  await page.goto('/')
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
+  const row = (name: string) => page.locator(`#folder-tree .folder-row-open[data-path="${ROOT}/${name}"]`)
+  await expect(row('day-10')).toBeVisible()
+  const scrolled = () => page.evaluate(() => document.getElementById('folder-tree')!.scrollTop)
+  await page.evaluate(() => { document.getElementById('folder-tree')!.scrollTop = 9999 })
+  const before = await scrolled()
+  expect(before).toBeGreaterThan(100)
+
+  // Nothing new: the list stays where it was put.
+  await page.evaluate(() => (window as any).FolderTreeUI.refresh())
+  expect(await scrolled()).toBe(before)
+
+  folders = [`${ROOT}/best`, ...folders]
+  await page.evaluate(() => (window as any).FolderTreeUI.refresh())
+  await expect(row('best')).toBeInViewport({ ratio: 0.9 })
+})

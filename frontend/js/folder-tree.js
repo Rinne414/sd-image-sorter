@@ -127,17 +127,17 @@
                 this._active = current || null;
                 // Unfold once the tree first has folders (a fresh library starts
                 // empty), then keep each newly imported folder in view.
+                const come = folders.map((path) => normalizePath(path)).filter((path) => path && !previous.has(path));
                 if (!this._seeded && this._tree.children.size > 0) {
                     const tops = [...this._tree.children.values()];
                     tops.forEach((node) => this._seedDefaults(node, 0, tops.length === 1));
                     this._seeded = true;
                 } else if (this._seeded) {
-                    folders.map((path) => normalizePath(path))
-                        .filter((path) => path && !previous.has(path))
-                        .forEach((path) => this._expandAncestors(path));
+                    come.forEach((path) => this._expandAncestors(path));
                 }
                 if (this._active) this._expandAncestors(this._active);
                 this._renderTree();
+                if (come.length) this._showInList(come[0]);
                 this._scheduleActiveVisibility();
             } catch (error) {
                 log('warn', 'Failed to load library folders', error);
@@ -309,6 +309,15 @@
             // offset alone can leave the browsed folder out of view. Reveal it
             // again, like every other path that re-renders the tree.
             this._scheduleActiveVisibility();
+        },
+
+        /** Scrolls only the list itself: the column around it stays where it is. */
+        _showInList(path) {
+            const container = document.getElementById('folder-tree');
+            const row = this._openButtonFor(path);
+            if (!row || !container) return;
+            const [rowBox, box] = [row.getBoundingClientRect(), container.getBoundingClientRect()];
+            if (rowBox.top < box.top || rowBox.bottom > box.bottom) container.scrollTop += rowBox.top - box.top;
         },
 
         _scheduleActiveVisibility() {

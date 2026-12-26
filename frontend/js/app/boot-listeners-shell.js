@@ -398,6 +398,7 @@ function initBootListenersShell() {
 
     // Image modal
     $('#modal-close').addEventListener('click', () => hideModal('image-modal'));
+    $('#analytics-modal .modal-close').addEventListener('click', () => hideModal('analytics-modal'));
 
     // Clear all filters button (sidebar)
     $('#btn-clear-filters').addEventListener('click', () => {

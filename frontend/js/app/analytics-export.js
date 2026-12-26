@@ -98,7 +98,7 @@ async function showAnalytics() {
 
         $('#analytics-checkpoints').innerHTML = data.checkpoints.length ?
             data.checkpoints.map(c => `
-                <div class="analytics-item clickable" data-type="checkpoint" data-value="${escapeHtml(getCheckpointOptionValue(c))}">
+                <div class="analytics-item clickable" data-type="checkpoint" data-value="${escapeHtml(getCheckpointOptionValue(c))}" title="${escapeHtml(c.checkpoint || getCheckpointOptionValue(c))}">
                     <span class="item-name">${escapeHtml(c.checkpoint || getCheckpointOptionValue(c))}</span>
                     <span class="item-count">${c.count}</span>
                 </div>
@@ -106,7 +106,7 @@ async function showAnalytics() {
 
         $('#analytics-loras').innerHTML = data.loras.length ?
             data.loras.map(l => `
-                <div class="analytics-item clickable" data-type="lora" data-value="${escapeHtml(l.lora)}">
+                <div class="analytics-item clickable" data-type="lora" data-value="${escapeHtml(l.lora)}" title="${escapeHtml(l.lora)}">
                     <span class="item-name">${escapeHtml(l.lora)}</span>
                     <span class="item-count">${l.count}</span>
                 </div>

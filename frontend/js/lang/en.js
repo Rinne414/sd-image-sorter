@@ -2448,7 +2448,7 @@ window.I18nLang_en = {
     // ========================
     // Analytics Modal
     // ========================
-    'modal.analytics': 'Image Analytics',
+    'modal.analytics': 'All statistics',
     'modal.topCheckpoints': 'Top Checkpoints',
     'modal.topLoras': 'Top LoRAs',
     'modal.topTags': 'Top Tags',
@@ -4343,7 +4343,7 @@ window.I18nLang_en = {
     'tools.passwordNotUsed': 'Not used in Small Tomato mode',
     'tools.bigTomatoPasswordHint': 'Leave empty for a fixed scramble. To decode on the site too, use a 4-digit numeric password (e.g. 0512); other formats fail on the site.',
     'tools.smallTomatoPasswordHint': 'Small Tomato does not use password digits. Switch back to Big Tomato mode if you need password-based compatibility.',
-    'tools.smallTomatoMetadataDownloadNote': 'Simple mode keeps image info in the protected and restored PNG, but its download is re-encoded to .jpg for site compatibility and JPEG cannot hold PNG Info. Copy or drag the result, or use Standard mode, when the receiver needs the info.',
+    'tools.smallTomatoMetadataDownloadNote': 'With Small Tomato the scrambled and the restored PNG keep the image info, but a download is a .jpg, as its site wants it, and a JPEG cannot hold the info. Copy or drag the result, or use Big Tomato, when the receiver needs it.',
     'tools.outputFolder': 'Output folder path',
     'tools.legacyPngInfo': 'Read and write the picture info the way old Big Tomato versions did (when it cannot be restored otherwise)',
     'tools.preserveMetadata': 'Keep metadata',
@@ -6904,7 +6904,7 @@ window.I18nLang_en = {
     'a11y.closeProfiles': 'Close profile manager',
     'a11y.closeImagePicker': 'Close image picker',
     'a11y.closeCategoryBoard': 'Close tag category suggestions',
-    'a11y.closeAnalytics': 'Close image analytics',
+    'a11y.closeAnalytics': 'Close the statistics',
     'a11y.closeExport': 'Close combined export',
     'a11y.closeBatchExport': 'Close caption export',
     'a11y.closeRename': 'Close batch rename',
