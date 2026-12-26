@@ -327,7 +327,10 @@ def _read_latin(parts: Sequence[str], is_phrase: IsPhrase) -> List[_Item]:
             if _is_deed(items, name) and _names_a_thing(groups[number + 1 :]):
                 continue
             shared = _shared_noun(groups, number, is_phrase)
-            items.append(_thing_of((*group, shared) if shared else group))
+            thing = _thing_of((*group, shared) if shared else group)
+            if not shared and name in lists.COLOURS and number + 1 < len(groups):
+                thing = _of_its_kind(thing, _thing_of(groups[number + 1]))
+            items.append(thing)
             if shared:
                 items.append(_Item(AND))
     return items
@@ -479,8 +482,23 @@ def _read_run(typed: str, is_here: IsHere) -> List[_Item]:
     return _facing(_in_company(_sharing(items)), pieces)
 
 
+def _of_its_kind(colour: _Item, thing: _Item) -> _Item:
+    """The 粉色 of 粉色双马尾 is pink hair, not anything pink."""
+    if not (colour.word and thing.word) or thing.kind != THING:
+        return colour
+    name = word_meanings.of_its_kind(colour.word.compared, thing.word.compared)
+    word = colour.word._replace(compared=name)
+    return _Item(THING, word) if name else colour
+
+
 def _sharing(items: List[_Item]) -> List[_Item]:
-    """黑色或红色头发 is black hair or red hair."""
+    """黑色或红色头发 is black hair or red hair, 粉色双马尾 pink hair and twintails."""
+    items = [
+        _of_its_kind(item, behind)
+        if item.word and item.word.compared in lists.COLOUR_WORDS
+        else item
+        for item, behind in zip(items, [*items[1:], _Item("")])
+    ]
     shared = list(items)
     for at, (item, joiner, behind) in enumerate(zip(items, items[1:], items[2:])):
         if item.word and joiner.kind == OR and behind.word:
@@ -565,6 +583,9 @@ def _read_unknown(typed: str, text: str, leads_on: bool) -> List[_Item]:
     if len(text) > 1 and all(character in lists.COLOUR_WORDS for character in text):
         # 红白 and 红蓝: one colour each.
         return [_Item(THING, TypedWord(*pair)) for pair in zip(typed, text)]
+    if len(text) > 1 and text[-1] in lists.COLOUR_WORDS and leads_on:
+        if not text[:-1].strip(lists.VERBS):  # 穿红 in 穿红旗袍
+            return [_Item(FAINT, TypedWord(typed[-1], text[-1]))]
     word = text.strip(lists.JOINERS)
     if len(word) > 2:
         word = word.removeprefix("要")  # 要冷酷: wanted

@@ -88,6 +88,15 @@ def test_everyday_words_typed_into_the_search_are_read_as_tags(test_db, bundled_
     }
 
 
+def test_clothes_in_a_colour_are_not_read_as_one_tag(test_db, bundled_names):
+    """The Gallery would show the red dresses alone; the closest search has the jackets too."""
+    found = tag_word_lookup.lookup(["红色衣服", "红衣", "黑色泳装", "红色连衣裙"])
+
+    assert {word: hit["tag"] for word, hit in found.items()} == {
+        "红色连衣裙": "red_dress"
+    }
+
+
 def test_the_tag_a_word_is_the_name_of_beats_one_that_only_also_uses_it(
     test_db, monkeypatch, bundled_names
 ):

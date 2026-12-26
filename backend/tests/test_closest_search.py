@@ -111,6 +111,30 @@ def test_the_colours_of_two_things_are_not_mixed_up(library):
     ]
 
 
+def test_red_clothes_are_no_red_eyes_with_clothes(library, test_db, monkeypatch):
+    everyday = {
+        **everyday_names.rows(),
+        "clothes": EverydayNames("衣服", (), (), ("outfit",)),
+    }
+    vocabulary = [(f"red_{thing}", 900, 0, "") for thing in ("dress", "jacket", "eyes")]
+    monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
+    monkeypatch.setattr(tag_suggest_service, "_VOCAB", vocabulary)
+    monkeypatch.setattr(word_meanings, "_INDEX", None)
+
+    def add(name: str, *tags: str) -> int:
+        image_id = test_db.add_image(path=f"/p/{name}.png", filename=f"{name}.png")
+        test_db.add_tags(image_id, [{"tag": t, "confidence": 0.9} for t in tags])
+        return image_id
+
+    add("k", "1girl", "red_eyes", "clothes")
+    red = {add("l", "1girl", "red_dress"), add("m", "1girl", "red jacket")}
+    pictures = [row for row in range(1, max(red) + 1)]
+
+    for query in ("穿红色衣服的女孩", "girl in a red outfit"):
+        result = closest_search.rank(query, pictures)
+        assert set(result.ids[: result.complete]) == red, query
+
+
 def test_what_must_not_be_there_is_left_out(library):
     result = search(library, "女孩没有雨伞")
 

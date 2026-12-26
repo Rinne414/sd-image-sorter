@@ -143,9 +143,48 @@ PART_WORDS: Dict[str, str] = {
         "nails": "指甲",
         "body": "身体 体",
         "light": "光 光线",
+        "panties": "内裤",
     }.items()
     for word in words.split()
 }
+# The same behind a colour only: 红衣, 黑裤.
+COLOURED_WORDS: Dict[str, str] = {
+    word: english
+    for english, words in {
+        "clothes": "衣 服饰 衣裳 洋服",
+        "footwear": "鞋 鞋子 靴",
+        "pants": "裤",
+    }.items()
+    for word in words.split()
+}
+# No tag says "red clothes": every piece has one of its own, red_dress or red_jacket.
+PIECES: Dict[str, Tuple[str, ...]] = {
+    kind: tuple(pieces.split())
+    for kind, pieces in {
+        "clothes": "dress shirt jacket skirt coat kimono sweater hoodie cardigan vest pants shorts "
+        "serafuku leotard bodysuit suit robe cloak cape capelet hanfu hakama tank_top sweater_vest "
+        "camisole tunic nightgown pajamas track_suit jumpsuit overalls romper raincoat haori yukata "
+        "poncho tabard tube_top corset undershirt",
+        "underwear": "panties bra male_underwear sports_bra",
+        "swimsuit": "bikini one-piece_swimsuit slingshot_swimsuit male_swimwear swim_trunks",
+    }.items()
+}
+# Pink twintails are pink_hair and twintails, red high heels red_footwear and high_heels: what
+# the thing is has tags in that colour. By the tag, or by its last word when that says
+# something else than what it is: wedding_dress is a dress without being told.
+KIND_OF: Dict[str, str] = {
+    tag: kind
+    for kind, tags in {
+        "hair": "twintails ponytail braid braids bangs ahoge sidelocks hair_bun double_bun hime_cut "
+        "bob_cut pixie_cut",
+        "footwear": "heels boots sneakers loafers sandals slippers shoes geta janes",
+        "dress": "gown qipao",
+        "clothes": "uniform maid costume",
+    }.items()
+    for tag in tags.split()
+}
+# What such a kind is called behind a colour, where the everyday names have none for it.
+KIND_NAMES = {"hair": "头发", "footwear": "鞋子"}
 
 _NOT_BEFORE_A_THING = (
     "没 不 无 未 别 非 勿 唔 不是 不含 不含有 不包含 不包括 不带 不会 不会有 不能 不能有 不可以有 "

@@ -34,7 +34,7 @@ test('the viewer lists what changed from the picture before and opens that pictu
     5001: {
       before: { id: 5002, filename: 'try-5002.png' }, after: { id: 5001, filename: 'try-5001.png' },
       comparable: true, same: false, picked: false,
-      seed: { before: 1, after: 2, same: false },
+      seed: { before: '1', after: '2', same: false },
       settings: [{ key: 'steps', before: 28, after: 30 }, { key: 'cfg', before: 7, after: 5.5 }],
       loras: { added: [{ name: 'detail', weight: 0.8 }], removed: [], reweighted: [{ name: 'flat', before: 1, after: 0.6 }] },
       prompt: { added: ['umbrella'], removed: ['hat'] },
@@ -43,7 +43,7 @@ test('the viewer lists what changed from the picture before and opens that pictu
     5002: {
       before: { id: 5003, filename: 'try-5003.png' }, after: { id: 5002, filename: 'try-5002.png' },
       comparable: true, same: true, picked: false,
-      seed: { before: 1, after: 2, same: false }, settings: [],
+      seed: { before: '1', after: '2', same: false }, settings: [],
       loras: { added: [], removed: [], reweighted: [] }, prompt: { added: [], removed: [] }, negative_prompt: { added: [], removed: [] },
     },
   })
@@ -62,7 +62,7 @@ test('the viewer lists what changed from the picture before and opens that pictu
   await expect(section.locator('.modal-change-after').first()).toHaveText('30')
   await expect(section).toContainText('+ detail (0.8)')
   await expect(section).toContainText('LoRA flat')
-  await expect(section).toContainText('The seed differs too.')
+  await expect(section).toContainText('Seed: 1 to 2.')
   // Nothing sticks out of the info column.
   const fits = await section.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)
   expect(fits).toBe(true)
@@ -86,7 +86,7 @@ test('the viewer lists what changed from the picture before and opens that pictu
   // The compared picture is one click away; it has the same recipe.
   await section.locator('.modal-change-link').click()
   await expect(page.locator('#modal-filename')).toHaveText('try-5002.png')
-  await expect(section).toContainText('Same prompt and settings; only the seed differs.')
+  await expect(section).toContainText('Same prompt and settings; only the seed differs. Seed: 1 to 2.')
 
   // A picture with no generation data shows no section at all.
   await page.evaluate(() => (window as any).Gallery.openPreview(5003))
@@ -97,7 +97,7 @@ test('the viewer lists what changed from the picture before and opens that pictu
 test('a word with another weight is told as it was and as it is, and another order is said', async ({ page }) => {
   const recipe = (id: number, prompt: object) => ({
     before: { id: 5003, filename: 'try-5003.png' }, after: { id, filename: `try-${id}.png` }, comparable: true, same: false, picked: false,
-    seed: { before: 1, after: 1, same: true }, settings: [], loras: { added: [], removed: [], reweighted: [] },
+    seed: { before: '1', after: '1', same: true }, settings: [], loras: { added: [], removed: [], reweighted: [] },
     prompt: { added: [], removed: [], reweighted: [], reordered: false, ...prompt }, negative_prompt: { added: [], removed: [], reweighted: [], reordered: false },
   })
   await mockViewer(page, {
@@ -121,7 +121,7 @@ test('two quite different pictures are told by their first words, the rest with 
   await mockViewer(page, {
     5001: {
       before: { id: 5002, filename: 'try-5002.png' }, after: { id: 5001, filename: 'try-5001.png' }, comparable: true, same: false, picked: false,
-      seed: { before: 1, after: 2, same: false }, settings: [], loras: { added: [], removed: [], reweighted: [] },
+      seed: { before: '1', after: '2', same: false }, settings: [], loras: { added: [], removed: [], reweighted: [] },
       prompt: { added: many('flower'), removed: many('chess piece') }, negative_prompt: { added: [], removed: [] },
     },
   })
@@ -149,7 +149,7 @@ test('two selected pictures are compared side by side from the selection bar', a
     5002: {
       before: { id: 5001, filename: 'try-5001.png' }, after: { id: 5002, filename: 'try-5002.png' },
       comparable: true, same: false, picked: true,
-      seed: { before: 1, after: 1, same: true },
+      seed: { before: '1', after: '1', same: true },
       settings: [{ key: 'sampler', before: 'Euler a', after: 'DPM++ 2M' }],
       loras: { added: [], removed: [], reweighted: [] },
       prompt: { added: ['umbrella'], removed: [] },

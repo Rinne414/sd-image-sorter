@@ -384,6 +384,40 @@ def test_two_colours_in_a_row_are_two_words(query, words):
     assert read(query) == words
 
 
+@pytest.mark.parametrize(
+    ("query", "looked_for"),
+    [
+        ("红色双马尾女孩", ["红色头发", "双马尾", "女孩"]),
+        ("红色的双马尾", ["红色头发", "双马尾"]),
+        ("穿红高跟鞋的女孩", ["红鞋子", "高跟鞋", "女孩"]),
+        ("红色或黑色双马尾", ["红色头发", "黑色头发", "双马尾"]),
+        ("red twintails", ["red hair", "twintails"]),
+        # Two things: the comma parts them, and so does an "and".
+        ("红色，双马尾", ["红色", "双马尾"]),
+        ("红色和双马尾", ["红色", "双马尾"]),
+        ("red, twintails", ["red", "twintails"]),
+    ],
+)
+def test_a_colour_in_front_of_a_hairstyle_is_the_colour_of_the_hair(
+    query, looked_for, monkeypatch
+):
+    everyday = {
+        "twintails": EverydayNames("双马尾", (), (), ()),
+        "high_heels": EverydayNames("高跟鞋", (), (), ()),
+        "red_hair": EverydayNames("红发", ("红色头发",), (), ()),
+        "black_hair": EverydayNames("黑发", ("黑色头发",), (), ()),
+        "1girl": EverydayNames("女孩", (), (), ()),
+    }
+    tags = (*everyday, "red_footwear")
+    vocabulary = [(tag, 900, 0, "") for tag in tags]
+    monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
+    monkeypatch.setattr(tag_suggest_service, "_VOCAB", vocabulary)
+
+    words = typed_words.split(query, is_phrase, lambda tag: True)
+
+    assert [word.compared for word in words] == looked_for
+
+
 def test_a_pasted_prompt_is_read_without_weights_and_loras():
     prompt = "(blue hair:1.2), <lora:umbrella_v2:0.8>, [red eyes], 1girl, blue hair"
 

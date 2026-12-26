@@ -11,8 +11,8 @@ lower     only part of the word is known, or it is part of a longer name
 
 A run of Chinese or Japanese without spaces is cut into the longest names known
 (``cut``): 下雨天撑伞的女孩 has 下雨天, 撑伞 and 女孩, with 的 left over. A colour with
-a thing is a name as well (红色的发箍), and so are the other forms of a Japanese verb
-(目を閉じた for 目を閉じる). What series and characters are called is kept apart from
+a thing is a name as well (红色的发箍; 红色衣服 is any piece of it in red), and so are the
+other forms of a Japanese verb (目を閉じた for 目を閉じる). What series and characters are called is kept apart from
 what things are called: 日常 and 兔子洞 are series too, and mostly not meant.
 
 The names come from ``everyday_names`` and ``tag_suggest_service``, the English
@@ -46,9 +46,13 @@ from services.english_endings import Endings
 from services.typed_word_lists import (
     ARTICLES,
     COLOUR_WORDS,
+    COLOURED_WORDS,
     COLOURS,
     JOINERS,
+    KIND_NAMES,
+    KIND_OF,
     PART_WORDS,
+    PIECES,
 )
 
 CALLED = 1.0
@@ -204,6 +208,7 @@ class _Index:
         self._with_a_colour = {
             tag for tag, *_ in vocabulary if tag.split("_", 1)[0] in COLOURS
         }
+        self._add_pieces(everyday)
         self._kept_coloured = lru_cache(maxsize=_KEPT_COLOURED)(self._coloured)
         # The words of tags looked at so far: every search goes through all of them.
         self.tag_words: Dict[str, List[str]] = {}
@@ -237,6 +242,27 @@ class _Index:
             self._add_english(name, tag, ALSO_CALLED_ENGLISH)
         if tag.replace("_", " ") not in alone:  # "free" does not mean the series Free!
             self._add_english(tag, tag, CALLED)
+
+    def _add_pieces(self, everyday: Dict[str, everyday_names.EverydayNames]) -> None:
+        """ "red clothes" and "red outfit": red_dress, red_jacket, ..."""
+        for kind in PIECES:
+            names = everyday[kind].english if kind in everyday else ()
+            for colour in COLOURS:
+                for tag in self.pieces(colour, kind):
+                    for name in (kind, *names):
+                        self._add_english(f"{colour} {name}", tag, CALLED)
+
+    def pieces(self, colour: str, kind: str) -> List[str]:
+        """The tags for every piece of ``kind`` in ``colour`` that Danbooru has."""
+        tags = (f"{colour}_{piece}" for piece in PIECES.get(kind, ()))
+        return [tag for tag in tags if tag in self._with_a_colour]
+
+    def has_colour(self, colour_word: str, kind: str) -> bool:
+        """Whether there are tags for ``kind`` in that colour: yes for 粉色 and hair."""
+        return any(
+            f"{colour}_{kind}" in self._with_a_colour or self.pieces(colour, kind)
+            for colour in COLOUR_WORDS.get(colour_word, (colour_word,))
+        )
 
     @cached_property
     def every_word(self) -> FrozenSet[str]:
@@ -377,8 +403,9 @@ class _Index:
     def _coloured(self, name: str) -> Dict[str, float]:
         for colour_word, thing in _colour_and_thing(name):
             things = self.named(thing, has_company=True)
-            if thing in PART_WORDS:
-                things[PART_WORDS[thing]] = CALLED
+            for words in (PART_WORDS, COLOURED_WORDS):
+                if thing in words:
+                    things[words[thing]] = CALLED
             found: Dict[str, float] = {}
             for colour in COLOUR_WORDS[colour_word]:
                 for tag, sure in things.items():
@@ -386,6 +413,7 @@ class _Index:
                     tags = self.called(whole)
                     if whole in self._with_a_colour:
                         tags = {**tags, whole: CALLED}
+                    tags = {**tags, **dict.fromkeys(self.pieces(colour, tag), CALLED)}
                     for one, as_sure in tags.items():
                         found[one] = max(sure * as_sure, found.get(one, 0.0))
             if found:
@@ -428,7 +456,17 @@ class _Index:
         return self.english.get(self.one(name)) or self.english.get(words[0], {})
 
     def exact(self, word: str, has_company: bool = False) -> Dict[str, float]:
-        return self.named(word, has_company) or dict(self.in_colour(word))
+        named = self.named(word, has_company)
+        if named and not self.is_of_pieces(word):
+            return named
+        return {**self.in_colour(word), **named}
+
+    def is_of_pieces(self, name: str) -> bool:
+        """黒い服 is more than the black shirt that is called so."""
+        return name[:1] in _COLOUR_BEGINS and any(
+            not PIECES.keys().isdisjoint(self.spoken.get(thing, ()))
+            for _colour, thing in _colour_and_thing(name)
+        )
 
     def named(self, word: str, has_company: bool = False) -> Dict[str, float]:
         """The tags with this very name (``has_company``: see ``exact`` below)."""
@@ -590,6 +628,37 @@ def exact(word: str, has_company: bool = False) -> Dict[str, float]:
     word means what it says: the 日常 of 日常服装 is no series.
     """
     return _index().exact(everyday_names.fold(word.strip()), has_company)
+
+
+def is_several_pieces(word: str) -> bool:
+    """Whether ``word`` is 红色衣服 or 红衣: every red dress, red jacket, ..., no single tag.
+    白衣 is a lab coat, which has one."""
+    index = _index()
+    name = everyday_names.fold(word.strip())
+    return index.is_of_pieces(name) or not index.named(name) and any(
+        COLOURED_WORDS.get(thing) in PIECES for _colour, thing in _colour_and_thing(name)
+    )
+
+
+def of_its_kind(colour: str, thing: str) -> str:
+    """What the colour of ``thing`` is looked for by when only its kind has tags in colours:
+    粉色头发 for 粉色 and 双马尾, "red footwear" for "red" and "high heels". "" for others."""
+    index = _index()
+    name = everyday_names.fold(thing.strip())
+    in_chinese = is_cjk(name)
+    tags = index.exact(name, has_company=True) if in_chinese else index.called(name)
+    for tag in sorted(tags, key=lambda t: -tags[t]):
+        last = tag.rsplit("_", 1)[-1]
+        kind = KIND_OF.get(tag) or KIND_OF.get(last) or last
+        if not index.has_colour(colour, kind):
+            continue
+        if not in_chinese:
+            return f"{colour} {kind}"
+        row = everyday_names.rows().get(kind)
+        called = KIND_NAMES.get(kind) or (row.chinese if row else "")
+        if called and index.exact(colour + called):
+            return colour + called
+    return ""
 
 
 def is_thing(word: str) -> bool:

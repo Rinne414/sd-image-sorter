@@ -15,7 +15,8 @@ words.
 
 A colour or a part of the body is no name of a tag: 蓝色 stands in the table beside
 ``blue_male_underwear`` and 红 beside somebody of Arknights. The closest search reads
-such a word as every blue or red thing the library has.
+such a word as every blue or red thing the library has. 红色衣服 is no single tag either,
+but red_dress, red_jacket and more: it is left to the closest search as well.
 """
 
 from __future__ import annotations
@@ -64,7 +65,9 @@ def lookup(words: Iterable[str]) -> Dict[str, Dict[str, Any]]:
     for word in list(dict.fromkeys(str(w).strip() for w in words if str(w).strip()))[
         :MAX_WORDS
     ]:
-        meant = {} if word_meanings.in_english(word) else word_meanings.exact(word)
+        if word_meanings.in_english(word) or word_meanings.is_several_pieces(word):
+            continue
+        meant = word_meanings.exact(word)
         if not meant:
             continue
         counts = _library_counts(meant)

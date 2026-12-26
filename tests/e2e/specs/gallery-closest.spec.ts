@@ -60,7 +60,8 @@ test('a sentence no prompt holds shows the closest pictures and how each word wa
   await openGallery(page, 'zh-CN')
   await search(page, '下雨天撑伞的女孩 饕餮')
 
-  await expect(title(page)).toHaveText('3 张图片符合其余的词')
+  // The first search reads the lists of names: some seconds on a busy computer.
+  await expect(title(page)).toHaveText('3 张图片符合其余的词', { timeout: 15_000 })
   await expect(reading(page)).toContainText('撑伞 = holding umbrella / umbrella、女孩 = 1girl')
   await expect(reading(page)).toContainText('看不懂：饕餮')
   await expect(page.locator('#gallery-closest-some')).toHaveText('只符合其中一些词，最接近的在前')

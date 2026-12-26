@@ -5,7 +5,7 @@
  * section lists only the differences from the last earlier picture made with
  * a similar prompt, and shows both side by side with one press: prompt words
  * added, removed or weighed otherwise, settings that differ, LoRAs added, removed or
- * re-weighted. The seed is told in one quiet line, since it differs on almost
+ * re-weighted. The seeds are told in one quiet line, since they differ on almost
  * every try. Nothing to compare with: the section is not shown at all.
  *
  * GET /api/images/{id}/changes does the comparing (services/generation_diff.py).
@@ -127,11 +127,22 @@
         drawRows(body, data, ROOM.side);
     }
 
+    /** Both seeds when they differ; nothing where none is recorded. */
+    function seedWords({ before, after, same }) {
+        if (!before && !after) return '';
+        if (same) return tr('changes.seedSame', 'The seed is the same.');
+        return tr('changes.seedFromTo', 'Seed: {before} to {after}.', { before: shown(before), after: shown(after) });
+    }
+
+    function sameWords({ seed }) {
+        if (!seed.before && !seed.after) return tr('changes.sameNoSeed', 'Same prompt and settings; neither picture records its seed.');
+        if (seed.same) return tr('changes.identical', 'Same prompt, settings and seed.');
+        return `${tr('changes.sameButSeed', 'Same prompt and settings; only the seed differs.')} ${seedWords(seed)}`;
+    }
+
     function drawRows(body, data, room) {
         if (data.same) {
-            body.appendChild(el('p', 'modal-change-same', data.seed.same
-                ? tr('changes.identical', 'Same prompt, settings and seed.')
-                : tr('changes.sameButSeed', 'Same prompt and settings; only the seed differs.')));
+            body.appendChild(el('p', 'modal-change-same', sameWords(data)));
             return;
         }
         const rows = [
@@ -147,11 +158,12 @@
         const both = [data.prompt, data.negative_prompt];
         const isReordered = both.some((change) => change.reordered);
         const isSamePrompt = !isReordered && both.every(({ added, removed, reweighted = [] }) => !added.length && !removed.length && !reweighted.length);
-        body.appendChild(el('p', 'modal-change-seed', [
+        const quiet = [
             isSamePrompt ? tr('changes.promptSame', 'The prompt is the same.') : '',
             isReordered ? tr('changes.reordered', 'The words of the prompt stand in another order.') : '',
-            data.seed.same ? tr('changes.seedSame', 'The seed is the same.') : tr('changes.seedDiffers', 'The seed differs too.'),
-        ].filter(Boolean).join(' ')));
+            seedWords(data.seed),
+        ].filter(Boolean).join(' ');
+        if (quiet) body.appendChild(el('p', 'modal-change-seed', quiet));
     }
 
     function clear() {

@@ -149,6 +149,14 @@ def _number(value: Any) -> Any:
     return int(number) if number == int(number) else round(number, 4)
 
 
+def _seed(value: Any) -> Optional[str]:
+    """The seed as text, with every digit: as numbers two long ones in a row are the same."""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    text = str("" if value is None else value).strip()
+    return text.removesuffix(".0") or None
+
+
 def _settings(image: Dict[str, Any]) -> Dict[str, Any]:
     params = _parsed(image).get("generation_params")
     params = params if isinstance(params, dict) else {}
@@ -163,9 +171,7 @@ def _settings(image: Dict[str, Any]) -> Dict[str, Any]:
     if width and height:
         values["size"] = f"{int(width)} x {int(height)}"
     values["model"] = image.get("checkpoint") or None
-    values["seed"] = (
-        _number(params.get("seed")) if params.get("seed") not in (None, "") else None
-    )
+    values["seed"] = _seed(params.get("seed"))
     return values
 
 

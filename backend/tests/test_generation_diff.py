@@ -130,7 +130,23 @@ def test_settings_are_listed_only_when_they_differ_and_7_equals_7_point_0():
         {"key": "size", "before": "832 x 1216", "after": "1024 x 1024"},
     ]
     # The seed is told apart: it differs on almost every try.
-    assert change["seed"] == {"before": 1, "after": 2, "same": False}
+    assert change["seed"] == {"before": "1", "after": "2", "same": False}
+
+
+def test_two_long_seeds_that_follow_each_other_are_not_the_same():
+    """ComfyUI counts its seeds up by one: 2 ** 63 and the next number are one float."""
+    first = _picture(1, "1girl, rain", seed=2**63)
+    change = generation_diff.compare(first, _picture(2, "1girl, rain", seed=2**63 + 1))
+
+    assert change["seed"] == {
+        "before": "9223372036854775808",
+        "after": "9223372036854775809",
+        "same": False,
+    }
+    again = generation_diff.compare(first, _picture(3, "1girl, rain", seed=float(2**63)))
+    assert again["seed"]["before"] == "9223372036854775808"
+    unknown = generation_diff.compare(_picture(4, "1girl"), _picture(5, "1girl"))
+    assert unknown["seed"]["before"] is None
 
 
 def test_loras_added_removed_and_reweighted():

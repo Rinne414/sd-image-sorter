@@ -130,6 +130,64 @@ def test_a_colour_and_a_thing_are_one_name(coloured_lists):
     assert word_meanings.knows("红色的发箍")
 
 
+@pytest.fixture
+def worn_lists(small_lists, monkeypatch):
+    """Things that are worn, and hair: only some have tags of their own in a colour."""
+    everyday = {
+        "clothes": EverydayNames("衣服", ("服装",), ("服",), ("outfit",)),
+        "dress": EverydayNames("连衣裙", (), (), ()),
+        "black_shirt": EverydayNames("黑色上衣", (), ("黒い服",), ()),
+        "twintails": EverydayNames("双马尾", (), ("ツインテール",), ()),
+        "high_heels": EverydayNames("高跟鞋", (), (), ()),
+        "wedding_dress": EverydayNames("婚纱", (), (), ()),
+        "necklace": EverydayNames("项链", (), (), ()),
+    }
+    tags = "red_dress red_jacket red_eyes red_hair red_footwear black_dress black_shirt"
+    vocabulary = [(tag, 900, 0, "") for tag in (*everyday, *tags.split())]
+    monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
+    monkeypatch.setattr(tag_suggest_service, "_VOCAB", vocabulary)
+
+
+def test_clothes_in_a_colour_are_every_piece_of_them_in_it(worn_lists):
+    red = {"red_dress": 1.0, "red_jacket": 1.0}
+
+    for typed in ("红色衣服", "红色的衣服", "红衣服", "红衣"):
+        assert word_meanings.exact(typed) == red, typed
+    assert word_meanings.english("red clothes") == red
+    assert word_meanings.english("red outfit") == red
+    # Also where one piece is called so by itself.
+    assert set(word_meanings.exact("黒い服")) == {"black_shirt", "black_dress"}
+    several = ("红色衣服", "红衣", "黒い服", "红色连衣裙", "衣服", "双马尾")
+    assert [w for w in several if word_meanings.is_several_pieces(w)] == [
+        "红色衣服",
+        "红衣",
+        "黒い服",
+    ]
+    # Nothing is worn in that colour: the colour and the clothes are two words.
+    assert word_meanings.exact("绿色衣服") == {}
+
+
+@pytest.mark.parametrize(
+    ("colour", "thing", "looked_for"),
+    [
+        ("红色", "双马尾", "红色头发"),
+        ("赤い", "ツインテール", "赤い头发"),
+        ("红色", "高跟鞋", "红色鞋子"),
+        ("红色", "婚纱", "红色连衣裙"),
+        ("red", "twintails", "red hair"),
+        ("red", "high heels", "red footwear"),
+        # Nothing of its kind has a colour, or not this one.
+        ("红色", "项链", ""),
+        ("绿色", "双马尾", ""),
+        ("green", "twintails", ""),
+    ],
+)
+def test_the_colour_of_a_thing_without_coloured_tags_is_that_of_its_kind(
+    worn_lists, colour, thing, looked_for
+):
+    assert word_meanings.of_its_kind(colour, thing) == looked_for
+
+
 def test_a_colour_belongs_to_the_thing_right_behind_it(coloured_lists):
     name, rest = word_meanings.NAME, word_meanings.REST
 
