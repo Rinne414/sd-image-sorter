@@ -317,6 +317,8 @@ window.I18nLang_zhCN = {
     'action.clearGalleryTooltip': '清空当前图库中的索引（磁盘文件保留）',
     'flow.scanDoneTitle': '已导入 {count} 张图片，接下来做什么？',
     'flow.scanDoneTitleZero': '导入完成，接下来做什么？',
+    'flow.scanDoneNothingNew': '没有新图片：找到的 {count} 张都已经在图库里。',
+    'flow.scanDoneEmpty': '这个文件夹里没有找到图片。',
     'flow.tagDoneTitle': '已标记 {count} 张图片，接下来做什么？',
     'flow.tagDoneTitleZero': '标记完成，接下来做什么？',
     'flow.sortDoneTitle': '手动排序完成，接下来做什么？',

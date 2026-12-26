@@ -38,6 +38,7 @@ let _scanLastAutoRefreshAt = 0;
 // toast — two stacked info toasts read as spam. Track when the start toast
 // was shown so the ready toast can be skipped if it would stack.
 let _scanStartToastAt = 0;
+let _scanStartToast = null;
 // v3.4.3: folder of the most recent scan, for the "Create collection" CTA —
 // lets users keep each imported dataset separated without manual selection.
 let _scanLastFolderPath = '';

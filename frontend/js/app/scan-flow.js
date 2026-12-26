@@ -205,7 +205,7 @@ async function startScan() {
         _scanLastAutoRefreshAt = 0;
         $('#scan-progress-text').textContent = I18n.format(appT('progress.countingImages', 'Counting images... {count} found'), { count: '0' });
         _scanStartToastAt = Date.now();
-        showToast(
+        _scanStartToast = showToast(
             appT('scan.startedToast', 'Import started. The first images will appear soon, and the rest of the details will keep filling in.'),
             'info'
         );

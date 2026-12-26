@@ -314,6 +314,8 @@ window.I18nLang_en = {
     'action.clearGalleryTooltip': 'Clear the current library index (files on disk stay)',
     'flow.scanDoneTitle': 'Imported {count} images. What next?',
     'flow.scanDoneTitleZero': 'Import complete. What next?',
+    'flow.scanDoneNothingNew': 'No new images. Already in this library: {count}.',
+    'flow.scanDoneEmpty': 'No images were found in this folder.',
     'flow.tagDoneTitle': 'Tagged {count} images. What next?',
     'flow.tagDoneTitleZero': 'Tagging complete. What next?',
     'flow.sortDoneTitle': 'Sorting done. What next?',

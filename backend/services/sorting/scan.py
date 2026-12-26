@@ -438,7 +438,9 @@ class ScanMixin:
                 now = time.time()
                 errors = result.get("errors", 0)
                 new_count = result.get("new", 0)
-                updated_count = result.get("updated", 0)
+                # The importer counts every picture it knew already; one that did not change is no news.
+                unchanged_count = result.get("unchanged", 0)
+                updated_count = max(0, result.get("updated", 0) - unchanged_count)
                 removed_count = result.get("removed", 0)
                 prompt_coverage = _prompt_coverage_for_scope(
                     normalized_folder_path, request.recursive
@@ -525,11 +527,12 @@ class ScanMixin:
                             ) from exc
 
                 logger.info(
-                    "Scan completed: folder=%s files=%s indexed_new=%s unchanged_or_updated=%s removed=%s metadata=%s/%s missing_prompt=%s/%s missing_text=%s errors=%s duration=%.1fs",
+                    "Scan completed: folder=%s files=%s indexed_new=%s updated=%s unchanged=%s removed=%s metadata=%s/%s missing_prompt=%s/%s missing_text=%s errors=%s duration=%.1fs",
                     normalized_folder_path,
                     result.get("total", 0),
                     new_count,
                     updated_count,
+                    unchanged_count,
                     removed_count,
                     metadata_processed,
                     metadata_total,

@@ -39,11 +39,36 @@ function scanSkippedOtherLibraryPaths(progress) {
     return Array.isArray(preview) ? preview : [];
 }
 
+// Chinese sentences stand without a space between them.
+function _joinScanSentences(sentences) {
+    return sentences.join(I18n.getLang() === 'zh-CN' ? '' : ' ');
+}
+
 function _scanDoneText(progress) {
+    const newCount = I18n.format(appT('scan.msg.doneNew', 'Import complete. New images: {count}.'), {
+        count: String(Number(progress.new ?? progress.result?.new ?? 0)),
+    });
+    return _joinScanSentences([newCount, ..._scanDoneDetails(progress)]);
+}
+
+/** Nothing new is an answer too: the folder was read, and its pictures are known or there are none. */
+function _scanDoneTitle(progress, newCount, otherLibraryCount) {
+    if (newCount > 0) {
+        return I18n.format(appT('flow.scanDoneTitle', 'Imported {count} images. What next?'), { count: String(newCount) });
+    }
+    const known = Number(progress.total || 0) - otherLibraryCount;
+    if (known > 0) {
+        return I18n.format(appT('flow.scanDoneNothingNew', 'No new images. Already in this library: {count}.'), { count: String(known) });
+    }
+    return progress.total === 0
+        ? appT('flow.scanDoneEmpty', 'No images were found in this folder.')
+        : appT('flow.scanDoneTitleZero', 'Import complete. What next?');
+}
+
+/** What else an import did, a sentence each. */
+function _scanDoneDetails(progress) {
     const num = (value) => Number(value || 0);
-    const parts = [I18n.format(appT('scan.msg.doneNew', 'Import complete. New images: {count}.'), {
-        count: String(num(progress.new ?? progress.result?.new)),
-    })];
+    const parts = [];
     const updated = num(progress.updated ?? progress.result?.updated);
     const removed = num(progress.removed ?? progress.result?.removed);
     const issues = num(progress.errors ?? progress.result?.errors);
@@ -75,7 +100,7 @@ function _scanDoneText(progress) {
     const names = (progress.recent_errors || progress.result?.recent_errors || [])
         .slice(-3).map((item) => item?.filename).filter(Boolean).join(', ');
     if (names) parts.push(I18n.format(appT('scan.msg.doneIssueItems', 'Images with issues: {names}.'), { names }));
-    return parts.join(' ');
+    return parts;
 }
 
 // The backend still sends an English/Chinese `message` for API compatibility; the UI
@@ -368,6 +393,7 @@ async function handleManualScanProgress(progress, retryCount, scheduleNext, iden
     }
 
     if (progress.status === 'done') {
+        _scanStartToast?.remove();
         const libraryReadyWasHandled = _scanLibraryReadyHandled;
         const errorCount = Number(progress.errors || progress.result?.errors || 0);
         const completionMessage = libraryReadyWasHandled
@@ -440,11 +466,11 @@ async function handleManualScanProgress(progress, retryCount, scheduleNext, iden
                     },
                 });
             }
+            const details = _scanDoneDetails(progress);
+            if (details.length) showToast(_joinScanSentences(details), 'info', { duration: 8000 });
             showPipelineNextStep({
                 icon: 'i-check',
-                title: _scanNewCount > 0
-                    ? I18n.format(appT('flow.scanDoneTitle', 'Imported {count} images. What next?'), { count: String(_scanNewCount) })
-                    : appT('flow.scanDoneTitleZero', 'Import complete. What next?'),
+                title: _scanDoneTitle(progress, _scanNewCount, _scanSkippedOther),
                 actions: _scanCtaActions,
             });
         }

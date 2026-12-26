@@ -121,6 +121,33 @@ test.describe('Scan gallery refresh stability', () => {
     await fs.rm(SCAN_FIXTURE_ROOT, { recursive: true, force: true }).catch(() => {})
   })
 
+  test('importing the same folder again says that nothing was new', async ({ page }) => {
+    const fixtureDir = await ensureScanFixture('twice', 2)
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const ending = page.locator('#pipeline-next-step.visible .pns-title')
+
+    await startScanFromUi(page, fixtureDir)
+    await expect(ending).toHaveText('Imported 3 images. What next?', { timeout: 60000 })
+
+    await page.locator('#pipeline-next-step .pns-dismiss').click()
+    await startScanFromUi(page, fixtureDir)
+    await expect(ending).toHaveText('No new images. Already in this library: 3.', { timeout: 60000 })
+    await expect(page.locator('#toast-container')).not.toContainText('Import started')
+  })
+
+  test('importing a folder without pictures says so', async ({ page }) => {
+    const fixtureDir = await ensureScanFixture('empty', 0)
+    await fs.rm(path.join(fixtureDir, 'seed.png'))
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    await startScanFromUi(page, fixtureDir)
+
+    await expect(page.locator('#pipeline-next-step.visible .pns-title'))
+      .toHaveText('No images were found in this folder.', { timeout: 60000 })
+  })
+
   test('gallery should stay populated while a quick-import scan keeps running in the background', async ({
     page,
     request,

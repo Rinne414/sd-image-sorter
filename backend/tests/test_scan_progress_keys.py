@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from exceptions import ScanCancelledError
 from services import sorting_service as sorting_module
@@ -60,6 +61,24 @@ def test_start_response_and_done_state_have_keys(test_db, tmp_path, monkeypatch)
     assert progress["status"] == "done"
     assert progress["message_key"] == "done"
     assert progress["new"] == 3
+
+
+def test_a_folder_imported_again_counts_only_what_changed_as_updated(test_db, tmp_path):
+    for name in ("a.png", "b.png"):
+        Image.new("RGB", (32, 32), color="white").save(tmp_path / name)
+    service = _service()
+
+    def imported():
+        service.start_scan(_request(tmp_path), ImmediateBackgroundTasks(), "manual")
+        progress = service.get_scan_progress()
+        assert progress["status"] == "done"
+        return progress
+
+    assert (imported()["new"], imported()["updated"]) == (2, 0)
+    assert "updated" not in service.get_scan_progress()["message"]
+
+    Image.new("RGB", (48, 48), color="black").save(tmp_path / "b.png")
+    assert imported()["updated"] == 1
 
 
 def test_cleanup_start_state_has_sync_key(test_db, tmp_path, monkeypatch):
