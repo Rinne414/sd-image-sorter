@@ -252,6 +252,11 @@
         hold();
     }
 
+    /** Whether the page lists pictures: exact results, or only the closest ones under none. */
+    function _hasPictures() {
+        return Boolean(_appState()?.images?.length || window.GalleryClosest?.pictures().length);
+    }
+
     function _filtersSnapshot() {
         const f = _appState()?.filters || {};
         return {
@@ -350,8 +355,7 @@
         if (resume.library && resume.library !== current.library) return false;
         if (resume.filters && resume.filters !== current.filters) return false;
 
-        const count = Array.isArray(_appState()?.images) ? _appState().images.length : 0;
-        if (count === 0) return false;
+        if (!_hasPictures()) return false;
 
         _restoring = true;
         _restoreClaimedAt = Date.now();
@@ -814,11 +818,7 @@
                     _refreshRibbon();
                     // Returning with cached images may not fire gallery-images-loaded.
                     setTimeout(() => {
-                        if (_appState()?.currentView === 'gallery'
-                            && Array.isArray(_appState()?.images)
-                            && _appState().images.length > 0) {
-                            tryRestoreResume();
-                        }
+                        if (_isGalleryActive() && _hasPictures()) tryRestoreResume();
                     }, 80);
                 }
                 try {

@@ -83,6 +83,25 @@ test('a sentence no prompt holds shows the closest pictures and how each word wa
   await expect(section(page)).toBeHidden()
 })
 
+test('another page and back again: the closest pictures stand where they were left', async ({ page }) => {
+  await openGallery(page, 'zh-CN')
+  await search(page, '下雨天撑伞的女孩 饕餮')
+  await expect.poll(async () => (await closest(page)).length).toBe(60)
+  const place = () => page.evaluate(() => Math.round(window.scrollY))
+  await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }))
+  await expect.poll(place).toBe(700)
+
+  await page.evaluate("switchView('reader')")
+  await expect(section(page)).toBeHidden()
+  await page.evaluate("switchView('gallery')")
+
+  await expect(section(page)).toBeVisible()
+  await expect.poll(async () => Math.abs(await place() - 700)).toBeLessThanOrEqual(8)
+  // Past the last of the steps that bring a page to its top.
+  await page.waitForTimeout(900)
+  expect(Math.abs(await place() - 700)).toBeLessThanOrEqual(8)
+})
+
 test('a search nothing comes close to says which word is not there', async ({ page }) => {
   await openGallery(page, 'zh-CN')
   const card = page.locator('#gallery-empty-state')
