@@ -151,8 +151,9 @@ test('a double click on the answer of a question does not go through to the pict
   const opened = await page.evaluate(() => {
     const w = window as any
     w.__behind = []
-    document.addEventListener('click', (event) => w.__behind.push(`click ${(event.target as Element).closest('.gallery-item') ? 'picture' : 'other'}`))
-    document.addEventListener('dblclick', (event) => w.__behind.push(`dblclick ${(event.target as Element).closest('.gallery-item') ? 'picture' : 'other'}`))
+    for (const type of ['pointerdown', 'mousedown', 'click', 'dblclick']) {
+      document.addEventListener(type, (event) => w.__behind.push(`${type} ${(event.target as Element).closest('.gallery-item') ? 'picture' : 'other'}`))
+    }
     w.App.showConfirm('Move?', 'Move two pictures', () => { w.__behind.push('yes') })
     return true
   })
@@ -170,7 +171,7 @@ test('a double click on the answer of a question does not go through to the pict
   await page.mouse.up({ clickCount: 2 })
   const behind: string[] = await page.evaluate(() => (window as any).__behind)
   expect(behind.filter((one) => one.startsWith('yes'))).toEqual(['yes'])
-  expect(behind.filter((one) => one.startsWith('dblclick') || one === 'click picture')).toEqual([])
+  expect(behind.filter((one) => one.startsWith('dblclick') || one.endsWith('picture'))).toEqual([])
   await expect(page.locator('#image-modal')).not.toHaveClass(/visible/)
   // An ordinary double click on a picture still opens it.
   await card.dblclick()

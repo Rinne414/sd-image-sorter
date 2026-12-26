@@ -12,29 +12,36 @@
  *
  * A double click on a button that closes its window or menu is one press too:
  * the second click would land on what lay behind it (a double click on "Yes,
- * proceed" opened the picture under the question). The same for a button that
- * leads to another page.
+ * proceed" opened the picture under the question), or paint a dot there where
+ * the press itself draws. The same for a button that leads to another page.
  */
 (function () {
     const PLACE = '.modal, [role="dialog"], [role="menu"], .view';
+    const ROW_MS = 500; // the time Windows gives a double click
+    const ROW_PX = 5;
     let pressedIn = null; // the window, menu or page the first click of a row of clicks was in
+    let pressedAt = null; // when and where that was
 
     const isGone = (place) => !place.isConnected
         || (place.classList.contains('modal') && !place.classList.contains('visible'))
         || place.getClientRects().length === 0;
 
+    // `detail` counts the clicks of a row; a click by keyboard or script has 0, and so has every pointerdown.
+    const isLater = (event) => (event.type === 'pointerdown'
+        ? event.timeStamp - pressedAt.time < ROW_MS && Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) < ROW_PX
+        : event.detail > 1);
+
     function dropWhatFallsThrough(event) {
-        // `detail` counts the clicks of a row; a click by keyboard or script has 0.
         if (event.type === 'click' && event.detail <= 1) {
             pressedIn = event.target.closest?.(PLACE) || null;
+            pressedAt = { time: event.timeStamp, x: event.clientX, y: event.clientY };
             return;
         }
-        if (!pressedIn || pressedIn.contains(event.target) || !isGone(pressedIn)) return;
+        if (!pressedIn || !isLater(event) || pressedIn.contains(event.target) || !isGone(pressedIn)) return;
         event.stopImmediatePropagation();
         event.preventDefault();
     }
-    document.addEventListener('click', dropWhatFallsThrough, true);
-    document.addEventListener('dblclick', dropWhatFallsThrough, true);
+    ['pointerdown', 'mousedown', 'click', 'dblclick'].forEach((type) => document.addEventListener(type, dropWhatFallsThrough, true));
 })();
 
 (function () {
