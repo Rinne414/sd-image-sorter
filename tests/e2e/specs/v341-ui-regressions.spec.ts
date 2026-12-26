@@ -179,6 +179,8 @@ async function chooseClearCurrentLibrary(page: Page) {
     await (await switcher.isVisible() ? switcher : page.locator('#nav-library-chip')).click()
   }
   const clearItem = menu.locator('.entry-library-menu-clear')
+  // Libraries of other tests can make the menu longer than the window: it scrolls.
+  await clearItem.scrollIntoViewIfNeeded()
   await expect(clearItem).toBeInViewport()
   await clearItem.click()
 }

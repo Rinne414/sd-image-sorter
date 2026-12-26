@@ -213,6 +213,9 @@ test('Ctrl+S opens the save window and keeps the browser from saving its page', 
   // The same with the cursor in a field, and once more in the open window.
   for (const field of ['#save-output-folder', '#queue-filter-input']) {
     await page.evaluate(() => { (window as any).__isKept = false })
+    if (field === '#queue-filter-input' && await page.locator(field).isHidden()) {
+      await page.locator('#btn-queue-filter').click()
+    }
     await page.locator(field).focus()
     await expect(page.locator(field)).toBeFocused()
     await page.keyboard.press('Control+s')

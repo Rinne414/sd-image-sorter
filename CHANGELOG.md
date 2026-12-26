@@ -39,8 +39,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **重复导入同一个文件夹会说明没有新图**：以前一样显示“导入完成”，像是加了图。现在会写明这些图都已经在图库里，或者文件夹里没有图片。“已更新”也只算真的变过的图，以前会把图库里原有的图全算进去。
 - **A move that was taken back in part says so**: when some files had to stay, "Recent moves" went on showing the whole run as if nothing had been undone. The row now has a line with how many are back where they were.
   - **只撤销了一部分的移动会写出来**：有些文件不能放回去时，“最近的移动”以前仍像没撤销过。现在那一行会写明其中几个已经放回原处。
-- **A/B Showdown compares the prompts too**: it named different settings but not a different prompt. It now says how many words only A or only B has, and the tip lists them. A long line of differences no longer pushes the two pictures apart.
-  - **A/B 擂台也比较提示词**：以前只列出参数的不同，提示词完全不一样也不说。现在会写出 A、B 各多了几个词，鼠标停上去能看到是哪些。差异很多时，两张图也不会再被撑开。
+- **A/B Showdown compares the prompts too**: it named different settings but not a different prompt. It now names the words only A or only B has; when there are many it says how many, and the tip lists them. A long line of differences no longer pushes the two pictures apart.
+  - **A/B 擂台也比较提示词**：以前只列出参数的不同，提示词完全不一样也不说。现在会写出 A、B 各多了哪些词；多的时候写几个，鼠标停上去能看到全部。差异很多时，两张图也不会再被撑开。
+- **Export again into the same folder without two sets in it**: the question before a dataset export only said that an earlier export lies there. It now has a button that moves that one to the Recycle Bin, and only the files it wrote itself.
+  - **再次导出到同一个文件夹，不再混成两套**：导出前的确认窗口以前只提醒里面有一次之前的导出。现在可以在那里把它移到回收站，只移走它自己写进去的文件。
+- **A double click on Save paints nothing**: when the first click closed the window, the second one drew a dot on the picture behind it in the Censor Editor.
+  - **连按两下“保存”不会再多涂一点**：第一下关掉窗口后，第二下以前会落在打码编辑器里后面的图上。
+- **The question before a dataset export says what is wrong in plain words**: it showed the check's own English sentence with a quoted path. It now shows the picture's name and the same words as the page.
+  - **数据集导出前的确认窗口，用看得懂的话说明问题**：以前是一句带完整路径的英文，现在写图片的名字和页面上同样的说明。
+- **Redo in Manual Sort goes where the picture was**: after an undo and a new folder for the key, Redo put the picture into the new folder. It now goes back to the folder it was in, and the message names it.
+  - **手动排序的“重做”会放回原来的文件夹**：撤销后如果给按键换了文件夹，以前重做会把图放进新的那个。现在会放回它原来在的文件夹，提示里也写出名字。
 - **Back to a search, back to the same place**: when a search showed only the closest pictures, coming back from another page started again at its top.
   - **回到搜索结果时停在原来的位置**：搜索只显示最接近的图片时，以前从别的页面回来会跳回最上面。
 - **Saving covered pictures says what happens to the originals**: the message after saving says that they are unchanged, and the window warns that "Replace the old file" in the folder of the originals replaces them too.
