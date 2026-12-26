@@ -113,7 +113,7 @@ test('a drawn cover is there again after the window was closed, and closing does
 
   await expect(lastWords(page)).toContainText('Your last censor queue is back: 3 images. Censored and not saved yet: 1.')
   expect(await queueIds(page)).toEqual(IMAGES.map(({ id }) => id))
-  await page.locator(`#censor-queue-list [data-id="${IMAGES[0]!.id}"]`).first().click()
+  // The first picture opens by itself, as when pictures are added.
   await waitForActive(page, IMAGES[0]!.id)
   expect(await isDrawn(page)).toBe(true)
   expect(await page.evaluate(`itemHasCensorContent(${item(IMAGES[1]!.id)})`)).toBe(false)
@@ -158,6 +158,45 @@ test('a saved picture is finished: it does not come back, and nothing of it is k
 
   await expect(lastWords(page)).toContainText('Your last censor queue is back: 2 images. Already saved and left out: 1.')
   expect(await queueIds(page)).toEqual([IMAGES[1]!.id, IMAGES[2]!.id])
+})
+
+test('only the open picture or only the selected ones can be saved; the rest keeps its covers', async ({ page }) => {
+  const saved: string[] = []
+  const answer = async (route: Route) => {
+    saved.push(route.request().postDataJSON().original_image_id)
+    await route.fulfill({ json: { status: 'ok', output_path: 'L:/out/one.png', filename: 'one.png', warnings: [], skipped: false } })
+  }
+  await page.route('**/api/censor/save-data', answer)
+  await page.route('**/api/censor/save-original', answer)
+  await draw(page)
+  await kept(page, IMAGES[0]!.id)
+  await page.evaluate(`loadCanvasImage(${IMAGES[1]!.id})`)
+  await waitForActive(page, IMAGES[1]!.id)
+  await draw(page)
+  await kept(page, IMAGES[1]!.id)
+
+  const which = page.locator('#save-which-option')
+  await page.locator('#btn-save-all-processed').click()
+  await expect(which).toHaveValue('all')
+  await expect(page.locator('#save-unedited-label')).toHaveText('No censoring yet: 1')
+  await expect(page.locator('#btn-confirm-save-options')).toHaveText('Save All Images')
+  await expect(page.locator('#save-which-hint')).toBeHidden()
+  await which.selectOption('open')
+  await expect(page.locator('#save-which-hint')).toBeVisible()
+  await expect(page.locator('#btn-confirm-save-options')).toHaveText('Save')
+  await expect(page.locator('#save-unedited-group')).toBeHidden()
+  await page.locator('#btn-confirm-save-options').click()
+  await expect.poll(() => saved).toEqual([IMAGES[1]!.id])
+  await kept(page, IMAGES[0]!.id)
+
+  await page.evaluate(`CensorState.selectedItems = new Set([${IMAGES[0]!.id}, ${IMAGES[2]!.id}])`)
+  await page.locator('#btn-save-all-processed').click()
+  await expect(which).toHaveValue('all')
+  await which.selectOption('selected')
+  await page.locator('#save-unedited-option').selectOption('skip')
+  await page.locator('#btn-confirm-save-options').click()
+  await expect.poll(() => saved).toEqual([IMAGES[1]!.id, IMAGES[0]!.id])
+  expect(await queueIds(page)).toEqual(IMAGES.map(({ id }) => id))
 })
 
 test('a picture taken out of the queue stays out', async ({ page }) => {

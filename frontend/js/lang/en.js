@@ -2826,7 +2826,12 @@ window.I18nLang_en = {
     // Save Options Modal
     // ========================
     'save.title': 'Save Options',
-    'save.description': 'Every image in the queue is saved under the name the queue shows.',
+    'save.description': 'Images are saved under the names the queue shows.',
+    'save.which': 'Pictures to save',
+    'save.whichAll': 'The whole queue: {count}',
+    'save.whichOpen': 'Only the open one: {name}',
+    'save.whichSelected': 'Only the selected ones: {count}',
+    'save.whichHelper': 'The others stay in the queue as they are.',
     'save.outputFolder': 'Output Folder',
     'save.outputFolderHelper': "Leave it empty to save into the program's own output folder.",
     'save.outputFolderDefault': 'Empty = {path}',
@@ -2845,7 +2850,8 @@ window.I18nLang_en = {
     'pub.leftOutUncensored': 'Left out, no censored version: {count} pictures.',
     'pub.openFolder': 'Open folder',
     'pub.openFolderFailed': 'Could not open the folder',
-    'save.uneditedCount': 'No censoring yet: {count} images in the queue',
+    'save.uneditedCount': 'No censoring yet: {count}',
+    'save.uneditedOne': 'This image has no censoring yet',
     'save.uneditedInclude': 'Export them as they are',
     'save.uneditedSkip': 'Leave them out',
     'save.uneditedHelper': 'Pick "Export them as they are" when you only want the queue order and the new names.',
@@ -2867,6 +2873,7 @@ window.I18nLang_en = {
     'save.nameConflictHelper': 'Numbering never replaces a file, so you can save several versions of one picture without renaming. Replacing in the folder of the originals replaces the originals too.',
     'save.cancel': 'Cancel',
     'save.saveAll': 'Save All Images',
+    'save.saveThese': 'Save',
 
     // ========================
     // Model Selection Modal

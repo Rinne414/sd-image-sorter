@@ -199,12 +199,37 @@ test('right-drag erases with the brush size and keeps the chosen tool', async ({
   await expect(page.locator('.tool-btn-v2.active[data-tool]')).toHaveAttribute('data-tool', 'brush')
 })
 
+test('Ctrl+S opens the save window and keeps the browser from saving its page', async ({ page }) => {
+  await page.evaluate(() => window.addEventListener('keydown', (event) => {
+    (window as any).__isKept = event.key.toLowerCase() === 's' && event.defaultPrevented
+  }))
+
+  await page.keyboard.press('Control+s')
+
+  await expect(page.locator('#save-options-modal')).toHaveClass(/visible/)
+  expect(await page.evaluate(() => (window as any).__isKept)).toBe(true)
+  expect(await page.evaluate(() => (window as any).__CENSOR_STATE__.activeId)).toBe(IMAGES[0].id)
+
+  // The same with the cursor in a field, and once more in the open window.
+  for (const field of ['#save-output-folder', '#queue-filter-input']) {
+    await page.evaluate(() => { (window as any).__isKept = false })
+    await page.locator(field).focus()
+    await expect(page.locator(field)).toBeFocused()
+    await page.keyboard.press('Control+s')
+    expect(await page.evaluate(() => (window as any).__isKept)).toBe(true)
+    await expect(page.locator('#save-options-modal')).toHaveClass(/visible/)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#save-options-modal')).not.toHaveClass(/visible/)
+  }
+})
+
 test('the shortcut list names the new keys', async ({ page }, testInfo) => {
   await page.locator('.censor-shortcuts-disclosure summary').click()
   const list = page.locator('.censor-shortcuts-popover')
   await expect(list).toContainText('Enter')
   await expect(list).toContainText('Right-drag')
   await expect(list).toContainText('Delete')
+  await expect(list).toContainText('Ctrl+S')
   await expect(list).toBeInViewport({ ratio: 1 })
   await page.screenshot({ path: testInfo.outputPath('censor-shortcuts-1366.png') })
 })

@@ -42,6 +42,7 @@ const KeyboardShortcutsPanel = (function () {
             { key: 'H', descKey: 'shortcuts.censor.showChanges', fallback: 'Show what was changed.' },
             { key: '[ / ]', descKey: 'shortcuts.censor.brushSize', fallback: 'Smaller or larger brush.' },
             { key: 'Ctrl+Z / Ctrl+Y', descKey: 'shortcuts.censor.undo', fallback: 'Undo or redo.' },
+            { key: 'Ctrl+S', descKey: 'shortcuts.censor.save', fallback: 'Open the save window.' },
         ],
     };
 

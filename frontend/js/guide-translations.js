@@ -178,6 +178,7 @@
         'shortcuts.censor.showChanges': 'Show what was changed.',
         'shortcuts.censor.brushSize': 'Smaller or larger brush.',
         'shortcuts.censor.undo': 'Undo or redo.',
+        'shortcuts.censor.save': 'Open the save window.',
 
         'common.general': 'General',
         'common.sensitive': 'Sensitive',
@@ -379,6 +380,7 @@
         'shortcuts.censor.showChanges': '显示改过的地方。',
         'shortcuts.censor.brushSize': '缩小或放大画笔。',
         'shortcuts.censor.undo': '撤销或重做。',
+        'shortcuts.censor.save': '打开保存窗口。',
 
         'common.general': '普通',
         'common.sensitive': '敏感',

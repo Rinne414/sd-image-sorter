@@ -431,7 +431,19 @@ function trackCensorFocusModality(e) {
     else if (e.key === 'Tab') censorFocusFromPointer = false;
 }
 
+/** Ctrl+S, from a field too: anywhere on this page the browser would save its page instead. */
+function handleSaveKey(e) {
+    const isSaveKey = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 's';
+    if (!isSaveKey || !isCensorViewActive()) return false;
+    e.preventDefault();
+    // A set that borrows the editor shows no button to save: it keeps covers by itself.
+    const save = document.getElementById('btn-save-all-processed');
+    if (!e.repeat && save?.checkVisibility() && !document.querySelector('.modal.visible')) save.click();
+    return true;
+}
+
 function handleKeydown(e) {
+    if (handleSaveKey(e)) return;
     if (isEditableTarget(e.target)) return;
 
     // Only handle keys when censor view is active

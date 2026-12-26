@@ -34,7 +34,7 @@ function openSaveOptionsPopup() {
 
     window.hideFolderBrowser?.();
     refreshPendingFilterNotice();
-    refreshUneditedSaveOption();
+    offerPicturesToSave();
     refreshCensorDefaultOutputFolder();
     // Through the app's dialog handling, like the Detect dialog: focus moves
     // in, Escape closes it, and closing hands focus back to Save All.
@@ -90,8 +90,49 @@ function revealCensorSavedFile(path) {
 // Items still on the server's page cursor were never opened, so they cannot
 // carry edits: everything past the censored ones is unedited.
 function countUneditedQueueItems() {
-    const censoredCount = CensorState.queue.filter(itemHasCensorContent).length;
-    return Math.max(0, getCensorQueueWorkCount() - censoredCount);
+    const only = censorPicturesToSave();
+    const censoredCount = (only || CensorState.queue).filter(itemHasCensorContent).length;
+    return Math.max(0, (only ? only.length : getCensorQueueWorkCount()) - censoredCount);
+}
+
+/** The items the save window is set to: the open one, the selected ones, or null for the whole queue. */
+function censorPicturesToSave() {
+    const which = document.getElementById('save-which-option')?.value;
+    if (which === 'open') return CensorState.queue.filter((item) => item.id === CensorState.activeId);
+    if (which === 'selected') return CensorState.queue.filter((item) => CensorState.selectedItems.has(item.id));
+    return null;
+}
+
+/** What can be saved now; the window always opens on the whole queue. */
+function offerPicturesToSave() {
+    const select = document.getElementById('save-which-option');
+    if (!select) return;
+    const total = getCensorQueueWorkCount();
+    const open = CensorState.queue.find((item) => item.id === CensorState.activeId);
+    const selected = getOrderedSelectedQueueIds();
+    const isOnlyOpen = selected.length === 1 && selected[0] === open?.id;
+    const choices = [
+        ['all', censorT('save.whichAll', { count: total }, 'The whole queue: {count}')],
+        open && ['open', censorT('save.whichOpen', { name: open.outputFilename || open.originalFilename }, 'Only the open one: {name}')],
+        selected.length > 0 && !isOnlyOpen && ['selected', censorT('save.whichSelected', { count: selected.length }, 'Only the selected ones: {count}')],
+    ].filter(Boolean);
+    select.replaceChildren(...choices.map(([value, text]) => new Option(text, value)));
+    document.getElementById('save-which-group').hidden = total < 2 || choices.length < 2;
+    onPicturesToSaveChanged();
+}
+
+function onPicturesToSaveChanged() {
+    refreshUneditedSaveOption();
+    const only = censorPicturesToSave();
+    document.getElementById('save-which-hint').hidden = !only;
+    const button = document.getElementById('btn-confirm-save-options');
+    // ui-refresh writes the button anew with every language, and always as "all".
+    const label = button?.querySelector('.ui-label, [data-i18n]');
+    if (!label) return;
+    const text = only ? censorT('save.saveThese', null, 'Save') : censorT('save.saveAll', null, 'Save All Images');
+    label.textContent = text;
+    button.title = text;
+    button.setAttribute('aria-label', text);
 }
 
 // Reorder + rename is a use of its own, so unedited images are exported as
@@ -132,8 +173,10 @@ function refreshUneditedSaveOption() {
     group.hidden = uneditedCount === 0;
     const label = document.getElementById('save-unedited-label');
     if (label) {
-        label.textContent = censorT('save.uneditedCount', { count: uneditedCount },
-            'No censoring yet: {count} images in the queue');
+        const isOnlyOne = (censorPicturesToSave()?.length ?? getCensorQueueWorkCount()) === 1;
+        label.textContent = isOnlyOne
+            ? censorT('save.uneditedOne', null, 'This image has no censoring yet')
+            : censorT('save.uneditedCount', { count: uneditedCount }, 'No censoring yet: {count}');
     }
     const select = document.getElementById('save-unedited-option');
     if (select) {
@@ -152,6 +195,7 @@ async function confirmAndSaveAll() {
     const selectedConflict = document.getElementById('save-name-conflict')?.value;
     const nameConflict = CENSOR_NAME_CONFLICTS.has(selectedConflict) ? selectedConflict : 'unique';
     const includeUnedited = document.getElementById('save-unedited-option')?.value !== 'skip';
+    const only = censorPicturesToSave();
 
     // An empty folder is allowed: the server saves into output/censor.
     CensorState.outputFolder = folder;
@@ -169,7 +213,7 @@ async function confirmAndSaveAll() {
     // Close popup and start saving
     closeCensorModal('save-options-modal');
 
-    await saveAllProcessed(formatOption, metadataOption, nameConflict, { includeUnedited });
+    await saveAllProcessed(formatOption, metadataOption, nameConflict, { includeUnedited, only });
 }
 
 function markGalleryRefreshAfterCensorSave(result) {
@@ -263,8 +307,8 @@ async function saveCensorQueueItem(item, formatOption = 'png', metadataOption = 
     return result;
 }
 
-async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', nameConflict = 'unique', { includeUnedited = true } = {}) {
-    _resetBatchStatus();
+async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', nameConflict = 'unique', { includeUnedited = true, only = null } = {}) {
+    _resetBatchStatus(only || CensorState.queue);
     const tracker = window.App.createProgressTracker();
     showLoading(true, censorT('censor.loadingSavePreparing', null, 'Save · preparing files...'));
 
@@ -313,11 +357,11 @@ async function saveAllProcessed(formatOption = 'png', metadataOption = 'strip', 
             item.batchError = window.I18n.joinLabel(censorT('censor.saveFailed', null, 'Save failed'), e?.message || e || '').trim();
             failedCount += 1;
         }
-    });
+    }, { only });
 
     showLoading(false);
     renderQueue();
-    failedCount = Math.max(failedCount, _summarizeBatchFailures().failedCount);
+    failedCount = Math.max(failedCount, _summarizeBatchFailures(only || CensorState.queue).failedCount);
     const folder = folderOfSavedPath(lastSavedPath) || CensorState.outputFolder || '';
     const openFolder = lastSavedPath ? {
         actionLabel: censorT('censor.openOutputFolder', null, 'Open folder'),

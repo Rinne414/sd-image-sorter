@@ -209,6 +209,9 @@ async function restoreCensorQueue() {
         savedCount,
         isElsewhere,
     });
+    // As after adding pictures: the first one opens, unless somebody chose one meanwhile.
+    const isNoneOpen = CensorState.activeId === null && CensorState.pendingActiveId === null;
+    if (isNoneOpen && CensorState.queue.length > 0 && isCensorViewActive()) loadCanvasImage(CensorState.queue[0].id);
 }
 
 function tellCensorQueueRestored({ count, covered, lostCount, savedCount, isElsewhere }) {
@@ -597,19 +600,20 @@ function _summarizeBatchDetections(items = CensorState.queue) {
     return { appliedCount, emptyCount };
 }
 
-async function processCensorBatchItems(handler, { pageSize = CENSOR_TOKEN_QUEUE_WINDOW_SIZE } = {}) {
+/** Every picture of the queue one after the other; with `only`, just these of its items. */
+async function processCensorBatchItems(handler, { pageSize = CENSOR_TOKEN_QUEUE_WINDOW_SIZE, only = null } = {}) {
     if (!await CensorWork.settled()) {
         // Pictures without their covers would go out as uncensored ones.
         const stopError = new Error(censorT('censor.workMissing', null, 'censoring that is not saved yet could not be brought back'));
-        return { completed: 0, total: getCensorQueueWorkCount(), stopError };
+        return { completed: 0, total: only ? only.length : getCensorQueueWorkCount(), stopError };
     }
     const seenIds = new Set();
     // Late (token) images are named against every name in this save.
     const takenNames = censorQueueOutputNames();
     let completed = 0;
-    let total = getCensorQueueWorkCount();
+    let total = only ? only.length : getCensorQueueWorkCount();
 
-    for (const item of CensorState.queue) {
+    for (const item of only || CensorState.queue) {
         if (!item?.id || seenIds.has(item.id)) continue;
         seenIds.add(item.id);
         await handler(item, {
@@ -620,7 +624,7 @@ async function processCensorBatchItems(handler, { pageSize = CENSOR_TOKEN_QUEUE_
         completed += 1;
     }
 
-    const source = CensorState.tokenQueueSource;
+    const source = only ? null : CensorState.tokenQueueSource;
     let stopError = null;
     if (source?.selectionToken) {
         let offset = 0;

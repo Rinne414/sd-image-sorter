@@ -358,6 +358,7 @@ function bindEvents() {
     $('#btn-close-save-options')?.addEventListener('click', () => closeCensorModal('save-options-modal'));
     $('#btn-cancel-save-options')?.addEventListener('click', () => closeCensorModal('save-options-modal'));
     $('#btn-confirm-save-options')?.addEventListener('click', confirmAndSaveAll);
+    $('#save-which-option')?.addEventListener('change', onPicturesToSaveChanged);
     $('#btn-save-browse-folder')?.addEventListener('click', () => window.showFolderBrowser?.($('#save-output-folder')));
     $('#btn-save-apply-filters-current')?.addEventListener('click', applyPendingFiltersBeforeSave);
 

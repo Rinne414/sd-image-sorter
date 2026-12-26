@@ -2989,6 +2989,7 @@
                                         <div class="status-item"><kbd>Enter</kbd> <span data-i18n="censor.keyEnterDone">Done with this picture (Review tab: detect, then approve; last picture: Save)</span></div>
                                         <div class="status-item"><kbd data-i18n="censor.kbdRightDrag">Right-drag</kbd> <span data-i18n="censor.keyRightDragErase">Erase with the current size</span></div>
                                         <div class="status-item"><kbd>Delete</kbd> <span data-i18n="censor.keyDeleteFromQueue">Take out of the queue (the file is kept)</span></div>
+                                        <div class="status-item"><kbd>Ctrl+S</kbd> <span data-i18n="shortcuts.censor.save">Open the save window.</span></div>
                                     </div>
                                 </details>
                             </div>
@@ -8709,7 +8710,7 @@
             <div class="modal-content modal-large save-options-modal-shell">
                 <button class="modal-close" id="btn-close-save-options" aria-label="Close save options" data-i18n-aria="a11y.closeSaveOptions"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
                 <h3><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg> <span data-i18n="save.title">Save Options</span></h3>
-                <p class="modal-description" data-i18n="save.description">Every image in the queue is saved under the name the queue shows.</p>
+                <p class="modal-description" data-i18n="save.description">Images are saved under the names the queue shows.</p>
 
                 <div class="save-options-grid">
                     <div class="form-group save-options-folder-group">
@@ -8720,6 +8721,22 @@
                         </div>
                         <div id="save-output-folder-browser" aria-live="polite"></div>
                         <small class="helper-text" data-i18n="save.outputFolderHelper">Leave it empty to save into the program's own output folder.</small>
+                    </div>
+
+                    <div class="form-group" id="save-which-group">
+                        <label for="save-which-option" data-i18n="save.which">Pictures to save</label>
+                        <select id="save-which-option" class="input-field"></select>
+                        <small class="helper-text" id="save-which-hint" data-i18n="save.whichHelper">The others stay in the queue as they are.</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="save-name-conflict" data-i18n="save.nameConflict">When a file with the same name exists</label>
+                        <select id="save-name-conflict" class="input-field">
+                            <option value="unique" data-i18n="save.nameConflictUnique">Number it (name_2, name_3...)</option>
+                            <option value="overwrite" data-i18n="save.nameConflictOverwrite">Replace the old file</option>
+                            <option value="skip" data-i18n="save.nameConflictSkip">Skip it and keep the old file</option>
+                        </select>
+                        <small class="helper-text" data-i18n="save.nameConflictHelper">Numbering never replaces a file, so you can save several versions of one picture without renaming.</small>
                     </div>
 
                     <div class="form-group save-options-unedited-group" id="save-unedited-group" hidden>
@@ -8758,16 +8775,6 @@
                             <option value="webp" data-i18n="save.formatWebp">WebP (Smaller file, good quality)</option>
                         </select>
                         <small class="helper-text" data-i18n="save.formatHelper">Choose the output image format</small>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="save-name-conflict" data-i18n="save.nameConflict">When a file with the same name exists</label>
-                        <select id="save-name-conflict" class="input-field">
-                            <option value="unique" data-i18n="save.nameConflictUnique">Number it (name_2, name_3...)</option>
-                            <option value="overwrite" data-i18n="save.nameConflictOverwrite">Replace the old file</option>
-                            <option value="skip" data-i18n="save.nameConflictSkip">Skip it and keep the old file</option>
-                        </select>
-                        <small class="helper-text" data-i18n="save.nameConflictHelper">Numbering never replaces a file, so you can save several versions of one picture without renaming.</small>
                     </div>
                 </div>
 

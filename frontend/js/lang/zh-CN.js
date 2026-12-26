@@ -3014,7 +3014,12 @@ window.I18nLang_zhCN = {
     // Save Options Modal
     // ========================
     'save.title': '保存选项',
-    'save.description': '队列里的每张图都按队列显示的文件名保存。',
+    'save.description': '图片按队列里显示的文件名保存。',
+    'save.which': '要保存的图',
+    'save.whichAll': '整个队列：{count} 张',
+    'save.whichOpen': '只保存打开的这张：{name}',
+    'save.whichSelected': '只保存选中的 {count} 张',
+    'save.whichHelper': '其他的照原样留在队列里。',
     'save.outputFolder': '输出文件夹',
     'save.outputFolderHelper': '留空就存到程序自带的 output 文件夹。',
     'save.outputFolderDefault': '留空 = {path}',
@@ -3033,7 +3038,8 @@ window.I18nLang_zhCN = {
     'pub.leftOutUncensored': '有 {count} 张没有打码版的图没导出。',
     'pub.openFolder': '打开文件夹',
     'pub.openFolderFailed': '打不开这个文件夹',
-    'save.uneditedCount': '队列里有 {count} 张还没打码',
+    'save.uneditedCount': '其中 {count} 张还没打码',
+    'save.uneditedOne': '这张图还没打码',
     'save.uneditedInclude': '照原图一起导出',
     'save.uneditedSkip': '不导出',
     'save.uneditedHelper': '只想按队列顺序改名导出时，选“照原图一起导出”。',
@@ -3055,6 +3061,7 @@ window.I18nLang_zhCN = {
     'save.nameConflictHelper': '加编号不会覆盖任何文件，同一张图存几个版本都不用手动改名。如果选覆盖，又存到原图所在的文件夹，原图也会被覆盖。',
     'save.cancel': '取消',
     'save.saveAll': '保存所有图片',
+    'save.saveThese': '保存',
 
     // ========================
     // Model Selection Modal
