@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 import { StyleMapPage } from '../pages/StyleMapPage'
 
 /**
@@ -8,6 +9,10 @@ import { StyleMapPage } from '../pages/StyleMapPage'
  * floating bar hands the ids to the existing tools, ESC cancels a drag and
  * clears a pick without opening the entry page, and a plain drag still rotates.
  */
+
+// The entry page asks for a folder first while the library is empty, and an earlier spec may have emptied it.
+test.beforeAll(() => seedImages({ prefix: 'mapsel-', token: 'mapseltoken', count: 1, dir: 'style-map-select' }))
+test.afterAll(() => cleanupImages('mapsel-', ['style-map-select']))
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
 const MAP_ID = 'e2e0e2e0e2e0e2e0e2e0e2e0e2e0e2e0'

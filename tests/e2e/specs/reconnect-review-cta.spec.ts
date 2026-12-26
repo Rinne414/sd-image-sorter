@@ -1,6 +1,7 @@
 import path from 'node:path'
 
 import { expect, test } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 
 /**
  * Find Moved Files: a review left from an earlier run stays in reach
@@ -10,6 +11,10 @@ import { expect, test } from '../fixtures/click-ledger'
  */
 
 const FOLDER = path.join(__dirname, '..', 'fixtures')
+
+// The gallery toolbar folds while the library is empty, and an earlier spec may have emptied it.
+test.beforeAll(() => seedImages({ prefix: 'recta-', token: 'rectatoken', count: 1, dir: 'reconnect-review-cta' }))
+test.afterAll(() => cleanupImages('recta-', ['reconnect-review-cta']))
 
 test('an earlier pending review keeps its button in sight after a run without new ones', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })

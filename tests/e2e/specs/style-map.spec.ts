@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 import { StyleMapPage } from '../pages/StyleMapPage'
 
 /**
@@ -8,6 +9,10 @@ import { StyleMapPage } from '../pages/StyleMapPage'
  * state, the index job flow, the UMAP status line and its polling cadence,
  * the install hint, hover-only thumbnails and the filter debounce.
  */
+
+// The entry page asks for a folder first while the library is empty, and an earlier spec may have emptied it.
+test.beforeAll(() => seedImages({ prefix: 'mapone-', token: 'maponetoken', count: 1, dir: 'style-map-spec' }))
+test.afterAll(() => cleanupImages('mapone-', ['style-map-spec']))
 
 const UMAP_PARAMS = { n_neighbors: 15, min_dist: 0.1, metric: 'cosine', input_dim: 64, random_state: 0 }
 

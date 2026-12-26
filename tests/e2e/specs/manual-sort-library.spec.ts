@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 import { resizeAndSettleUiScale } from '../fixtures/ui-scale'
 
 /**
@@ -11,6 +12,10 @@ import { resizeAndSettleUiScale } from '../fixtures/ui-scale'
  */
 
 test.describe.configure({ mode: 'serial' })
+
+// An earlier spec may have emptied the library: the favorites need a picture.
+test.beforeAll(() => seedImages({ prefix: 'sortlib-', token: 'sortlibtoken', count: 1, dir: 'manual-sort-library' }))
+test.afterAll(() => cleanupImages('sortlib-', ['manual-sort-library']))
 
 const SHOT_DIR = '../../.tmp/v35-fix'
 const VIEWPORTS = [
