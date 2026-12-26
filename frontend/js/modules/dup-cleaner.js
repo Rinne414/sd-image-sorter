@@ -171,7 +171,7 @@
         const total = Number(job.total) || 100;
         const processed = Math.min(Number(job.processed) || 0, total);
         if (fill) fill.style.width = `${Math.round((processed / total) * 100)}%`;
-        if (text) text.textContent = job.message || '';
+        if (text) text.textContent = window.pickUiLanguageHalf(job.message || '');
     }
 
     // ------------------------------------------------------------------

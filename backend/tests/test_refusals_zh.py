@@ -176,6 +176,27 @@ def test_why_a_folder_cannot_be_used_and_an_answer_without_a_reason_are_chinese_
     assert [text for text, one in zip(texts, said) if not _is_chinese(one)] == []
 
 
+def _said_in(path: Path, function: str | None = None) -> set[str]:
+    """What the jobs of this file say while they run, or what one function answers."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    if function:
+        tree = next(node for node in ast.walk(tree) if isinstance(node, ast.FunctionDef) and node.name == function)
+        found = [node.value for node in ast.walk(tree) if isinstance(node, ast.Return)]
+    else:
+        found = [word.value for node in ast.walk(tree) if isinstance(node, ast.Call) for word in node.keywords if word.arg == "message"]
+    return {said for node in found if (said := _text(node))}
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_a_running_job_and_the_check_for_updates_are_chinese_too():
+    jobs = _said_in(BACKEND / "services" / "duplicate_group_service.py") | _said_in(BACKEND / "routers" / "masks.py")
+    update = _said_in(BACKEND / "services" / "update_service_channel.py", "_format_update_error")
+    assert len(jobs) >= 11 and len(update) == 3
+    texts = sorted(jobs | update)
+    said = _on_the_page([{"code": None, "text": text} for text in texts])["raw"]
+    assert [text for text, one in zip(texts, said) if not _is_chinese(one)] == []
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_what_is_only_for_the_log_is_left_out_of_the_sentence():
     rows = [

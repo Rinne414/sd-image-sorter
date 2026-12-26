@@ -383,7 +383,7 @@
                 for (;;) {
                     const polled = await fetch(`/api/bulk-jobs/${jobId}`).catch(() => null);
                     body = polled ? await polled.json().catch(() => ({})) : {};
-                    if (state && body.message) state.textContent = body.message;
+                    if (state && body.message) state.textContent = window.pickUiLanguageHalf(body.message);
                     if (['done', 'error', 'cancelled'].includes(String(body.status || ''))) break;
                     if (polled?.status === 404) break;
                     failedPolls = polled?.ok && body.status ? 0 : failedPolls + 1;

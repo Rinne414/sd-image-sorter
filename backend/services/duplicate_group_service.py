@@ -151,7 +151,7 @@ def _load_embeddings(handle) -> tuple:
     from library_context import current_library_sql
 
     lib_sql, lib_params = current_library_sql()
-    handle.set_progress(processed=0, total=100, message="正在读取嵌入向量 / Loading embeddings")
+    handle.set_progress(processed=0, total=100, message="Loading embeddings")
     with db.get_db() as conn:
         rows = conn.execute(
             f"""

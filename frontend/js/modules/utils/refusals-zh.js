@@ -157,6 +157,27 @@
         'Preview failed': '没能生成预览。',
         'Preview processing failed.': '没能生成预览。',
 
+        // The check for a new version
+        'GitHub temporarily refused the update check. Try again later, or set an update proxy if GitHub is blocked.': 'GitHub 暂时拒绝了这次检查。请稍后再试；如果打不开 GitHub，可以设置更新代理。',
+        'Failed to reach the default GitHub update channel: $1. Your network may not be able to access GitHub directly. Please check your connection or enable VPN and try again.': '连不上 GitHub，没能检查更新。请检查网络，或打开代理后再试：$1',
+        'Failed to reach the configured update channel: $1': '连不上设定的更新来源：$1',
+        'Latest release $1 exists, but this update channel does not provide a compatible in-app update package for your platform. Please open the release page and download the full package manually.': '有新版本 $1，但这个更新来源没有适合这台电脑的程序内更新包。请打开发布页，手动下载完整包。',
+
+        // What a job says while it runs
+        'Queued': '等待开始',
+        'Done': '完成',
+        'Loading embeddings': '正在读取图片特征',
+        'Searching neighbors': '正在找相近的图',
+        'Searching neighbors $1/$2': '正在找相近的图 $1/$2',
+        'Building neighbor index': '正在准备比较',
+        'Comparing block $1/$2': '正在比较 $1/$2',
+        'Clustering groups': '正在分组',
+        'Grouping matches $1/$2': '正在分组 $1/$2',
+        'Comparing pictures $1/$2': '正在逐张比对 $1/$2',
+        'Queued auto-mask batch': '遮罩等待开始',
+        'Auto-mask $1/$2 (saved $3, skipped $4)': '正在做遮罩 $1/$2（保存 $3，跳过 $4）',
+        'Auto-mask finished: saved $1, skipped $2, errors $3': '遮罩做完了：保存 $1，跳过 $2，失败 $3',
+
         // Another job is in the way, or the one meant is over
         'Batch move already in progress': '正在移动图片，等它结束再试。',
         'A move is already in progress': '正在移动图片，等它结束再试。',
@@ -324,6 +345,9 @@
         'The picture to compare with was not found': '找不到用来比较的那张图片。',
 
         // Training sets
+        'path not a readable image: $1': '读不出这张图片：$1',
+        'duplicate path in dataset': '这张图在训练集里重复了。',
+        'image $1 not found in library': '图库里找不到编号 $1 的图片。',
         'Dataset project was not found.': '找不到这个数据集项目。',
         'An active Dataset project already uses this name.': '已经有一个同名的数据集项目了。',
         'Dataset project changed since it was loaded. Reload it before saving.': '这个数据集项目在别处改过了，请重新打开后再保存。',

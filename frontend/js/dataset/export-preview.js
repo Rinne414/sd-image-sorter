@@ -128,7 +128,7 @@
                 if (item.error) {
                     const error = document.createElement('small');
                     error.className = 'dataset-export-preview-warning';
-                    error.textContent = String(item.error);
+                    error.textContent = window.pickUiLanguageHalf(item.error);
                     meta.appendChild(error);
                 }
                 top.append(thumb, meta);

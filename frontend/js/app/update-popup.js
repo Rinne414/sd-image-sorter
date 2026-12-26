@@ -40,7 +40,7 @@ function setUpdateButtonState(status = AppState.update.status, checking = false)
         });
     } else if (status?.error || status?.update_unavailable_reason) {
         label = appT('update.retry', 'Retry Update Check');
-        title = status?.update_unavailable_reason || status?.error || title;
+        title = window.pickUiLanguageHalf(status?.update_unavailable_reason || status?.error || title);
     } else if (status) {
         label = appT('update.current', 'Latest');
         title = appT('update.currentTitle', 'You are already on version {version}', {
