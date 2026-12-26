@@ -87,7 +87,7 @@
         _expanded: new Set(),
         _active: null,
         _library: null, // whose folders these are
-        _seeded: false,
+        _seeded: new Set(), // libraries whose first folders were unfolded
         _initialized: false,
 
         async init() {
@@ -131,11 +131,11 @@
                 // Unfold once the tree first has folders (a fresh library starts
                 // empty), then keep each newly imported folder in view.
                 const come = folders.map((path) => normalizePath(path)).filter((path) => path && !previous.has(path));
-                if (!this._seeded && this._tree.children.size > 0) {
+                if (!this._seeded.has(library) && this._tree.children.size > 0) {
                     const tops = [...this._tree.children.values()];
                     tops.forEach((node) => this._seedDefaults(node, 0, tops.length === 1));
-                    this._seeded = true;
-                } else if (this._seeded) {
+                    this._seeded.add(library);
+                } else if (this._library === library) {
                     come.forEach((path) => this._expandAncestors(path));
                 }
                 if (this._active) this._expandAncestors(this._active);
@@ -297,7 +297,7 @@
                 this._renderBrowsingIndicator();
                 return;
             }
-            container.innerHTML = top.map((node) => this._nodeHtml(node, 0)).join('');
+            container.innerHTML = this._rowsHtml(top, 0);
             this._renderBrowsingIndicator();
         },
 
@@ -389,8 +389,15 @@
             });
         },
 
-        _nodeHtml(start, depth) {
-            const chain = this._chainFrom(start);
+        /** The rows of one level. Two that end in the same name ("Forge/txt2img", "WebUI/txt2img") say what is before it too. */
+        _rowsHtml(nodes, depth) {
+            const chains = [...nodes].map((node) => this._chainFrom(node));
+            const lastOf = (chain) => chain.at(-1).name.toLowerCase();
+            const isAlike = (chain) => chains.some((other) => other !== chain && lastOf(other) === lastOf(chain));
+            return chains.map((chain) => this._nodeHtml(chain, depth, isAlike(chain))).join('');
+        },
+
+        _nodeHtml(chain, depth, isAlike) {
             const node = chain.at(-1);
             const hasKids = node.children.size > 0;
             const isExpanded = this._expanded.has(node.path);
@@ -407,7 +414,7 @@
                     + '<span aria-hidden="true"></span></button>'
                 : '<span class="folder-row-toggle folder-row-toggle-empty" aria-hidden="true"></span>';
 
-            let html = `<div class="folder-row${isActive ? ' is-active' : ''}" `
+            let html = `<div class="folder-row${isActive ? ' is-active' : ''}${isAlike ? ' is-alike' : ''}" `
                 + `style="padding-left:${pad}px" data-path="${safePath}">`
                 + toggle
                 + `<button type="button" class="folder-row-open" data-action="browse" data-path="${safePath}"${chainAttr} `
@@ -421,7 +428,7 @@
                 + '<svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></div>';
 
             if (hasKids && isExpanded) {
-                html += [...node.children.values()].map((kid) => this._nodeHtml(kid, depth + 1)).join('');
+                html += this._rowsHtml(node.children.values(), depth + 1);
             }
             return html;
         },

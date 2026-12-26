@@ -353,7 +353,7 @@
         if (mode !== app().AppState.viewMode) dropLists();
         mode = app().AppState.viewMode;
         byId('gallery-closest-title').textContent = titleFor(answer, exact);
-        drawReading(answer, byId('gallery-closest-reading'));
+        drawReading(answer, byId('gallery-closest-reading'), isGuess(answer, exact));
         fill(0, pictures.slice(0, all), grown);
         fill(1, pictures.slice(all), grown);
         // No number here: the list stops at the closest few hundred, it does not count them.
@@ -367,12 +367,16 @@
         follow();
     }
 
+    /** One word that nothing written says: only how the pictures look was asked. */
+    const isGuess = ({ complete, words, looking }, exact) => !complete && !exact && looking?.took_part && words.length === 1 && !words[0].pictures;
+
     /** What the first pictures of the section are. */
-    function titleFor({ complete, words, looking }, exact) {
+    function titleFor(answer, exact) {
+        const { complete, words } = answer;
         if (!complete) {
             if (exact) return tr('closest.titleAlso', 'These pictures come close too');
-            if (looking?.took_part && words.length === 1 && !words[0].pictures) {
-                return tr('closest.titleLooks', 'No tag or prompt says “{word}”. These pictures look most like it', { word: words[0].word });
+            if (isGuess(answer, exact)) {
+                return tr('closest.titleLooks', 'No tag or prompt says “{word}”. These are guesses from how the pictures look and may be wrong', { word: words[0].word });
             }
             return words.length === 1
                 ? tr('closest.titleNoneWord', 'No picture matches “{word}”. These come closest', { word: words[0].word })
@@ -430,9 +434,9 @@
     /**
      * Every word typed, in one of four places of `line`: what it was read as, what
      * must not be there, what no picture has, what could not be read. Without an
-     * `answer` the line goes.
+     * `answer` the line goes. `isTitled`: the title says already that nothing written has the word.
      */
-    function drawReading(answer, line) {
+    function drawReading(answer, line, isTitled = false) {
         line.hidden = !answer;
         if (!answer) return;
         const { words, left_out: leftOut, looking } = answer;
@@ -444,12 +448,13 @@
         const read = asChoices(wanted.filter(isHere), words);
         // One word read as itself is in the title already.
         const isPlain = words.length === 1 && read[0] === words[0].word;
+        const unwritten = [...missing, ...unknown].filter((word) => !isTitled || word !== words[0].word);
         line.replaceChildren(...[
             readingPart('closest.readAs', 'Read as: {words}', isPlain ? [] : read),
             readingPart('closest.without', 'Without: {words}', words.filter((word) => word.known && word.without).map(asRead)),
             // The pictures were looked at for these words all the same.
             ...(looking?.took_part ? [
-                readingPart('closest.notWritten', 'In no tag or prompt: {words}', [...missing, ...unknown]),
+                readingPart('closest.notWritten', 'In no tag or prompt: {words}', unwritten),
                 readingPart('closest.unknown', 'Not understood: {words}', unknownWithout),
             ] : [
                 readingPart('closest.notWritten', 'In no tag or prompt: {words}', missing),

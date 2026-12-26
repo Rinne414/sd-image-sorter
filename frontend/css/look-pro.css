@@ -1261,8 +1261,9 @@ html[data-look="pro"] .sidebar-section-head > #btn-collapse-desktop-sidebar {
 }
 
 /* Folder rows name the folder; the leading folders of its path stay in the
-   tooltip (judges, round 5: "show folder names instead of paths"). */
-html[data-look="pro"] #folder-tree .folder-row-prefix {
+   tooltip (judges, round 5: "show folder names instead of paths"). Two rows
+   of one name keep them: "Forge/txt2img" and "WebUI/txt2img". */
+html[data-look="pro"] #folder-tree .folder-row:not(.is-alike) .folder-row-prefix {
     display: none;
 }
 

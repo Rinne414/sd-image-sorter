@@ -24,6 +24,7 @@ This service runs as a bulk background job (progress + cancel via
 6. Persist the full result to ``<state>/duplicate-groups.json`` (main
    library) or ``duplicate-groups-<library id>.json`` so the review UI can
    page through it and survive restarts. Each library keeps its own result.
+   What is served is ranked anew with the stars and scores of now.
 
 Deletion is deliberately NOT implemented here — the frontend feeds the
 checked ids to the existing trash-backed delete pipeline.
@@ -879,8 +880,9 @@ def load_result() -> Optional[Dict[str, Any]]:
         return None
 
 
-def _without_gone(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """The groups as they are now: a picture deleted or put into the bin since the scan is in none."""
+def _as_now(groups: List[Dict[str, Any]], keep: str, threshold: Optional[float] = None) -> List[Dict[str, Any]]:
+    """The groups as they are now: a picture deleted or put into the bin since the scan is in none, and
+    stars given since decide which one stays. ``threshold``: how alike the others have to be to that one."""
     import database as db
     from library_context import current_library_sql
 
@@ -888,15 +890,51 @@ def _without_gone(groups: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     asked = json.dumps([member["id"] for group in groups for member in group.get("members") or []])
     with db.get_db() as conn:
         rows = conn.execute(
-            f"SELECT id FROM images WHERE {lib_sql} AND id IN (SELECT value FROM json_each(?))",
+            f"SELECT id, user_rating, aesthetic_score FROM images WHERE {lib_sql} AND id IN (SELECT value FROM json_each(?))",
             [*lib_params, asked],
         ).fetchall()
-    here = {int(row[0]) for row in rows}
-    left = [
-        {**group, "members": _first_stays([member for member in group.get("members") or [] if member["id"] in here])}
-        for group in groups
-    ]
+    here = {int(row[0]): {"user_rating": row[1], "aesthetic_score": row[2]} for row in rows}
+    left = []
+    for group in groups:
+        found = group.get("members") or []
+        members = sorted(
+            ({**member, **here[member["id"]]} for member in found if member["id"] in here), key=_rank_of(keep), reverse=True
+        )
+        now = {**group, "members": _first_stays(members)}
+        if threshold is not None and members and members[0]["id"] != found[0]["id"]:
+            now = _only_direct(now, threshold)
+        left.append(now)
     return [group for group in left if len(group["members"]) > 1]
+
+
+def _only_direct(group: Dict[str, Any], threshold: float) -> Dict[str, Any]:
+    """Another one stays than at the scan: only what is alike to this one may be suggested to go."""
+    import database as db
+    from similarity import bytes_to_embedding
+
+    with db.get_db() as conn:
+        rows = conn.execute(
+            "SELECT id, embedding FROM images WHERE embedding IS NOT NULL AND id IN (SELECT value FROM json_each(?))",
+            [json.dumps([member["id"] for member in group["members"]])],
+        ).fetchall()
+    vectors = {int(row[0]): bytes_to_embedding(row[1]).astype(np.float32) for row in rows}
+    stays, *others = group["members"]
+    if stays["id"] not in vectors:
+        return {**group, "members": [stays]}
+
+    def alike(member: Dict[str, Any]) -> float:
+        one, other = vectors[stays["id"]], vectors.get(member["id"])
+        if other is None:
+            return 0.0
+        return float(one @ other / (np.linalg.norm(one) * np.linalg.norm(other) or 1.0))
+
+    # As exact as the scan, whose numbers are of the same kind.
+    near = [(member, value) for member in others if (value := alike(member)) >= threshold - 1e-6]
+    return {
+        **group,
+        "similarity": round(min((value for _member, value in near), default=0.0), 4),
+        "members": [stays, *(member for member, _value in near)],
+    }
 
 
 def _first_stays(members: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -913,11 +951,11 @@ def _only_alike(groups: List[Dict[str, Any]], same_groups: List[Dict[str, Any]])
 
 def _of_kind(data: Dict[str, Any], kind: Optional[str]) -> List[Dict[str, Any]]:
     """One picture in several files, different pictures that are alike, or (kind None) both in one as in the scan."""
-    if kind == KIND_SAME:
-        return _without_gone(data["same_groups"])
-    if kind == KIND_ALIKE:
-        return _without_gone(_only_alike(data["groups"], data["same_groups"]))
-    return _without_gone(data["groups"])
+    keep, threshold = data.get("keep", KEEP_BEST), data.get("threshold") or 0.0
+    if kind is None:
+        return _as_now(data["groups"], keep, threshold)
+    same = _as_now(data["same_groups"], keep)
+    return same if kind == KIND_SAME else _as_now(_only_alike(data["groups"], same), keep, threshold)
 
 
 def get_groups_page(offset: int = 0, limit: int = 50, kind: Optional[str] = None) -> Dict[str, Any]:

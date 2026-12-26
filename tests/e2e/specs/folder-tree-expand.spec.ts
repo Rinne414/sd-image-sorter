@@ -67,6 +67,43 @@ test('one scanned folder opens on its first level of sub-folders', async ({ page
   await expect(page.locator(`#folder-tree .folder-row-open[data-path="${ROOT}/daily"] .folder-row-count`)).toHaveText('1')
 })
 
+test('another library and back: what was folded stays folded, what was opened stays open', async ({ page }) => {
+  const ROOT = 'D:/library'
+  const own = ['output/may', 'output/june', 'sketches/a', 'sketches/b'].map((name) => `${ROOT}/${name}`)
+  let folders = own
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders } }))
+  await page.addInitScript(() => {
+    localStorage.setItem('sd-image-sorter-lang', 'en')
+    localStorage.setItem('sd-sorter-entry-skip-session', '1')
+    localStorage.setItem('aurora-entry-skip', '1')
+  })
+  await page.goto('/')
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
+  const toggle = (name: string) => page.locator(`#folder-tree [data-action="toggle"][data-path="${name}"]`)
+  await toggle(`${ROOT}/sketches`).click()
+  const asLeft = async () => {
+    await expect(toggle(`${ROOT}/output`)).toHaveAttribute('aria-expanded', 'false')
+    await expect(toggle(`${ROOT}/sketches`)).toHaveAttribute('aria-expanded', 'true')
+  }
+  await asLeft()
+  const open = (library: string) => page.evaluate((id) => {
+    ;(window as any).LibraryWorkspace.getCurrentLibraryId = () => id
+    return (window as any).FolderTreeUI.refresh()
+  }, library)
+
+  folders = []
+  await open('empty')
+  await expect(page.locator('#folder-tree .folder-tree-empty')).toBeVisible()
+  folders = own
+  await open('default')
+  await asLeft()
+
+  // A library opened for the first time shows its own first level.
+  folders = ['E:/other/pictures/one', 'E:/other/pictures/two']
+  await open('second')
+  await expect(toggle('E:/other/pictures')).toHaveAttribute('aria-expanded', 'true')
+})
+
 test('a folder that just came stands in view, also when the list was scrolled past its place', async ({ page }) => {
   const ROOT = 'D:/library'
   let folders = Array.from({ length: 24 }, (_, n) => `${ROOT}/day-${n + 10}`)

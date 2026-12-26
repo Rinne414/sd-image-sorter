@@ -117,6 +117,21 @@ test('while it looks the line counts down, can be paused, and the search is aske
   expect(model.searches).toBe(before + 1)
 })
 
+test('pictures that were only looked at are called a guess, once', async ({ page }) => {
+  await openWordLibrary(page, library!, 'en')
+  // What the model answers for a word that stands nowhere: a few pictures, none with the word.
+  await page.route('**/api/images/closest', async (route) => {
+    const asked = route.request().postDataJSON()
+    const some = await (await route.fetch({ postData: { ...asked, words: 'umbrella castle' } })).json()
+    const own = await (await route.fetch()).json()
+    const looking = { download_mb: 658, installed: true, waiting: 0, state: 'idle', took_part: true }
+    await route.fulfill({ json: { ...some, complete: 0, words: own.words, looking } })
+  })
+  await search(page, 'castle')
+  await expect(title(page)).toHaveText('No tag or prompt says “castle”. These are guesses from how the pictures look and may be wrong')
+  await expect(reading(page)).toBeHidden()
+})
+
 test('a model that failed says so and can be tried again', async ({ page }) => {
   const model = await playModel(page, { installed: true, waiting: 12, state: 'stopped', took_part: false })
   await openWordLibrary(page, library!, 'en')

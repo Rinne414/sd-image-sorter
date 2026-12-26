@@ -111,8 +111,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The × of the statistics window closes it**: it did nothing; only Esc or a click beside the window did. The window and the button that opens it now share one name, and names cut short in its lists are shown in full when you point at them.
   - **“全部统计”窗口右上角的 × 能关了**：以前按了没有反应，只能按 Esc 或点窗口外面。窗口和打开它的按钮现在同名；列表里写不下的名字，鼠标停上去能看到全名。
 
-- **A folder you just made is in view**: after moving pictures into a new folder, the Gallery's folder list stayed where it was scrolled, and the new folder could lie out of sight. The list now scrolls to it, and stays where it is when you open another library. The "More" menu also closes when you pick something in it.
-  - **刚建的文件夹直接看得到**：把图片移到新文件夹后，图库左边的文件夹列表停在原处，新文件夹可能在看不见的地方。现在列表会滚到它那里；换到别的图库时，列表不会自己乱跳。“更多”菜单里点了一项之后，菜单也会收起来。
+- **Stars you give decide which duplicate stays**: the list of duplicates remembered the stars of the moment it was made. A picture you rated afterwards could still be suggested for removal while a lower one stayed. Stars and scores now count at once.
+  - **后来打的星也算数**：重复图列表记住的是查找那一刻的评分，之后才打星的图，可能仍被建议移走，反而留下分数低的。现在一打星就按新的评分决定留哪张。
+- **A folder you just made is in view**: after moving pictures into a new folder, the Gallery's folder list stayed where it was scrolled, and the new folder could lie out of sight. The list now scrolls to it, and stays where it is when you open another library; coming back no longer unfolds every folder. Two folders of the same name show the folder before it too ("Forge/txt2img", "WebUI/txt2img"). The "More" menu also closes when you pick something in it.
+  - **刚建的文件夹直接看得到**：把图片移到新文件夹后，图库左边的文件夹列表停在原处，新文件夹可能在看不见的地方。现在列表会滚到它那里；换到别的图库时，列表不会自己乱跳，换回来也不会把所有文件夹都展开。同名的两个文件夹会带上前一层（“Forge/txt2img”“WebUI/txt2img”），分得出来。“更多”菜单里点了一项之后，菜单也会收起来。
 
 - **Covering painted after a save is no longer lost without a word**: once a picture was saved, everything painted on it afterwards counted as saved too, so closing the window or taking the picture out of the queue threw it away without asking. It asks again now, and the queue no longer calls such a picture saved.
   - **存过之后再画的打码不会悄悄丢掉**：图片存过一次之后，再画上去的内容以前也算“已保存”，关掉窗口或把图移出队列时不会询问，直接丢掉。现在会先问，队列也不再把这样的图标成已保存。

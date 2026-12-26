@@ -537,6 +537,61 @@ def test_the_largest_one_stays_when_that_is_asked_for(dup_env, monkeypatch):
     assert [member["id"] for member in staying] == [3]
 
 
+def _rate(db, image_id: int, stars: int) -> None:
+    conn = db.get_connection()
+    try:
+        conn.execute("UPDATE images SET user_rating = ? WHERE id = ?", (stars, image_id))
+        conn.commit()
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("kind", [None, "alike"])
+def test_stars_given_after_the_scan_decide_which_one_stays(dup_env, monkeypatch, kind):
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    _seed_library(dup_env)
+    _rate(dup_env, 1, 0)
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95)
+    [group] = dgs.get_groups_page(kind=kind)["groups"]
+    assert [member["id"] for member in group["members"]] == [2, 3, 1]
+
+    _rate(dup_env, 3, 4)
+    [group] = dgs.get_groups_page(kind=kind)["groups"]
+    assert [(member["id"], member["suggested_keep"]) for member in group["members"]] == [(3, True), (2, False), (1, False)]
+    assert group["members"][0]["user_rating"] == 4
+
+
+def test_with_the_largest_one_asked_for_later_stars_change_nothing(dup_env, monkeypatch):
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    _seed_library(dup_env)
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95, keep="largest")
+    _rate(dup_env, 2, 5)
+    [group] = dgs.get_groups_page()["groups"]
+    assert [member["id"] for member in group["members"]] == [3, 2, 1]
+
+
+def test_later_stars_never_suggest_what_is_not_alike_to_the_one_that_stays(dup_env, monkeypatch):
+    """30 stood between 31 and 32; when 31 stays instead, 32 is not alike to it and leaves the group."""
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    conn = dup_env.get_connection()
+    try:
+        _insert_image(conn, 30, "middle.png", _angle_vector(17.0), rating=3)
+        _insert_image(conn, 31, "one-side.png", _angle_vector(0.0))
+        _insert_image(conn, 32, "other-side.png", _angle_vector(34.0))
+        conn.commit()
+    finally:
+        conn.close()
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95)
+    [group] = dgs.get_groups_page()["groups"]
+    assert {member["id"] for member in group["members"]} == {30, 31, 32}
+
+    _rate(dup_env, 31, 5)
+    page = dgs.get_groups_page()
+    assert [member["id"] for member in page["groups"][0]["members"]] == [31, 30]
+    assert page["groups"][0]["similarity"] == pytest.approx(float(np.cos(np.deg2rad(17.0))), abs=1e-4)
+    assert page["summary"]["redundant_count"] == 1
+
+
 def test_a_picture_gone_since_the_scan_is_in_no_group(dup_env, monkeypatch):
     monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
     _seed_library(dup_env)

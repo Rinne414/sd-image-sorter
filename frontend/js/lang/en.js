@@ -6137,7 +6137,7 @@ window.I18nLang_en = {
     'closest.titleAlso': 'These pictures come close too',
     'closest.some': 'Some of the words, the closest first',
     'closest.someLooked': 'Some of the words, or a picture that looks like them, the closest first',
-    'closest.titleLooks': 'No tag or prompt says “{word}”. These pictures look most like it',
+    'closest.titleLooks': 'No tag or prompt says “{word}”. These are guesses from how the pictures look and may be wrong',
     'closest.notWritten': 'In no tag or prompt: {words}',
     'closest.sightOffer': 'Only tags and prompts were searched. A model ({size} MB) can also look at the pictures themselves.',
     'closest.sightGet': 'Download the model',

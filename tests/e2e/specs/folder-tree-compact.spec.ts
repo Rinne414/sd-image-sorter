@@ -13,8 +13,8 @@ test.use({ viewport: { width: 1366, height: 768 } })
 const CHAIN = 'C:/Users/me/AppData/Local/Temp/walk/pictures'
 const FOLDERS = [`${CHAIN}/cats`, `${CHAIN}/dogs`, 'D:/art/own-images', 'D:/art/own-images/sub']
 
-async function openTree(page: import('@playwright/test').Page, lang: 'en' | 'zh-CN') {
-  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders: FOLDERS } }))
+async function openTree(page: import('@playwright/test').Page, lang: 'en' | 'zh-CN', folders = FOLDERS) {
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders } }))
   await page.addInitScript((value) => {
     localStorage.setItem('sd-image-sorter-lang', value)
     localStorage.setItem('sd-sorter-entry-skip-session', '1')
@@ -24,6 +24,19 @@ async function openTree(page: import('@playwright/test').Page, lang: 'en' | 'zh-
   await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
   await expect(page.locator('#folder-tree .folder-row').first()).toBeVisible()
 }
+
+test('two folders of one name say which is which, every other row only its own name', async ({ page }) => {
+  await openTree(page, 'en', ['Forge/txt2img', 'WebUI/txt2img', 'ComfyUI/output'].map((folder) => `D:/art/${folder}`))
+  // The looks that show only a folder's own name.
+  await page.evaluate(() => { document.documentElement.dataset.look = 'pro' })
+  const toggle = page.locator('#folder-tree [data-action="toggle"][data-path="D:/art"]')
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
+  const name = (folder: string) => page.locator(`#folder-tree .folder-row-open[data-path="D:/art/${folder}"] .folder-row-name`)
+  // As it is seen: the part before the name is there and hidden in the others.
+  await expect(name('Forge/txt2img')).toHaveText('Forge/txt2img', { useInnerText: true })
+  await expect(name('WebUI/txt2img')).toHaveText('WebUI/txt2img', { useInnerText: true })
+  await expect(name('ComfyUI/output')).toHaveText('output', { useInnerText: true })
+})
 
 for (const lang of ['en', 'zh-CN'] as const) {
   test(`a chain of single-child folders is one row that still filters and expands (${lang})`, async ({ page }) => {

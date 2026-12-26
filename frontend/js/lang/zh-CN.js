@@ -6134,7 +6134,7 @@ window.I18nLang_zhCN = {
     'closest.titleAlso': '这些图片也接近',
     'closest.some': '只符合其中一些词，最接近的在前',
     'closest.someLooked': '只符合其中一些词，或者画面看起来像，最接近的在前',
-    'closest.titleLooks': '标签和提示词里都没有“{word}”，这些图片看起来最像',
+    'closest.titleLooks': '标签和提示词里都没有“{word}”，下面是按画面猜的，可能不对',
     'closest.notWritten': '标签和提示词里都没有：{words}',
     'closest.sightOffer': '现在只查了标签和提示词。装一个模型（{size} MB）后，还能按画面内容找。',
     'closest.sightGet': '下载模型',
