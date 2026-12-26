@@ -2,13 +2,17 @@
 
 Exporting a changed training set into the same folder left the old pictures and
 their old captions beside the new ones, and a trainer read both. The confirm
-named that and offered no way out. Only what the earlier export wrote itself
-may go, never a file of the user's, and never past the Recycle Bin.
+named that and offered no way out. Only what exports wrote themselves and
+nobody changed since may go, never a file of the user's, and never past the
+Recycle Bin.
 """
 
 from __future__ import annotations
 
 import json
+import os
+import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -89,7 +93,7 @@ def test_the_earlier_export_goes_and_the_next_one_keeps_its_names(
     assert _offered(test_client, out) == 5
     answer = _clear(test_client, out)
     assert answer.status_code == 200, answer.text
-    assert answer.json() == {"moved": 5, "total": 5, "stopped_at": None}
+    assert answer.json() == {"moved": 5, "total": 5, "kept": 0, "stopped_at": None}
     assert _names(out) == ["mine.png", "notes.txt"]
     assert _names(bin_folder) == ["a.png", "a.txt", "b.png", "b.txt", "export_manifest.json"]
 
@@ -106,6 +110,72 @@ def test_the_sentence_beside_a_caption_goes_with_it(
 
     assert _clear(test_client, out).json()["stopped_at"] is None
     assert _names(out) == []
+
+
+def test_a_sentence_file_the_export_did_not_write_stays(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    (out / "a_nl.txt").write_text("mine", encoding="utf-8")
+
+    assert _offered(test_client, out) == 5
+    _clear(test_client, out)
+    assert _names(out) == ["a_nl.txt"]
+
+
+def test_what_was_changed_since_stays_and_is_counted(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    (out / "a.txt").write_text("1girl, corrected by hand", encoding="utf-8")
+    Image.new("RGB", (32, 32), color=(9, 9, 9)).save(out / "b.png")
+
+    assert _offered(test_client, out) == 3
+    assert _clear(test_client, out).json() == {"moved": 3, "total": 3, "kept": 2, "stopped_at": None}
+    assert _names(out) == ["a.txt", "b.png"]
+    assert (out / "a.txt").read_text(encoding="utf-8") == "1girl, corrected by hand"
+
+
+def test_a_file_of_the_same_size_saved_later_is_not_the_exports(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    written = (out / "a.txt").read_bytes()
+    later = (out / "a.txt").stat().st_mtime + 60
+    (out / "a.txt").write_bytes(written[::-1])
+    os.utime(out / "a.txt", (later, later))
+
+    _clear(test_client, out)
+    assert _names(out) == ["a.txt"]
+
+
+def test_two_exports_into_one_folder_go_together(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    _export(test_client, two_images, out)
+    assert (out / "a_2.png").is_file()
+
+    assert _offered(test_client, out) == 9
+    _clear(test_client, out)
+    assert _names(out) == []
+
+
+def test_the_list_of_an_older_version_offers_nothing(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    listed = json.loads((out / "export_manifest.json").read_text(encoding="utf-8"))
+    del listed["written_files"]
+    (out / "export_manifest.json").write_text(json.dumps(listed), encoding="utf-8")
+
+    assert _offered(test_client, out) == 0
+    assert _clear(test_client, out).status_code == 409
 
 
 def test_pictures_that_were_moved_there_are_the_only_ones_and_stay(
@@ -132,6 +202,34 @@ def test_an_export_that_became_part_of_a_library_stays(
     assert _clear(test_client, out).status_code == 409
 
 
+def _link(folder: Path, at: Path) -> Path:
+    """Another way to the same folder, as a junction or a link makes one."""
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(folder), str(at))
+    else:
+        at.symlink_to(folder, target_is_directory=True)
+    return at
+
+
+@pytest.mark.parametrize("is_library_linked", [False, True])
+def test_a_library_that_knows_the_folder_by_another_path_keeps_it_too(
+    test_client, two_images, tmp_path: Path, bin_folder: Path, is_library_linked
+):
+    import database as db
+
+    out = tmp_path / "set"
+    out.mkdir()
+    linked = _link(out, tmp_path / "linked")
+    typed, known = (out, linked) if is_library_linked else (linked, out)
+    _export(test_client, two_images, typed)
+    db.add_image(path=str(known / "a.png"), filename="a.png")
+
+    assert _offered(test_client, typed) == 0
+    assert _clear(test_client, typed).status_code == 409
+
+
 def test_a_list_can_only_name_files_of_its_own_folder(
     test_client, two_images, tmp_path: Path, bin_folder: Path
 ):
@@ -140,23 +238,34 @@ def test_a_list_can_only_name_files_of_its_own_folder(
     outside = tmp_path / "outside.png"
     Image.new("RGB", (16, 16)).save(outside)
     (out / "tool.exe").write_bytes(b"x")
+    (out / "other").mkdir()
+    Image.new("RGB", (16, 16)).save(out / "other" / "mine.png")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    Image.new("RGB", (16, 16)).save(elsewhere / "far.png")
+    _link(elsewhere, out / "mask")
+
+    def noted(path: Path) -> dict:
+        return {"size": path.stat().st_size, "mtime_ns": path.stat().st_mtime_ns}
+
     listed = json.loads((out / "export_manifest.json").read_text(encoding="utf-8"))
-    listed["items"] += [
-        {"output_path": str(outside), "caption_path": None},
-        {"output_path": "../outside.png", "caption_path": ".."},
-        {"output_path": str(out / "tool.exe"), "caption_path": str(out / "tool.exe")},
-    ]
+    for name in (str(outside), outside.as_posix(), "../outside.png", "mask/../../outside.png", "/outside.png"):
+        listed["written_files"][name] = noted(outside)
+    listed["written_files"]["tool.exe"] = noted(out / "tool.exe")
+    listed["written_files"]["other/mine.png"] = noted(out / "other" / "mine.png")
+    listed["written_files"]["mask/far.png"] = noted(elsewhere / "far.png")
+    listed["written_files"]["a.png"] = "x"
     (out / "export_manifest.json").write_text(json.dumps(listed), encoding="utf-8")
 
-    assert _clear(test_client, out).json()["moved"] == 5
-    assert outside.is_file()
-    assert _names(out) == ["tool.exe"]
+    assert _clear(test_client, out).json()["moved"] == 4
+    assert outside.is_file() and (elsewhere / "far.png").is_file()
+    assert _names(out) == ["a.png", "mask", "other", "tool.exe"]
 
 
 @pytest.mark.parametrize(
-    "change", [{"items_truncated": True}, {"schema": "sd-image-sorter.dataset-package"}, {"items": None}]
+    "change", [{"schema": "sd-image-sorter.dataset-package"}, {"written_files": None}, {"written_files": ["a.png"]}]
 )
-def test_a_list_that_does_not_name_everything_offers_nothing(
+def test_a_list_of_another_kind_offers_nothing(
     test_client, two_images, tmp_path: Path, bin_folder: Path, change
 ):
     out = tmp_path / "set"
@@ -182,12 +291,12 @@ def test_a_refusing_bin_deletes_nothing_and_the_rest_can_go_later(
         works(path)
 
     monkeypatch.setattr(image_service, "move_file_to_trash", refuse_b)
-    assert _clear(test_client, out).json() == {"moved": 1, "total": 5, "stopped_at": "b.png"}
-    assert _names(out) == ["a.txt", "b.png", "b.txt", "export_manifest.json"]
+    assert _clear(test_client, out).json() == {"moved": 2, "total": 5, "kept": 0, "stopped_at": "b.png"}
+    assert _names(out) == ["b.png", "b.txt", "export_manifest.json"]
 
     monkeypatch.setattr(image_service, "move_file_to_trash", works)
-    assert _offered(test_client, out) == 4
-    assert _clear(test_client, out).json()["moved"] == 4
+    assert _offered(test_client, out) == 3
+    assert _clear(test_client, out).json()["moved"] == 3
     assert _names(out) == []
 
 
@@ -207,3 +316,56 @@ def test_nothing_goes_while_an_export_is_running(
     monkeypatch.setattr(dataset_router, "get_bulk_job_service", Busy)
     assert _clear(test_client, out).status_code == 409
     assert (out / "a.png").is_file()
+
+
+def test_an_export_cannot_start_while_the_earlier_one_is_being_moved(
+    test_client, two_images, tmp_path: Path, bin_folder: Path, monkeypatch
+):
+    import services.image_service as image_service
+
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    works = image_service.move_file_to_trash
+    is_moving, may_go_on = threading.Event(), threading.Event()
+
+    def slow(path):
+        is_moving.set()
+        assert may_go_on.wait(20)
+        works(path)
+
+    monkeypatch.setattr(image_service, "move_file_to_trash", slow)
+    answers = []
+    mover = threading.Thread(target=lambda: answers.append(_clear(test_client, out)))
+    mover.start()
+    assert is_moving.wait(20)
+    body = {"image_ids": two_images, "output_folder": str(out), "overwrite_policy": "overwrite", "content_mode": "tags"}
+    refused = [test_client.post(f"/api/dataset/export{way}", json=body) for way in ("", "/start")]
+    again = _clear(test_client, out)
+    may_go_on.set()
+    mover.join(20)
+
+    assert [one.status_code for one in refused] == [409, 409]
+    assert again.status_code == 409 and "still being moved" in again.text
+    assert answers[0].json()["moved"] == 5
+    assert _names(out) == []
+
+
+def test_masks_go_with_their_pictures(
+    test_client, two_images, tmp_path: Path, bin_folder: Path, monkeypatch
+):
+    from services import mask_service
+
+    mask = tmp_path / "mask-of-a.png"
+    Image.new("L", (16, 16), color=255).save(mask)
+    monkeypatch.setattr(mask_service, "get_mask_file", lambda image_id: mask if image_id == two_images[0] else None)
+    out = tmp_path / "set"
+    _export(test_client, two_images, out, mask_export="kohya")
+    assert (out / "mask" / "a.png").is_file()
+
+    assert _offered(test_client, out) == 6
+    monkeypatch.setattr(
+        "services.image_service.move_file_to_trash",
+        lambda path: Path(path).rename(bin_folder / f"{Path(path).parent.name}-{Path(path).name}"),
+    )
+    _clear(test_client, out)
+    assert [path for path in out.rglob("*") if path.is_file()] == []

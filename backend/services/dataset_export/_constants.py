@@ -15,6 +15,11 @@ DATASET_EXPORT_RESPONSE_ITEM_LIMIT = 2_000
 DATASET_EXPORT_RECENT_ERROR_LIMIT = 20
 DATASET_EXPORT_DB_CHUNK_SIZE = 500
 EXPORT_MANIFEST_FILENAME = "export_manifest.json"
+
+STILL_CLEARING = (
+    "The earlier export is still being moved to the Recycle Bin. Wait for its end. "
+    "/ 之前的导出还在移到回收站，请等它结束。"
+)
 EXPORT_MANIFEST_VERSION = 1
 PACKAGE_MANIFEST_SCHEMA = "sd-image-sorter.dataset-package"
 PACKAGE_MANIFEST_VERSION = 2

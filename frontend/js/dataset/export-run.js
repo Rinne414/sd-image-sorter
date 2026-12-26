@@ -447,7 +447,7 @@
         if ((view.state === 'idle' || view.state === 'stale') && !view.activeJobId) {
             Promise.resolve().then(() => this._startReadinessCheck?.());
         }
-        go.disabled = !(EXPORTABLE_READINESS_STATES.has(view.state)
+        go.disabled = this._isClearingEarlier || !(EXPORTABLE_READINESS_STATES.has(view.state)
             && view.report
             && this._readinessAcceptedSignature);
         retry.hidden = !CONFIRM_RETRY_STATES.has(view.state);

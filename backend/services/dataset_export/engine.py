@@ -60,7 +60,7 @@ from services.watermark_service import (
     WatermarkServiceError,
     apply_watermark_removal,
 )
-from services.dataset_export._constants import VALID_OVERWRITE_POLICIES
+from services.dataset_export._constants import STILL_CLEARING, VALID_OVERWRITE_POLICIES
 from services.dataset_export.artifacts import (
     _build_export_manifest,
     _invalidate_existing_anima_config,
@@ -77,6 +77,7 @@ from services.dataset_export.captions import (
     project_target_model,
     render_training_caption_content,
 )
+from services.dataset_export.earlier_export import FOLDER_TURN, FolderBusyError, WrittenFiles
 from services.dataset_export.v4_options import nl_twin_text, plan_nl_twin
 from services.dataset_export.annotations import (
     AnnotationProvenance,
@@ -476,7 +477,15 @@ def export_dataset_job(
     )
 
 
-def _export_dataset(
+def _export_dataset(request: DatasetExportRequest, **options: Any) -> DatasetExportResponse:
+    try:
+        with FOLDER_TURN.exporting():
+            return _run_export(request, **options)
+    except FolderBusyError as exc:
+        raise HTTPException(status_code=409, detail=STILL_CLEARING) from exc
+
+
+def _run_export(
     request: DatasetExportRequest,
     *,
     progress_callback: Optional[ExportProgressCallback],
@@ -625,6 +634,13 @@ def _export_dataset(
     used_caption_paths: set[str] = set()
     used_mask_paths: set[str] = set()
     seen_virtual_paths: set[str] = set()
+    # Pictures that are moved there are the user's only ones: they are not noted.
+    is_plain_copy = output_mode == "folder" and package_build is None and request.image_op == "copy"
+    written = WrittenFiles(output_path) if is_plain_copy and output_path is not None else None
+
+    def _note_written(*paths: Optional[Path]) -> None:
+        if written is not None:
+            written.note(*paths)
 
     def _append_package_record(
         *,
@@ -1211,6 +1227,7 @@ def _export_dataset(
                 return True
             atomic_row_written = True
             exported_mask_path = atomic_mask_target
+            _note_written(dst_image_path, dst_caption_path, atomic_mask_target)
             if exported_mask_path is None:
                 masks_missing += 1
             else:
@@ -1241,6 +1258,7 @@ def _export_dataset(
                         # copy2 preserves mtime so trainers and downstream tools
                         # see the original recency.
                         shutil.copy2(src_image_path, str(folder_image_path))
+                        _note_written(folder_image_path)
                 else:  # move
                     # Move the file first, then reconcile the indexed DB
                     # row. Previously the DB update was wrapped in a bare
@@ -1312,6 +1330,7 @@ def _export_dataset(
                         except OSError:
                             pass
                     os.replace(str(tmp_caption_path), str(dst_caption_path))
+                    _note_written(dst_caption_path)
             except Exception as exc:
                 msg = f"failed to write caption for image {image_id}: {exc}"
                 error_count += 1
@@ -1355,6 +1374,7 @@ def _export_dataset(
                 )
                 if mask_error is None:
                     masks_written += 1
+                    _note_written(exported_mask_path)
                 elif mask_error == "missing":
                     masks_missing += 1
                 else:
@@ -1365,6 +1385,7 @@ def _export_dataset(
         if planned_nl_twin is not None:
             try:
                 _write_text_file_atomic(planned_nl_text, planned_nl_twin)
+                _note_written(planned_nl_twin)
             except OSError as exc:
                 _record_error(
                     image_id,
@@ -1617,6 +1638,7 @@ def _export_dataset(
             items_truncated=items_truncated,
             generated_at=time.time(),
         )
+        manifest["written_files"] = written.with_earlier_ones() if written is not None else {}
         _write_export_manifest(output_path, manifest)
 
     return DatasetExportResponse(

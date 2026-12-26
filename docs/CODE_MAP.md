@@ -441,7 +441,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `annotations.py`: Resolve strict Dataset annotation selections to one atomic caption source.
 - `artifacts.py`: Validation gate, kohya trainer-config writer, and export-manifest writers.
 - `captions.py`: Caption assembly for the dataset export service.
-- `earlier_export.py`: Put the export that already lies in a folder into the Recycle Bin.
+- `earlier_export.py`: Put the exports that already lie in a folder into the Recycle Bin.
 - `engine.py`: The two streaming engine functions: export_dataset + preview_dataset_export.
 - `folder_layout.py`: Where an export's pairs land: flat, or kohya's ``<repeats>_<concept>`` folder.
 - `kohya_contract.py`: Strict Kohya sd-scripts dataset contract and TOML writer.

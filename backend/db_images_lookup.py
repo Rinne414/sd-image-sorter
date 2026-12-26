@@ -279,6 +279,19 @@ def get_image_by_path(path: str, *, current_library_only: bool = False) -> Optio
     return None
 
 
+def get_image_paths_by_filenames(filenames: List[str]) -> List[str]:
+    """Paths of the pictures of every library that have one of these file names."""
+    found: List[str] = []
+    with get_db() as conn:
+        cursor = conn.cursor()
+        for start in range(0, len(filenames), 500):
+            chunk = list(filenames[start:start + 500])
+            marks = ",".join("?" for _ in chunk)
+            cursor.execute(f"SELECT path FROM images WHERE filename IN ({marks})", chunk)
+            found.extend(row["path"] for row in cursor.fetchall())
+    return found
+
+
 def get_images_by_ids(image_ids: List[int]) -> Dict[int, Dict[str, Any]]:
     """Get multiple images by IDs in a single query (avoids N+1).
 

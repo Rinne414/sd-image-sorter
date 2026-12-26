@@ -5473,6 +5473,8 @@ window.I18nLang_zhCN = {
     'dataset.confirmFolderPolicyOverwrite': '同名文件会被这次导出替换。',
     'dataset.confirmFolderPolicySkip': '文件夹里已有同名文件的图片会跳过。',
     'dataset.confirmClearEarlier': '把之前导出的 {files} 个文件移到回收站',
+    'dataset.confirmClearEarlierTip': '只移走导出时自己写的文件。你后来放进去或改过的会留着。',
+    'dataset.confirmClearKept': '你后来改过的 {kept} 个文件没有动。',
     'dataset.confirmClearingEarlier': '正在移到回收站…',
     'dataset.confirmClearedEarlier': '之前导出的 {moved} 个文件已移到回收站。',
     'dataset.confirmClearStopped': '{total} 个文件里有 {moved} 个移到了回收站，“{name}”移不动，是不是在别的程序里打开着？',

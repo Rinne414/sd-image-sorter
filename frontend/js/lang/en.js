@@ -5475,6 +5475,8 @@ window.I18nLang_en = {
     'dataset.confirmFolderPolicyOverwrite': 'Same-name files will be replaced by this export.',
     'dataset.confirmFolderPolicySkip': 'Pictures whose names already exist there are skipped.',
     'dataset.confirmClearEarlier': 'Move the earlier export to the Recycle Bin (files: {files})',
+    'dataset.confirmClearEarlierTip': 'Only files that exports wrote there themselves. What you added or changed since stays.',
+    'dataset.confirmClearKept': 'Left alone because you changed them since: {kept}.',
     'dataset.confirmClearingEarlier': 'Moving to the Recycle Bin...',
     'dataset.confirmClearedEarlier': 'The earlier export is in the Recycle Bin. Files: {moved}.',
     'dataset.confirmClearStopped': 'Moved to the Recycle Bin: {moved} of {total}. "{name}" cannot be moved. Is it open in another program?',

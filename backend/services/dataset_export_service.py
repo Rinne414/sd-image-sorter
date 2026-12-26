@@ -163,6 +163,8 @@ from services.dataset_export.engine import (
     export_dataset_job as _export_dataset_job_engine,
     preview_dataset_export,
 )
+from services.dataset_export._constants import STILL_CLEARING
+from services.dataset_export.earlier_export import FOLDER_TURN
 from services.dataset_export.readiness_authorization import authorize_dataset_export
 from text_counts import count_text
 
@@ -222,6 +224,8 @@ def start_dataset_export(
     background_tasks: BackgroundTasks,
 ) -> DatasetExportStartResponse:
     """Queue a cancellable dataset export in the shared bulk-job registry."""
+    if FOLDER_TURN.is_clearing:
+        raise HTTPException(status_code=409, detail=STILL_CLEARING)
     authorize_dataset_export(request)
     output_mode = _output_mode(request)
     output_path = _validate_export_request_read_only(request)

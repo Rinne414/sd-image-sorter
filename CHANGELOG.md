@@ -41,8 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **只撤销了一部分的移动会写出来**：有些文件不能放回去时，“最近的移动”以前仍像没撤销过。现在那一行会写明其中几个已经放回原处。
 - **A/B Showdown compares the prompts too**: it named different settings but not a different prompt. It now names the words only A or only B has; when there are many it says how many, and the tip lists them. A long line of differences no longer pushes the two pictures apart.
   - **A/B 擂台也比较提示词**：以前只列出参数的不同，提示词完全不一样也不说。现在会写出 A、B 各多了哪些词；多的时候写几个，鼠标停上去能看到全部。差异很多时，两张图也不会再被撑开。
-- **Export again into the same folder without two sets in it**: the question before a dataset export only said that an earlier export lies there. It now has a button that moves that one to the Recycle Bin, and only the files it wrote itself.
-  - **再次导出到同一个文件夹，不再混成两套**：导出前的确认窗口以前只提醒里面有一次之前的导出。现在可以在那里把它移到回收站，只移走它自己写进去的文件。
+- **Export again into the same folder without two sets in it**: the question before a dataset export only said that an earlier export lies there. It now has a button that moves that one to the Recycle Bin: only files the export wrote itself, never what you added or changed since.
+  - **再次导出到同一个文件夹，不再混成两套**：导出前的确认窗口以前只提醒里面有一次之前的导出。现在可以在那里把它移到回收站：只移走导出时自己写的文件，你后来放进去或改过的都会留着。
 - **A double click on Save paints nothing**: when the first click closed the window, the second one drew a dot on the picture behind it in the Censor Editor.
   - **连按两下“保存”不会再多涂一点**：第一下关掉窗口后，第二下以前会落在打码编辑器里后面的图上。
 - **The question before a dataset export says what is wrong in plain words**: it showed the check's own English sentence with a quoted path. It now shows the picture's name and the same words as the page.

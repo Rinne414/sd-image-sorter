@@ -62,7 +62,8 @@ from services.dataset_export.trainer_contracts import (
 )
 from services.dataset_export.artifacts import _validate_export_request_read_only
 from services.dataset_export.annotations import AnnotationSelectionResolutionError
-from services.dataset_export.earlier_export import move_earlier_export_to_trash
+from services.dataset_export._constants import STILL_CLEARING
+from services.dataset_export.earlier_export import FOLDER_TURN, FolderBusyError, move_earlier_export_to_trash
 from services.dataset_export.output_folder import output_folder_status
 from services.dataset_export.planning import _requested_item_count
 from services.dataset_export.readiness import (
@@ -298,14 +299,18 @@ def post_dataset_output_folder_status(
 def post_dataset_earlier_export_trash(
     payload: DatasetOutputFolderStatusRequest,
 ) -> Dict[str, Any]:
-    active = get_bulk_job_service().list_jobs(active_only=True)
-    if any(job.get("kind") == JOB_KIND_DATASET_EXPORT for job in active):
+    try:
+        with FOLDER_TURN.clearing():
+            active = get_bulk_job_service().list_jobs(active_only=True)
+            if any(job.get("kind") == JOB_KIND_DATASET_EXPORT for job in active):
+                raise FolderBusyError
+            outcome = move_earlier_export_to_trash(payload.output_folder)
+    except FolderBusyError as exc:
         raise HTTPException(
             status_code=409,
-            detail="An export is still running. Wait for its end. / 还在导出，先等它结束。",
-        )
-    try:
-        outcome = move_earlier_export_to_trash(payload.output_folder)
+            detail=STILL_CLEARING if FOLDER_TURN.is_clearing
+            else "An export is still running. Wait for its end. / 还在导出，先等它结束。",
+        ) from exc
     except (OSError, ValueError) as exc:
         raise HTTPException(
             status_code=400,
