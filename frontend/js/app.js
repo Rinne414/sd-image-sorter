@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
     resumeTaggingProgress();
     // v3.3.0 FEAT-COLLECTIONS: hydrate favorite hearts once on load.
     window.Gallery?.hydrateFavorites?.();
+    window.addEventListener('library-workspace-changed', () => window.Gallery?.readFavoritesAnew?.());
     // v3.3.1 FEAT-COLLECTIONS: render the sidebar Collections section.
     window.CollectionsUI?.init?.();
     // v3.3.2 Library Navigation: render the sidebar Folders tree.

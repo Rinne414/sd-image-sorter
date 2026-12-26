@@ -17,14 +17,24 @@ Object.assign(window.Gallery, {
 
     // v3.3.0 FEAT-COLLECTIONS: favorite (heart) state + toggle.
     async hydrateFavorites() {
+        const mine = this._favoritesRead = (this._favoritesRead || 0) + 1;
         try {
             const result = await window.App?.API?.getFavoriteIds?.();
+            // Asked again since: this answer may be older, or of another library.
+            if (mine !== this._favoritesRead) return;
             const ids = Array.isArray(result?.image_ids) ? result.image_ids : [];
             this.favoriteIds = new Set(ids.map((id) => Number(id)).filter((id) => Number.isFinite(id)));
             this._applyFavoriteStateToDom();
         } catch (error) {
             window.App?.Logger?.warn?.('Failed to hydrate favorites:', error);
         }
+    },
+
+    /** Another library is open: none of the hearts is one of its own. */
+    readFavoritesAnew() {
+        this.favoriteIds = new Set();
+        this._applyFavoriteStateToDom();
+        return this.hydrateFavorites();
     },
 
     isFavorited(imageId) {

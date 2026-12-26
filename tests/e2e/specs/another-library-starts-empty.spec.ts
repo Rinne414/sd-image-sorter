@@ -62,7 +62,34 @@ test('similar pictures: what was found is gone', async ({ page }) => {
   await expect(page.locator('#similar-results img')).toHaveCount(1)
   await openAnotherLibrary(page)
   await expect(page.locator('#similar-results img')).toHaveCount(0)
-  await expect(page.locator('#similar-results')).toContainText('Type a few words')
+  // Which hint stands there depends on the models and the pictures of this computer.
+  await expect(page.locator('#similar-results')).toHaveText(/\S/)
+  await expect(page.locator('#similar-results')).not.toContainText(PICTURE.filename)
+})
+
+test('the hearts are those of the open library, also when the old answer comes late', async ({ page }) => {
+  let ids = [1, 2, 3]
+  let sendLate: (() => void) | null = null
+  let isSlow = false
+  await page.route('**/api/collections/favorites/ids', async (route) => {
+    const answer = ids
+    if (isSlow) await new Promise<void>((resolve) => { sendLate = resolve })
+    await route.fulfill({ json: { image_ids: answer } })
+  })
+  const hearts = () => page.evaluate(() => [...(window as any).Gallery.favoriteIds])
+  await open(page, 'gallery')
+  await expect.poll(hearts).toEqual([1, 2, 3])
+
+  isSlow = true
+  await page.evaluate(() => { void (window as any).Gallery.hydrateFavorites() })
+  await expect.poll(() => sendLate !== null).toBe(true)
+  isSlow = false
+  ids = [4]
+  await openAnotherLibrary(page)
+  await expect.poll(hearts).toEqual([4])
+  sendLate!()
+  await page.waitForTimeout(200)
+  expect(await hearts()).toEqual([4])
 })
 
 test('the artist page asks for an artist again', async ({ page }) => {
