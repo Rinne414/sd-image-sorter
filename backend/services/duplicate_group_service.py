@@ -24,7 +24,7 @@ This service runs as a bulk background job (progress + cancel via
 6. Persist the full result to ``<state>/duplicate-groups.json`` (main
    library) or ``duplicate-groups-<library id>.json`` so the review UI can
    page through it and survive restarts. Each library keeps its own result.
-   What is served is ranked anew with the stars and scores of now.
+   What is served is ranked anew with the stars, hearts and scores of now.
 
 Deletion is deliberately NOT implemented here — the frontend feeds the
 checked ids to the existing trash-backed delete pipeline.
@@ -330,6 +330,7 @@ _SEED_SQL = f"CAST({_param('seed', 'noise_seed')} AS TEXT)"
 def _rank_key(member: Dict[str, Any]) -> tuple:
     return (
         member.get("user_rating") or 0,
+        bool(member.get("kept")),
         member.get("aesthetic_score") or 0.0,
         (member.get("width") or 0) * (member.get("height") or 0),
         member.get("file_size") or 0,
@@ -344,6 +345,7 @@ def _size_key(member: Dict[str, Any]) -> tuple:
         (member.get("width") or 0) * (member.get("height") or 0),
         member.get("file_size") or 0,
         member.get("user_rating") or 0,
+        bool(member.get("kept")),
         member.get("aesthetic_score") or 0.0,
         not member.get("named_as_copy"),
         *_older_first(member),
@@ -361,6 +363,7 @@ def _load_metadata(
     import database as db
 
     metadata: Dict[int, Dict[str, Any]] = {}
+    kept = set(db.get_favorite_source_ids())
     with db.get_db() as conn:
         for start in range(0, len(member_ids), 900):
             if handle.cancelled:
@@ -384,6 +387,7 @@ def _load_metadata(
                     "file_size": row[5],
                     "aesthetic_score": row[6],
                     "user_rating": row[7],
+                    "kept": int(row[0]) in kept,
                     "made": str(row[8] or "")[:19],
                     "seed": row[9],
                     "named_as_copy": _is_named_as_copy(row[2]),
@@ -882,7 +886,7 @@ def load_result() -> Optional[Dict[str, Any]]:
 
 def _as_now(groups: List[Dict[str, Any]], keep: str, threshold: Optional[float] = None) -> List[Dict[str, Any]]:
     """The groups as they are now: a picture deleted or put into the bin since the scan is in none, and
-    stars given since decide which one stays. ``threshold``: how alike the others have to be to that one."""
+    stars and hearts given since decide which one stays. ``threshold``: how alike the others have to be to that one."""
     import database as db
     from library_context import current_library_sql
 
@@ -893,7 +897,8 @@ def _as_now(groups: List[Dict[str, Any]], keep: str, threshold: Optional[float] 
             f"SELECT id, user_rating, aesthetic_score FROM images WHERE {lib_sql} AND id IN (SELECT value FROM json_each(?))",
             [*lib_params, asked],
         ).fetchall()
-    here = {int(row[0]): {"user_rating": row[1], "aesthetic_score": row[2]} for row in rows}
+    kept = set(db.get_favorite_source_ids())
+    here = {int(row[0]): {"user_rating": row[1], "aesthetic_score": row[2], "kept": int(row[0]) in kept} for row in rows}
     left = []
     for group in groups:
         found = group.get("members") or []
@@ -972,7 +977,7 @@ def get_groups_page(offset: int = 0, limit: int = 50, kind: Optional[str] = None
             "has_more": False,
         }
     groups = _of_kind(data, kind)
-    going = [member for group in groups for member in group["members"] if not member["suggested_keep"]]
+    going = [member for group in groups for member in group["members"] if not (member["suggested_keep"] or member["kept"])]
     of_each = {} if kind is None else {f"{one}_count": len(groups if one == kind else _of_kind(data, one)) for one in (KIND_SAME, KIND_ALIKE)}
     summary = {
         **(data.get("summary") or {}),

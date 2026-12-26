@@ -592,6 +592,63 @@ def test_later_stars_never_suggest_what_is_not_alike_to_the_one_that_stays(dup_e
     assert page["summary"]["redundant_count"] == 1
 
 
+def _heart(db, image_id: int) -> None:
+    """A heart belongs to the path; rows put in by hand have no key for theirs yet."""
+    from utils.source_paths import indexed_image_path_casefold
+
+    conn = db.get_connection()
+    try:
+        [path] = conn.execute("SELECT path FROM images WHERE id = ?", (image_id,)).fetchone()
+        conn.execute(
+            "INSERT OR IGNORE INTO image_path_identities (image_id, path_key) VALUES (?, ?)",
+            (image_id, indexed_image_path_casefold(path)),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    db.set_favorite(image_id, True)
+
+
+@pytest.mark.parametrize("keep", ["best", "largest"])
+def test_of_equal_files_the_one_with_a_heart_stays(dup_env, monkeypatch, keep):
+    """The heart may come after the scan, and says nothing against a larger file."""
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    conn = dup_env.get_connection()
+    try:
+        for image_id in (41, 42, 43):
+            _insert_image(conn, image_id, f"equal-{image_id}.png", _angle_vector(0.0))
+        conn.commit()
+    finally:
+        conn.close()
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95, keep=keep)
+    [group] = dgs.get_groups_page()["groups"]
+    assert [member["id"] for member in group["members"]] == [41, 42, 43]
+    assert dgs.get_groups_page()["summary"]["redundant_count"] == 2
+
+    _heart(dup_env, 43)
+    page = dgs.get_groups_page()
+    [group] = page["groups"]
+    assert [(member["id"], member["suggested_keep"], member["kept"]) for member in group["members"]] == [
+        (43, True, True), (41, False, False), (42, False, False),
+    ]
+
+    # Two of them: none with a heart is counted among those that may go.
+    _heart(dup_env, 42)
+    page = dgs.get_groups_page()
+    assert {member["id"] for member in page["groups"][0]["members"] if member["kept"]} == {42, 43}
+    assert page["summary"]["redundant_count"] == 1
+
+
+def test_a_larger_file_is_not_suggested_to_go_for_a_smaller_one_with_a_heart(dup_env, monkeypatch):
+    monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
+    _seed_library(dup_env)
+    dgs.run_duplicate_scan(FakeHandle(), threshold=0.95, keep="largest")
+    _heart(dup_env, 1)
+    page = dgs.get_groups_page()
+    assert [member["id"] for member in page["groups"][0]["members"]] == [3, 2, 1]
+    assert page["summary"]["redundant_count"] == 1
+
+
 def test_a_picture_gone_since_the_scan_is_in_no_group(dup_env, monkeypatch):
     monkeypatch.setattr("similarity_ann.hnswlib_available", lambda: False)
     _seed_library(dup_env)

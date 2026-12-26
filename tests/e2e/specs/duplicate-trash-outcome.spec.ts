@@ -28,10 +28,10 @@ function groupsAnswer() {
   }
 }
 
-async function openCleanup(page: Page, deleteAnswer: unknown, status = 200) {
+async function openCleanup(page: Page, deleteAnswer: unknown, status = 200, groups: unknown = groupsAnswer()) {
   await page.route(/\/api\/image-(thumbnail|file)\/\d+/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: MOCK_IMAGE_SVG }))
-  await page.route('**/api/duplicates/groups*', (route) => route.fulfill({ json: groupsAnswer() }))
-  await page.route('**/api/images/delete-selected', (route) => route.fulfill({ status, json: deleteAnswer }))
+  await page.route('**/api/duplicates/groups*', (route) => route.fulfill({ json: groups }))
+  if (deleteAnswer) await page.route('**/api/images/delete-selected', (route) => route.fulfill({ status, json: deleteAnswer }))
   await page.addInitScript(() => {
     localStorage.setItem('aurora-entry-skip', '1')
     localStorage.setItem('sd-image-sorter-lang', 'en')
@@ -50,6 +50,28 @@ async function keepBest(page: Page) {
   await expect(page.locator('#confirm-modal.visible #confirm-message')).toContainText('Move 2 images to the trash?')
   await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
 }
+
+test('a favorite is never checked, nor thrown away by "Keep best", for one group or for all', async ({ page }) => {
+  const asked: number[][] = []
+  await page.route('**/api/images/delete-selected', (route) => {
+    asked.push(route.request().postDataJSON().image_ids)
+    return route.fulfill({ json: { deleted: 1, failed: [], permanent_delete: false, trash_used: true } })
+  })
+  const { groups: [group], ...rest } = groupsAnswer()
+  const answer = { ...rest, summary: { group_count: 1, redundant_count: 1, exact: true }, groups: [{ ...group, members: group!.members.map((one) => ({ ...one, kept: one.id === 95003 })) }] }
+  await openCleanup(page, null, 200, answer)
+  const check = (id: number) => page.locator(`.dup-member-check[data-image-id="${id}"]`)
+  await expect(check(95002)).toBeChecked()
+  await expect(check(95003)).not.toBeChecked()
+  await expect(page.locator('.dup-member', { has: check(95003) })).toContainText('Favorite')
+
+  await page.getByTestId('dup-keep-best').click()
+  await expect(page.locator('#confirm-modal.visible #confirm-message')).toContainText('Move 1 image to the trash?')
+  await page.locator('#confirm-modal.visible #btn-confirm-cancel').click()
+  await page.locator('#btn-dup-apply-all').click()
+  await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
+  await expect.poll(() => asked).toEqual([[95002]])
+})
 
 test('a trash run that moved only some pictures says how many and why, and keeps the group', async ({ page }) => {
   await openCleanup(page, {

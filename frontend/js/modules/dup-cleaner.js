@@ -276,7 +276,7 @@
         keepBest.addEventListener('click', () => {
             card.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
                 const box = cb;
-                box.checked = box.dataset.suggestedKeep !== '1';
+                box.checked = box.dataset.suggestedKeep !== '1' && box.dataset.kept !== '1';
             });
             deleteChecked(card, group);
         });
@@ -305,7 +305,9 @@
         checkbox.className = 'dup-member-check';
         checkbox.dataset.imageId = String(member.id);
         checkbox.dataset.suggestedKeep = member.suggested_keep ? '1' : '0';
-        checkbox.checked = STATE.kind === SAME && !member.suggested_keep;
+        // A favorite goes only when the person checks it.
+        checkbox.dataset.kept = member.kept ? '1' : '0';
+        checkbox.checked = STATE.kind === SAME && !member.suggested_keep && !member.kept;
         box.appendChild(checkbox);
 
         const link = document.createElement('a');
@@ -342,6 +344,7 @@
         if (member.file_size) parts.push(formatBytes(member.file_size));
         if (member.aesthetic_score != null) parts.push(`A ${Number(member.aesthetic_score).toFixed(1)}`);
         if (member.user_rating) parts.push(`${'★'.repeat(Math.min(5, member.user_rating))}`);
+        if (member.kept) parts.push(t('dup.favorite', 'Favorite'));
         facts.textContent = parts.join(' · ');
         meta.append(name, facts);
         box.appendChild(meta);
@@ -415,7 +418,7 @@
                 if (!r.ok) throw new Error(`groups ${r.status}`);
                 const data = await r.json();
                 (data.groups || []).forEach((g) => g.members.forEach((m) => {
-                    if (!m.suggested_keep) ids.push(m.id);
+                    if (!m.suggested_keep && !m.kept) ids.push(m.id);
                 }));
                 if (!data.has_more) break;
                 offset += (data.groups || []).length;
