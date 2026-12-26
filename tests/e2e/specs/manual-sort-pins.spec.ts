@@ -531,6 +531,26 @@ test('a saved action cooldown restores the toggle, slider, row, and state', asyn
   expect(cd).toBe(500)
 })
 
+test('two pictures that duel are told apart by their prompts too', async ({ page }) => {
+  await gotoManualSetup(page)
+  const strip = page.locator('#bracket-diff')
+  const draw = (first: string, second: string) => page.evaluate(([a, b]) => {
+    const picture = (prompt: string) => ({ id: 1, prompt, checkpoint: 'same.safetensors', width: 64, height: 64 })
+    ;(window as any).renderBracketDiff(picture(a!), picture(b!))
+  }, [first, second])
+
+  await draw('1girl, blue hair, <b>smile</b>', '1girl,\nBlue Hair, hat, rain')
+  await expect(strip.locator('.bd-chip')).toHaveCount(1)
+  await expect(strip.locator('.bd-a')).toHaveText('1 only in A')
+  await expect(strip.locator('.bd-b')).toHaveText('2 only in B')
+  await expect(strip.locator('.bd-chip')).toHaveAttribute('title', 'A: <b>smile</b>\nB: hat, rain')
+  await expect(strip.locator('.bd-none')).toHaveCount(0)
+
+  await draw('1girl, hat', 'hat, 1girl')
+  await expect(strip.locator('.bd-chip')).toHaveCount(0)
+  await expect(strip.locator('.bd-same')).toContainText('Prompt')
+})
+
 // ---------------------------------------------------------------------------
 // 11. The filter-summary writer reflects the saved scope AND strips data-i18n so
 //     a later I18n.applyToDOM cannot reset the localized value back to

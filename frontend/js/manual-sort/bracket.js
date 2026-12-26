@@ -225,6 +225,24 @@ function bracketComparableParams(image) {
     ];
 }
 
+// The parts of a prompt between commas and line breaks, as a person compares them.
+function bracketPromptWords(image) {
+    return new Set(String(image?.prompt || '').split(/[,，\n]/).map((word) => word.trim().toLowerCase()).filter(Boolean));
+}
+
+// How many parts of the prompt only one of the two has; the parts themselves stand in the tip.
+function bracketPromptChipHtml(champWords, challWords) {
+    const sides = [['A', champWords, challWords, 'bd-a'], ['B', challWords, champWords, 'bd-b']]
+        .map(([side, own, other, look]) => ({ side, look, words: [...own].filter((word) => !other.has(word)) }))
+        .filter(({ words }) => words.length > 0);
+    if (!sides.length) return '';
+    const tip = sides.map(({ side, words }) => `${side}: ${words.join(', ')}`).join('\n');
+    return `<span class="bd-chip" title="${escapeHtml(tip)}"><b>${escapeHtml(manualSortText('manual.bracketDiffPrompt', 'Prompt', '提示词'))}</b>`
+        + sides.map(({ side, look, words }) => `<span class="${look}">${escapeHtml(formatManualSortText(
+            'manual.bracketDiffOnly', '{count} only in {side}', '{side} 多 {count} 个词', { side, count: words.length }))}</span>`).join('')
+        + '</span>';
+}
+
 // Render the only-show-differences strip between champion (A) and challenger (B).
 function renderBracketDiff(champImage, challImage) {
     const { $ } = window.App;
@@ -257,7 +275,12 @@ function renderBracketDiff(champImage, challImage) {
         diffs.push({ key: p.key, a: av == null ? '—' : av, b: bv == null ? '—' : bv });
     });
 
-    const parts = [`<span class="bd-label">${escapeHtml(manualSortText('manual.bracketDiffLabel', 'Differences only', '只显示差异'))}</span>`];
+    const champWords = bracketPromptWords(champImage);
+    const challWords = bracketPromptWords(challImage);
+    const promptChip = bracketPromptChipHtml(champWords, challWords);
+    if (champWords.size > 0 && !promptChip) sames.push(manualSortText('manual.bracketDiffPrompt', 'Prompt', '提示词'));
+
+    const parts = [`<span class="bd-label">${escapeHtml(manualSortText('manual.bracketDiffLabel', 'Differences only', '只显示差异'))}</span>`, promptChip];
     if (diffs.length > 0) {
         diffs.forEach((d) => {
             parts.push(
@@ -267,6 +290,8 @@ function renderBracketDiff(champImage, challImage) {
                 + `<span class="bd-b">${escapeHtml(d.b)}</span></span>`
             );
         });
+    } else if (promptChip) {
+        // The settings are the same or unknown; what differs is said already.
     } else if (comparableGenParams === 0) {
         // Neither image carries SD generation metadata (e.g. un-parsed images);
         // claiming "same params" would be misleading, so be honest instead.

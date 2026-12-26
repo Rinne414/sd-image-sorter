@@ -8374,6 +8374,9 @@ input[type="radio"] {
 .bracket-diff {
     display: flex;
     align-items: center;
+    /* As wide as the two pictures: many differences wrap instead of pushing the pictures apart. */
+    width: 0;
+    min-width: 100%;
     gap: 9px;
     flex-wrap: wrap;
     padding: 10px 14px;

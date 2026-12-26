@@ -1214,6 +1214,8 @@ window.I18nLang_en = {
     'manual.bracketZoomHint': 'Toggle on, then move over either image to compare detail at the same spot.',
     'manual.bracketDiffLabel': 'Differences only',
     'manual.bracketDiffSame': 'same: {keys}',
+    'manual.bracketDiffPrompt': 'Prompt',
+    'manual.bracketDiffOnly': '{count} only in {side}',
     'manual.bracketDiffNone': 'Same generation params',
     'manual.bracketDiffNoMeta': 'No SD generation metadata to compare',
     'manual.bracketWinnerDest': 'Winner goes to',

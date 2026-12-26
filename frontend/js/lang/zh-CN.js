@@ -1225,6 +1225,8 @@ window.I18nLang_zhCN = {
     'manual.bracketZoomHint': '开启后，在任一张图上移动即可在相同位置比较细节。',
     'manual.bracketDiffLabel': '只显示差异',
     'manual.bracketDiffSame': '相同：{keys}',
+    'manual.bracketDiffPrompt': '提示词',
+    'manual.bracketDiffOnly': '{side} 多 {count} 个词',
     'manual.bracketDiffNone': '生成参数相同',
     'manual.bracketDiffNoMeta': '没有可对比的 SD 生成参数',
     'manual.bracketWinnerDest': '冠军收藏到',
