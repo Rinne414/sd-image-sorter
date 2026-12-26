@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **连按两下“保存”不会再多涂一点**：第一下关掉窗口后，第二下以前会落在打码编辑器里后面的图上。
 - **The question before a dataset export says what is wrong in plain words**: it showed the check's own English sentence with a quoted path. It now shows the picture's name and the same words as the page.
   - **数据集导出前的确认窗口，用看得懂的话说明问题**：以前是一句带完整路径的英文，现在写图片的名字和页面上同样的说明。
+- **Pictures with the same name no longer stop a dataset export, or replace each other**: `same.png` beside `same.jpg`, or a caption you kept in the folder, blocked the whole export. The picture and its caption now take the next number together. With "Replace", of two names that differ only in capital letters the second picture replaced the first; both are exported now, and exporting again replaces the numbered files too instead of adding more.
+  - **同名的图片不会再卡住数据集导出，也不会互相覆盖**：以前 `same.png` 和 `same.jpg` 一起导出，或文件夹里留着你自己的标注，整次导出都会被挡住。现在图片和标注会一起用下一个编号。选“覆盖”时，名字只差大小写的两张图，以前后一张会盖掉前一张，现在两张都会导出；再次导出也会替换带编号的文件，不会越积越多。
 - **Redo in Manual Sort goes where the picture was**: after an undo and a new folder for the key, Redo put the picture into the new folder. It now goes back to the folder it was in, and the message names it.
   - **手动排序的“重做”会放回原来的文件夹**：撤销后如果给按键换了文件夹，以前重做会把图放进新的那个。现在会放回它原来在的文件夹，提示里也写出名字。
 - **Back to a search, back to the same place**: when a search showed only the closest pictures, coming back from another page started again at its top.

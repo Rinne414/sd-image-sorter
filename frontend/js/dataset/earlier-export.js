@@ -56,8 +56,8 @@
                 : DM._t('dataset.confirmClearedEarlier',
                     'The earlier export is in the Recycle Bin. Files: {moved}.', { moved: body.moved });
             const kept = body.kept
-                ? ` ${DM._t('dataset.confirmClearKept', 'Left alone because you changed them since: {kept}.', { kept: body.kept })}` : '';
-            DM._toast(said + kept, body.stopped_at ? 'warning' : 'success');
+                ? [DM._t('dataset.confirmClearKept', 'Left alone because you changed them since: {kept}.', { kept: body.kept })] : [];
+            DM._toast(DM._joinSentences([said, ...kept]), body.stopped_at ? 'warning' : 'success');
         } catch (error) {
             DM._toast(DM._t('dataset.confirmClearFailed',
                 'The earlier export stays where it is: {reason}', { reason: error.message }), 'error');

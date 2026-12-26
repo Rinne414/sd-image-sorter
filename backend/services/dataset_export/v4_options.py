@@ -58,14 +58,19 @@ def plan_nl_twin(
     caption_path: Path,
     overwrite_policy: str,
     used_caption_paths: Set[str],
+    *,
+    reserved: bool = False,
 ) -> Tuple[Optional[Path], Optional[str]]:
     """Where this caption's ``_nl`` twin goes, before anything of the row is written.
 
     Returns ``(path, None)`` to write it, ``(None, None)`` to leave an existing
     twin in place (the "skip" rule), or ``(None, reason)`` when the row must
-    fail so no image is exported without its twin.
+    fail so no image is exported without its twin. ``reserved`` says the pair
+    planner chose the caption's name with this twin in mind.
     """
     twin = nl_twin_path(caption_path)
+    if reserved and overwrite_policy != "skip":
+        return twin, None
     keys = {str(twin), str(twin.resolve(strict=False))}
     if keys & used_caption_paths:
         if overwrite_policy == "skip":

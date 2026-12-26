@@ -617,6 +617,7 @@ def plan_dataset_readiness(
                 used_image_paths=used_image_paths,
                 used_caption_paths=used_caption_paths,
                 used_mask_paths=used_mask_paths,
+                with_nl_twin=request.nl_sidecar,
             )
         if output_caption_path is None:
             update_input("planned_pair", {

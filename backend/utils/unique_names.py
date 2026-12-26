@@ -23,13 +23,15 @@ def first_free_path(
     ext: str,
     *,
     taken: Optional[Callable[[Path], bool]] = None,
+    replace_existing: bool = False,
 ) -> Path:
     """First numbered name in ``folder`` that is not on disk and not ``taken``.
 
+    ``replace_existing`` asks only ``taken``: a file on disk may be replaced.
     Raises FileExistsError after MAX_NUMBERED_COPIES names.
     """
     for number in range(1, MAX_NUMBERED_COPIES + 1):
         candidate = Path(folder) / numbered_filename(stem, ext, number)
-        if not os.path.lexists(candidate) and not (taken and taken(candidate)):
+        if (replace_existing or not os.path.lexists(candidate)) and not (taken and taken(candidate)):
             return candidate
     raise FileExistsError(f"No free file name left for {stem}{ext} in {folder}")

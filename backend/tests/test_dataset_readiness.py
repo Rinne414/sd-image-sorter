@@ -495,7 +495,7 @@ def test_readiness_start_rejects_coerced_source_types(
     assert response.status_code == 400
 
 
-def test_readiness_blocks_folder_caption_stem_collision(tmp_path: Path) -> None:
+def test_readiness_numbers_a_picture_whose_caption_name_is_taken(tmp_path: Path) -> None:
     png_dir = tmp_path / "png-source"
     jpg_dir = tmp_path / "jpg-source"
     png_dir.mkdir()
@@ -516,9 +516,9 @@ def test_readiness_blocks_folder_caption_stem_collision(tmp_path: Path) -> None:
 
     report = _run(request)
 
-    assert report.summary.status == "blocked"
-    assert report.summary.trainable_pairs == 1
-    assert "caption_destination_collision" in {issue.code for issue in report.issues}
+    assert report.summary.status == "ready"
+    assert report.summary.trainable_pairs == 2
+    assert {Path(str(pair.output_caption_path)).name for pair in report.sample_pairs} == {"same.txt", "same_2.txt"}
 
 
 def test_readiness_blocks_unpaired_unique_sidecar_beside_image(tmp_path: Path) -> None:

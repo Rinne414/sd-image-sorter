@@ -832,6 +832,7 @@ def _run_export(
                     used_image_paths=used_image_paths,
                     used_caption_paths=used_caption_paths,
                     used_mask_paths=used_mask_paths,
+                    with_nl_twin=request.nl_sidecar,
                 )
 
         if dst_caption_path is None:
@@ -1087,6 +1088,7 @@ def _run_export(
                 dst_caption_path,
                 request.overwrite_policy,
                 used_caption_paths,
+                reserved=output_mode == "folder",
             )
             if nl_twin_error is not None:
                 _record_error(image_id, src_image_path, nl_twin_error, filename)
@@ -1754,6 +1756,7 @@ def preview_dataset_export(request: DatasetExportPreviewRequest) -> Dict[str, An
                 used_image_paths=used_image_paths,
                 used_caption_paths=used_caption_paths,
                 used_mask_paths=used_mask_paths,
+                with_nl_twin=bool(getattr(request, "nl_sidecar", False)),
             )
         rendered = ""
         render_error = error

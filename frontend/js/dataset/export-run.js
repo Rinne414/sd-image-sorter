@@ -596,6 +596,11 @@
     // A second export into a folder that already holds files mixes two sets
     // under the default "add a number" setting. Say so before the export;
     // the user still decides (never blocks).
+    // Chinese sentences end in a full-width stop and take no space after it.
+    DM._joinSentences = (parts) => parts.reduce((text, part) => (
+        !text || /[。！？]$/.test(text) ? `${text}${part}` : `${text} ${part}`
+    ), '');
+
     DM._renderConfirmFolderNote = async function (outputMode, folder) {
         const note = document.getElementById('dataset-confirm-folder-note');
         if (!note) return;
@@ -649,10 +654,7 @@
                 'The output folder also holds {folders}: kohya trains every such folder, so these pictures could be trained twice. Remove the old folder if it is not wanted.',
                 { folders: siblings.join(', ') }));
         }
-        // Chinese sentences end in a full-width stop and take no space after it.
-        note.textContent = parts.reduce((text, part) => (
-            !text || /[。！？]$/.test(text) ? `${text}${part}` : `${text} ${part}`
-        ), '');
+        note.textContent = this._joinSentences(parts);
         note.hidden = false;
         this._offerToClearEarlierExport?.(status, folder, outputMode);
     };

@@ -32,7 +32,8 @@ from fastapi import HTTPException
 import database as db
 from config import ALLOWED_IMAGE_EXTENSIONS
 from services.dataset_export.models import DatasetExportRequest, DatasetReadinessScanToken
-from services.dataset_naming import NamingError, resolve_collision
+from services.dataset_export.v4_options import nl_twin_path
+from services.dataset_naming import NamingError, is_name_taken, name_keys, resolve_collision
 from services.dataset_session_service import (
     count_scan_manifest_paths,
     iter_scan_manifest_paths,
@@ -216,21 +217,25 @@ def _allocate_sidecar_path(
 ) -> Tuple[Optional[Path], Optional[str]]:
     base = target_folder / f"{stem}{caption_extension}"
     if overwrite_policy == "overwrite":
-        used_paths.add(str(base.resolve()))
+        used_paths.update(name_keys(base.resolve()))
         return base, None
-    if overwrite_policy == "skip" and (base.exists() or str(base.resolve()) in used_paths):
+    if overwrite_policy == "skip" and (base.exists() or is_name_taken(base.resolve(), used_paths)):
         return None, "existing"
     try:
         candidate = first_free_path(
             target_folder,
             stem,
             caption_extension,
-            taken=lambda path: str(path.resolve()) in used_paths,
+            taken=lambda path: is_name_taken(path.resolve(), used_paths),
         )
     except FileExistsError:
         return None, "too_many_collisions"
-    used_paths.add(str(candidate.resolve()))
+    used_paths.update(name_keys(candidate.resolve()))
     return candidate, None
+
+
+def _row_captions(caption_path: Path, with_nl_twin: bool) -> List[Path]:
+    return [caption_path, nl_twin_path(caption_path)] if with_nl_twin else [caption_path]
 
 
 def _plan_single_pair(
@@ -244,7 +249,15 @@ def _plan_single_pair(
     index: int,
     used_image_paths: set[str],
     used_caption_paths: set[str],
+    with_nl_twin: bool = False,
 ) -> Tuple[Optional[Path], Optional[Path], Optional[str]]:
+    """One free name for a picture and its captions together.
+
+    A caption's name can be taken while the picture's is free: a caption the
+    user kept in the folder, or ``same.png`` beside ``same.jpg``. The picture
+    then takes the next number as well, so the pair stays a pair. Under "skip"
+    an existing ``_nl`` twin stays in place, so only the caption counts there.
+    """
     image_filename = record.get("filename") or os.path.basename(record.get("path") or "")
     ext = os.path.splitext(image_filename)[1] or ".png"
     try:
@@ -258,25 +271,27 @@ def _plan_single_pair(
     except NamingError as exc:
         return None, None, f"naming_error: {exc}"
 
-    image_path = resolve_collision(
-        output_folder,
-        stem,
-        ext,
-        used_paths=used_image_paths,
-        overwrite_policy=overwrite_policy,
-    )
-    if image_path is None:
-        return None, None, "existing" if overwrite_policy == "skip" else "too_many_collisions"
-    caption_path = output_folder / f"{image_path.stem}{caption_extension}"
-    caption_key = str(caption_path)
-    caption_conflicts = caption_key in used_caption_paths or (
-        caption_path.exists() and overwrite_policy != "overwrite"
-    )
-    if caption_conflicts:
-        used_image_paths.discard(str(image_path))
-        return None, None, "caption_destination_collision"
-    used_caption_paths.add(caption_key)
-    return image_path, caption_path, None
+    while True:
+        image_path = resolve_collision(
+            output_folder,
+            stem,
+            ext,
+            used_paths=used_image_paths,
+            overwrite_policy=overwrite_policy,
+        )
+        if image_path is None:
+            return None, None, "existing" if overwrite_policy == "skip" else "too_many_collisions"
+        caption_path = output_folder / f"{image_path.stem}{caption_extension}"
+        captions = _row_captions(caption_path, with_nl_twin and overwrite_policy != "skip")
+        claimed = any(is_name_taken(path, used_caption_paths) for path in captions)
+        kept_on_disk = overwrite_policy != "overwrite" and any(os.path.lexists(path) for path in captions)
+        if not claimed and not kept_on_disk:
+            for path in captions:
+                used_caption_paths.update(name_keys(path))
+            return image_path, caption_path, None
+        if overwrite_policy == "skip":
+            used_image_paths.difference_update(name_keys(image_path))
+            return None, None, "caption_destination_collision" if claimed else "existing"
 
 
 def _plan_mask_destination(
@@ -319,6 +334,7 @@ def _plan_single_training_pair(
     used_image_paths: set[str],
     used_caption_paths: set[str],
     used_mask_paths: set[str],
+    with_nl_twin: bool = False,
 ) -> Tuple[Optional[Path], Optional[Path], Optional[str]]:
     """Plan one image/caption/mask stem under a shared collision policy."""
     while True:
@@ -332,6 +348,7 @@ def _plan_single_training_pair(
             index=index,
             used_image_paths=used_image_paths,
             used_caption_paths=used_caption_paths,
+            with_nl_twin=with_nl_twin,
         )
         if pair_error is not None or image_path is None or caption_path is None:
             return image_path, caption_path, pair_error
@@ -345,7 +362,7 @@ def _plan_single_training_pair(
         )
         if mask_error is not None or mask_path is None:
             return None, None, mask_error or "Mask destination is missing"
-        mask_key = str(mask_path.resolve(strict=False))
+        mask_key = os.path.normcase(str(mask_path.resolve(strict=False)))
         mask_exists = os.path.lexists(mask_path)
         mask_conflicts = mask_key in used_mask_paths or (
             mask_exists and overwrite_policy != "overwrite"
@@ -359,7 +376,8 @@ def _plan_single_training_pair(
         if overwrite_policy == "skip":
             return None, None, "mask_destination_collision"
 
-        used_caption_paths.discard(str(caption_path))
+        for path in _row_captions(caption_path, with_nl_twin):
+            used_caption_paths.difference_update(name_keys(path))
 
 
 def _paths_share_file_identity(source: Path, target: Path) -> bool:
@@ -425,7 +443,7 @@ def _plan_beside_image_sidecar(
         used_paths=used_caption_paths,
     )
     if caption_path is not None and caption_path.stem != src.stem:
-        used_caption_paths.discard(str(caption_path.resolve()))
+        used_caption_paths.difference_update(name_keys(caption_path.resolve()))
         return None, "unpaired_sidecar"
     return caption_path, skip_reason
 

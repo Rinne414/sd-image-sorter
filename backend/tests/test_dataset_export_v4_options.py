@@ -251,11 +251,10 @@ def test_nl_twin_follows_the_name_collision_rule(test_db, tmp_path: Path) -> Non
     unique = export_dataset(
         DatasetExportRequest.model_validate(_payload([image_id], out, nl_sidecar=True))
     )
-    assert unique.status == "failed"
-    assert unique.error_count == 1
-    assert "e_nl.txt" in unique.error_messages[0]
-    # Nothing of the pair is written when its twin cannot be.
-    assert sorted(_files(out)) == ["e_nl.txt"]
+    # The kept twin stays, and the picture goes to the next name with all its files.
+    assert (unique.status, unique.error_count) == ("ok", 0)
+    assert sorted(_files(out)) == ["e_2.png", "e_2.txt", "e_2_nl.txt", "e_nl.txt"]
+    assert (out / "e_nl.txt").read_text(encoding="utf-8") == "old twin"
 
     skip = export_dataset(
         DatasetExportRequest.model_validate(

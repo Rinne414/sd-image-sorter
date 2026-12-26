@@ -467,7 +467,12 @@
             return value && value !== key ? value : '';
         };
         const skipped = issue.severity === 'warning' && /^Skipped: /.test(issue.message);
-        const message = own(`dataset.readinessIssue_${issue.code}`);
+        const words = own(`dataset.readinessIssue_${issue.code}`) || own(`exportValidation.${issue.code}`);
+        // One notice can stand for many pictures; the check counts them at its end.
+        const affected = /Affected items: (\d+)\.$/.exec(issue.message);
+        const message = words && affected
+            ? this._t('dataset.readinessAffected', '{message} (pictures: {count})', { message: words, count: affected[1] })
+            : words;
         const action = skipped
             ? own('dataset.readinessSkippedAction')
             : own(`dataset.readinessAction_${issue.code}`);

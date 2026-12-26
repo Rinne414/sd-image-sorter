@@ -127,6 +127,19 @@ def render_stem(
     return sanitized or "unnamed"
 
 
+def name_keys(path: Path) -> set[str]:
+    """How a claimed path is remembered: as written, and as this system compares names.
+
+    Windows reads ``Girl.png`` and ``girl.png`` as one file, so the second of
+    them would replace the first inside one export.
+    """
+    return {str(path), os.path.normcase(str(path))}
+
+
+def is_name_taken(path: Path, used_paths: set[str]) -> bool:
+    return not used_paths.isdisjoint(name_keys(path))
+
+
 def resolve_collision(
     folder: Path,
     base_stem: str,
@@ -144,27 +157,28 @@ def resolve_collision(
     export run; we update it in-place when we pick a path.
     """
     primary = folder / f"{base_stem}{extension}"
-    primary_str = str(primary)
-
-    if overwrite_policy == "overwrite":
-        if primary_str not in used_paths:
-            used_paths.add(primary_str)
-            return primary
-        # Even with overwrite, two images can't claim the same name in
-        # one run -- fall through to numeric suffix to disambiguate.
 
     if overwrite_policy == "skip":
-        if primary_str in used_paths or primary.exists():
+        if is_name_taken(primary, used_paths) or primary.exists():
             return None
-        used_paths.add(primary_str)
+        used_paths.update(name_keys(primary))
         return primary
 
     # ``unique`` (default): the bare name first, then ``_2``, ``_3``...
+    # Even with overwrite, two images can't claim the same name in one run:
+    # the second gets a number too. What an earlier run wrote there is
+    # replaced, or every export would leave one more numbered copy behind.
     try:
-        candidate = first_free_path(folder, base_stem, extension, taken=lambda path: str(path) in used_paths)
+        candidate = first_free_path(
+            folder,
+            base_stem,
+            extension,
+            taken=lambda path: is_name_taken(path, used_paths),
+            replace_existing=overwrite_policy == "overwrite",
+        )
     except FileExistsError:
         return None  # too many collisions; treat as skip
-    used_paths.add(str(candidate))
+    used_paths.update(name_keys(candidate))
     return candidate
 
 

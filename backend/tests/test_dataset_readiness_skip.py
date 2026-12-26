@@ -156,7 +156,7 @@ def test_allow_empty_captions_writes_an_empty_caption_file(
     assert (output / "empty.txt").read_text(encoding="utf-8") == ""
 
 
-def test_skip_does_not_bypass_caption_name_collisions(tmp_path: Path) -> None:
+def test_skipping_problem_pictures_does_not_bypass_caption_name_collisions(tmp_path: Path) -> None:
     png_dir = tmp_path / "png"
     jpg_dir = tmp_path / "jpg"
     png_dir.mkdir()
@@ -168,6 +168,7 @@ def test_skip_does_not_bypass_caption_name_collisions(tmp_path: Path) -> None:
         tmp_path / "out",
         {png_path: "subject", jpg_path: "subject"},
         skip_blocked_items=True,
+        overwrite_policy="skip",
     )
 
     plan = _plan(request)

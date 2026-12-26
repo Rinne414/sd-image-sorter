@@ -204,7 +204,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `collect.py`: `/api/collect`, 3 routes; Collect pictures from inside the program: paste a picture, paste a picture (tests: `test_collect_download_errors.py`)
 - `collections.py`: `/api/collections`, 15 routes; Collections & Favorites API router (v3.3.0 FEAT-COLLECTIONS). (tests: `test_routers/test_collections.py`, `test_collections_bulk.py`)
 - `colors.py`: `/api/colors`, 7 routes; Color analysis API router (v3.2.1). (tests: `test_routers/test_colors.py`, `test_routers/test_colors_pause.py`)
-- `dataset.py`: `/api`, 20 routes; ``/api/dataset/*`` routes. (tests: `test_dataset_anime_defaults.py`, `test_dataset_audit_near_duplicates_fast.py`, `test_dataset_audit_service.py` and 33 more)
+- `dataset.py`: `/api`, 20 routes; ``/api/dataset/*`` routes. (tests: `test_dataset_anime_defaults.py`, `test_dataset_audit_near_duplicates_fast.py`, `test_dataset_audit_service.py` and 34 more)
 - `dataset_projects.py`: `/api/dataset/projects`, 8 routes; REST API for persistent named Dataset Maker projects. (tests: `test_dataset_projects.py`)
 - `dataset_quality.py`: `/api`, 1 route; Picture quality hints for the dataset Check step (blur and flat colour). (tests: `test_dataset_quality.py`)
 - `disguise.py`: `/api/disguise`, 9 routes; Chat-disguise endpoints: make, preview, copy as a file, restore, default cover. (tests: `test_routers/test_disguise.py`, `test_disguise_apng.py`, `test_disguise_service.py`)
@@ -1065,7 +1065,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 579 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 580 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 266 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
