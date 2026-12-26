@@ -1,8 +1,8 @@
 /**
  * Censor Editor - censoring that is not saved yet outlives the window.
  *
- * Every change of a queued picture is written to the browser's own database a
- * moment later: the pixels of a normal picture, the list of edits of a large
+ * Every change of a queued picture is written to the browser's own database at
+ * once: the pixels of a normal picture, the list of edits of a large
  * one. A saved or removed picture leaves it. After a reload, a crash or a
  * power cut the queue comes back with its censoring; what cannot be brought
  * back is told, a picture never looks censored without its pixels.
@@ -12,7 +12,8 @@
 const CensorWork = (() => {
     const DATABASE = 'sd-image-sorter-censor';
     const STORE = 'work';
-    const WRITE_AFTER_MS = 400;
+    // Between two writes, while one change follows the other.
+    const WRITE_EVERY_MS = 400;
     // A queue that is only put aside is off the page for a moment: it is not gone.
     const DROP_AFTER_MS = 50;
     // After a reload the page before this one may hold the work a moment longer.
@@ -26,6 +27,7 @@ const CensorWork = (() => {
     const owned = new Map();
     let opening = null;
     let timer = null;
+    let writtenAt = -WRITE_EVERY_MS;
     let dropTimer = null;
     let turn = Promise.resolve();
     let returning = null;
@@ -200,13 +202,14 @@ const CensorWork = (() => {
     function writeSoon() {
         clearTimeout(timer);
         timer = null;
+        writtenAt = performance.now();
         turn = turn.then(writeChanged);
     }
 
     /** Something in the queue changed. */
     function note() {
         dropSoon();
-        timer ??= setTimeout(writeSoon, WRITE_AFTER_MS);
+        timer ??= setTimeout(writeSoon, Math.max(0, writtenAt + WRITE_EVERY_MS - performance.now()));
     }
 
     /* ---- Coming back ---- */
