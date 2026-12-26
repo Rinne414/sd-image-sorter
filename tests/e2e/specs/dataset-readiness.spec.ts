@@ -1022,7 +1022,9 @@ test('Export runs the check in its dialog and can skip the images with problems'
   const status = page.getByTestId('dataset-confirm-check-status')
   await expect(dialog).toBeVisible()
   await expect(status).toHaveText('1 problem stops this export.')
-  await expect(page.getByTestId('dataset-confirm-check-issues')).toContainText(blocker.message)
+  // In the words of the page, with the picture's name, not the check's own sentence with a quoted path.
+  await expect(page.getByTestId('dataset-confirm-check-issues').locator('li').first())
+    .toHaveText(/^[^\\/']+\.\w+: This picture has no caption to write\.$/)
   await expect(page.locator('#btn-dataset-confirm-go')).toBeDisabled()
   await expect(page.locator('#dataset-confirm-skip-row'))
     .toHaveText('Skip the 1 image with problems and export the rest')

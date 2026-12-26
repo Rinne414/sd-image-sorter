@@ -2044,6 +2044,7 @@
 }
 #view-dataset .dataset-confirm-option[hidden],
 #view-dataset .dataset-confirm-package-note[hidden],
+#view-dataset #btn-dataset-confirm-clear-earlier[hidden],
 #view-dataset #btn-dataset-confirm-recheck[hidden] {
     display: none;
 }
@@ -2053,9 +2054,13 @@
     font-size: 12px;
 }
 /* The output folder already holds files: say what the same-name setting does */
-#view-dataset .dataset-confirm-folder-note {
+#view-dataset #dataset-confirm-folder-note {
     margin: 0 0 14px 0;
     font-size: 13px;
+}
+#view-dataset #btn-dataset-confirm-clear-earlier {
+    align-self: flex-start;
+    margin: -4px 0 14px 0;
 }
 #view-dataset #btn-dataset-confirm-recheck {
     justify-self: start;

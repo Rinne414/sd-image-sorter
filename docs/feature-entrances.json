@@ -1888,6 +1888,7 @@
       "zh": "导出数据集（输出文件夹、打开文件夹）",
       "classic": [
         "#btn-dataset-export",
+        "#btn-dataset-confirm-clear-earlier",
         "#btn-dataset-export-cancel",
         "#btn-dataset-browse-output",
         "#dataset-output-folder",

@@ -63,6 +63,7 @@ def test_output_folder_status_counts_what_the_folder_already_holds(
         "image_count": 0,
         "caption_count": 0,
         "has_export_manifest": False,
+        "earlier_export_files": 0,
         "other_kohya_folders": [],
     }
 
@@ -79,6 +80,7 @@ def test_output_folder_status_counts_what_the_folder_already_holds(
         "image_count": 3,
         "caption_count": 3,
         "has_export_manifest": True,
+        "earlier_export_files": 7,
         "other_kohya_folders": [],
     }
 

@@ -41,6 +41,7 @@ from services.dataset_review_service import (
     build_dataset_review_queue,
 )
 from services.bulk_job_service import (
+    JOB_KIND_DATASET_EXPORT,
     JOB_KIND_DATASET_READINESS,
     BulkJobHandle,
     get_bulk_job_service,
@@ -61,6 +62,7 @@ from services.dataset_export.trainer_contracts import (
 )
 from services.dataset_export.artifacts import _validate_export_request_read_only
 from services.dataset_export.annotations import AnnotationSelectionResolutionError
+from services.dataset_export.earlier_export import move_earlier_export_to_trash
 from services.dataset_export.output_folder import output_folder_status
 from services.dataset_export.planning import _requested_item_count
 from services.dataset_export.readiness import (
@@ -282,6 +284,39 @@ def post_dataset_output_folder_status(
             status_code=400,
             detail=f"Cannot read the output folder: {exc} / 无法读取输出文件夹：{exc}",
         ) from exc
+
+
+@router.post(
+    "/dataset/earlier-export/trash",
+    summary="Move the earlier export in a folder to the Recycle Bin",
+    responses={
+        200: {"description": "How many files went, and the file it stopped at if one could not go"},
+        400: {"description": "Not a usable folder path"},
+        409: {"description": "An export is running, or nothing here can safely go"},
+    },
+)
+def post_dataset_earlier_export_trash(
+    payload: DatasetOutputFolderStatusRequest,
+) -> Dict[str, Any]:
+    active = get_bulk_job_service().list_jobs(active_only=True)
+    if any(job.get("kind") == JOB_KIND_DATASET_EXPORT for job in active):
+        raise HTTPException(
+            status_code=409,
+            detail="An export is still running. Wait for its end. / 还在导出，先等它结束。",
+        )
+    try:
+        outcome = move_earlier_export_to_trash(payload.output_folder)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot read the output folder: {exc} / 无法读取输出文件夹：{exc}",
+        ) from exc
+    if not outcome["total"]:
+        raise HTTPException(
+            status_code=409,
+            detail="No earlier export here can be moved away. / 这里没有可以移走的旧导出。",
+        )
+    return outcome
 
 
 @router.post(

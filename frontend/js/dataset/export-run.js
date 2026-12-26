@@ -371,6 +371,13 @@
         return total > 0 ? `${running} ${Number(view.processed || 0)}/${total}` : running;
     }
 
+    /** In the words of the page when it has some for this problem, with the picture's name; the check's own text holds a quoted path. */
+    function confirmIssueText(dm, issue) {
+        const { message } = dm._readinessIssueText(issue);
+        const name = String(issue.source_path || '').split(/[\\/]/).pop();
+        return message === issue.message || !name ? message : dm._t('dataset.confirmIssueOf', '{name}: {message}', { name, message });
+    }
+
     function renderConfirmIssues(dm, list, report) {
         list.replaceChildren();
         if (!report) return;
@@ -380,7 +387,8 @@
         for (const issue of shown) {
             const item = document.createElement('li');
             item.className = `severity-${issue.severity}`;
-            item.textContent = issue.message;
+            item.textContent = confirmIssueText(dm, issue);
+            item.title = issue.source_path || '';
             list.appendChild(item);
         }
         if (report.total_issues > shown.length) {
@@ -593,6 +601,7 @@
         if (!note) return;
         note.hidden = true;
         note.textContent = '';
+        this._offerToClearEarlierExport?.(null, folder, outputMode);
         const requestSeq = Number(this._confirmFolderNoteSeq || 0) + 1;
         this._confirmFolderNoteSeq = requestSeq;
         if (outputMode === 'beside_image' || !folder) return;
@@ -645,6 +654,7 @@
             !text || /[。！？]$/.test(text) ? `${text}${part}` : `${text} ${part}`
         ), '');
         note.hidden = false;
+        this._offerToClearEarlierExport?.(status, folder, outputMode);
     };
 
     DM._hideConfirmModal = function () {

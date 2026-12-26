@@ -668,6 +668,7 @@
         '/static/js/dataset/readiness.js',
         '/static/js/dataset/tag-all.js',
         '/static/js/dataset/export-run.js',
+        '/static/js/dataset/earlier-export.js',
         '/static/js/dataset/tag-autocomplete.js',
         '/static/js/dataset/local-import.js',
         '/static/js/dataset/folder-import-ui.js',

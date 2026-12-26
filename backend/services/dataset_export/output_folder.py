@@ -14,6 +14,7 @@ from typing import Dict, List, Union
 
 from config import ALLOWED_IMAGE_EXTENSIONS
 from services.dataset_export._constants import EXPORT_MANIFEST_FILENAME
+from services.dataset_export.earlier_export import earlier_export_files
 from utils.path_validation import normalize_user_path
 
 CAPTION_EXTENSIONS = frozenset({".txt", ".caption"})
@@ -35,6 +36,7 @@ def output_folder_status(output_folder: str) -> Dict[str, Union[bool, int, List[
         "image_count": 0,
         "caption_count": 0,
         "has_export_manifest": False,
+        "earlier_export_files": 0,
         "other_kohya_folders": _other_kohya_exports(folder),
     }
     if not folder.is_dir():
@@ -52,6 +54,8 @@ def output_folder_status(output_folder: str) -> Dict[str, Union[bool, int, List[
                 status["caption_count"] += 1
             elif entry.name == EXPORT_MANIFEST_FILENAME:
                 status["has_export_manifest"] = True
+    if status["has_export_manifest"]:
+        status["earlier_export_files"] = len(earlier_export_files(folder))
     return status
 
 

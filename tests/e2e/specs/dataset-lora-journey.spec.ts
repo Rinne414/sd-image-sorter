@@ -378,6 +378,37 @@ test('the confirm says the folder already holds a dataset and what "add a number
   await expect(page.locator('#dataset-confirm-summary')).not.toContainText('subject_001')
 })
 
+test('the earlier export can go to the Recycle Bin from the question, and the pictures are checked again', async ({ page }) => {
+  await stubExportSide(page, {
+    exists: true, file_count: 51, image_count: 25, caption_count: 25, has_export_manifest: true, earlier_export_files: 51,
+  })
+  let checks = 0
+  page.on('request', (request) => { if (request.url().endsWith('/api/dataset/readiness/start')) checks += 1 })
+  let asked: unknown = null
+  await page.route('**/api/dataset/earlier-export/trash', async (route) => {
+    asked = route.request().postDataJSON()
+    // From here on the folder is empty.
+    await page.route('**/api/dataset/output-folder-status', (next) => next.fulfill({
+      json: { exists: true, file_count: 0, image_count: 0, caption_count: 0, has_export_manifest: false, earlier_export_files: 0 },
+    }))
+    await route.fulfill({ json: { moved: 51, total: 51, stopped_at: null } })
+  })
+  await openDatasetMaker(page, [971])
+  await openConfirm(page)
+
+  const clear = page.locator('#btn-dataset-confirm-clear-earlier')
+  await expect(clear).toBeVisible()
+  await expect(clear).toContainText('51')
+  await expect.poll(() => checks).toBe(1)
+  await clear.click()
+
+  await expect(clear).toBeHidden()
+  await expect(page.locator('#dataset-confirm-folder-note')).toBeHidden()
+  await expect(page.locator('#dataset-confirm-modal')).toBeVisible()
+  await expect.poll(() => checks).toBe(2)
+  expect(asked).toEqual({ output_folder: 'C:/training/out1/10_dataset' })
+})
+
 test('the confirm says same-name files are replaced when the setting is Replace', async ({ page }) => {
   await stubExportSide(page, {
     exists: true, file_count: 4, image_count: 2, caption_count: 2, has_export_manifest: false,

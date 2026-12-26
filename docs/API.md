@@ -3546,7 +3546,13 @@ Returns `{total, returned, items_truncated, content_mode, output_mode, sidecar_e
 
 #### POST /api/dataset/output-folder-status
 
-Count what an export folder already holds, so the Dataset Maker confirm can warn before a second export mixes two datasets in one folder. Body: `{output_folder}`. Read-only and not recursive. Returns `{exists, file_count, image_count, caption_count, has_export_manifest, other_kohya_folders}`; a folder that does not exist yet returns `exists: false` and zeros. When the folder is a kohya concept folder (`<repeats>_<name>`), `other_kohya_folders` lists the other `<repeats>_<name>` folders beside it that hold an export manifest (at most 10): kohya trains all of them, so an earlier export with other repeats or another trigger would train the same pictures twice. Returns `400` for a path that cannot be read as a folder.
+Count what an export folder already holds, so the Dataset Maker confirm can warn before a second export mixes two datasets in one folder. Body: `{output_folder}`. Read-only and not recursive. Returns `{exists, file_count, image_count, caption_count, has_export_manifest, earlier_export_files, other_kohya_folders}`; a folder that does not exist yet returns `exists: false` and zeros. `earlier_export_files` is how many files `POST /api/dataset/earlier-export/trash` would move away (0 when it would refuse). When the folder is a kohya concept folder (`<repeats>_<name>`), `other_kohya_folders` lists the other `<repeats>_<name>` folders beside it that hold an export manifest (at most 10): kohya trains all of them, so an earlier export with other repeats or another trigger would train the same pictures twice. Returns `400` for a path that cannot be read as a folder.
+
+---
+
+#### POST /api/dataset/earlier-export/trash
+
+Move the export that already lies in a folder to the Recycle Bin, so the next export into it does not leave two sets there. Body: `{output_folder}`. Only files that export wrote itself go: the pictures and captions named in its `export_manifest.json`, the `_nl` sentences beside them, and the list itself, looked up by name directly inside the folder. Files of the user's own stay. Returns `{moved, total, stopped_at}`; `stopped_at` is the name of the first file that could not go (nothing is ever deleted instead), and another call moves the rest. Returns `409` while an export runs and when nothing can safely go: the earlier export moved the pictures there instead of copying them, one of its pictures belongs to a library, it is a trainer package, or its list was cut.
 
 ---
 
