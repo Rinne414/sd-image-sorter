@@ -38,6 +38,20 @@ def test_a_word_is_matched_as_a_whole_name_never_as_a_part(names, monkeypatch):
     }
 
 
+def test_a_colour_or_a_part_of_the_body_is_no_tag(names, monkeypatch):
+    rows = [("蓝色,蓝", "blue_male_underwear", 792, 0), ("手,手部特写", "hand_focus", 9000, 0)]
+    monkeypatch.setattr(tag_suggest_service, "_ZH_BLOBS", rows)
+    monkeypatch.setattr(tag_word_lookup, "_library_counts", lambda tags: dict.fromkeys(tags, 3))
+
+    found = tag_word_lookup.lookup(["蓝色", "蓝", "手", "手部特写"])
+
+    assert found == {"手部特写": {"tag": "hand_focus", "pictures": 3}}
+
+
+def test_an_undergarment_is_not_called_by_its_colour_alone():
+    assert everyday_names.rows()["blue_male_underwear"].cjk[0] == "蓝色男式内裤"
+
+
 def test_the_tag_the_library_has_wins_over_the_more_common_one(names, monkeypatch):
     monkeypatch.setattr(
         tag_word_lookup, "_library_counts", lambda tags: {"animal_ears": 12}

@@ -12,6 +12,10 @@ only also uses it (裙子 is skirt before dress), and then the one with more
 pictures. When the library has none of them the surest one is returned with
 ``pictures`` 0, so the caller can still search the prompt text for its English
 words.
+
+A colour or a part of the body is no name of a tag: 蓝色 stands in the table beside
+``blue_male_underwear`` and 红 beside somebody of Arknights. The closest search reads
+such a word as every blue or red thing the library has.
 """
 
 from __future__ import annotations
@@ -60,7 +64,7 @@ def lookup(words: Iterable[str]) -> Dict[str, Dict[str, Any]]:
     for word in list(dict.fromkeys(str(w).strip() for w in words if str(w).strip()))[
         :MAX_WORDS
     ]:
-        meant = word_meanings.exact(word)
+        meant = {} if word_meanings.in_english(word) else word_meanings.exact(word)
         if not meant:
             continue
         counts = _library_counts(meant)
