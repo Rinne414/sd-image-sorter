@@ -67,6 +67,17 @@ def test_a_run_cut_short_says_how_many_files_it_never_finished(journals, tmp_pat
     assert run["files"] == 2 and run["interrupted"] == 1
 
 
+def test_a_run_taken_back_in_part_says_how_many_files_are_back(journals, tmp_path):
+    token = _run(tmp_path, "move", "D:/sorted", 3, age=5)
+    assert move_runs.list_runs()["runs"][0]["back"] == 0
+
+    move_journal.note_back(token, 2)
+    move_journal.note_back(token, 1)
+
+    (run,) = move_runs.list_runs()["runs"]
+    assert (run["back"], run["undone"]) == (2, False)
+
+
 def test_paging_and_no_runs_at_all(journals, tmp_path):
     assert move_runs.list_runs() == {"runs": [], "total": 0}
     tokens = [_run(tmp_path, "move", "D:/x", 1, age=100 - n) for n in range(5)]

@@ -14862,6 +14862,12 @@ p.modal-change-seed {
     white-space: nowrap;
 }
 
+/* Under what was moved: a part of it is back. */
+.recent-moves-back {
+    grid-column: 1 / -1;
+    color: var(--muted);
+}
+
 .recent-moves-state {
     flex: none;
     color: var(--muted);

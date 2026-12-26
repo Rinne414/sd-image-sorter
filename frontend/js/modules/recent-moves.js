@@ -96,6 +96,11 @@
             el('span', 'recent-moves-when', when(run.started_at)),
         );
         text.querySelector('.recent-moves-where').title = goal(run).tip;
+        if (run.back && !run.undone) {
+            text.append(el('span', 'recent-moves-back', copy
+                ? tr('recentMoves.partlyRemoved', 'Copies already removed: {n}', { n: run.back })
+                : tr('recentMoves.partlyBack', 'Already back where they were: {n}', { n: run.back })));
+        }
         item.appendChild(text);
         if (run.undone) {
             item.appendChild(el('span', 'recent-moves-state', tr('recentMoves.undone', 'Undone')));

@@ -236,6 +236,7 @@ class BatchMoveUndoMixin:
             # Never leave the slot "running": say it stopped, with what was restored so far.
             logger.exception("Undo of sort run %s failed", token)
             progress = self.get_batch_move_progress()
+            move_journal.note_back(token, int(progress.get("moved", 0)))
             self._finish_undo(
                 run_id,
                 "error",
@@ -259,6 +260,7 @@ class BatchMoveUndoMixin:
         in_sets = make_set_service.picked_ids() if copy else set()
         for done, entry in enumerate(files, start=1):
             if cancel_event.is_set():
+                move_journal.note_back(token, restored)
                 self._finish_undo(
                     run_id, "cancelled", done - 1, total, restored, errors
                 )
@@ -292,6 +294,8 @@ class BatchMoveUndoMixin:
         # the rest (a file in use, a taken name), the undo can run again.
         if not errors:
             move_journal.mark_undone(token)
+        else:
+            move_journal.note_back(token, restored)
         self._finish_undo(run_id, "done", total, total, restored, errors)
 
     def _finish_undo(

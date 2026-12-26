@@ -46,6 +46,10 @@ def _undone_marker(token: str) -> Path:
     return _path(token).with_suffix(".undone")
 
 
+def _back_note(token: str) -> Path:
+    return _path(token).with_suffix(".back")
+
+
 #: Runs kept for undo; older journals are removed when a new run starts.
 KEEP_RUNS = 100
 
@@ -54,7 +58,7 @@ def prune(folder: Path, keep: int = KEEP_RUNS) -> None:
     """Remove all but the newest `keep` run journals (and their undone markers)."""
     runs = sorted(folder.glob("*.jsonl"), key=lambda p: p.stat().st_mtime, reverse=True)
     for old in runs[keep:]:
-        for leftover in (old, old.with_suffix(".undone")):
+        for leftover in (old, old.with_suffix(".undone"), old.with_suffix(".back")):
             try:
                 leftover.unlink()
             except FileNotFoundError:
@@ -239,3 +243,17 @@ def is_undone(token: str) -> bool:
 
 def mark_undone(token: str) -> None:
     _undone_marker(token).write_text(str(time.time()), encoding="utf-8")
+
+
+def back_count(token: str) -> int:
+    """How many files of the run an undo that did not finish has put back."""
+    try:
+        return int(_back_note(token).read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        return 0
+
+
+def note_back(token: str, count: int) -> None:
+    """Remember it; an undo that was stopped earlier than the last one takes nothing away."""
+    if count > back_count(token):
+        _back_note(token).write_text(str(count), encoding="utf-8")

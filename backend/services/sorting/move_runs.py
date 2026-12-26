@@ -53,6 +53,8 @@ def _describe(path: Path) -> Dict[str, Any]:
         # Begun but never finished (a crash in between): undo settles these by looking at the disk.
         "interrupted": len(started_ids - done_ids),
         "undone": move_journal.is_undone(token),
+        # Put back by an undo that left the rest where it is.
+        "back": move_journal.back_count(token),
     }
 
 

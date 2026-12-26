@@ -5984,6 +5984,8 @@ window.I18nLang_zhCN = {
     'recentMoves.copied': '复制了 {n} 个文件',
     'recentMoves.folderJoin': '、',
     'recentMoves.undone': '已撤销',
+    'recentMoves.partlyBack': '其中 {n} 个已经放回原处',
+    'recentMoves.partlyRemoved': '其中 {n} 个副本已经删掉',
     'recentMoves.undoing': '撤销中 {done} / {total}',
     'recentMoves.none': '还没有用这个程序移动或复制过图片。',
     'recentMoves.catalogDesc': '最近的移动和复制，每一次都可以撤销：提示消失之后也能把那一次的文件放回去',

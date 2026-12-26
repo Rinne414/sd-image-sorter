@@ -5987,6 +5987,8 @@ window.I18nLang_en = {
     'recentMoves.copied': 'Copied {n} files',
     'recentMoves.folderJoin': ', ',
     'recentMoves.undone': 'Undone',
+    'recentMoves.partlyBack': 'Already back where they were: {n}',
+    'recentMoves.partlyRemoved': 'Copies already removed: {n}',
     'recentMoves.undoing': 'Undoing {done} of {total}',
     'recentMoves.none': 'No picture has been moved or copied with this program yet.',
     'recentMoves.catalogDesc': 'The last moves and copies, each with Undo: put the files of a run back after its message is gone',
