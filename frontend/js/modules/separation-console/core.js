@@ -209,11 +209,7 @@
 
         _blacklistEntries() {
             const box = document.getElementById('dataset-blacklist');
-            if (!box) return [];
-            return String(box.value || '')
-                .split(/\r?\n|,/)
-                .map(s => s.trim())
-                .filter(Boolean);
+            return splitTypedList(box?.value);
         },
 
         _writeBlacklist(entries) {

@@ -14,7 +14,8 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "frontend" / "js"
 WHOLE_TEXTS = {
     "prompt-lab/build.js": ["promptArea.value || '')"],
     "dataset/tags.js": ["ta.value.split(',')"],
-    "shell/prompt-helper.js": ["at('pl-build-prompt').value.split(',')"],
+    "shell/prompt-helper.js": ["'pl-build-prompt').value.split(',')"],
+    "modules/separation-console/render.js": ["tagCount = text.split(',')"],
 }
 OWN_SPLIT = re.compile(
     r"""[^\s(=]*(?:[vV]alue|Text|Raw|raw|customInput)\b(?: \|\| ''\))?\s*\.split\((?:'[,]'|"[,]"|/\[(?:\\n,|,\\n)\]\+?/)\)"""
@@ -22,6 +23,11 @@ OWN_SPLIT = re.compile(
 TYPED = re.compile(
     r"\.value\b|blacklist|customInput|appendText|commonText|commonTags", re.IGNORECASE
 )
+# The same with the field read a line earlier, or parted at line breaks and the plain comma.
+FIELD_SPLIT = re.compile(
+    r"""[^\s(=]*\.value\b[^;{}\n]{0,60}(?:;\s*(?:return|const \w+ =)\s+\w+)?\s*\.split\((?:'[,]'|"[,]"|/[^/\n]*,[^/\n]*/)\)"""
+)
+OTHER_COMMAS = re.compile(r"\\u3001|\u3001")
 
 
 def _splits():
@@ -31,6 +37,9 @@ def _splits():
             continue
         for found in OWN_SPLIT.finditer(path.read_text(encoding="utf-8")):
             if TYPED.search(found.group(0)):
+                yield name, found.group(0)
+        for found in FIELD_SPLIT.finditer(path.read_text(encoding="utf-8")):
+            if not OTHER_COMMAS.search(found.group(0)):
                 yield name, found.group(0)
 
 

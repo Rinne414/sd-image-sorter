@@ -17,6 +17,7 @@
         let cachedVocab = null;
         let fetchTimer = null;
         let activeIdx = -1;
+        let asked = 0;
 
         async function getVocab() {
             if (cachedVocab) return cachedVocab;
@@ -51,6 +52,15 @@
                     'looking_at_viewer', 'smile', 'simple_background', 'highres'];
             }
             return cachedVocab;
+        }
+
+        /** Nothing is offered any more: not to Enter, nor by an answer that is still on its way. */
+        function closeList() {
+            clearTimeout(fetchTimer);
+            asked += 1;
+            activeIdx = -1;
+            dropdown.innerHTML = '';
+            dropdown.hidden = true;
         }
 
         function showSuggestions(matches) {
@@ -101,13 +111,14 @@
             DM._renderTagPills();
             DM._saveSession?.();
             input.value = '';
-            dropdown.hidden = true;
+            closeList();
         }
 
         input.addEventListener('input', () => {
             const q = typed().now.toLowerCase();
-            if (q.length < 1) { dropdown.hidden = true; return; }
+            if (q.length < 1) { closeList(); return; }
             if (fetchTimer) clearTimeout(fetchTimer);
+            const mine = ++asked;
             fetchTimer = setTimeout(async () => {
                 // v3.5.0: library + danbooru vocabulary first; the dataset
                 // vocab keeps covering tags that only exist in local (not yet
@@ -129,7 +140,7 @@
                         }
                     }
                 }
-                showSuggestions(matches);
+                if (mine === asked) showSuggestions(matches);
             }, 150);
         });
 
@@ -153,12 +164,12 @@
                     else input.value = '';
                 }
             } else if (e.key === 'Escape') {
-                dropdown.hidden = true;
+                closeList();
             }
         });
 
         input.addEventListener('blur', () => {
-            setTimeout(() => { dropdown.hidden = true; }, 150);
+            setTimeout(closeList, 150);
         });
 
         // Invalidate the vocab cache when the image set changes. The

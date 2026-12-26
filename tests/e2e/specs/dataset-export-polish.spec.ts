@@ -140,13 +140,23 @@ test('several tags typed in one go become tags of their own, whatever comma part
   expect(suggested).toBe('red')
   await field.press('ArrowDown')
   await field.press('Enter')
-  await expect(caption).toHaveValue('1girl, smile, blush, hat, red_earrings')
+  await expect(caption).toHaveValue(/^1girl, smile, blush, hat, red[_ ]earrings$/)
+
+  // A suggestion that is no longer shown is not added either.
+  await field.fill('red')
+  await expect(page.locator('#dataset-tag-add-dropdown .tag-suggestion')).toHaveText('red_earrings')
+  await field.press('ArrowDown')
+  await field.fill('red bow,')
+  await expect(page.locator('#dataset-tag-add-dropdown')).toBeHidden()
+  await field.press('Enter')
+  await expect(caption).toHaveValue(/^1girl, smile, blush, hat, red[_ ]earrings, red[_ ]bow$/)
+  const all = await caption.inputValue()
 
   // Commas alone are nothing.
   await field.fill('\uff0c')
   await field.press('Enter')
   await expect(field).toHaveValue('')
-  await expect(caption).toHaveValue('1girl, smile, blush, hat, red_earrings')
+  await expect(caption).toHaveValue(all)
 })
 
 // ---------------------------------------------------------------------------

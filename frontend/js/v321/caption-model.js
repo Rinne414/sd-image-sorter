@@ -283,8 +283,7 @@ Object.assign(window.V321Integration, {
     },
 
     _getBlacklistTokens() {
-        const raw = document.getElementById('batch-export-blacklist')?.value || '';
-        return raw.split(',').map((part) => part.trim()).filter(Boolean);
+        return splitTypedList(document.getElementById('batch-export-blacklist')?.value);
     },
 
     _getLoraBoilerplateTokens() {
