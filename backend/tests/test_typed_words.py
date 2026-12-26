@@ -392,6 +392,18 @@ def test_two_colours_in_a_row_are_two_words(query, words):
         ("穿红高跟鞋的女孩", ["红鞋子", "高跟鞋", "女孩"]),
         ("红色或黑色双马尾", ["红色头发", "黑色头发", "双马尾"]),
         ("red twintails", ["red hair", "twintails"]),
+        ("red or black twintails", ["red hair", "black hair", "twintails"]),
+        ("red and black twintails", ["red hair", "black hair", "twintails"]),
+        ("黑长发", ["黑头发", "长发"]),
+        ("留黑长发的女孩", ["黑头发", "长发", "女孩"]),
+        ("赤のツインテール", ["赤头发", "ツインテール"]),
+        # Several colours of one thing.
+        ("红黑头发", ["红头发", "黑头发"]),
+        ("红和黑头发", ["红头发", "黑头发"]),
+        ("红色和黑色头发", ["红色头发", "黑色头发"]),
+        ("红、黑或红色头发", ["红头发", "黑头发", "红色头发"]),
+        # Nothing of the kind is red: only the wall is said, wanted or not.
+        ("红墙", ["墙"]),
         # Two things: the comma parts them, and so does an "and".
         ("红色，双马尾", ["红色", "双马尾"]),
         ("红色和双马尾", ["红色", "双马尾"]),
@@ -402,10 +414,12 @@ def test_a_colour_in_front_of_a_hairstyle_is_the_colour_of_the_hair(
     query, looked_for, monkeypatch
 ):
     everyday = {
-        "twintails": EverydayNames("双马尾", (), (), ()),
+        "twintails": EverydayNames("双马尾", (), ("ツインテール",), ()),
         "high_heels": EverydayNames("高跟鞋", (), (), ()),
         "red_hair": EverydayNames("红发", ("红色头发",), (), ()),
         "black_hair": EverydayNames("黑发", ("黑色头发",), (), ()),
+        "long_hair": EverydayNames("长发", (), (), ()),
+        "wall": EverydayNames("墙", (), (), ()),
         "1girl": EverydayNames("女孩", (), (), ()),
     }
     tags = (*everyday, "red_footwear")
@@ -416,6 +430,48 @@ def test_a_colour_in_front_of_a_hairstyle_is_the_colour_of_the_hair(
     words = typed_words.split(query, is_phrase, lambda tag: True)
 
     assert [word.compared for word in words] == looked_for
+
+
+def test_the_colour_of_a_wall_that_must_not_be_there_leaves_the_wall_unwanted(
+    monkeypatch,
+):
+    everyday = {"wall": EverydayNames("墙", (), (), ())}
+    monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
+
+    assert [
+        (w.typed, w.without) for w in typed_words.split("不要红墙", is_phrase, is_here)
+    ] == [("墙", True)]
+
+
+@pytest.mark.parametrize(
+    ("query", "words"),
+    [
+        ("ピンクの服の女の子", ["ピンクの服", "女の子"]),
+        ("ピンクのハイヒール", ["ピンク", "ハイヒール"]),
+        # 赤い服の女 is what a character is called, 服を着る to get dressed.
+        ("赤い服の女の子", ["赤い服", "女の子"]),
+        ("赤い服の女", ["赤い服の女"]),
+        ("赤の服を着た女の子", ["赤の服", "女の子"]),
+    ],
+)
+def test_a_colour_and_a_thing_in_japanese(query, words, monkeypatch):
+    everyday = {
+        "1girl": EverydayNames("女孩", (), ("女の子",), ()),
+        "clothes": EverydayNames("衣服", (), ("服",), ()),
+        "high_heels": EverydayNames("高跟鞋", (), ("ハイヒール",), ()),
+        "dressing": EverydayNames("穿衣服", (), ("服を着る",), ()),
+    }
+    table = [
+        *((",".join(names.cjk), tag, 9, 0) for tag, names in everyday.items()),
+        ("赤い服の女", "lady_in_red_(ib)", 9, 4),
+        ("ピンクの", "pink-framed_eyewear", 9, 0),
+    ]
+    vocabulary = [(tag, 900, 0, "") for tag in ("red_dress", "pink_dress")]
+    monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
+    monkeypatch.setattr(tag_suggest_service, "_ZH_BLOBS", table)
+    monkeypatch.setattr(tag_suggest_service, "_VOCAB", vocabulary)
+
+    assert read(query) == words
 
 
 def test_a_pasted_prompt_is_read_without_weights_and_loras():

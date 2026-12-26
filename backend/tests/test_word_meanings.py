@@ -141,8 +141,15 @@ def worn_lists(small_lists, monkeypatch):
         "high_heels": EverydayNames("高跟鞋", (), (), ()),
         "wedding_dress": EverydayNames("婚纱", (), (), ()),
         "necklace": EverydayNames("项链", (), (), ()),
+        "robot": EverydayNames("机器人", (), (), ("android",)),
+        "mechanical_hands": EverydayNames("机械手", ("机器人",), (), ("robot",)),
+        "body_hair": EverydayNames("体毛", (), (), ()),
+        "hair_between_eyes": EverydayNames("眼间头发", (), (), ()),
     }
-    tags = "red_dress red_jacket red_eyes red_hair red_footwear black_dress black_shirt"
+    tags = (
+        "red_dress red_jacket red_eyes red_hair red_footwear red_hands "
+        "black_dress black_shirt"
+    )
     vocabulary = [(tag, 900, 0, "") for tag in (*everyday, *tags.split())]
     monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
     monkeypatch.setattr(tag_suggest_service, "_VOCAB", vocabulary)
@@ -180,6 +187,12 @@ def test_clothes_in_a_colour_are_every_piece_of_them_in_it(worn_lists):
         ("红色", "项链", ""),
         ("绿色", "双马尾", ""),
         ("green", "twintails", ""),
+        # Only what the thing is, not what else goes by its name, and hair of the head only.
+        ("红色", "机器人", ""),
+        ("red", "robot", ""),
+        ("红色", "体毛", ""),
+        ("red", "body hair", ""),
+        ("红色", "眼间头发", ""),
     ],
 )
 def test_the_colour_of_a_thing_without_coloured_tags_is_that_of_its_kind(

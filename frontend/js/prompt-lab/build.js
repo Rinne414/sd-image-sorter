@@ -18,7 +18,7 @@ Object.assign(window.PromptLab, {
         const el = document.getElementById('pl-build-source');
         if (el) {
             const previousValue = el.value;
-            el.innerHTML = `<option value="">${this._t('promptlab.selectTemplate', 'Select an image as template...')}</option>` + options;
+            el.innerHTML = `<option value="" data-i18n="promptlab.selectTemplate">${this._t('promptlab.selectTemplate', 'Select an image as template...')}</option>` + options;
             // innerHTML resets the selection; keep the current template alive
             // across the async catalog rebuild (including out-of-catalog
             // handoff options inserted by ensureBuildSourceOption).

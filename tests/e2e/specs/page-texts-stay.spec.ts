@@ -87,6 +87,21 @@ test('what the page says about scores and about a finished run stays, in both la
   await expect(artists).toContainText('识别跑完了，但没有任何结果达到高置信度。')
 })
 
+test('the orders of the Gallery keep their names when the language changes and comes back', async ({ page }) => {
+  await open(page)
+  const order = page.locator('#gallery-sort')
+  const names = () => order.locator('option').evaluateAll((all) => all.map((each) => each.textContent!.replace(/ \(.*/, '')))
+  await expect(order.locator('option[value="newest"]')).toHaveText('Date')
+  const before = await names()
+  await setLanguage(page, 'zh-CN')
+  await expect(order.locator('option[value="newest"]')).toHaveText('日期')
+  await changeSomething(page)
+  await expect(order.locator('option[value="tag_count"]')).toHaveText('标签数')
+  await setLanguage(page, 'en')
+  await expect(order.locator('option[value="newest"]')).toHaveText('Date')
+  expect(await names()).toEqual(before)
+})
+
 const openDetection = (page: Page) => page.evaluate(() => {
   const w = window as any
   w.App.switchView('censor')

@@ -914,6 +914,11 @@
         // The default library's name and the chip titles are written by script,
         // so the i18n pass over the markup never reaches them.
         document.addEventListener('languageChanged', () => refreshEntryHome());
+        // Pictures were taken out or put back: the number beside the name follows.
+        window.addEventListener('library-stats-loaded', () => {
+            const known = _cache?.libraries?.find((lib) => lib.id === _currentId);
+            if (known && Number(known.image_count) !== window.App.AppState.analytics.totalImages) refreshFromServer();
+        });
         // The gallery sidebar's and Settings' entrances run the library menu's clear (rule 11).
         for (const id of ['btn-sidebar-clear-library', 'btn-settings-clear-library']) {
             document.getElementById(id)?.addEventListener('click', () => {

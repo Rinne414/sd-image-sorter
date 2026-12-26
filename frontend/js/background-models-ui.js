@@ -79,7 +79,7 @@
         }
         const last = data.last_release;
         if (!last) return '';
-        return t('settings.backgroundLastRelease', 'Memory freed at {time}: {list}', {
+        return t('settings.backgroundLastRelease', 'Unloaded at {time} to free memory: {list}', {
             time: clockTime(last.at),
             list: listed(last.keys.map(modelName)),
         });

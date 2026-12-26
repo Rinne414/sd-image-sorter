@@ -533,7 +533,7 @@
     function formatIncompleteScanToast(summary) {
         return t(
             'dup.scanDoneIncomplete',
-            'Duplicate scan finished, but only {embedded}/{total} images are indexed, so 0 groups does not mean the whole library is clean. Build the index in Similar first.',
+            'Duplicate scan finished, but only {embedded}/{total} images are indexed, so there may be more duplicates. Build the index in Similar first.',
             summaryParams(summary),
         );
     }
@@ -545,7 +545,7 @@
         if (scanCoverageIncomplete(s)) {
             text.textContent = t(
                 'dup.summaryIncomplete',
-                '{groups} groups from the {embedded}/{total} indexed images ({coverage}%). {pending} images are not indexed yet, so 0 groups does not mean the whole library is clean.',
+                '{groups} groups from the {embedded}/{total} indexed images ({coverage}%). {pending} images are not indexed yet, so there may be more duplicates.',
                 summaryParams(s),
             );
             return;

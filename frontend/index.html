@@ -1831,8 +1831,8 @@
                         <div class="obfuscate-controls-bar">
                             <div class="obfuscate-mode-group">
                                 <select id="obfuscate-compat-mode" class="input-field obfuscate-mode-select" title="Compatibility mode" data-i18n-title="tip.compatibilityMode">
-                                    <option value="big_tomato" data-i18n="tools.compatBigTomato">Standard (password + image info)</option>
-                                    <option value="small_tomato" data-i18n="tools.compatSmallTomato">Simple (no password)</option>
+                                    <option value="big_tomato" data-i18n="tools.compatBigTomato">Big Tomato (can have a password)</option>
+                                    <option value="small_tomato" data-i18n="tools.compatSmallTomato">Small Tomato (no password)</option>
                                     <option value="chat_disguise" data-i18n="disguise.modeOption">Chat disguise</option>
                                 </select>
                                 <input type="password" id="obfuscate-password" class="input-field obfuscate-password-input" placeholder="Password, 4 digits (optional)" data-i18n-placeholder="tools.password">
@@ -1905,7 +1905,7 @@
                             </label>
                             <label class="obfuscate-checkbox-row" id="obfuscate-legacy-row">
                                 <input type="checkbox" id="obfuscate-use-legacy-pnginfo">
-                                <span data-i18n="tools.legacyPngInfo">Use old PNG Info algorithm (legacy compat)</span>
+                                <span data-i18n="tools.legacyPngInfo">Read and write the picture info the way old Big Tomato versions did (when it cannot be restored otherwise)</span>
                             </label>
                             <div class="disguise-advanced" id="disguise-advanced" hidden>
                                 <label class="obfuscate-checkbox-row">

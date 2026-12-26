@@ -164,26 +164,6 @@
             this._setCountButton('#generator-tabs .gen-tab[data-gen="unknown"]', 'generator.unknown');
             this._setCountButton('#generator-tabs .gen-tab[data-gen="others"]', 'generator.others');
 
-            this._setOptionText('#gallery-sort', {
-                newest: 'sort.newest',
-                oldest: 'sort.oldest',
-                name_asc: 'sort.nameAsc',
-                name_desc: 'sort.nameDesc',
-                generator: 'sort.generator',
-                prompt_length: 'sort.promptLength',
-                tag_count: 'sort.tagCount',
-                rating: 'sort.rating',
-                character_count: 'sort.characterCount',
-                file_size: 'sort.fileSize',
-                file_size_asc: 'sort.fileSizeAsc',
-                aesthetic: 'sort.aesthetic',
-                brightness: 'sort.brightness',
-                saturation: 'sort.saturation',
-                brightness_skew: 'sort.brightnessSkew',
-                random: 'sort.random',
-                set_order: 'sort.setOrder'
-            });
-
             // v3.2.2: ``_applyGalleryEmptyStateVariant`` (in app.js) flips the
             // empty state between two variants — the original "no images
             // yet" onboarding card, and a new "no images match your

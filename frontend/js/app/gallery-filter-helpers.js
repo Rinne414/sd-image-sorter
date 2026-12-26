@@ -379,33 +379,6 @@ function updateSortReverseButton() {
     window.GalleryReshuffle?.sync();
 }
 
-function syncGallerySortLabels() {
-    const dropdown = $('#gallery-sort');
-    if (!dropdown) return;
-
-    const mappings = {
-        newest: ['sort.newest', 'Newest'],
-        name_asc: ['sort.nameAsc', 'Name (A-Z)'],
-        generator: ['sort.generator', 'Generator'],
-        prompt_length: ['sort.promptLength', 'Prompt Length'],
-        tag_count: ['sort.tagCount', 'Most Tags'],
-        rating: ['sort.rating', 'Rating (NSFW first)'],
-        character_count: ['sort.characterCount', 'Characters'],
-        file_size: ['sort.fileSize', 'Largest File'],
-        aesthetic: ['sort.aesthetic', 'Aesthetic Score'],
-        brightness: ['sort.brightness', 'Brightest'],
-        saturation: ['sort.saturation', 'Most Saturated'],
-        brightness_skew: ['sort.brightnessSkew', 'Brightness Spread'],
-        random: ['sort.random', 'Random'],
-        set_order: ['sort.setOrder', 'Closest first'],
-    };
-
-    Object.entries(mappings).forEach(([value, [key, fallback]]) => {
-        const option = dropdown.querySelector(`option[value="${value}"]`);
-        if (option) option.textContent = appT(key, fallback);
-    });
-}
-
 function supportsCursorPagination(sortBy = AppState.filters.sortBy) {
     return sortBy === 'newest' || sortBy === 'oldest';
 }

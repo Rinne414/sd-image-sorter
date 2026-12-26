@@ -51,6 +51,8 @@ from services.typed_word_lists import (
     JOINERS,
     KIND_NAMES,
     KIND_OF,
+    KINDS_IN_COLOUR,
+    NOT_OF_THE_KIND,
     PART_WORDS,
     PIECES,
 )
@@ -113,6 +115,8 @@ _KATAKANA_WORD = re.compile("[\u30a1-\u30fa\u30fc]{3,}")
 _SHORT_HIRAGANA = re.compile("[\u3041-\u3096\u30fc]{1,3}")
 _LONG_HIRAGANA = re.compile("[\u3041-\u3096\u30fc]{4,}")
 _PARTICLES = "のとやがをはにでも"
+# One word: 赤い服の女の子 is a girl, though 赤い服の女 is what a character is called.
+_BOY_OR_GIRL = re.compile("(?<![少美彼])[女男]の[子人]")
 _AND = "とや"
 # One name can belong to several rows; a single row is kept as a bare number.
 _Rows = Union[int, Tuple[int, ...]]
@@ -306,8 +310,8 @@ class _Index:
         return (words[-1] or 0) > 1
 
     def torn_places(self, typed: str) -> Set[int]:
-        """Where no name begins or ends, inside a katakana word that is not made of names
-        alone: ミク is no part of ミクロ, but one of ミクコスプレ."""
+        """Where no name begins or ends: inside 女の子, and inside a katakana word that is not
+        made of names alone (ミク is no part of ミクロ, but one of ミクコスプレ)."""
         torn: Set[int] = set()
         for found in _KATAKANA_WORD.finditer(typed):
             word, size = found.group(), len(found.group())
@@ -322,6 +326,8 @@ class _Index:
                     back.update(at for at in starts if word[at:end] in self.rows)
             whole = ahead & back
             torn.update(found.start() + p for p in range(1, size) if p not in whole)
+        for found in _BOY_OR_GIRL.finditer(typed):
+            torn.update((found.start() + 1, found.start() + 2))
         return torn
 
     def worth(
@@ -347,6 +353,8 @@ class _Index:
         if self._is_in_the_table(name):
             is_torn = bool(before) and name[0] in _NEVER_FIRST
             is_torn = is_torn or (bool(behind) and size == 2 and name[1] in _NEVER_LAST)
+            # ピンクのハイヒール speaks of high heels, not of the glasses called ピンクの.
+            is_torn = is_torn or (name[-1] == "の" and name[:-1] in COLOUR_WORDS)
             if is_torn or self.is_only_a_sentence(name, is_here):
                 return 0
             return size * size * _ONLY_IN_THE_TABLE
@@ -387,6 +395,8 @@ class _Index:
         for name, rows in list(self.rows.items()):
             if name in self.proper or name in self.alone:
                 continue
+            if name.endswith("を着る"):
+                continue  # to get dressed: 服を着た少女 has done it and wears them
             numbers = rows if isinstance(rows, tuple) else (rows,)
             if all(self.blobs[n][3] in _SERIES_AND_CHARACTERS for n in numbers):
                 continue  # れる is somebody: 描かれてない does not speak of them
@@ -635,8 +645,13 @@ def is_several_pieces(word: str) -> bool:
     白衣 is a lab coat, which has one."""
     index = _index()
     name = everyday_names.fold(word.strip())
-    return index.is_of_pieces(name) or not index.named(name) and any(
-        COLOURED_WORDS.get(thing) in PIECES for _colour, thing in _colour_and_thing(name)
+    return (
+        index.is_of_pieces(name)
+        or not index.named(name)
+        and any(
+            COLOURED_WORDS.get(thing) in PIECES
+            for _colour, thing in _colour_and_thing(name)
+        )
     )
 
 
@@ -647,10 +662,11 @@ def of_its_kind(colour: str, thing: str) -> str:
     name = everyday_names.fold(thing.strip())
     in_chinese = is_cjk(name)
     tags = index.exact(name, has_company=True) if in_chinese else index.called(name)
-    for tag in sorted(tags, key=lambda t: -tags[t]):
-        last = tag.rsplit("_", 1)[-1]
-        kind = KIND_OF.get(tag) or KIND_OF.get(last) or last
-        if not index.has_colour(colour, kind):
+    surest = max(tags.values(), default=0.0)
+    # Only by what it is called first of all: "robot" is another name for mechanical_hands.
+    for tag in (tag for tag, sure in tags.items() if sure == surest):
+        kind = _kind_in_colour(tag)
+        if not kind or not index.has_colour(colour, kind):
             continue
         if not in_chinese:
             return f"{colour} {kind}"
@@ -659,6 +675,19 @@ def of_its_kind(colour: str, thing: str) -> str:
         if called and index.exact(colour + called):
             return colour + called
     return ""
+
+
+def _kind_in_colour(tag: str) -> str:
+    """footwear for high_heels, hat for sun_hat, "" for robot and body_hair."""
+    *before, last = tag.split("_")
+    kind = KIND_OF.get(tag) or KIND_OF.get(last) or last
+    is_one = kind in KINDS_IN_COLOUR and NOT_OF_THE_KIND.isdisjoint(before)
+    return kind if is_one else ""
+
+
+def without_colour(name: str) -> str:
+    """头发 for 粉红色头发 and 服 for 赤い服; "" for a name that does not begin with a colour."""
+    return next((thing for _colour, thing in _colour_and_thing(name)), "")
 
 
 def is_thing(word: str) -> bool:

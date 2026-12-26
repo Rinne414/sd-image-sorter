@@ -122,6 +122,31 @@ test('what an undo left alone is said in the language of the page, whatever the 
   await expect(page.locator('#toast-container .toast').last()).not.toContainText('请先')
 })
 
+test('an undo that empties the folder shown in the gallery leads back to all folders; one that does not stays there', async ({ page }) => {
+  const token = 'c'.repeat(32)
+  await page.route('**/api/batch-move/undo', (route) => route.fulfill({ json: { status: 'started', run_token: token } }))
+  await page.route('**/api/batch-move/progress', (route) => route.fulfill({
+    json: { status: 'done', current: 1, total: 1, moved: 1, errors: 0, operation: 'undo', run_kind: 'undo', run_token: token, recent_errors: [] },
+  }))
+  await openApp(page)
+  const line = page.locator('#folder-tree-browsing')
+  const folderOf = () => page.evaluate(() => (window as any).App.AppState.filters.folder ?? null)
+  const undoIn = async (folder: string) => {
+    await page.evaluate((shown) => (window as any).FolderTreeUI.browse(shown), folder)
+    await expect(line).toBeVisible()
+    await page.evaluate((run) => (window as any).undoGalleryMove(run, false), token)
+  }
+  await undoIn(path.join(sorted, 'a folder that is empty now'))
+  await expect(line).toHaveCount(0)
+  expect(await folderOf()).toBeNull()
+
+  await undoIn(home)
+  await expect(page.locator('#toast-container .toast.success').last()).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await expect(line).toBeVisible()
+  expect(await folderOf()).not.toBeNull()
+})
+
 test('the folder counts on the left follow a move by a rule and its undo', async ({ page }) => {
   const asked: string[] = []
   await openApp(page)

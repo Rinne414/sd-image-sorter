@@ -60,14 +60,13 @@ _HOW_IT_LOOKS = re.compile("色$|^[黑白红蓝绿黄紫灰粉金银棕橙长短
 _LOOKS = lists.COLOURS | set("long short medium big small large tall straight".split())
 # The noun in 黑发 and 蓝眼, as it stands beside a colour: 黑色头发.
 _NOUN_OF = {"发": "头发", "眼": "眼睛", "瞳": "眼睛"}
-# 蓝色 in 蓝色眼睛, and the long one of 不要长的.
-_COLOUR_BEFORE = re.compile("^(?:[黑白红蓝绿黄紫灰粉金银棕橙]|粉红)色?(?=.)")
+# The long one of 不要长的.
 _LONG_OR_SHORT = frozenset("长短")
 # In what no list knows: 文字を入 is 文字 and 入, 气泡和边框 is 气泡 and 边框, but 柔和 one word.
 _REST_CUT = re.compile(
     "(?<=[^\u3041-\u3096])([はがをもにへでとやの])(?=[^\u3041-\u3096])"
-    "|(?<=[\u4e00-\u9fff]{2})([和与跟及或、的])(?=[\u4e00-\u9fff]{2})"
-    "|(?<=[\u4e00-\u9fff]{2})的(?=[图样款])"
+    "|(?<=[\u4e00-\u9fff]{2})([和与跟及或的])(?=[\u4e00-\u9fff]{2})"
+    "|(?<=[\u4e00-\u9fff]{2})的(?=[图样款])|、"
 )
 # 告别, 淹没, 虚无.
 _ENDS_WORDS = "别没无"
@@ -154,7 +153,7 @@ def _as_one(first: str, second: str, is_phrase: IsPhrase) -> str:
 def _looking_so(look: str, thing: str) -> str:
     """黑色 and 头发, or 黑色 and 长发, as 黑色头发 when that is a known name, else ""."""
     # Not every two: 眼镜女孩 may be the name of somebody.
-    if not _HOW_IT_LOOKS.search(look):
+    if not (_HOW_IT_LOOKS.search(look) or look in lists.COLOUR_WORDS):
         return ""
     names = [look + thing, look + _NOUN_OF.get(thing[-1], thing)]
     return next((name for name in names if word_meanings.knows(name)), "")
@@ -328,8 +327,9 @@ def _read_latin(parts: Sequence[str], is_phrase: IsPhrase) -> List[_Item]:
                 continue
             shared = _shared_noun(groups, number, is_phrase)
             thing = _thing_of((*group, shared) if shared else group)
-            if not shared and name in lists.COLOURS and number + 1 < len(groups):
-                thing = _of_its_kind(thing, _thing_of(groups[number + 1]))
+            behind = _behind_the_colours(groups, number)
+            if not shared and name in lists.COLOURS and behind:
+                thing = _of_its_kind(thing, _thing_of(behind))
             items.append(thing)
             if shared:
                 items.append(_Item(AND))
@@ -438,9 +438,11 @@ def _shared_noun(
 ) -> _Token | None:
     """ "long blue hair" is long hair and blue hair: the noun that 'long' belongs to as well."""
     is_look = groups[number][0].typed.lower() in _LOOKS
-    for group in groups[number + 1 :]:
+    for at, group in enumerate(groups[number + 1 :], number + 1):
         if is_look and _mark(group[0]) == OR:
             continue  # "long or short hair"
+        if is_look and _joins_colours(groups, at):
+            continue  # "red and blue clothes"
         if len(group) > 1:
             noun = group[-1]
             stems = [*groups[number][0].stems, *noun.stems]
@@ -448,6 +450,26 @@ def _shared_noun(
         if is_little(group[0].typed) or _mark(group[0]):
             return None
     return None
+
+
+def _is_colour(group: Tuple[_Token, ...]) -> bool:
+    return group[0].typed.lower() in lists.COLOURS
+
+
+def _joins_colours(groups: List[Tuple[_Token, ...]], at: int) -> bool:
+    """Whether ``at`` is the "and" of "red and blue clothes"."""
+    is_between = 0 < at < len(groups) - 1 and _mark(groups[at][0]) in (AND, OR)
+    return is_between and _is_colour(groups[at - 1]) and _is_colour(groups[at + 1])
+
+
+def _behind_the_colours(
+    groups: List[Tuple[_Token, ...]], number: int
+) -> Tuple[_Token, ...]:
+    """The twintails of "red or black twintails", for "red" as well; () when there is nothing."""
+    at = number + 1
+    while _joins_colours(groups, at) and len(groups[at + 1]) == 1:
+        at += 2
+    return groups[at] if at < len(groups) else ()
 
 
 # --------------------------------------------------------- Chinese and Japanese
@@ -493,21 +515,30 @@ def _of_its_kind(colour: _Item, thing: _Item) -> _Item:
 
 def _sharing(items: List[_Item]) -> List[_Item]:
     """黑色或红色头发 is black hair or red hair, 粉色双马尾 pink hair and twintails."""
-    items = [
-        _of_its_kind(item, behind)
-        if item.word and item.word.compared in lists.COLOUR_WORDS
-        else item
-        for item, behind in zip(items, [*items[1:], _Item("")])
-    ]
-    shared = list(items)
-    for at, (item, joiner, behind) in enumerate(zip(items, items[1:], items[2:])):
-        if item.word and joiner.kind == OR and behind.word:
-            noun = _COLOUR_BEFORE.sub("", behind.word.compared)
-            is_colour = noun != behind.word.compared
-            name = _looking_so(item.word.compared, noun) if is_colour else ""
-            if name:
-                shared[at] = item._replace(word=TypedWord(name, name))
-    return shared
+    # From the end, so that in 红、黑或蓝色头发 each finds the hair of the one behind it.
+    shared: List[_Item] = [_Item("")]
+    for item in reversed(items):
+        look = item.word.compared if item.word else ""
+        is_colour = look in lists.COLOUR_WORDS
+        joiner = shared[-1].kind if len(shared) > 2 else ""
+        if joiner == OR or (joiner in (AND, LIST) and is_colour):
+            item = _with_the_noun(item, shared[-2])
+        elif is_colour:
+            # 红蓝衣服 is a red and a blue piece, not a red one of the kind of a blue dress.
+            item = _with_the_noun(item, shared[-1])
+            if item.word.compared == look:
+                item = _of_its_kind(item, shared[-1])
+            if item.kind == FAINT and shared[-1].kind == THING:
+                continue  # 红墙: no wall has a colour, and 不要红墙 is about the wall
+        shared.append(item)
+    return shared[:0:-1]
+
+
+def _with_the_noun(look: _Item, behind: _Item) -> _Item:
+    """The 红 of 红蓝衣服 is 红衣服, by the thing behind the other colour."""
+    noun = word_meanings.without_colour(behind.word.compared) if behind.word else ""
+    name = _looking_so(look.word.compared, noun) if noun and look.word else ""
+    return _Item(THING, TypedWord(name, name)) if name else look
 
 
 def _in_company(items: List[_Item]) -> List[_Item]:
@@ -583,8 +614,8 @@ def _read_unknown(typed: str, text: str, leads_on: bool) -> List[_Item]:
     if len(text) > 1 and all(character in lists.COLOUR_WORDS for character in text):
         # 红白 and 红蓝: one colour each.
         return [_Item(THING, TypedWord(*pair)) for pair in zip(typed, text)]
-    if len(text) > 1 and text[-1] in lists.COLOUR_WORDS and leads_on:
-        if not text[:-1].strip(lists.VERBS):  # 穿红 in 穿红旗袍
+    if text and text[-1] in lists.COLOUR_WORDS and leads_on:
+        if not text[:-1].strip(lists.VERBS):  # 穿红 in 穿红旗袍, 黑 in 黑长发
             return [_Item(FAINT, TypedWord(typed[-1], text[-1]))]
     word = text.strip(lists.JOINERS)
     if len(word) > 2:
@@ -597,11 +628,7 @@ def _read_unknown(typed: str, text: str, leads_on: bool) -> List[_Item]:
     # 露出 in 露出肚子 only leads on; 画画 in 画画的女孩 is meant.
     # 长 is what hair does in 留长, and how it looks in 不要长的.
     is_look = word in _LONG_OR_SHORT and tail[:1] == "的"
-    if (
-        is_look
-        or word.strip(lists.VERBS)
-        or (len(word) > 1 and (tail or not leads_on))
-    ):
+    if is_look or word.strip(lists.VERBS) or (len(word) > 1 and (tail or not leads_on)):
         is_faint = len(word) == 1 and word not in lists.PEOPLE
         # 坐 in 没坐在椅子上 is what is done with the chair.
         is_deed = tail[0] in _AFTER_A_VERB if tail else leads_on

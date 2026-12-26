@@ -10219,7 +10219,6 @@ html.lang-zh #view-censor .queue-action-btn span {
     line-height: 1.35;
     min-width: 0;
     overflow-wrap: anywhere;
-    word-break: break-all;
 }
 
 /* v3.3.2 Library Navigation: multi-root management modal (library-roots-ui) */

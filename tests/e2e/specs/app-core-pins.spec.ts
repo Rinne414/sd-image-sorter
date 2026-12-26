@@ -65,7 +65,7 @@ test('window.App is sealed and exposes the load-bearing public surface', async (
       'getAdvancedFilterContractSignature', 'normalizeCheckpointFilterValue', 'setFilters', 'updateFilters',
       'createDefaultSelectionState', 'cloneSelectionState', 'setSelectionState', 'updateSelectionState',
       'mutateSelectedIds', 'clearSelectedIds', 'setSelectionMode', 'updateSortReverseButton',
-      'syncGallerySortLabels', 'formatGeneratorLabel', 'loadSelectionData', 'loadSelectionDataByToken',
+      'formatGeneratorLabel', 'loadSelectionData', 'loadSelectionDataByToken',
       'resetSelectionDataCache', 'markGalleryNeedsRefresh', 'openTagsLibrary', 'switchLibraryTab',
       'filterLibraryContent', 'switchView', 'openVlmSettings', 'openColorAnalysis', 'openGalleryPreview',
       'applyPromptFilter', 'applyTagFiltersFromExternal', 'showPipelineNextStep', 'hidePipelineNextStep',

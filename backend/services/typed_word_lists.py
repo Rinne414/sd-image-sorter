@@ -183,6 +183,21 @@ KIND_OF: Dict[str, str] = {
     }.items()
     for tag in tags.split()
 }
+# Only of these does the last word of a tag say what the thing is: a tulip_hat is a hat, but
+# hoshino_ai no ai. Not where one of the words below stands before it: a mobile_suit is worn
+# by nobody, armpit_hair is no hair of the head, hair_between_eyes are no eyes.
+KINDS_IN_COLOUR = frozenset(
+    "hair eyes clothes footwear underwear swimsuit dress shirt jacket skirt coat kimono sweater "
+    "hoodie cardigan vest pants shorts serafuku leotard bodysuit suit robe cloak cape capelet "
+    "hakama tunic pajamas apron panties bra bikini legwear gloves socks thighhighs pantyhose "
+    "leggings hat helmet hood hairband headband mask veil bow bowtie ribbon necktie neckerchief "
+    "ascot scarf belt choker collar bag umbrella armor sleeves tail wings horns nails flower rose "
+    "butterfly background".split()
+)
+NOT_OF_THE_KIND = frozenset(
+    "mobile fairy no arm armpit body chest facial leg navel pubic "
+    "in on over under between through with behind by from of and".split()
+)
 # What such a kind is called behind a colour, where the everyday names have none for it.
 KIND_NAMES = {"hair": "头发", "footwear": "鞋子"}
 

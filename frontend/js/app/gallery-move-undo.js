@@ -49,7 +49,8 @@ async function _refreshAfterMoveUndo() {
     resetSelectionDataCache();
     await loadImages(false, { keepPosition: true });
     await loadStats();
-    window.FolderTreeUI?.refresh?.();
+    await window.FolderTreeUI?.refresh?.();
+    window.FolderTreeUI?.leaveEmptied?.();
 }
 
 function _reportMoveUndo(progress, runToken, wasCopy) {

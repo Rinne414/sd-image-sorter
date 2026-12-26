@@ -152,8 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **手动排序结束后也能整批撤回**：它自己的撤销是一张一张退，排序一结束就没了，「最近的移动和复制」里也查不到，分错文件夹只能手动搬回来。现在结束的排序（做完、丢弃，或被新的取代）会在那里列成一条，写出分到哪些文件夹；完成时的提示上也有“撤销这次移动”。
 - **Undoing a copy works when the copies are already in the library**: with a watched folder the copies are imported within seconds, and Undo then left every one of them. It removes them now, unless you gave a copy tags, a heart, stars, a note, a caption, or a place in a collection or in a set. The reasons for files left alone are also shown in Chinese.
   - **副本已自动导入图库时，“撤销复制”也有用了**：目的地是监视中的文件夹时，副本几秒内就会导入，之后按撤销一张都不会删。现在会删掉，除非你已经给副本加了标签、收藏、评分、备注、描述，或放进合集、套图。没能撤销的原因也有中文了。
-- **After a move, the folder counts and the "What next?" message are right**: the numbers in the Gallery's folder list stayed old after Auto-Separate and Manual Sort, and "Moved 123 images. What next?" stayed on screen after that move had been undone.
-  - **移动之后，文件夹的数字和“接下来做什么”是对的**：自动分类和手动排序之后，图库左边文件夹的数字还是旧的；移动已经撤销，“已移动 123 张，接下来做什么？”却还留在画面上。
+- **After a move, the folder counts and the "What next?" message are right**: the numbers in the Gallery's folder list stayed old after Auto-Separate and Manual Sort, and "Moved 123 images. What next?" stayed on screen after that move had been undone. When an undo empties the folder you are looking at, the Gallery goes back to all folders instead of showing an empty one.
+  - **移动之后，文件夹的数字和“接下来做什么”是对的**：自动分类和手动排序之后，图库左边文件夹的数字还是旧的；移动已经撤销，“已移动 123 张，接下来做什么？”却还留在画面上。撤销之后，正在看的文件夹如果已经空了，图库会回到全部文件夹，不再停在空的画面。
 - **A double click on "Yes, proceed" no longer opens the picture behind the question.**
   - **在确认按钮上双击，不会再打开窗口后面的图片。**
 - **Hearts are right after Keep / Reject and Showdown**: pictures these sorts put into the favorites showed no heart in the Gallery, and the counts beside the collections stayed old, until the program was opened again. Also, the favorites stood twice in the lists of destinations.
@@ -170,8 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **从筛选窗口打开的色彩分析会显示在前面**：以前开在筛选窗口后面，看起来像没反应。之后再打开“打标”，也不会停在色彩那一页；按颜色筛选时，条件写的是中文颜色名。
 - **The result of Publish Set can be read**: the button to open the folder lay over the text, and in a low window the box was a thin line. When every file was there already it no longer looks like a success.
   - **“成套发布”的结果看得清了**：“打开文件夹”的按钮以前会压在文字上，窗口矮时整个结果框只剩一条缝。文件全都已经存在、一张也没导出时，不再显示成绿色的成功。
-- **Plainer words around tagging**: “chunk”, “CUDA ready” and the like now say what they mean (“8 at a time”, “GPU speed-up ready”).
-  - **打标窗口的字更好懂**：“chunk”“CUDA 就绪”这类词改成大白话（“每次 8 张”“显卡加速可用”）。
+- **Plainer words around tagging**: “chunk”, “CUDA ready” and the like now say what they mean (“8 at a time”, “GPU speed-up ready”). In Chinese, Smart Tag no longer mixes in “tagger” and “captioner”, and the two ways of scrambling say what sets them apart.
+  - **打标窗口的字更好懂**：“chunk”“CUDA 就绪”这类词改成大白话（“每次 8 张”“显卡加速可用”）。智能打标里的 tagger、captioner 改成“打标模型”“写描述的模型”；大番茄、小番茄也写明差在哪里：能不能设密码。
 - **The color chart belongs to the picture you see**: going on to the next picture, the chart was often still drawn from the one before.
   - **颜色分布就是眼前这张图的**：翻到下一张时，画出来的常常还是上一张的颜色分布。
 - **Tags stand in the right group**: "restaurant", "rice paddy" and "transparent umbrella" were taken for styles and "sweater" for a facial expression, because parts of their names say so. The most used tags were read through one by one, so the groups of the prompt pages, tag lists sorted by kind and random prompts are right: a random background is a place, not a beer, and a dress comes without a shirt and shorts.
@@ -253,8 +253,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **屏幕较矮时不再切掉东西**：混淆预览里的“复制图片”和“下载图片”以前有一半在窗口外；搜索没有结果时，页面会比屏幕稍长一点。
 - **The caption window is plainer**: one line at its top says what the window is for, instead of a coloured box and a second note. When the preview cannot be made, it says why and which button tries again, in your language.
   - **标注编辑窗口更干净**：顶部用一行字说明这个窗口做什么，不再是一个色块加上另一段说明。预览做不出来时，会用你的语言写出原因和该按哪个按钮再试。
-- **A status no longer goes back to its first text**: after every change on the page the program wrote all of its fixed texts again. "12 scored" turned back into "unavailable", a counter back into "Starting…", and scrolling the Gallery stuttered. Texts are written once now. Changing the language also reaches the parts that kept the old one until a reload.
-  - **状态文字不会再跳回最初的样子**：以前页面上一有变化，程序就把所有固定文字重写一遍：“已评 12 张”会变回“不可用”，进度会变回“正在开始”，滚动图库也会卡。现在每段文字只写一次。切换语言时，以前要重新载入才会换掉的地方，现在也会马上换。
+- **A status no longer goes back to its first text**: after every change on the page the program wrote all of its fixed texts again. "12 scored" turned back into "unavailable", a counter back into "Starting…", and scrolling the Gallery stuttered. Texts are written once now. Changing the language also reaches the parts that kept the old one until a reload, and the Gallery's orders keep their names ("Date" had become "Newest").
+  - **状态文字不会再跳回最初的样子**：以前页面上一有变化，程序就把所有固定文字重写一遍：“已评 12 张”会变回“不可用”，进度会变回“正在开始”，滚动图库也会卡。现在每段文字只写一次。切换语言时，以前要重新载入才会换掉的地方，现在也会马上换；图库的排序名称也不会再从“日期”变成“最新”。
 - **Dataset Maker names every picture of a big batch**: of more than 500 pictures added at once, only the first 500 got their file name; the others stayed nameless in the list, and the warning about equal names passed over them.
   - **数据集制作一次加入很多图时，每张都有文件名**：以前一次加入超过 500 张，只有前 500 张有文件名，其余在列表里一直没有名称，“文件名重复”的提醒也会漏掉它们。
 - **A failed search says so**: when the pictures of a search could not be loaded, the Gallery went on showing those of the search before; when the closest pictures could not be read, it looked as if there were none. It now says what happened in words ("The program is not answering", not "Failed to fetch") and has a button to try again.

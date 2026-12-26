@@ -404,7 +404,7 @@
             // variant wraps so the FULL path is always visible (no ellipsis).
             indicator.className = 'collections-browsing folder-tree-browsing';
             const label = I18n.format(t('folders.scoped', 'Folder: {name}'), { name: name });
-            indicator.innerHTML = `<span class="folder-tree-browsing-label" title="${escapeHtml(name)}">${escapeHtml(label)}</span>`
+            indicator.innerHTML = `<span class="folder-tree-browsing-label" title="${escapeHtml(name)}">${escapeHtml(label).replace(/\//g, '/<wbr>')}</span>`
                 + '<button type="button" id="folder-tree-clear" class="collections-browsing-clear" '
                 + `title="${escapeHtml(t('folders.clearScope', 'Show all folders'))}" `
                 + `aria-label="${escapeHtml(t('folders.clearScope', 'Show all folders'))}">`
@@ -467,6 +467,12 @@
 
         isScoped() {
             return this._active != null;
+        },
+
+        /** After an undo: the folder that is shown holds nothing any more, so every folder is shown. */
+        leaveEmptied() {
+            const has = (node) => node.path === this._active || [...node.children.values()].some(has);
+            if (this._active && this._tree && !has(this._tree)) this.clearBrowse();
         },
     };
 

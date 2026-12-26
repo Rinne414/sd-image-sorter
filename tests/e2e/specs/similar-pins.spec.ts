@@ -351,9 +351,9 @@ test('searchByText posts the trimmed query with explicit scope and optional coll
     S.isCheckingEmbeddingStatus = false
     S.collectionId = null
     S.scope = 'library'
-    return S.searchByText('  red dress  ')
+    void S.searchByText('  red dress  ')
   })
-  expect(capturedBody).toEqual({ query: 'red dress', limit: 100, offset: 0, threshold: 0, scope: 'library' })
+  await expect.poll(() => capturedBody).toEqual({ query: 'red dress', limit: 100, offset: 0, threshold: 0, scope: 'library' })
   // 30% would read as a poor hit, and for words it is a very good one: the order says it all.
   await expect(page.locator('#similar-results .similar-result[data-id="601"] .similar-name')).toHaveText('sem.png')
   await expect(page.locator('#similar-results .similar-result[data-id="601"] .similar-score')).toHaveCount(0)
@@ -362,9 +362,9 @@ test('searchByText posts the trimmed query with explicit scope and optional coll
   await page.evaluate(() => {
     const S = (window as any).SimilarImages
     S.collectionId = 7
-    return S.searchByText('cat')
+    void S.searchByText('cat')
   })
-  expect(capturedBody).toEqual({
+  await expect.poll(() => capturedBody).toEqual({
     query: 'cat', limit: 100, offset: 0, threshold: 0, collection_id: 7, scope: 'library',
   })
 
@@ -372,9 +372,9 @@ test('searchByText posts the trimmed query with explicit scope and optional coll
     const S = (window as any).SimilarImages
     S.collectionId = null
     S.scope = 'current_session'
-    return S.searchByText('session image')
+    void S.searchByText('session image')
   })
-  expect(capturedBody).toEqual({
+  await expect.poll(() => capturedBody).toEqual({
     query: 'session image', limit: 100, offset: 0, threshold: 0, scope: 'current_session',
   })
 })

@@ -39,7 +39,6 @@ document.addEventListener('DOMContentLoaded', () => {
     setTaggingUiState(false);
     setGalleryViewMode(AppState.viewMode, { remember: false });
     updateSortReverseButton();
-    syncGallerySortLabels();
     switchView('gallery');
     loadStats();
     const aestheticStatusReady = refreshAestheticStatus();
@@ -198,7 +197,6 @@ function buildAppContext() {
         clearSelectedIds,
         setSelectionMode,
         updateSortReverseButton,
-        syncGallerySortLabels,
         formatGeneratorLabel,
         loadSelectionData,
         loadSelectionDataByToken,
