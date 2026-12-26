@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 
 /**
  * A seed keeps every digit on its way through the page.
@@ -8,6 +9,10 @@ import { expect, test, type Page } from '../fixtures/click-ledger'
  * copied as 7243057331061028000, which makes another picture, and searching for
  * the right number found nothing.
  */
+
+// The search field stands over pictures only, and an earlier spec may have emptied the library.
+test.beforeAll(() => seedImages({ prefix: 'exseed-', token: 'exseedtoken', count: 1, dir: 'exact-seeds' }))
+test.afterAll(() => cleanupImages('exseed-', ['exact-seeds']))
 
 const SEED = '7243057331061027841'
 
@@ -79,6 +84,9 @@ test('a search for a large seed asks for exactly that number', async ({ page }) 
   await expect.poll(() => asked.at(-1)).toBe(SEED)
   await expect(page.locator('#gallery-search-preview .gsq-chip').first()).toContainText(SEED)
 
+  // Nothing has this seed: the library is not empty for that, and the field stays for the next search.
+  await expect(page.locator('#gallery-empty-state')).toHaveClass(/empty-state-no-matches/)
+  await expect(box).toBeVisible()
   await box.fill('seed:314159')
   await box.press('Enter')
   await expect.poll(() => asked.at(-1)).toBe('314159')
@@ -89,4 +97,23 @@ test('a search for a large seed asks for exactly that number', async ({ page }) 
     return [(window as any).serializeAutoSepFilters?.(filters)?.seed, (window as any).serializeManualSortFilters?.(filters)?.seed]
   }, SEED)
   expect(carried).toEqual([SEED, SEED])
+})
+
+test('every filter there is counts as one when it finds nothing', async ({ page }) => {
+  await open(page)
+  const missed = await page.evaluate(() => {
+    const own = window as any
+    const before = own.App.AppState.filters
+    const all = own.createDefaultFilterState()
+    // How to list and to look, not what to look for; a collection has words of its own.
+    const others = ['sortBy', 'limit', 'tagMode', 'promptMatchMode', 'scope', 'collectionId']
+    const some = (field: string) => Array.isArray(all[field]) ? [all[field][0] ?? 'x'] : field === 'hasMetadata' ? false : 'x'
+    const counts = (filters: object) => { own.App.AppState.filters = filters; return own._galleryHasActiveFilter() }
+    try {
+      return { bare: counts(all), missed: Object.keys(all).filter((field) => !others.includes(field) && !counts({ ...all, [field]: some(field) })) }
+    } finally {
+      own.App.AppState.filters = before
+    }
+  })
+  expect(missed).toEqual({ bare: false, missed: [] })
 })

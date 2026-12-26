@@ -108,6 +108,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **A filter that finds nothing no longer says the library is empty**: a seed, "untagged", "no caption", "unscored", a saturation range or anything excluded that matched no picture showed "No images yet. Import an image folder", and the search field went away with the toolbar. It now says that nothing matches and offers to clear the filters, for every filter there is.
+  - **筛选没有结果时，不再说图库是空的**：按种子、“没打标签”“没有描述”“未评分”、饱和度范围或任何排除条件筛选，一张也没有时，以前会显示“还没有图片，导入一个文件夹”，搜索框也跟着工具栏一起消失。现在会说没有符合的图，并可以一键清除筛选。
 - **The × of the statistics window closes it**: it did nothing; only Esc or a click beside the window did. The window and the button that opens it now share one name, and names cut short in its lists are shown in full when you point at them.
   - **“全部统计”窗口右上角的 × 能关了**：以前按了没有反应，只能按 Esc 或点窗口外面。窗口和打开它的按钮现在同名；列表里写不下的名字，鼠标停上去能看到全名。
 

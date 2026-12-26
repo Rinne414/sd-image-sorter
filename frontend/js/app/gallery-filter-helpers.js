@@ -10,34 +10,23 @@
 // the empty-state can show a contextual message ("no matches, try clearing
 // your filter") instead of the onboarding card ("no images yet, import a
 // folder") which is misleading when the user has a populated library.
+// Told from the defaults, not from a list of fields: a seed, "untagged" and every
+// exclusion were missing from that list, and a search for them that found nothing
+// said "No images yet" and took the search field away.
+const GALLERY_NARROWS_NOTHING = new Set(['sortBy', 'limit', 'tagMode', 'promptMatchMode', 'scope',
+    // A collection has words of its own below.
+    'collectionId']);
+
 function _galleryHasActiveFilter() {
-    const f = AppState.filters || {};
-    if (f.tags && f.tags.length > 0) return true;
-    if (f.checkpoints && f.checkpoints.length > 0) return true;
-    if (f.loras && f.loras.length > 0) return true;
-    if (f.prompts && f.prompts.length > 0) return true;
-    if (f.search && String(f.search).trim().length > 0) return true;
-    if (f.artist) return true;
-    if (f.folder) return true;
-    if (f.hasMetadata != null) return true;
-    if (f.minWidth != null || f.maxWidth != null) return true;
-    if (f.minHeight != null || f.maxHeight != null) return true;
-    if (f.aspectRatio) return true;
-    if (f.mediaType) return true;
-    if (f.minAesthetic != null || f.maxAesthetic != null) return true;
-    if (f.animeGrades?.length || f.minWaifu != null || f.maxWaifu != null) return true;
-    if (f.dateFrom || f.dateTo) return true;
-    if (f.minUserRating != null) return true;
-    if (f.brightnessMin != null || f.brightnessMax != null) return true;
-    if (f.colorTemperature) return true;
-    if (f.colorHues?.length || f.excludeColorHues?.length) return true;
-    if (f.brightnessDistribution) return true;
-    // generators/ratings start as "all selected" - flag only when a strict
-    // subset is selected
-    if (Array.isArray(f.generators) && Array.isArray(ALL_GENERATORS) &&
-        f.generators.length > 0 && f.generators.length < ALL_GENERATORS.length) return true;
-    if (Array.isArray(f.ratings) && f.ratings.length > 0 && f.ratings.length < 4) return true;
-    return false;
+    const filters = AppState.filters || {};
+    // These two begin with everything chosen: only some of them is a filter.
+    const wholes = { generators: ALL_GENERATORS.length, ratings: 4 };
+    return Object.keys(createDefaultFilterState()).some((field) => {
+        if (GALLERY_NARROWS_NOTHING.has(field)) return false;
+        const value = filters[field];
+        if (Array.isArray(value)) return value.length > 0 && value.length < (wholes[field] ?? Infinity);
+        return value != null && String(value).trim() !== '';
+    });
 }
 
 /**
