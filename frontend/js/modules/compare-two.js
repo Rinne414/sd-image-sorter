@@ -193,11 +193,11 @@
         const button = el('button', 'btn btn-small btn-secondary compare-two-keep');
         button.type = 'button';
         button.innerHTML = `${global.UiIcon?.html?.('i-heart') || ''}<span></span>`;
-        button.querySelector('span').textContent = tr('compareTwo.keep', 'Favorite');
         const draw = () => {
             const isOn = Boolean(gallery?.isFavorited?.(id));
             button.classList.toggle('is-favorited', isOn);
             button.setAttribute('aria-pressed', String(isOn));
+            button.querySelector('span').textContent = isOn ? tr('compareTwo.kept', 'Favorited') : tr('compareTwo.keep', 'Favorite');
         };
         button.addEventListener('click', async () => {
             const saving = gallery?.toggleFavorite?.(id);
@@ -275,8 +275,8 @@
         modal.querySelector('#compare-two-close').setAttribute('aria-label', tr('common.close', 'Close'));
         const pictures = modal.querySelector('.compare-two-pictures');
         pictures.replaceChildren(
-            picture(data.before, tr('compareTwo.before', 'Before')),
-            picture(data.after, tr('compareTwo.after', 'After')),
+            picture(data.before, tr('compareTwo.before', 'Earlier')),
+            picture(data.after, tr('compareTwo.after', 'Later')),
         );
         show(WHOLE);
         const body = modal.querySelector('.compare-two-changes');

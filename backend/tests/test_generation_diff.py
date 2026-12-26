@@ -23,7 +23,7 @@ def _picture(
     }
 
 
-def test_prompt_words_added_and_removed_ignore_weights_order_and_underscores():
+def test_prompt_words_added_and_removed_ignore_order_and_underscores_and_weights_are_told_apart():
     before = _picture(1, "1girl, (silver hair:1.2), rain, city_night", steps=28)
     after = _picture(
         2, "1girl, rain, silver_hair, [city night], umbrella, <lora:x:0.8>", steps=28
@@ -31,12 +31,37 @@ def test_prompt_words_added_and_removed_ignore_weights_order_and_underscores():
 
     change = generation_diff.compare(before, after)
 
-    assert change["prompt"] == {"added": ["umbrella"], "removed": []}
+    assert change["prompt"] == {
+        "added": ["umbrella"],
+        "removed": [],
+        "reweighted": [
+            {"before": "(silver hair:1.2)", "after": "silver_hair"},
+            {"before": "city_night", "after": "[city night]"},
+        ],
+        "reordered": False,
+    }
     assert (
         change["settings"] == []
         and change["same"] is False
         and change["comparable"] is True
     )
+
+
+def test_a_try_with_another_weight_or_another_order_is_not_the_same_recipe():
+    first = _picture(1, "1girl, 1.2::rei::, rain", seed=1)
+
+    heavier = generation_diff.compare(first, _picture(2, "1girl, 1.4::rei::, rain", seed=1))
+    assert heavier["same"] is False
+    assert heavier["prompt"]["reweighted"] == [{"before": "1.2::rei::", "after": "1.4::rei::"}]
+    assert heavier["prompt"]["reordered"] is False
+
+    turned = generation_diff.compare(first, _picture(3, "1girl, rain, 1.2::rei::", seed=1))
+    assert turned["same"] is False
+    assert turned["prompt"] == {"added": [], "removed": [], "reweighted": [], "reordered": True}
+
+    # Spaces, capitals and underscores say nothing about the picture.
+    written = generation_diff.compare(first, _picture(4, "1Girl,1.2::rei::,  rain ", seed=2))
+    assert written["same"] is True
 
 
 def test_the_brackets_of_a_name_stay_and_only_the_ones_that_weigh_go():
@@ -147,8 +172,13 @@ def test_negative_prompt_changes_are_reported_apart():
         _picture(2, "a", "lowres, blurry", steps=1),
     )
 
-    assert change["negative_prompt"] == {"added": ["blurry"], "removed": ["bad hands"]}
-    assert change["prompt"] == {"added": [], "removed": []}
+    nothing_else = {"reweighted": [], "reordered": False}
+    assert change["negative_prompt"] == {
+        "added": ["blurry"],
+        "removed": ["bad hands"],
+        **nothing_else,
+    }
+    assert change["prompt"] == {"added": [], "removed": [], **nothing_else}
 
 
 def test_the_endpoint_compares_with_the_picture_made_just_before(

@@ -253,6 +253,7 @@ test('clear current library is the last library-menu item, not a button under Se
 test('with many libraries the menu scrolls inside the window and its clear item stays reachable', async ({ page, request }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   const created: string[] = []
+  const { libraries: others } = await (await request.get('/api/libraries')).json()
   try {
     for (let index = 0; index < 6; index += 1) {
       const response = await request.post('/api/libraries', { data: { name: `v341 many ${index} ${Date.now()}` } })
@@ -262,7 +263,7 @@ test('with many libraries the menu scrolls inside the window and its clear item 
     await openMainPage(page)
     await page.locator('#nav-library-chip').click()
     const menu = page.locator('#entry-library-menu')
-    await expect(menu.locator('.entry-library-menu-item')).toHaveCount(7)
+    await expect(menu.locator('.entry-library-menu-item')).toHaveCount(others.length + 6)
 
     // The entry page clips overflow, so a menu running past the window bottom
     // would hide "New library…", "Export…" and "Clear current library…".
@@ -285,8 +286,8 @@ test('with many libraries the menu scrolls inside the window and its clear item 
   }
 })
 
-/** Two extra libraries, so the menu (three rows + create/export/note/clear) outgrows the room under the tile. */
-async function withThreeLibraries(request: APIRequestContext, run: () => Promise<void>) {
+/** Two extra libraries, so the menu (three rows + create/export/note/clear) outgrows the room under the tile. The page sees no others. */
+async function withThreeLibraries(page: Page, request: APIRequestContext, run: () => Promise<void>) {
   const created: string[] = []
   try {
     for (let index = 0; index < 2; index += 1) {
@@ -294,6 +295,13 @@ async function withThreeLibraries(request: APIRequestContext, run: () => Promise
       expect(response.ok()).toBe(true)
       created.push((await response.json()).library.id)
     }
+    await page.route(/\/api\/libraries$/, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      const response = await route.fetch()
+      const body = await response.json()
+      const libraries = body.libraries.filter((one: { id: string; is_default: boolean }) => one.is_default || created.includes(one.id))
+      await route.fulfill({ response, json: { ...body, libraries } })
+    })
     await run()
   } finally {
     for (const id of created) await request.delete(`/api/libraries/${encodeURIComponent(id)}`)
@@ -306,7 +314,7 @@ async function withThreeLibraries(request: APIRequestContext, run: () => Promise
 for (const [width, height] of [[1280, 720], [1366, 768]] as const) {
   test(`with three libraries the menu lifts over the tile and shows its clear item whole at ${width}x${height}`, async ({ page, request }) => {
     await page.setViewportSize({ width, height })
-    await withThreeLibraries(request, async () => {
+    await withThreeLibraries(page, request, async () => {
       await openMainPage(page)
       await page.locator('#nav-library-chip').click()
       const menu = page.locator('#entry-library-menu')
@@ -330,7 +338,7 @@ for (const [width, height] of [[1280, 720], [1366, 768]] as const) {
 test('the buttons a lifted menu covers leave the Tab order until it closes', async ({ page, request }) => {
   // 1280x720: the lifted menu covers Enter library and Manage libraries….
   await page.setViewportSize({ width: 1280, height: 720 })
-  await withThreeLibraries(request, async () => {
+  await withThreeLibraries(page, request, async () => {
     await openMainPage(page)
     await page.locator('#nav-library-chip').click()
     const menu = page.locator('#entry-library-menu')
@@ -369,7 +377,7 @@ test('Enter library is either left whole or covered whole by the lifted menu, ne
   // 1366x768 in English: the first lift stopped 3px into the button row, so
   // Enter library showed 91% of itself while its clicks went nowhere.
   await page.setViewportSize({ width: 1366, height: 768 })
-  await withThreeLibraries(request, async () => {
+  await withThreeLibraries(page, request, async () => {
     await openMainPage(page)
     await page.locator('#nav-library-chip').click()
     const menu = page.locator('#entry-library-menu')

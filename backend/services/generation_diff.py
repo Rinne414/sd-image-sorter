@@ -3,7 +3,7 @@
 A person generating variations changes one or two things per try (a word, the
 CFG, a LoRA weight) and then cannot tell which try had what. This compares the
 generation data of two pictures and returns only the differences, in the terms
-the person set: prompt words added and removed, settings that differ, LoRAs
+the person set: prompt words added, removed or weighed otherwise, settings that differ, LoRAs
 added, removed or re-weighted. The seed is reported apart: it differs on almost
 every try and says nothing about what the person changed.
 
@@ -105,17 +105,27 @@ def words(prompt: Optional[str]) -> List[str]:
 
 
 def _word_key(word: str) -> str:
-    return word.lower().replace("_", " ")
+    return " ".join(word.lower().replace("_", " ").split())
 
 
-def _text_change(before: Optional[str], after: Optional[str]) -> Dict[str, List[str]]:
-    old, new = words(before), words(after)
-    old_keys = {_word_key(word) for word in old}
-    new_keys = {_word_key(word) for word in new}
-    return {
-        "added": [word for word in new if _word_key(word) not in old_keys],
-        "removed": [word for word in old if _word_key(word) not in new_keys],
+def _text_change(before: Optional[str], after: Optional[str]) -> Dict[str, Any]:
+    """The words added, removed and written with another weight; "reordered" when only their order differs."""
+    old, new = pieces(before), pieces(after)
+    old_by_key = {_word_key(word): written.strip() for word, written in old.items()}
+    new_keys = [_word_key(word) for word in new]
+    known = set(new_keys)
+    change: Dict[str, Any] = {
+        "added": [word for word in new if _word_key(word) not in old_by_key],
+        "removed": [word for word in old if _word_key(word) not in known],
+        "reweighted": [
+            {"before": old_by_key[_word_key(word)], "after": written.strip()}
+            for word, written in new.items()
+            if _word_key(old_by_key.get(_word_key(word), written)) != _word_key(written)
+        ],
     }
+    has_same_words = not change["added"] and not change["removed"]
+    change["reordered"] = has_same_words and list(old_by_key) != list(dict.fromkeys(new_keys))
+    return change
 
 
 def _in_common(first: Set[str], second: Set[str]) -> float:

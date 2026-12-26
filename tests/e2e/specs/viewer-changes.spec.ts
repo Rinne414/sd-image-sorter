@@ -94,6 +94,28 @@ test('the viewer lists what changed from the picture before and opens that pictu
   await expect(section).toBeHidden()
 })
 
+test('a word with another weight is told as it was and as it is, and another order is said', async ({ page }) => {
+  const recipe = (id: number, prompt: object) => ({
+    before: { id: 5003, filename: 'try-5003.png' }, after: { id, filename: `try-${id}.png` }, comparable: true, same: false, picked: false,
+    seed: { before: 1, after: 1, same: true }, settings: [], loras: { added: [], removed: [], reweighted: [] },
+    prompt: { added: [], removed: [], reweighted: [], reordered: false, ...prompt }, negative_prompt: { added: [], removed: [], reweighted: [], reordered: false },
+  })
+  await mockViewer(page, {
+    5001: recipe(5001, { reweighted: [{ before: '1.2::rei::', after: '1.4::rei::' }] }),
+    5002: recipe(5002, { reordered: true }),
+  })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  const section = page.locator('#modal-changes-section')
+  await page.evaluate(() => (window as any).Gallery.openPreview(5001))
+  await expect(section.locator('.modal-change-word')).toHaveText(['1.2::rei::to1.4::rei::'])
+  await expect(section.locator('.modal-change-seed')).toHaveText('The seed is the same.')
+  await page.evaluate(() => (window as any).Gallery.openPreview(5002))
+  await expect(section.locator('.modal-change-seed')).toHaveText('The words of the prompt stand in another order. The seed is the same.')
+})
+
 test('two quite different pictures are told by their first words, the rest with a press', async ({ page }) => {
   const many = (word: string) => Array.from({ length: 40 }, (_none, at) => `${word} ${at}`)
   await mockViewer(page, {
@@ -170,7 +192,7 @@ test('two selected pictures are compared side by side from the selection bar', a
   await expect(dialog).toHaveClass(/visible/)
   // The earlier picture is the one compared against, whatever the click order.
   expect(asked).toEqual(['/api/images/5002/changes?against=5001'])
-  await expect(dialog.locator('.compare-two-words')).toHaveText([/Before\s*try-5001\.png/, /After\s*try-5002\.png/])
+  await expect(dialog.locator('.compare-two-words')).toHaveText([/Earlier\s*try-5001\.png/, /Later\s*try-5002\.png/])
   await expect(dialog.locator('.modal-change-word.is-added')).toHaveText('+ umbrella')
   await expect(dialog.locator('.modal-change-after')).toHaveText('DPM++ 2M')
   await expect(dialog).toContainText('The seed is the same.')
@@ -232,8 +254,10 @@ test('two selected pictures are compared side by side from the selection bar', a
   // A heart without leaving the comparison.
   const heart = dialog.locator('.compare-two-keep').last()
   await expect(heart).toHaveAttribute('aria-pressed', 'false')
+  await expect(heart).toHaveText('Favorite')
   await heart.click()
   await expect(heart).toHaveAttribute('aria-pressed', 'true')
+  await expect(heart).toHaveText('Favorited')
 
   // Either picture opens in the viewer from here, and closing it comes back to the comparison.
   await dialog.locator('.compare-two-open').last().click()

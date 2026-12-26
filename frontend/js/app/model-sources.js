@@ -368,7 +368,7 @@
             meta: appT('models.sources.askLineCount', '{count} models', { count: count(row) }),
         }));
         const note = [
-            appT('models.sources.askUse', 'Add it to the trusted folders and use them directly, without downloading them again.'),
+            appT('models.sources.askUse', 'Use them straight from where they are, without downloading them again. A folder added here is trusted from now on.'),
             appT('models.sources.askReadOnly', 'The program only reads these files. It never changes {name}.', { name }),
         ].join(' ');
         return { message, list, note };

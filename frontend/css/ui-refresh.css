@@ -14291,6 +14291,12 @@ p.modal-change-seed {
     color: var(--success, #5FB37E);
 }
 
+.modal-change-word.is-weighed {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+}
+
 .modal-change-word.is-removed {
     border-color: rgba(var(--danger-rgb, 222, 107, 102), 0.5);
     color: var(--danger, #DE6B66);

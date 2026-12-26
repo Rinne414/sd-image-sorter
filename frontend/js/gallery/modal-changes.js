@@ -4,7 +4,7 @@
  * While iterating, the question is what was changed between two tries. The
  * section lists only the differences from the last earlier picture made with
  * a similar prompt, and shows both side by side with one press: prompt words
- * added and removed, settings that differ, LoRAs added, removed or
+ * added, removed or weighed otherwise, settings that differ, LoRAs added, removed or
  * re-weighted. The seed is told in one quiet line, since it differs on almost
  * every try. Nothing to compare with: the section is not shown at all.
  *
@@ -48,28 +48,36 @@
         return beyond === -1 ? words.length : Math.max(1, beyond);
     }
 
-    /** The words of both kinds that are shown at once: half the room each, and what one leaves goes to the other. */
-    function firstOf({ added, removed }, room) {
+    /** How many of each kind are shown at once: an equal share of the room each, and what one leaves goes to the others. */
+    function firstOf(kinds, room) {
         const lengthOf = (words) => words.reduce((all, word) => all + word.length + WORD_FRAME, 0);
-        const half = room / 2;
-        const spare = (words) => Math.max(0, half - lengthOf(words));
-        return { added: fitting(added, half + spare(removed)), removed: fitting(removed, half + spare(added)) };
+        const share = room / kinds.filter((words) => words.length).length;
+        const spare = kinds.reduce((all, words) => all + (words.length ? Math.max(0, share - lengthOf(words)) : 0), 0);
+        return kinds.map((words) => (words.length ? fitting(words, share + spare) : 0));
     }
 
-    function wordRow(label, change, room) {
-        if (!change.added.length && !change.removed.length) return null;
+    /** Added with a +, removed with a -, and a word of another weight as it was and as it is. */
+    function wordRow(label, { added, removed, reweighted = [] }, room) {
+        const count = added.length + removed.length + reweighted.length;
+        if (!count) return null;
         const row = el('div', 'modal-change-row');
         row.appendChild(el('span', 'modal-change-label', label));
         const words = el('span', 'modal-change-words');
-        const shownOf = firstOf(change, room);
-        const put = (list, sign, look) => list.map((word) => el('span', `modal-change-word ${look}`, `${sign} ${word}`));
-        words.append(...put(change.added.slice(0, shownOf.added), '+', 'is-added'), ...put(change.removed.slice(0, shownOf.removed), '-', 'is-removed'));
-        const rest = change.added.length + change.removed.length - shownOf.added - shownOf.removed;
+        const signed = (list, sign, look) => list.map((word) => el('span', `modal-change-word ${look}`, `${sign} ${word}`));
+        const weighed = ({ before, after }) => {
+            const node = el('span', 'modal-change-word is-weighed');
+            node.append(el('span', 'modal-change-before', before), el('span', 'modal-change-arrow', tr('changes.to', 'to')), el('span', 'modal-change-after', after));
+            return node;
+        };
+        const put = (plus, other, minus) => words.replaceChildren(...signed(plus, '+', 'is-added'), ...other.map(weighed), ...signed(minus, '-', 'is-removed'));
+        const [plus, other, minus] = firstOf([added, reweighted.map(({ before, after }) => `${before} ${after}`), removed], room);
+        put(added.slice(0, plus), reweighted.slice(0, other), removed.slice(0, minus));
+        const rest = count - plus - other - minus;
         if (rest > 0) {
             const more = el('button', 'modal-change-more', tr('changes.more', '{count} more', { count: rest }));
             more.type = 'button';
             more.addEventListener('click', () => {
-                words.replaceChildren(...put(change.added, '+', 'is-added'), ...put(change.removed, '-', 'is-removed'));
+                put(added, reweighted, removed);
                 words.tabIndex = -1;
                 words.focus({ preventScroll: true });
             });
@@ -136,9 +144,14 @@
             ...loraRows(data.loras, room),
         ].filter(Boolean);
         rows.forEach((row) => body.appendChild(row));
-        body.appendChild(el('p', 'modal-change-seed', data.seed.same
-            ? tr('changes.seedSame', 'The seed is the same.')
-            : tr('changes.seedDiffers', 'The seed differs too.')));
+        const both = [data.prompt, data.negative_prompt];
+        const isReordered = both.some((change) => change.reordered);
+        const isSamePrompt = !isReordered && both.every(({ added, removed, reweighted = [] }) => !added.length && !removed.length && !reweighted.length);
+        body.appendChild(el('p', 'modal-change-seed', [
+            isSamePrompt ? tr('changes.promptSame', 'The prompt is the same.') : '',
+            isReordered ? tr('changes.reordered', 'The words of the prompt stand in another order.') : '',
+            data.seed.same ? tr('changes.seedSame', 'The seed is the same.') : tr('changes.seedDiffers', 'The seed differs too.'),
+        ].filter(Boolean).join(' ')));
     }
 
     function clear() {
