@@ -2453,8 +2453,8 @@ names the axis.
 One colour value per point of the map `points` last returned for the same
 `space` and `selection_token`, in point order (`ids` are the representatives
 of that map; a merged near-duplicate group shows its representative's own
-value, and the counts of `legend` and `missing` are pictures, all of a group
-included). The page colours the dots it already holds from this answer: the
+value, while `legend` and `missing` count pictures: all of a group, each under
+its own value). The page colours the dots it already holds from this answer: the
 layout is never refetched for a colour change, and this answer is never part
 of the cached points payload (tagging, scoring or a Style Finder batch change
 it; it is read fresh on every call).

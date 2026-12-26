@@ -320,17 +320,14 @@ async function loadSystemInfo() {
 
         if (batchEl) {
             batchEl.removeAttribute('data-i18n');
-            const recommendedChunk = rec.recommended_batch_size || 8;
+            const recommendedChunk = window.clampTaggerChunkToAvailableOption(rec.recommended_batch_size || 8);
             batchEl.textContent = I18n.format(fbT('tagger.chunkHelpRecommended', 'Recommended chunk size: {chunk}. Leave this alone unless you are deliberately tuning throughput.'), { chunk: recommendedChunk });
         }
 
         // Set recommended runtime chunk size in the advanced dropdown
         const batchSelect = document.getElementById('tagger-batch-size');
         if (batchSelect && rec.recommended_batch_size && batchSelect.dataset.userChosen !== '1') {
-            const clamp = window.clampTaggerChunkToAvailableOption;
-            batchSelect.value = typeof clamp === 'function'
-                ? clamp(rec.recommended_batch_size)
-                : String(rec.recommended_batch_size);
+            batchSelect.value = window.clampTaggerChunkToAvailableOption(rec.recommended_batch_size);
         }
 
         if (typeof syncTaggerModelUi === 'function') {

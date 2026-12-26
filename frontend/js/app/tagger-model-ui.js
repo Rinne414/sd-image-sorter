@@ -282,7 +282,8 @@ function getTaggerHardwareRecommendation(modelName = null, options = {}) {
 function getRecommendedTaggerChunkSize(modelName = null, options = {}) {
     const recommendation = getTaggerHardwareRecommendation(modelName, options);
     const size = Number(recommendation?.recommended_batch_size || 8);
-    return Number.isFinite(size) && size > 0 ? size : 8;
+    // The one that can be chosen: 9 is used as 8, so 8 is what the window says.
+    return Number(clampTaggerChunkToAvailableOption(Number.isFinite(size) && size > 0 ? size : 8));
 }
 
 function clampTaggerChunkToAvailableOption(value) {

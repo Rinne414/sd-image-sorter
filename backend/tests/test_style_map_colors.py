@@ -202,6 +202,32 @@ class TestService:
         assert body["missing"] == 2
         assert service.colors("kaloscope", by="aesthetic_score")["missing"] == 2
 
+    def test_a_picture_is_counted_under_its_own_source_not_under_its_dots(
+        self, test_db, tmp_path, no_umap
+    ):
+        ids = _make_images(test_db, tmp_path, 5)
+        for image_id, generator in zip(ids, ["nai", "comfyui", None, "webui", None]):
+            _set(
+                test_db,
+                "UPDATE images SET generator = ?, aesthetic_score = ? WHERE id = ?",
+                (generator, 5.0 if generator else None, image_id),
+            )
+        vectors = _random_units(5, seed=3)
+        # One picture under other names: from NovelAI, saved again elsewhere, and without its info.
+        vectors[1] = vectors[2] = vectors[0]
+        _store_kaloscope(test_db, ids, vectors)
+        service = _service()
+        assert len(service.points("kaloscope")["points"]) == 3
+
+        body = service.colors("kaloscope", by="generator")
+        assert {entry["key"]: entry["count"] for entry in body["legend"]} == {
+            "nai": 1,
+            "comfyui": 1,
+            "webui": 1,
+        }
+        assert body["missing"] == 2
+        assert service.colors("kaloscope", by="aesthetic_score")["missing"] == 2
+
     def test_colors_follow_the_gallery_filter_token(self, test_db, tmp_path, no_umap):
         from services.image_service import ImageService
 
@@ -306,10 +332,14 @@ class TestService:
             [ids[0], ids[1]]
         )  # ids[2] folded into ids[0]
         keys = [entry["key"] for entry in body["legend"]]
-        assert "forge" not in keys  # the folded picture's own value is not shown
         by_id = dict(zip(body["ids"], body["values"]))
         assert keys[by_id[ids[0]]] == "nai"
-        assert sum(entry["count"] for entry in body["legend"]) == 3
+        # The folded picture has no dot of its own colour, and is counted all the same.
+        assert {entry["key"]: entry["count"] for entry in body["legend"]} == {
+            "nai": 1,
+            "forge": 1,
+            "webui": 1,
+        }
 
     def test_colors_follow_the_users_local_weights(self, test_db, tmp_path, no_umap):
         from artist_identifier import kaloscope_style_vector_model_version

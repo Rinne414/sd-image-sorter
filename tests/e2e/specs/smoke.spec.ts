@@ -1721,8 +1721,9 @@ test.describe('Smoke Tests', () => {
           recommendations_by_model: {
             'wd-eva02-large-tagger-v3': {
               gpu: {
-                recommended_batch_size: 12,
-                recommended_cpu_chunk_size: 12,
+                // Nine cannot be chosen; the window works with the next one below it.
+                recommended_batch_size: 9,
+                recommended_cpu_chunk_size: 9,
                 recommended_use_gpu: true,
                 recommended_session_refresh_interval: 180,
                 risk_level: 'low',
@@ -1751,6 +1752,8 @@ test.describe('Smoke Tests', () => {
     await expect(page.locator('#tag-runtime-summary')).toContainText(/On the graphics card|On the CPU|adjusts by itself|tagger\.runtime|tagger\.chunkHelp/i)
     await expect(page.locator('#tag-model-help')).toContainText(/adaptive runtime limits|tagger\.|Quality \d\/5/i)
     await expect(page.locator('#tag-runtime-mode-chip')).toContainText(/GPU Target/i)
+    await expect(page.locator('#tag-batch-recommendation')).toHaveText('Recommended batch size: 8.')
+    await expect(page.locator('#tag-runtime-chunk-chip')).toHaveText('8 at a time')
 
     await page.locator('#tag-model-select').selectOption('custom')
     await expect(page.locator('#custom-model-group')).toBeVisible()

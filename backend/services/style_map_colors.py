@@ -104,16 +104,17 @@ def category_colors(
     *,
     by: str,
     limit: int = CATEGORY_LIMIT,
-    members: Optional[Sequence[int]] = None,
+    pictures: Optional[Sequence[int]] = None,
 ) -> Dict[str, Any]:
     """``values`` (legend index or None per id) and ``legend`` (largest
     ``limit`` categories by count, ties by key, then ``OTHER_KEY`` when any
-    category was folded away). ``members`` says how many pictures each dot
-    stands for (one when it is left out)."""
-    counts: Counter = Counter()
-    for image_id, pictures in zip(ids, members or [1] * len(ids)):
-        if image_id in raw:
-            counts[raw[image_id]] += pictures
+    category was folded away). ``pictures``: every picture the dots stand
+    for, each counted under its own value (the dots alone when left out)."""
+    counts: Counter = Counter(
+        raw[image_id]
+        for image_id in (ids if pictures is None else pictures)
+        if image_id in raw
+    )
     ordered = sorted(counts.items(), key=lambda item: (-item[1], str(item[0])))
     kept = ordered[:limit]
     rest = ordered[limit:]
@@ -173,20 +174,22 @@ def require_color_field(by: str) -> str:
     return normalized
 
 
-def colors_of_points(points: Sequence[Sequence[Any]], *, by: str) -> Dict[str, Any]:
+def colors_of_points(
+    points: Sequence[Sequence[Any]], *, by: str, pictures: Sequence[int]
+) -> Dict[str, Any]:
     """Colour data for one cached ``points`` payload ([id, x, y, z, members,
-    ...] rows): the representatives' own values, in point order."""
+    ...] rows): the representatives' own values, in point order. ``pictures``
+    (every id behind the dots) are what ``legend`` and ``missing`` count."""
     by = require_color_field(by)
     ids = [int(point[0]) for point in points]
-    members = [int(point[4]) for point in points]
-    raw = _raw_values(ids, by) if ids else {}
+    raw = _raw_values(pictures, by) if pictures else {}
     if by in SCALE_FIELDS:
         body = scale_colors(ids, raw)
+        known = scale_colors(pictures, raw)["values"]
+        body["missing"] = sum(value is None for value in known)
     else:
-        body = category_colors(ids, raw, by=by, members=members)
-    body["missing"] = sum(
-        pictures for value, pictures in zip(body["values"], members) if value is None
-    )
+        body = category_colors(ids, raw, by=by, pictures=pictures)
+        body["missing"] = sum(image_id not in raw for image_id in pictures)
     return {"by": by, "ids": ids, **body}
 
 
@@ -251,14 +254,26 @@ class StyleMapColorsMixin:
         points ran or once the handle is gone."""
         normalized, key = self._resolve_map(space, selection_token, model_path, map_id)
         entry = self._cache_get(key) if key is not None else None
-        return colors_body(entry[0] if entry else None, space=normalized, by=by)
+        with self._cache_lock:
+            inputs = self._inputs.get(key)
+        if entry is None or inputs is None or inputs.member_ids is None:
+            return colors_body(None, space=normalized, by=by)
+        return colors_body(
+            entry[0], space=normalized, by=by, pictures=inputs.member_ids.tolist()
+        )
 
     def colors(self, space: str, selection_token=None, **kwargs) -> Dict[str, Any]:
         """Dict form of :meth:`colors_json` (tests and in-process callers)."""
         return json.loads(self.colors_json(space, selection_token, **kwargs))
 
 
-def colors_body(points_payload: Optional[bytes], *, space: str, by: str) -> bytes:
+def colors_body(
+    points_payload: Optional[bytes],
+    *,
+    space: str,
+    by: str,
+    pictures: Sequence[int] = (),
+) -> bytes:
     """The colours response as JSON bytes; ``not_started`` (empty arrays)
     when the map has not been computed in this process."""
     by = require_color_field(by)
@@ -280,6 +295,6 @@ def colors_body(points_payload: Optional[bytes], *, space: str, by: str) -> byte
         "status": "ok",
         "space": space,
         "model_version": result.get("model_version"),
-        **colors_of_points(result.get("points") or [], by=by),
+        **colors_of_points(result.get("points") or [], by=by, pictures=pictures),
     }
     return json.dumps(payload, separators=(",", ":")).encode("utf-8")

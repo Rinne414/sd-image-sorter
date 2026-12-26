@@ -122,8 +122,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **“还原”没打乱过的图时会说清楚**：以前会把好好的图弄乱，再叫你检查密码。现在会写明这张图不是在这里打乱的。
 - **The large view asks before a model is needed**: "Score" and "Artist" only showed a message for a few seconds when the model was missing. They offer to prepare it now, with its size, like the pages do.
   - **大图里也会先问要不要准备模型**：以前缺模型时，“评分”和“画师”只跳出几秒的提示。现在和功能页一样，会写出大小，问你要不要准备。
-- **The numbers beside the colours of the style map add up**: near-identical pictures share one dot and were counted once, so the numbers were smaller than the pictures on the map.
-  - **画风地图上各颜色的数量对得上了**：几乎一样的图共用一个点，以前只算一张，所以加起来比地图上的图片少。
+- **The numbers beside the colours of the style map add up**: near-identical pictures share one dot and were counted once, so the numbers were smaller than the pictures on the map. Each picture is now counted under its own source, folder or artist, the same as in the gallery.
+  - **画风地图上各颜色的数量对得上了**：几乎一样的图共用一个点，以前只算一张，所以加起来比地图上的图片少。现在每张图都算在自己的来源、文件夹或画师下面，和图库里的数字一样。
+- **The tagging window names one number of pictures at a time**: it could recommend 9 and work with 8.
+  - **打标签窗口里的批次大小只有一个数字**：以前可能写着推荐 9 张，实际却是每次 8 张。
 - **Keep or reject counts like the other two ways of sorting**: the number says how many are answered, no longer which one is open.
   - **留汰的进度和另外两种排序一样算**：数字现在是已经选过几张，不再是正看着第几张。
 - **A caption that was not read is no longer taken for an empty one**: in the batch export, changing an option while a picture below the 50th was open showed its caption empty, and a word added there was exported as the whole caption. The open picture is always read again now, and one that cannot be read says why, with a button to try again.
