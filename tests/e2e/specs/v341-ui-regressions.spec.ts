@@ -180,8 +180,11 @@ async function chooseClearCurrentLibrary(page: Page) {
   }
   const clearItem = menu.locator('.entry-library-menu-clear')
   // Libraries of other tests can make the menu longer than the window: it scrolls.
-  await clearItem.scrollIntoViewIfNeeded()
-  await expect(clearItem).toBeInViewport()
+  // It is drawn anew when the list of libraries arrives, so the entry can be another one a moment later.
+  await expect(async () => {
+    await clearItem.scrollIntoViewIfNeeded({ timeout: 2000 })
+    await expect(clearItem).toBeInViewport({ timeout: 2000 })
+  }).toPass({ timeout: 20000 })
   await clearItem.click()
 }
 

@@ -385,13 +385,16 @@ test('the earlier export can go to the Recycle Bin from the question, and the pi
   let checks = 0
   page.on('request', (request) => { if (request.url().endsWith('/api/dataset/readiness/start')) checks += 1 })
   let asked: unknown = null
+  let letGo = () => {}
+  const moving = new Promise<void>((resolve) => { letGo = resolve })
   await page.route('**/api/dataset/earlier-export/trash', async (route) => {
     asked = route.request().postDataJSON()
+    await moving
     // From here on the folder is empty.
     await page.route('**/api/dataset/output-folder-status', (next) => next.fulfill({
       json: { exists: true, file_count: 0, image_count: 0, caption_count: 0, has_export_manifest: false, earlier_export_files: 0 },
     }))
-    await route.fulfill({ json: { moved: 51, total: 51, stopped_at: null } })
+    await route.fulfill({ json: { moved: 49, total: 49, kept: 2, stopped_at: null } })
   })
   await openDatasetMaker(page, [971])
   await openConfirm(page)
@@ -400,12 +403,22 @@ test('the earlier export can go to the Recycle Bin from the question, and the pi
   await expect(clear).toBeVisible()
   await expect(clear).toContainText('51')
   await expect.poll(() => checks).toBe(1)
+  const go = page.locator('#btn-dataset-confirm-go')
+  await expect(go).toBeEnabled()
   await clear.click()
 
+  // The files go by their names: an export that starts now would lose its new ones.
+  await expect.poll(() => asked).not.toBeNull()
+  await expect(clear).toBeDisabled()
+  await expect(go).toBeDisabled()
+  letGo()
+
   await expect(clear).toBeHidden()
+  await expect(page.locator('#toast-container')).toContainText('Left alone because you changed them since: 2.')
   await expect(page.locator('#dataset-confirm-folder-note')).toBeHidden()
   await expect(page.locator('#dataset-confirm-modal')).toBeVisible()
   await expect.poll(() => checks).toBe(2)
+  await expect(go).toBeEnabled()
   expect(asked).toEqual({ output_folder: 'C:/training/out1/10_dataset' })
 })
 
