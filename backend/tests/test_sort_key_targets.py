@@ -73,6 +73,36 @@ def test_a_favorites_key_really_favorites_the_image(test_client, one_image):
     assert image_id in _favorite_ids(test_client)
 
 
+def test_a_redo_goes_where_the_picture_was_before_the_undo(
+    test_client, one_image, tmp_path
+):
+    _db, image_id = one_image
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.mkdir()
+    second.mkdir()
+    started = test_client.post(
+        "/api/sort/start",
+        json={"image_ids": [image_id], "folders": {"w": str(first)}, "operation_mode": "move"},
+    )
+    assert started.status_code == 200, started.text
+
+    def press(action: str) -> dict:
+        body = test_client.post(f"/api/sort/action?action={action}&folder_key=w").json()
+        assert "error" not in body, body
+        return body
+
+    press("move")
+    assert [file.name for file in first.iterdir()] == ["key_target.png"]
+    press("undo")
+    test_client.post("/api/sort/set-folders", json={"folders": {"w": str(second)}})
+
+    redone = press("redo")
+
+    assert [file.name for file in first.iterdir()] == ["key_target.png"]
+    assert list(second.iterdir()) == []
+    assert redone["folder_name"] == "first"
+
+
 def test_undo_keeps_an_image_that_was_a_favorite_before_the_key(test_client, one_image):
     db, image_id = one_image
     assert (

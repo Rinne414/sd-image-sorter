@@ -463,11 +463,22 @@ class SortSessionMixin:
                 redo_entry = redo_stack.pop()
                 redone_action = redo_entry.get("action")
                 redone_folder_key = redo_entry.get("folder_key")
+                redone_folder_name = None
                 target_id = redo_entry.get("image_id")
                 entry_operation = self._validate_file_operation(redo_entry.get("operation") or operation_mode)
 
                 if redone_action == "move":
-                    folder = self._sort_session["folders"].get(redone_folder_key)
+                    # The folder it was in, also when the key leads to another one by now.
+                    folder_of_key = self._sort_session["folders"].get(redone_folder_key)
+                    folder = (
+                        redo_entry.get("folder")
+                        or os.path.dirname(redo_entry.get("new_path") or "")
+                        or folder_of_key
+                    )
+                    if folder and os.path.normcase(os.path.normpath(folder)) != os.path.normcase(
+                        os.path.normpath(folder_of_key or "")
+                    ):
+                        redone_folder_name = os.path.basename(folder)
                     if not folder:
                         redo_stack.append(redo_entry)
                         return {
@@ -538,6 +549,7 @@ class SortSessionMixin:
                         "message": "All images sorted",
                         "redone_action": redone_action,
                         "folder_key": redone_folder_key,
+                        "folder_name": redone_folder_name,
                         "operation_mode": operation_mode,
                         **session_flags,
                     }
@@ -553,6 +565,7 @@ class SortSessionMixin:
                     "status": "redone",
                     "redone_action": redone_action,
                     "folder_key": redone_folder_key,
+                    "folder_name": redone_folder_name,
                     "image": next_image,
                     "tags": next_tags,
                     "index": next_index,

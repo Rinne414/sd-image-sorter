@@ -148,7 +148,7 @@ async function redoLastAction() {
                     getManualSortOperationMode() === 'copy' ? 'manual.redoCopy' : 'manual.redoMove',
                     getManualSortOperationMode() === 'copy' ? 'Redid copy to {key}' : 'Redid move to {key}',
                     {
-                    key: result.folder_key.toUpperCase(),
+                    key: result.folder_name || result.folder_key.toUpperCase(),
                     }
                 ),
                 'info'
