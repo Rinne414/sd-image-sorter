@@ -480,7 +480,7 @@ function _showSam3CommonWordsPopup() {
         if (!input) return;
         const current = input.value.trim();
         if (current) {
-            const existing = current.split(',').map((s) => s.trim());
+            const existing = splitTypedList(current);
             if (!existing.includes(word)) {
                 input.value = current + ', ' + word;
             }

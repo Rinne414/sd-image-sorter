@@ -618,7 +618,7 @@ async function detectImage(item, silent, executionPlan) {
         if (plan.modelType === 'sam3') {
             const customInput = document.getElementById('sam3-custom-prompt')?.value?.trim();
             if (customInput) {
-                detectBody.text_prompts = customInput.split(',').map(s => s.trim()).filter(Boolean);
+                detectBody.text_prompts = splitTypedList(customInput);
             }
         }
         const data = await window.App.API.post('/api/censor/detect', detectBody);

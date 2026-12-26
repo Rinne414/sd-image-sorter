@@ -20,6 +20,12 @@ function debounce(func, wait) {
     };
 }
 
+// What someone typed into a field that takes a list of tags. The commas of a Chinese keyboard part
+// the words too: otherwise "smile，blush" is written into the captions as one tag.
+function splitTypedList(text) {
+    return String(text ?? '').split(/[,\uff0c\u3001\r\n]+/).map((part) => part.trim()).filter(Boolean);
+}
+
 // HTML escape utility
 function escapeHtml(str) {
     if (str == null) return '';

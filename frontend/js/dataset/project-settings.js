@@ -552,10 +552,6 @@
         return input.value;
     }
 
-    function splitList(value) {
-        return value.split(/[\n,]+/).map((item) => item.trim()).filter(Boolean);
-    }
-
     function readSubjectCropControls() {
         return {
             enabled: requireElement('dataset-subject-crop-enabled').checked,
@@ -764,8 +760,8 @@
             target_model: requireElement('dataset-target-model').value,
             caption_render: {
                 trigger,
-                common_tags: splitList(requireElement('dataset-common-tags').value),
-                blacklist: splitList(requireElement('dataset-blacklist').value),
+                common_tags: splitTypedList(requireElement('dataset-common-tags').value),
+                blacklist: splitTypedList(requireElement('dataset-blacklist').value),
                 normalize_tag_underscores: requireElement(
                     'dataset-underscore-to-space',
                 ).checked,

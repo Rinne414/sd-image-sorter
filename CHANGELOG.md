@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **数据集导出前的确认窗口，用看得懂的话说明问题**：以前是一句带完整路径的英文，现在写图片的名字和页面上同样的说明。
 - **Pictures with the same name no longer stop a dataset export, or replace each other**: `same.png` beside `same.jpg`, or a caption you kept in the folder, blocked the whole export. The picture and its caption now take the next number together. With "Replace", of two names that differ only in capital letters the second picture replaced the first; both are exported now, and exporting again replaces the numbered files too instead of adding more.
   - **同名的图片不会再卡住数据集导出，也不会互相覆盖**：以前 `same.png` 和 `same.jpg` 一起导出，或文件夹里留着你自己的标注，整次导出都会被挡住。现在图片和标注会一起用下一个编号。选“覆盖”时，名字只差大小写的两张图，以前后一张会盖掉前一张，现在两张都会导出；再次导出也会替换带编号的文件，不会越积越多。
+- **Tags typed with Chinese commas are separate tags**: with a Chinese keyboard, a list such as "smile，blush" was written into the captions as one tag, and a list of tags to leave out left out nothing. Every field that takes several tags now takes "，" and "、" too, and suggestions follow the last word.
+  - **用中文逗号输入的标签会正确分开**：以前用中文输入法打“smile，blush”，会当成一个标签写进标注；要排除的标签这样写也不会生效。现在所有可以一次填多个标签的输入框都认“，”和“、”，输入建议也会跟着最后一个词。
 - **Redo in Manual Sort goes where the picture was**: after an undo and a new folder for the key, Redo put the picture into the new folder. It now goes back to the folder it was in, and the message names it.
   - **手动排序的“重做”会放回原来的文件夹**：撤销后如果给按键换了文件夹，以前重做会把图放进新的那个。现在会放回它原来在的文件夹，提示里也写出名字。
 - **Back to a search, back to the same place**: when a search showed only the closest pictures, coming back from another page started again at its top.

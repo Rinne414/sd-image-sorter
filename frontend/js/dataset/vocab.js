@@ -26,10 +26,7 @@
         // convention (TraitPruner appends with '\n'), while writeTextareaList
         // joins with ', '. Splitting on comma alone turned a trait-pruned,
         // newline-joined blacklist into one unmatchable blob.
-        return new Set(
-            String(document.getElementById(id)?.value || '')
-                .split(/[\n,]+/).map((s) => s.trim()).filter(Boolean)
-        );
+        return new Set(splitTypedList(document.getElementById(id)?.value));
     }
 
     function writeTextareaList(id, set) {

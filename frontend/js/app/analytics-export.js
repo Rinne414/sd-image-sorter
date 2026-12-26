@@ -782,7 +782,7 @@ async function executeBatchExport() {
 
     const prefix = $('#batch-export-prefix')?.value || '';
     const blacklistText = $('#batch-export-blacklist')?.value || '';
-    const blacklist = blacklistText ? blacklistText.split(',').map(t => t.trim()).filter(t => t) : [];
+    const blacklist = splitTypedList(blacklistText);
     const contentMode = $('#batch-export-content-mode')?.value || 'caption_merged';
     const overwritePolicy = $('#batch-export-overwrite')?.value || 'unique';
 

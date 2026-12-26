@@ -179,8 +179,7 @@ Object.assign(SeparationConsole, {
         _appendToCommonTags(tags) {
             const box = document.getElementById('dataset-common-tags');
             if (!box) return 0;
-            const existing = String(box.value || '')
-                .split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+            const existing = splitTypedList(box.value);
             const seen = new Set(existing.map(sepconFold));
             let added = 0;
             for (const tag of tags) {

@@ -318,7 +318,7 @@ Object.assign(window.V321Integration, {
             event.preventDefault();
             const active = this._getPreviewItem();
             if (!active) return;
-            const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(input.value);
             for (const tag of tags) this._applyTokenToCaption(active.image_id, tag, 'add', getPosition());
             input.value = '';
             this._renderPreviewWorkbench();
@@ -328,7 +328,7 @@ Object.assign(window.V321Integration, {
         const addCurrent = this._toolButton('batchExport.addToCurrent', 'Add', () => {
             const active = this._getPreviewItem();
             if (!active) return;
-            const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(input.value);
             for (const tag of tags) this._applyTokenToCaption(active.image_id, tag, 'add', getPosition());
             input.value = '';
             this._renderPreviewWorkbench();
@@ -336,13 +336,13 @@ Object.assign(window.V321Integration, {
         const removeCurrent = this._toolButton('batchExport.removeFromCurrent', 'Remove', () => {
             const active = this._getPreviewItem();
             if (!active) return;
-            const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(input.value);
             for (const tag of tags) this._applyTokenToCaption(active.image_id, tag, 'remove');
             input.value = '';
             this._renderPreviewWorkbench();
         });
         const addAll = this._toolButton('batchExport.addToAllPreview', 'Add to all', async () => {
-            const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(input.value);
             if (!tags.length) return;
             const count = this._queueActionCount();
             const message = this._i18n('batchExport.confirmAddAll', `Add "${tags.join(', ')}" to all ${count} images?`, { tags: tags.join(', '), count });
@@ -351,7 +351,7 @@ Object.assign(window.V321Integration, {
             input.value = '';
         });
         const removeAll = this._toolButton('batchExport.removeFromAllPreview', 'Remove from all', async () => {
-            const tags = input.value.split(',').map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(input.value);
             if (!tags.length) return;
             const count = this._queueActionCount();
             if (!(await window.App.confirmAsync({ message: this._i18n('batchExport.confirmRemoveAll', `Remove "${tags.join(', ')}" from all ${count} images?`, { tags: tags.join(', '), count }), okKey: 'common.remove' }))) return;

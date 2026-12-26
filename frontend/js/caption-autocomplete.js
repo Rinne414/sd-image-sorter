@@ -59,6 +59,10 @@
         return window.I18n.format(fallback, params);
     }
 
+    // What ends a word: the commas of a Chinese keyboard, too.
+    const LIST_STOPS = [',', '\uff0c', '\u3001', '\n'];
+    const WORD_STOPS = [...LIST_STOPS, ' ', '(', ')', ':'];
+
     function currentToken(el) {
         const value = el.value || '';
         const cursor = el.selectionStart ?? value.length;
@@ -67,17 +71,8 @@
         // mode (free-writing prompt boxes) also breaks on spaces and the
         // weight syntax "(tag:1.2)" so suggestions track just the word
         // under the caret.
-        let startIdx = Math.max(left.lastIndexOf(','), left.lastIndexOf('\n'));
-        if (el.dataset.capAcMode === 'insert') {
-            startIdx = Math.max(
-                startIdx,
-                left.lastIndexOf(' '),
-                left.lastIndexOf('('),
-                left.lastIndexOf(')'),
-                left.lastIndexOf(':'),
-            );
-        }
-        const tokenStart = startIdx >= 0 ? startIdx + 1 : 0;
+        const stops = el.dataset.capAcMode === 'insert' ? WORD_STOPS : LIST_STOPS;
+        const tokenStart = Math.max(...stops.map((sign) => left.lastIndexOf(sign))) + 1;
         const tokenRaw = left.slice(tokenStart);
         const tokenTrimmed = tokenRaw.trimStart();
         const tokenStartActual = tokenStart + (tokenRaw.length - tokenTrimmed.length);
@@ -240,7 +235,7 @@
     }
 
     function tokenizeField(value) {
-        return String(value || '').split(/[,\n]/).map((part) => part.trim()).filter(Boolean);
+        return splitTypedList(value);
     }
 
     function copyrightTokens(raw) {
@@ -283,7 +278,7 @@
         // Comma mode appends ", " for the next entry; insert mode (prompt
         // writing boxes) completes the word in place and stays out of the
         // author's flow.
-        const sep = insertMode || after.startsWith(',') || after.startsWith('\n')
+        const sep = insertMode || LIST_STOPS.includes(after[0])
             ? ''
             : ', ';
         el.value = `${before}${inserted}${sep}${after}`;

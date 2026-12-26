@@ -2996,7 +2996,7 @@ def test_autocomplete_accept_inserts_character_copyright():
     dataset = (
         repo_root / "frontend" / "js" / "dataset" / "tag-autocomplete.js"
     ).read_text(encoding="utf-8")
-    assert "acceptTag(tag, copyright)" in dataset
+    assert "acceptTags([...typed().before, tag], copyright)" in dataset
 
 
 def test_the_tag_popover_says_whose_facts_its_counts_are():

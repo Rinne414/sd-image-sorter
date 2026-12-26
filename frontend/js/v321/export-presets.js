@@ -156,8 +156,8 @@ Object.assign(window.V321Integration, {
             }
         }
 
-        const blacklist = blacklistText.split(',').map(s => s.trim()).filter(Boolean);
-        const append = appendText.split(',').map(s => s.trim()).filter(Boolean);
+        const blacklist = splitTypedList(blacklistText);
+        const append = splitTypedList(appendText);
 
         return {
             preset_id: this.selectedPreset,

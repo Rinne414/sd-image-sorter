@@ -133,7 +133,7 @@ Object.assign(window.Gallery, {
         const raw = (input.value || '').trim();
         if (!raw) return;
         // Accept comma-separated input; normalize to lowercase to match WD14 vocab.
-        raw.split(',').map(s => s.trim().toLowerCase()).filter(Boolean).forEach(tag => {
+        splitTypedList(raw).map(s => s.toLowerCase()).forEach(tag => {
             if (!this._tagEditWorking.includes(tag)) this._tagEditWorking.push(tag);
         });
         input.value = '';

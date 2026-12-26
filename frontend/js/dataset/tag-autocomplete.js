@@ -68,14 +68,20 @@
                 div.textContent = copyright ? `${tag} · ${String(copyright).split(',')[0].trim()}` : tag;
                 div.addEventListener('mousedown', (e) => {
                     e.preventDefault();
-                    acceptTag(tag, copyright);
+                    acceptTags([...typed().before, tag], copyright);
                 });
                 dropdown.appendChild(div);
             }
             dropdown.hidden = false;
         }
 
-        function acceptTag(tag, copyright) {
+        /** The words of the field: those before the last comma, and the one that is being typed. */
+        function typed() {
+            const parts = input.value.split(/[,\uff0c\u3001]/);
+            return { now: parts.pop().trim(), before: splitTypedList(parts.join(',')) };
+        }
+
+        function acceptTags(words, copyright) {
             const ta = document.getElementById('dataset-editor-textarea');
             if (!ta || DM.activeId == null) return;
             const current = ta.value.trim();
@@ -87,7 +93,7 @@
                 seen.add(key);
                 tags.push(key);
             };
-            add(tag);
+            words.forEach(add);
             String(copyright || '').split(',').forEach((part) => add(part));
             ta.value = tags.join(', ');
             DM.captionEdits.set(DM.activeId, ta.value);
@@ -99,7 +105,7 @@
         }
 
         input.addEventListener('input', () => {
-            const q = input.value.trim().toLowerCase();
+            const q = typed().now.toLowerCase();
             if (q.length < 1) { dropdown.hidden = true; return; }
             if (fetchTimer) clearTimeout(fetchTimer);
             fetchTimer = setTimeout(async () => {
@@ -140,9 +146,11 @@
             } else if (e.key === 'Enter') {
                 e.preventDefault();
                 if (activeIdx >= 0 && items[activeIdx]) {
-                    acceptTag(items[activeIdx].dataset.tag, items[activeIdx].dataset.copyright);
-                } else if (input.value.trim()) {
-                    acceptTag(input.value.trim());
+                    acceptTags([...typed().before, items[activeIdx].dataset.tag], items[activeIdx].dataset.copyright);
+                } else {
+                    const words = splitTypedList(input.value);
+                    if (words.length) acceptTags(words);
+                    else input.value = '';
                 }
             } else if (e.key === 'Escape') {
                 dropdown.hidden = true;

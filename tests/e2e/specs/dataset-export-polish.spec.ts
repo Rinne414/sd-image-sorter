@@ -110,6 +110,45 @@ test('an over-budget token count says why and what to do', async ({ page }) => {
   await expect(note).toBeHidden()
 })
 
+// A Chinese keyboard writes other commas, and a list may start or end with one:
+// each word is a tag of its own, and nothing is written for an empty place.
+test('several tags typed in one go become tags of their own, whatever comma parts them', async ({ page }) => {
+  await openDatasetMaker(page, [991])
+  let suggested = ''
+  await page.route('**/api/tags/suggest?**', (route) => {
+    suggested = new URL(route.request().url()).searchParams.get('q') || ''
+    return route.fulfill({ json: { suggestions: suggested === 'red' ? [{ tag: 'red_earrings' }] : [] } })
+  })
+  await page.evaluate(() => {
+    const dm = (window as any).DatasetMaker
+    dm.captions.set(991, '1girl, smile')
+    dm._setPipelineTab('workbench')
+    dm._setActive(991)
+  })
+  const caption = page.locator('#dataset-editor-textarea')
+  await expect(caption).toHaveValue('1girl, smile')
+  const field = page.locator('#dataset-tag-add-input')
+
+  await field.fill('\uff0cblush\u3001 1girl,\uff0c')
+  await field.press('Enter')
+  await expect(caption).toHaveValue('1girl, smile, blush')
+  await expect(field).toHaveValue('')
+
+  // The suggestions follow the last word, and the words before it are kept.
+  await field.fill('hat\uff0cred')
+  await expect(page.locator('#dataset-tag-add-dropdown .tag-suggestion')).toHaveText('red_earrings')
+  expect(suggested).toBe('red')
+  await field.press('ArrowDown')
+  await field.press('Enter')
+  await expect(caption).toHaveValue('1girl, smile, blush, hat, red_earrings')
+
+  // Commas alone are nothing.
+  await field.fill('\uff0c')
+  await field.press('Enter')
+  await expect(field).toHaveValue('')
+  await expect(caption).toHaveValue('1girl, smile, blush, hat, red_earrings')
+})
+
 // ---------------------------------------------------------------------------
 // 12. Smart Tag completion notice
 // ---------------------------------------------------------------------------

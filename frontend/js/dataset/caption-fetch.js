@@ -18,11 +18,6 @@
         .trim()
         .toLowerCase();
 
-    const splitCaptionList = (value) => String(value || '')
-        .split(/[\n,]+/)
-        .map((part) => part.trim())
-        .filter(Boolean);
-
     const annotationRevisionContext = (revision) => {
         if (!revision) return null;
         const content = revision.content || {};
@@ -241,9 +236,9 @@
         // #dataset-blacklist is newline-separated by convention (TraitPruner
         // appends with '\n', see dataset-maker.js) but users/paste may use
         // commas — accept BOTH so trait-pruned entries are not silently dropped.
-        const blacklist = blacklistText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+        const blacklist = splitTypedList(blacklistText);
         const commonText = document.getElementById('dataset-common-tags')?.value || '';
-        const append = commonText.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+        const append = splitTypedList(commonText);
         const normalize = !!document.getElementById('dataset-underscore-to-space')?.checked;
         const opts = {
             preset_id: 'custom',
@@ -293,7 +288,7 @@
             String(trigger || ''),
             'settings.caption_render.trigger',
         );
-        options.append = splitCaptionList(commonTags);
+        options.append = splitTypedList(commonTags);
         return options;
     };
 

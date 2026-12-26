@@ -1242,10 +1242,8 @@
         // Newline OR comma separated — #dataset-blacklist is newline by
         // convention (TraitPruner appends with '\n'); comma-only split dropped
         // trait-pruned entries on this local-import export path too.
-        const blacklist = (document.getElementById('dataset-blacklist')?.value || '')
-            .split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
-        const commonTags = (document.getElementById('dataset-common-tags')?.value || '')
-            .split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+        const blacklist = splitTypedList(document.getElementById('dataset-blacklist')?.value);
+        const commonTags = splitTypedList(document.getElementById('dataset-common-tags')?.value);
 
         const galleryIds = [];
         const localPaths = [];

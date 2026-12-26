@@ -40,12 +40,7 @@
     function readBlacklistTextarea() {
         const ta = $('tag-pre-blacklist');
         if (!ta) return new Set();
-        const set = new Set();
-        for (const token of String(ta.value || '').split(/[,\n]+/)) {
-            const t = token.trim();
-            if (t) set.add(t);
-        }
-        return set;
+        return new Set(splitTypedList(ta.value));
     }
 
     function writeBlacklistTextarea(set) {

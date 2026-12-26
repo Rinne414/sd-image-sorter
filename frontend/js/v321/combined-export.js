@@ -139,7 +139,7 @@ Object.assign(window.V321Integration, {
     async _buildCombinedExportPayload() {
         const contentMode = document.getElementById('batch-export-content-mode')?.value || 'caption_merged';
         const blacklistText = document.getElementById('batch-export-blacklist')?.value || '';
-        const blacklist = blacklistText.split(',').map((item) => item.trim()).filter(Boolean);
+        const blacklist = splitTypedList(blacklistText);
         const prefix = document.getElementById('batch-export-prefix')?.value || '';
         const overwritePolicy = document.getElementById('batch-export-overwrite')?.value || 'unique';
         const normalizeCheckbox = document.getElementById('batch-export-normalize-underscores');

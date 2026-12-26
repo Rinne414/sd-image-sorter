@@ -104,7 +104,7 @@
 
     DM._tagCategoryOrder = function () {
         const raw = document.getElementById('dataset-tag-category-order')?.value || '';
-        const parsed = raw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+        const parsed = splitTypedList(raw).map((s) => s.toLowerCase());
         const seen = new Set();
         const order = [];
         for (const name of parsed) {

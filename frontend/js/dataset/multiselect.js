@@ -257,7 +257,7 @@
         });
         form.addEventListener('submit', (e) => {
             e.preventDefault();
-            const tags = input.value.split(',').map((t) => t.trim())
+            const tags = splitTypedList(input.value)
                 .filter((t) => this._normalizeTagKey(t));
             if (tags.length === 0) return;
             form.remove();

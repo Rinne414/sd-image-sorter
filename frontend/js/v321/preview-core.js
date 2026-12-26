@@ -488,7 +488,7 @@ Object.assign(window.V321Integration, {
         // disagree with the exported sidecar.)
         const blacklistText = document.getElementById('batch-export-blacklist')?.value || '';
         const prefix = document.getElementById('batch-export-prefix')?.value || '';
-        const blacklist = blacklistText.split(',').map(s => s.trim()).filter(Boolean);
+        const blacklist = splitTypedList(blacklistText);
         const opts = {
             content_mode: contentMode,
             prefix,

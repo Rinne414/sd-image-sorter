@@ -251,7 +251,7 @@
         const ta = document.getElementById('dataset-blacklist');
         if (!ta || !tags.length) return 0;
 
-        const existing = (ta.value || '').split(',').map((s) => s.trim()).filter(Boolean);
+        const existing = splitTypedList(ta.value);
         // Normalize for comparison so we never add a duplicate that differs only
         // by underscore-vs-space or case.
         const seen = new Set(existing.map(normTag));
@@ -272,8 +272,7 @@
         const common = document.getElementById('dataset-common-tags');
         if (common) {
             const removeSet = new Set(added.map(normTag));
-            const kept = (common.value || '')
-                .split(',').map((s) => s.trim()).filter(Boolean)
+            const kept = splitTypedList(common.value)
                 .filter((tag) => !removeSet.has(normTag(tag)));
             if (kept.join(', ') !== (common.value || '').trim()) {
                 common.value = kept.join(', ');

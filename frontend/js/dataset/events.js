@@ -18,11 +18,7 @@
     const canonicalDatasetTrigger = (value) => DM._canonicalDatasetTrigger(String(value || ''));
     const datasetTriggerIssue = (value) => DM._datasetTriggerIssue(String(value || ''));
 
-    const captionListLength = (value) => String(value || '')
-        .split(/[\n,]+/)
-        .map((part) => part.trim())
-        .filter(Boolean)
-        .length;
+    const captionListLength = (value) => splitTypedList(value).length;
 
     const snapshotMapEntries = (map, ids) => ids.map((id) => Object.freeze({
         id,
@@ -154,10 +150,7 @@
         const cleanToken = String(nextToken || '').trim();
         const previousKey = normalizeCaptionToken(previousToken);
         const nextKey = normalizeCaptionToken(cleanToken);
-        const parts = String(value || '')
-            .split(/[\n,]+/)
-            .map((part) => part.trim())
-            .filter(Boolean);
+        const parts = splitTypedList(value);
         const updated = [];
         let inserted = false;
         for (const part of parts) {
@@ -198,10 +191,8 @@
     const removeCommonTag = (value, token) => {
         const tokenKey = normalizeCaptionToken(token);
         if (!tokenKey) return String(value || '').trim();
-        return String(value || '')
-            .split(/[\n,]+/)
-            .map((part) => part.trim())
-            .filter((part) => part && normalizeCaptionToken(part) !== tokenKey)
+        return splitTypedList(value)
+            .filter((part) => normalizeCaptionToken(part) !== tokenKey)
             .join(', ');
     };
 
@@ -226,8 +217,7 @@
     const appendBlacklistTokens = (value, tokens) => {
         const original = String(value || '');
         const existingKeys = new Set(
-            original
-                .split(/[\n,]+/)
+            splitTypedList(original)
                 .map(blacklistTokenKey)
                 .filter(Boolean),
         );
@@ -338,7 +328,7 @@
                 if (!ta) return;
                 const recommended = 'masterpiece, best_quality';
                 const current = (ta.value || '').trim();
-                const tokens = new Set(current.split(',').map(s => s.trim()).filter(Boolean));
+                const tokens = new Set(splitTypedList(current));
                 for (const tok of recommended.split(',').map(s => s.trim())) tokens.add(tok);
                 ta.value = Array.from(tokens).join(', ');
                 ta.dispatchEvent(new Event('input', { bubbles: true }));

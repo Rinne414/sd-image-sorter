@@ -203,6 +203,16 @@ test('detail-modal tag editor: typing opens suggestions, Enter accepts into the 
   await input.press('Enter')
   await expect(chips).toHaveCount(chipsBefore + 1)
   await expect(input).toHaveValue('')
+
+  // The commas of a Chinese keyboard part the words, too, here and for the suggestions.
+  await input.fill('v350_never_suggested_aa\uff0cv350_never_suggested_bb')
+  await input.press('Enter')
+  await expect(chips).toHaveCount(chipsBefore + 3)
+  await input.fill('v350_never_suggested_cc\uff0cv350_tagac')
+  await expect(dropdown).toBeVisible()
+  await expect(dropdown.locator('.caption-autocomplete-item').first()).toContainText(FIXTURE_TAG)
+  await input.press('Enter')
+  await expect(input).toHaveValue(`v350_never_suggested_cc\uff0c${FIXTURE_TAG}, `)
 })
 
 test('danbooru suggestions carry category dots; Escape closes only the dropdown', async ({ page }) => {

@@ -468,7 +468,7 @@
 
         _collectAdd(scopeFields, dryRun) {
             const raw = document.getElementById("mass-tag-add-tags")?.value || "";
-            const tags = raw.split(",").map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(raw);
             return {
                 ...scopeFields,
                 tags,
@@ -479,7 +479,7 @@
 
         _collectRemove(scopeFields, dryRun) {
             const raw = document.getElementById("mass-tag-remove-tags")?.value || "";
-            const tags = raw.split(",").map(t => t.trim()).filter(Boolean);
+            const tags = splitTypedList(raw);
             return {
                 ...scopeFields,
                 tags,

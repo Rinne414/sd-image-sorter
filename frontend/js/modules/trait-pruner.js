@@ -40,7 +40,7 @@
     }
 
     function existingTokens(textarea) {
-        const tokens = String(textarea.value || '').split(/[\n,]/);
+        const tokens = splitTypedList(textarea.value);
         return new Set(tokens.map(normalizeToken).filter(Boolean));
     }
 

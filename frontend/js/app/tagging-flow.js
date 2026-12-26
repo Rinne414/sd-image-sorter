@@ -381,9 +381,7 @@ async function startTagging() {
     if (blacklistRaw) {
         const seen = new Set();
         const blacklist = [];
-        for (const token of blacklistRaw.split(/[,\n]+/)) {
-            const t = token.trim();
-            if (!t) continue;
+        for (const t of splitTypedList(blacklistRaw)) {
             const k = t.toLowerCase();
             if (seen.has(k)) continue;
             seen.add(k);
