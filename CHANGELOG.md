@@ -29,6 +29,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **“去除背景”的窗口能打开了**：以前在打码编辑器里按这个按钮，什么也看不到。现在窗口会显示处理前后的样子，写明正在做什么；按应用之前不会改动图片。
 - **Covers that are not saved yet survive closing the program**: a reload, a crash or a power cut threw away everything painted or detected in the censor editor since the last save. It is now kept in the browser a moment after every change and comes back with the queue, so closing no longer asks. Pictures already saved do not come back, a cover never lands on another library's picture, and when something cannot be kept or brought back the program says so.
   - **还没存档的打码，关掉程序也不会丢**：以前刷新、崩溃或断电，会丢掉打码编辑器里上次存档之后画的和检测到的一切。现在每次改动后马上留在浏览器里，下次和队列一起回来，所以关闭时也不再询问。已经存好的图不再列出；打码绝不会跑到另一个图库的图上；留不住或找不回来时会明说。
+- **Save only the covered pictures you want**: the save window of the censor editor always wrote the whole queue. It now asks which pictures: all of them, the one that is open, or the selected ones. The others keep their covers and stay in the queue. Ctrl+S opens this window.
+  - **可以只保存想要的打码图**：以前打码编辑器的保存窗口一律写出整个队列。现在可以选全部、当前打开的这张，或选中的几张；其余的图保留打码，留在队列里。按 Ctrl+S 就能打开这个窗口。
+- **The hearts belong to the open library**: after switching to another library the pictures and the number of favorites were still those of the last one, and back in the first library every heart was gone until the program was opened again. Nothing was lost; they are now read again with every switch.
+  - **爱心跟着当前图库走**：以前切换图库后，爱心和收藏数还是上一个图库的；切回来又一颗都不见，要重开程序才回来。收藏其实没有丢，现在每次切换都会重新读取。
+- **A colour in the search is a colour**: 蓝色 was read as the tag blue_male_underwear, because the name list calls that tag simply "blue". A colour typed alone now finds what has that colour, and those tags have full names.
+  - **搜颜色就是找颜色**：以前搜“蓝色”会被当成标签 blue_male_underwear（名称表里它就叫“蓝色”）。现在单独输入颜色会找有这个颜色的图，那些标签也有了完整的名称。
+- **Importing a folder again says that nothing is new**: it ended with "Import complete" as if pictures had been added. It now says that all of them were in the library already, or that the folder has none. "Updated" counts only pictures that did change; it counted every picture the library knew.
+  - **重复导入同一个文件夹会说明没有新图**：以前一样显示“导入完成”，像是加了图。现在会写明这些图都已经在图库里，或者文件夹里没有图片。“已更新”也只算真的变过的图，以前会把图库里原有的图全算进去。
+- **A move that was taken back in part says so**: when some files had to stay, "Recent moves" went on showing the whole run as if nothing had been undone. The row now has a line with how many are back where they were.
+  - **只撤销了一部分的移动会写出来**：有些文件不能放回去时，“最近的移动”以前仍像没撤销过。现在那一行会写明其中几个已经放回原处。
+- **A/B Showdown compares the prompts too**: it named different settings but not a different prompt. It now says how many words only A or only B has, and the tip lists them. A long line of differences no longer pushes the two pictures apart.
+  - **A/B 擂台也比较提示词**：以前只列出参数的不同，提示词完全不一样也不说。现在会写出 A、B 各多了几个词，鼠标停上去能看到是哪些。差异很多时，两张图也不会再被撑开。
+- **Back to a search, back to the same place**: when a search showed only the closest pictures, coming back from another page started again at its top.
+  - **回到搜索结果时停在原来的位置**：搜索只显示最接近的图片时，以前从别的页面回来会跳回最上面。
 - **Saving covered pictures says what happens to the originals**: the message after saving says that they are unchanged, and the window warns that "Replace the old file" in the folder of the originals replaces them too.
   - **保存打码图时会说明原图怎样**：保存后的提示会写明原图没有改动；窗口里也会提醒：选“覆盖旧文件”又存到原图所在的文件夹，原图也会被覆盖。
 - **Cards of the large view say what they know**: every card said "No prompt info yet", also for pictures with a prompt, and its last line was cut in half. A card now shows how the prompt begins, and says that there is none only when that is so.
