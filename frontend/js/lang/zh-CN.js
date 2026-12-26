@@ -1227,6 +1227,7 @@ window.I18nLang_zhCN = {
     'manual.bracketDiffSame': '相同：{keys}',
     'manual.bracketDiffPrompt': '提示词',
     'manual.bracketDiffOnly': '{side} 多 {count} 个词',
+    'manual.bracketDiffOnlyWords': '{side} 多 {words}',
     'manual.bracketDiffNone': '生成参数相同',
     'manual.bracketDiffNoMeta': '没有可对比的 SD 生成参数',
     'manual.bracketWinnerDest': '冠军收藏到',

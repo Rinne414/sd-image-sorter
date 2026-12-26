@@ -1216,6 +1216,7 @@ window.I18nLang_en = {
     'manual.bracketDiffSame': 'same: {keys}',
     'manual.bracketDiffPrompt': 'Prompt',
     'manual.bracketDiffOnly': '{count} only in {side}',
+    'manual.bracketDiffOnlyWords': 'only in {side}: {words}',
     'manual.bracketDiffNone': 'Same generation params',
     'manual.bracketDiffNoMeta': 'No SD generation metadata to compare',
     'manual.bracketWinnerDest': 'Winner goes to',

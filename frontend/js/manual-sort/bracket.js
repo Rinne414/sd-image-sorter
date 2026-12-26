@@ -230,7 +230,18 @@ function bracketPromptWords(image) {
     return new Set(String(image?.prompt || '').split(/[,，\n]/).map((word) => word.trim().toLowerCase()).filter(Boolean));
 }
 
-// How many parts of the prompt only one of the two has; the parts themselves stand in the tip.
+// Up to this many parts, and this many signs, stand in the line themselves.
+const BRACKET_WORDS_SHOWN = 4;
+const BRACKET_WORDS_LENGTH = 60;
+
+function bracketOnlyText(side, words) {
+    const list = words.join(', ');
+    return words.length <= BRACKET_WORDS_SHOWN && list.length <= BRACKET_WORDS_LENGTH
+        ? formatManualSortText('manual.bracketDiffOnlyWords', 'only in {side}: {words}', '{side} 多 {words}', { side, words: list })
+        : formatManualSortText('manual.bracketDiffOnly', '{count} only in {side}', '{side} 多 {count} 个词', { side, count: words.length });
+}
+
+// The parts of the prompt only one of the two has: named when they are few, else counted; the tip always holds all of them.
 function bracketPromptChipHtml(champWords, challWords) {
     const sides = [['A', champWords, challWords, 'bd-a'], ['B', challWords, champWords, 'bd-b']]
         .map(([side, own, other, look]) => ({ side, look, words: [...own].filter((word) => !other.has(word)) }))
@@ -238,8 +249,7 @@ function bracketPromptChipHtml(champWords, challWords) {
     if (!sides.length) return '';
     const tip = sides.map(({ side, words }) => `${side}: ${words.join(', ')}`).join('\n');
     return `<span class="bd-chip" title="${escapeHtml(tip)}"><b>${escapeHtml(manualSortText('manual.bracketDiffPrompt', 'Prompt', '提示词'))}</b>`
-        + sides.map(({ side, look, words }) => `<span class="${look}">${escapeHtml(formatManualSortText(
-            'manual.bracketDiffOnly', '{count} only in {side}', '{side} 多 {count} 个词', { side, count: words.length }))}</span>`).join('')
+        + sides.map(({ side, look, words }) => `<span class="${look}">${escapeHtml(bracketOnlyText(side, words))}</span>`).join('')
         + '</span>';
 }
 

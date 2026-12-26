@@ -541,10 +541,15 @@ test('two pictures that duel are told apart by their prompts too', async ({ page
 
   await draw('1girl, blue hair, <b>smile</b>', '1girl,\nBlue Hair, hat, rain')
   await expect(strip.locator('.bd-chip')).toHaveCount(1)
-  await expect(strip.locator('.bd-a')).toHaveText('1 only in A')
-  await expect(strip.locator('.bd-b')).toHaveText('2 only in B')
+  await expect(strip.locator('.bd-a')).toHaveText('only in A: <b>smile</b>')
+  await expect(strip.locator('.bd-b')).toHaveText('only in B: hat, rain')
   await expect(strip.locator('.bd-chip')).toHaveAttribute('title', 'A: <b>smile</b>\nB: hat, rain')
   await expect(strip.locator('.bd-none')).toHaveCount(0)
+
+  // Many of them would push everything else out of the line.
+  await draw('1girl', '1girl, hat, rain, night, city, umbrella')
+  await expect(strip.locator('.bd-b')).toHaveText('5 only in B')
+  await expect(strip.locator('.bd-chip')).toHaveAttribute('title', 'B: hat, rain, night, city, umbrella')
 
   await draw('1girl, hat', 'hat, 1girl')
   await expect(strip.locator('.bd-chip')).toHaveCount(0)
