@@ -20,8 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **自动分类先说会分成哪些文件夹**：选了“拆分子文件夹”，页面会列出将要建立的文件夹和各放几张；执行前的确认窗口也会写出这些文件夹和正在用的条件。以前只写目标文件夹。文件夹很多时，点“还有 16 个”就全部展开，运行前的提问也会一个不漏地列出来。
 - **Search by what pictures show (optional)**: with one more model (658 MB, from the Model Center or the line under a search) the everyday-word search also looks at the pictures themselves, so it finds pictures nobody tagged or described. In a test with 620 searches over 2,863 pictures the right one came first 73 times in 100, before 56. The program looks at every picture once in the background, about 10 ms each on an NVIDIA card and a third of a second on the processor; it stands back while you scan, tag or export, and can be paused. Without the model the search works as described above.
   - **按画面内容搜索（可选）**：多装一个模型（658 MB，在模型中心，或搜索结果下面的那一行）后，用平常的话搜索时也会看画面本身，没打过标签、没有提示词的图也找得到。用 2863 张图做 620 次搜索，正确的那张排第一的比例从 56% 升到 73%。程序会在后台把每张图看一遍，NVIDIA 显卡每张约 0.01 秒，用处理器约 0.3 秒；扫描、打标、导出时它会让路，也可以暂停。不装模型时，搜索和上面说的一样。
-- **Better Chinese names for tags**: the 8,700 most used tags and 3,500 series and characters now have the word people really say (umbrella is 伞, not a description of one), with other common words, Japanese and everyday English beside it. The tag suggestions show and find them, whole names first, the tags your library has before the others, and traditional characters find what simplified ones find; `tag:伞` in the Gallery search and the search in the tag library know them too. Your own `danbooru_zh.csv` still comes before all of them.
-  - **标签的中文名更自然**：最常用的约 8700 个标签和 3500 个作品、角色换成大家平常说的词（umbrella 就是“伞”，不再是一句解释），并附上其他常见说法、日文和口语英文。标签联想会显示这些词，也能用它们找到标签：整个词相同的排在前面，你图库里有的排在其他标签前面，输入繁体字也能找到简体的名称；图库搜索里的 `tag:伞` 和标签库的搜索也认得。你自己的 `danbooru_zh.csv` 仍然优先。
+- **Better Chinese names for tags**: the 8,800 most used tags and 3,500 series and characters now have the word people really say (umbrella is 伞, not a description of one), with other common words, Japanese and everyday English beside it. The tag suggestions show and find them, whole names first, the tags your library has before the others, and traditional characters find what simplified ones find; `tag:伞` in the Gallery search and the search in the tag library know them too. A hundred everyday places are among them: a search for 机场 (airport) looked for desks and one for 停车场 (car park) for cars. Your own `danbooru_zh.csv` still comes before all of them.
+  - **标签的中文名更自然**：最常用的约 8800 个标签和 3500 个作品、角色换成大家平常说的词（umbrella 就是“伞”，不再是一句解释），并附上其他常见说法、日文和口语英文。标签联想会显示这些词，也能用它们找到标签：整个词相同的排在前面，你图库里有的排在其他标签前面，输入繁体字也能找到简体的名称；图库搜索里的 `tag:伞` 和标签库的搜索也认得。里面补上了一百个日常地点：以前搜“机场”会去找桌子，搜“停车场”会去找汽车。你自己的 `danbooru_zh.csv` 仍然优先。
 
 ### Changed / 变更
 
@@ -111,8 +111,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The × of the statistics window closes it**: it did nothing; only Esc or a click beside the window did. The window and the button that opens it now share one name, and names cut short in its lists are shown in full when you point at them.
   - **“全部统计”窗口右上角的 × 能关了**：以前按了没有反应，只能按 Esc 或点窗口外面。窗口和打开它的按钮现在同名；列表里写不下的名字，鼠标停上去能看到全名。
 
-- **A folder you just made is in view**: after moving pictures into a new folder, the Gallery's folder list stayed where it was scrolled, and the new folder could lie out of sight. The list now scrolls to it. The "More" menu also closes when you pick something in it.
-  - **刚建的文件夹直接看得到**：把图片移到新文件夹后，图库左边的文件夹列表停在原处，新文件夹可能在看不见的地方。现在列表会滚到它那里。“更多”菜单里点了一项之后，菜单也会收起来。
+- **A folder you just made is in view**: after moving pictures into a new folder, the Gallery's folder list stayed where it was scrolled, and the new folder could lie out of sight. The list now scrolls to it, and stays where it is when you open another library. The "More" menu also closes when you pick something in it.
+  - **刚建的文件夹直接看得到**：把图片移到新文件夹后，图库左边的文件夹列表停在原处，新文件夹可能在看不见的地方。现在列表会滚到它那里；换到别的图库时，列表不会自己乱跳。“更多”菜单里点了一项之后，菜单也会收起来。
 
 - **Covering painted after a save is no longer lost without a word**: once a picture was saved, everything painted on it afterwards counted as saved too, so closing the window or taking the picture out of the queue threw it away without asking. It asks again now, and the queue no longer calls such a picture saved.
   - **存过之后再画的打码不会悄悄丢掉**：图片存过一次之后，再画上去的内容以前也算“已保存”，关掉窗口或把图移出队列时不会询问，直接丢掉。现在会先问，队列也不再把这样的图标成已保存。

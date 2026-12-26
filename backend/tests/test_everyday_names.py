@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from services import everyday_names, tag_suggest_service, tag_word_lookup
+from services import everyday_names, tag_suggest_service, tag_word_lookup, typed_words, word_meanings
 
 KANA = re.compile("[\u3041-\u3096\u30a1-\u30fa]")
 
@@ -86,6 +86,20 @@ def test_everyday_words_typed_into_the_search_are_read_as_tags(test_db, bundled_
         "火车": "train",
         "水母": "jellyfish",
     }
+
+
+def test_a_place_is_not_read_as_a_thing_in_its_name(test_db, bundled_names):
+    # 机 is a desk in Japanese, 车 a car: these places were read so while the list had no word for them.
+    for typed, tag in (
+        ("机场", "airport"),
+        ("停车场", "parking_lot"),
+        ("动物园", "zoo"),
+        ("超市", "supermarket"),
+        ("书店", "bookstore"),
+        ("坐在列车里", "train_interior"),
+    ):
+        words = typed_words.split(typed, lambda _words: False, lambda _tag: True)
+        assert tag in word_meanings.exact(words[-1].typed), typed
 
 
 def test_clothes_in_a_colour_are_not_read_as_one_tag(test_db, bundled_names):

@@ -86,6 +86,7 @@
         _tree: null,
         _expanded: new Set(),
         _active: null,
+        _library: null, // whose folders these are
         _seeded: false,
         _initialized: false,
 
@@ -106,12 +107,13 @@
                 container.addEventListener('click', (event) => this._onClick(event));
             }
             document.addEventListener('languageChanged', () => this._relocalize());
-            window.addEventListener('resize', () => this._scheduleActiveVisibility());
+            window.addEventListener('resize', () => this._scheduleActiveVisibility({ isNew: false }));
             await this.refresh();
         },
 
         async refresh(options = {}) {
             try {
+                const library = window.LibraryWorkspace?.getCurrentLibraryId?.() || 'default';
                 const result = await appRef().API?.listLibraryFolders?.();
                 const listed = Array.isArray(result?.folders) ? result.folders : [];
                 const { folders, counts } = collapseEagleItemFolders(listed, result?.counts);
@@ -124,6 +126,7 @@
                 // Sync the highlighted/active folder from the persisted gallery
                 // filter so a reload keeps the tree and the gallery in step.
                 const current = normalizePath(appRef().AppState?.filters?.folder || '');
+                const wasActive = this._active;
                 this._active = current || null;
                 // Unfold once the tree first has folders (a fresh library starts
                 // empty), then keep each newly imported folder in view.
@@ -137,8 +140,10 @@
                 }
                 if (this._active) this._expandAncestors(this._active);
                 this._renderTree();
-                if (come.length) this._showInList(come[0]);
-                this._scheduleActiveVisibility();
+                // The folders of another library did not come just now.
+                if (come.length && this._library === library) this._showInList(come[0]);
+                this._library = library;
+                this._scheduleActiveVisibility({ isNew: this._active !== wasActive });
             } catch (error) {
                 log('warn', 'Failed to load library folders', error);
                 if (options.manual) this._explainRefreshFailure(error);
@@ -308,19 +313,51 @@
             // Re-rendering in another language reflows the rows, so the restored
             // offset alone can leave the browsed folder out of view. Reveal it
             // again, like every other path that re-renders the tree.
-            this._scheduleActiveVisibility();
+            this._scheduleActiveVisibility({ isNew: false });
         },
 
-        /** Scrolls only the list itself: the column around it stays where it is. */
+        /** The column the list stands in: the next thing around it that scrolls. */
+        _column() {
+            let node = document.getElementById('folder-tree')?.parentElement;
+            while (node && !/auto|scroll/.test(getComputedStyle(node).overflowY)) node = node.parentElement;
+            return node;
+        },
+
+        /** False where the whole column scrolls instead of the list. */
+        _hasOwnScroll: () => getComputedStyle(document.getElementById('folder-tree')).overflowY !== 'visible',
+
+        /** Moves a scrolled part just as far as the row needs. */
+        _reveal(row, scroller) {
+            // In a section that is folded away nothing has a place.
+            if (!row.offsetParent) return;
+            const rowBox = row.getBoundingClientRect();
+            const scrollerBox = scroller.getBoundingClientRect();
+            const margin = 1;
+            if (rowBox.top < scrollerBox.top + margin) {
+                scroller.scrollTop -= scrollerBox.top + margin - rowBox.top;
+            } else if (rowBox.bottom > scrollerBox.bottom - margin) {
+                scroller.scrollTop += rowBox.bottom - scrollerBox.bottom + margin;
+            }
+        },
+
+        /** A list with its own scroll: only that one moves. Else the column does, but not while something else of it is looked at. */
         _showInList(path) {
             const container = document.getElementById('folder-tree');
             const row = this._openButtonFor(path);
             if (!row || !container) return;
-            const [rowBox, box] = [row.getBoundingClientRect(), container.getBoundingClientRect()];
-            if (rowBox.top < box.top || rowBox.bottom > box.bottom) container.scrollTop += rowBox.top - box.top;
+            const box = container.getBoundingClientRect();
+            if (this._hasOwnScroll()) {
+                const rowBox = row.getBoundingClientRect();
+                if (rowBox.top < box.top || rowBox.bottom > box.bottom) container.scrollTop += rowBox.top - box.top;
+                return;
+            }
+            const column = this._column();
+            const around = column?.getBoundingClientRect();
+            if (around && box.top < around.bottom && box.bottom > around.top) this._reveal(row, column);
         },
 
-        _scheduleActiveVisibility() {
+        /** isNew: another folder than before is browsed; a refresh alone does not move a column with other things in it. */
+        _scheduleActiveVisibility({ isNew = true } = {}) {
             if (!this._active) return;
             const activePath = this._active;
             requestAnimationFrame(() => {
@@ -329,22 +366,11 @@
                 const activeRow = this._openButtonFor(activePath);
                 if (!activeRow || !container) return;
 
-                const revealWithin = (scroller) => {
-                    const rowBox = activeRow.getBoundingClientRect();
-                    const scrollerBox = scroller.getBoundingClientRect();
-                    const margin = 1;
-                    if (rowBox.top < scrollerBox.top + margin) {
-                        scroller.scrollTop -= scrollerBox.top + margin - rowBox.top;
-                    } else if (rowBox.bottom > scrollerBox.bottom - margin) {
-                        scroller.scrollTop += rowBox.bottom - scrollerBox.bottom + margin;
-                    }
-                };
-
-                revealWithin(container);
+                this._reveal(activeRow, container);
                 requestAnimationFrame(() => {
                     if (this._active !== activePath) return;
-                    const sidebarScroll = container.closest('.filter-sidebar-scroll');
-                    if (sidebarScroll) revealWithin(sidebarScroll);
+                    const column = this._column();
+                    if (column && (isNew || this._hasOwnScroll())) this._reveal(activeRow, column);
                 });
             });
         },
@@ -353,11 +379,11 @@
             if (!this._active) return false;
             const container = document.getElementById('folder-tree');
             const activeRow = this._openButtonFor(this._active);
-            const sidebarScroll = container?.closest('.filter-sidebar-scroll');
-            if (!activeRow || !container || !sidebarScroll) return false;
+            const column = container && this._column();
+            if (!activeRow || !column) return false;
 
             const rowBox = activeRow.getBoundingClientRect();
-            return [container, sidebarScroll].every((scroller) => {
+            return [container, column].every((scroller) => {
                 const scrollerBox = scroller.getBoundingClientRect();
                 return rowBox.top >= scrollerBox.top && rowBox.bottom <= scrollerBox.bottom;
             });

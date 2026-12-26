@@ -23,6 +23,11 @@ def _browser_automation_sources() -> list[Path]:
     return sorted(set(sources))
 
 
+def _short(path: Path) -> str:
+    """From the repository on: some hundred whole paths do not fit into one command of Windows."""
+    return str(path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path)
+
+
 def _run_checker(paths: list[Path]) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [
@@ -30,7 +35,7 @@ def _run_checker(paths: list[Path]) -> subprocess.CompletedProcess[str]:
             str(CHECKER_PATH),
             "--minimum-width",
             str(MINIMUM_VIEWPORT_WIDTH),
-            *(str(path) for path in paths),
+            *(_short(path) for path in paths),
         ],
         cwd=REPO_ROOT,
         capture_output=True,

@@ -119,6 +119,8 @@ def test_red_clothes_are_no_red_eyes_with_clothes(library, test_db, monkeypatch)
     vocabulary = [(f"red_{thing}", 900, 0, "") for thing in ("dress", "jacket", "eyes")]
     monkeypatch.setattr(everyday_names, "rows", lambda: everyday)
     monkeypatch.setattr(tag_suggest_service, "_VOCAB", vocabulary)
+    places = {row[0]: at for at, row in enumerate(vocabulary)}
+    monkeypatch.setattr(tag_suggest_service, "_VOCAB_INDEX", places)
     monkeypatch.setattr(word_meanings, "_INDEX", None)
 
     def add(name: str, *tags: str) -> int:
