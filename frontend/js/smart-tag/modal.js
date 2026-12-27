@@ -33,6 +33,28 @@
         smartTag$('#smart-tag-scope-all-text').textContent = smartTagCountText('smartTag.scopeAll', 'all {count} in Dataset Maker', all.length);
     }
 
+    let taggedNoteAsked = 0;
+
+    /** How many of the pictures have tags already; the run asks what to do with them. */
+    async function sayAlreadyTagged() {
+        const note = smartTag$('#smart-tag-tagged-note');
+        if (!note) return;
+        const mine = ++taggedNoteAsked;
+        note.hidden = true;
+        const { imageIds, selectionToken } = getDatasetSources();
+        if (!imageIds.length && !selectionToken) return;
+        try {
+            const counts = await postJson('/api/smart-tag/tagged-count', { image_ids: imageIds, selection_token: selectionToken || undefined });
+            const count = Number(counts?.already_tagged) || 0;
+            if (mine !== taggedNoteAsked || !count) return;
+            note.textContent = smartTagCountText('smartTag.taggedNote', 'Already tagged: {count}.', count);
+            note.hidden = false;
+        } catch (error) {
+            // The question before the run counts again.
+            window.Logger?.warn?.('[smart-tag] the tagged pictures could not be counted', { message: error.message });
+        }
+    }
+
     async function openModal() {
         const modal = smartTag$('#smart-tag-modal');
         if (!modal) return;
@@ -61,6 +83,8 @@
             suffixEl.setAttribute('data-i18n', key);
             suffixEl.textContent = smartTagT(key, gallery ? 'selected images.' : 'images currently in Dataset Maker.');
         }
+
+        void sayAlreadyTagged();
 
         // Disable run button if there are no images to process.
         const runBtn = smartTag$('#btn-smart-tag-run');

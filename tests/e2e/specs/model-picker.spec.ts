@@ -46,7 +46,7 @@ test('the list says what each model is for, with the recommended ones ticked', a
   await expect(rows.filter({ hasText: 'something-new' }).locator('.model-pick-words')).toHaveText('something-new')
   await expect(rows.filter({ hasText: 'cl-tagger-v2' }).getByRole('link')).toHaveAttribute('href', 'https://huggingface.co/cella110n/cl_tagger_v2')
   // What is there already is one line, not a row; the program's own ids are nowhere.
-  await expect(page.locator('#confirm-note')).toContainText('Already downloaded: WD14 Tagger, CLIP Similarity.')
+  await expect(page.locator('#confirm-note')).toContainText('From this list you already have: WD14 Tagger, CLIP Similarity.')
   await expect(page.locator('#confirm-modal')).not.toContainText('toriigate')
 })
 

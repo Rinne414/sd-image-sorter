@@ -1869,7 +1869,7 @@
                                     <button type="button" class="btn btn-ghost btn-small" id="disguise-upload-as-default" data-i18n="disguise.useAsDefault" hidden>Use as default</button>
                                 </span>
                                 <span class="disguise-cover-extra" id="disguise-cover-text" hidden>
-                                    <input type="text" id="disguise-text-input" class="input-field disguise-text-input" data-i18n-placeholder="disguise.coverTextPlaceholder" placeholder="Text on the card">
+                                    <textarea id="disguise-text-input" class="input-field disguise-text-input" rows="2" data-i18n-placeholder="disguise.coverTextPlaceholder" placeholder="Text on the card"></textarea>
                                     <label class="disguise-inline">
                                         <span data-i18n="disguise.cardColor">Card colour</span>
                                         <input type="color" id="disguise-text-bg" class="disguise-color" value="#26272b">
@@ -3916,7 +3916,7 @@
                                 <div class="tagset-selector">
                                     <label data-i18n="promptlab.tagSet">Tag Set:</label>
                                     <select class="input" id="promptlab-set-select">
-                                        <option value="" data-i18n="promptlab.selectTagSet">-- Select Tag Set --</option>
+                                        <option value="" data-i18n="promptlab.selectTagSet">Choose…</option>
                                     </select>
                                     <button class="btn btn-small btn-secondary" id="btn-promptlab-apply-tagset" data-i18n="promptlab.applyTagSet">Apply</button>
                                 </div>
@@ -3959,11 +3959,11 @@
                                         <div class="promptlab-affix-row">
                                             <div class="promptlab-affix-field">
                                                 <label for="promptlab-prepend" data-i18n="promptlab.prepend">Put at the beginning</label>
-                                                <input type="text" id="promptlab-prepend" class="input-field" placeholder="masterpiece, best quality" data-i18n-placeholder="promptlab.prependPlaceholder">
+                                                <input type="text" id="promptlab-prepend" class="input-field" placeholder="masterpiece, best quality" data-i18n-placeholder="promptlab.prependPlaceholder" data-i18n-placeholder-short="promptlab.prependPlaceholderShort">
                                             </div>
                                             <div class="promptlab-affix-field">
                                                 <label for="promptlab-append" data-i18n="promptlab.append">Put at the end</label>
-                                                <input type="text" id="promptlab-append" class="input-field" placeholder="highres, absurdres" data-i18n-placeholder="promptlab.appendPlaceholder">
+                                                <input type="text" id="promptlab-append" class="input-field" placeholder="highres, absurdres" data-i18n-placeholder="promptlab.appendPlaceholder" data-i18n-placeholder-short="promptlab.appendPlaceholderShort">
                                             </div>
                                         </div>
                                         <div class="promptlab-affix-example" data-i18n="promptlab.affixExample">Example: if Prepend has "masterpiece" and Generate also returns "masterpiece", the final prompt keeps it once.</div>
@@ -8143,7 +8143,7 @@
                             </select>
                         </label>
                         <label class="pub-field">
-                            <span data-i18n="pub.caption">Caption / description (saved as caption.txt, optional)</span>
+                            <span data-i18n="pub.caption">Caption (saved as caption.txt, optional)</span>
                             <textarea id="pub-caption" class="input-field" rows="2" spellcheck="false"></textarea>
                         </label>
                         <label class="pub-field">
@@ -8163,7 +8163,7 @@
                         <summary class="fold-row">
                             <label class="pub-watermark-toggle">
                                 <input type="checkbox" id="pub-watermark-enabled">
-                                <span data-i18n="pub.watermarkEnabled">Add a text watermark to exported copies</span>
+                                <span data-i18n="pub.watermarkEnabled">Add a text watermark</span>
                             </label>
                         </summary>
                         <p class="pub-watermark-hint" data-i18n="pub.watermarkHint">
@@ -8186,15 +8186,15 @@
                                 </select>
                             </label>
                             <label class="pub-field">
-                                <span data-i18n="pub.watermarkOpacity">Opacity (%)</span>
+                                <span data-i18n="pub.watermarkOpacity">Opacity (1–100%)</span>
                                 <input type="number" id="pub-watermark-opacity" class="input-field" min="1" max="100" step="1" value="80">
                             </label>
                             <label class="pub-field">
-                                <span data-i18n="pub.watermarkSize">Size (%)</span>
+                                <span data-i18n="pub.watermarkSize">Size (1–20%)</span>
                                 <input type="number" id="pub-watermark-size" class="input-field" min="1" max="20" step="1" value="5">
                             </label>
                             <label class="pub-field">
-                                <span data-i18n="pub.watermarkMargin">Margin (%)</span>
+                                <span data-i18n="pub.watermarkMargin">Margin (0–10%)</span>
                                 <input type="number" id="pub-watermark-margin" class="input-field" min="0" max="10" step="1" value="2">
                             </label>
                             <label class="pub-field pub-watermark-color-field">
@@ -9707,6 +9707,7 @@
                     <span data-i18n="smartTag.imageCountLabel">Will run on:</span>
                     <strong id="smart-tag-image-count">0</strong>
                     <span id="smart-tag-image-count-suffix" data-i18n="smartTag.imageCountSuffix">images currently in Dataset Maker.</span>
+                    <span id="smart-tag-tagged-note" aria-live="polite" hidden></span>
                     <!-- With pictures selected in the training set: those, or all of them. -->
                     <span class="smart-tag-scope" id="smart-tag-scope" hidden>
                         <label><input type="radio" name="smart-tag-scope" id="smart-tag-scope-picked" checked>

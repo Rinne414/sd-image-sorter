@@ -137,7 +137,7 @@ def health() -> Dict[str, Any]:
     elif not installed:
         key, message = (
             "models.csd.missing",
-            "Optional, not downloaded yet: about 2.44 GB from tomg-group-umd/CSD-ViT-L (license CC-BY-4.0). Needs torch; Prepare / Download sets it up.",
+            "Optional, not downloaded yet: about 2.27 GB from tomg-group-umd/CSD-ViT-L (license CC-BY-4.0). Needs torch; Prepare / Download sets it up.",
         )
     elif not runtime_available():
         key, message = (

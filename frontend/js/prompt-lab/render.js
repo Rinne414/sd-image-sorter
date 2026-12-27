@@ -182,7 +182,7 @@ Object.assign(window.PromptLab, {
         if (!selector) return;
 
         const _pl = window.I18n?.t?.('promptlab.selectTagSet');
-        const defaultLabel = (_pl && _pl !== 'promptlab.selectTagSet') ? _pl : '-- Select Tag Set --';
+        const defaultLabel = (_pl && _pl !== 'promptlab.selectTagSet') ? _pl : 'Choose…';
         const options = [
             `<option value="">${this._escapeValue(defaultLabel)}</option>`,
             ...this.tagSets.map((set) => `

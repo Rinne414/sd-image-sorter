@@ -16,6 +16,7 @@
     const STORAGE_PREFIX = 'disguise_';
     const DEFAULT_MAX_SIDE = 1600;
     const DEFAULT_FRAME_SECONDS = 1;
+    const SHOWN_FOLDERS = 2;
 
     function readSetting(key, fallback) {
         try {
@@ -39,6 +40,7 @@
     }
 
     const COVERS_DRAWN = ['text', 'blur'];
+    const COVER_FIELDS = ['disguise-cover-kind', 'disguise-text-input', 'disguise-text-bg', 'disguise-text-fg'];
     const showCover = window.DrawnPreview.on('disguise-cover-preview');
 
     const ImageDisguise = {
@@ -103,6 +105,7 @@
             remember('disguise-pack-format', 'pack_format');
             remember('disguise-pack', 'pack', (el) => (el.checked ? '1' : '0'));
             remember('disguise-scrub', 'scrub', (el) => (el.checked ? '1' : '0'));
+            COVER_FIELDS.forEach((id) => byId(id)?.addEventListener('change', () => this._forgetMissingCovers()));
             byId('disguise-text-input')?.addEventListener('keydown', (event) => event.stopPropagation());
             ['disguise-text-input', 'disguise-text-bg', 'disguise-text-fg'].forEach((id) => byId(id)?.addEventListener('input', () => this._previewCover()));
             byId('disguise-output-folder')?.addEventListener('keydown', (event) => event.stopPropagation());
@@ -138,6 +141,18 @@
             byId('disguise-pack-reveal')?.addEventListener('click', () => this._packResult && this.reveal(this._packResult.token));
         },
 
+        /** Another cover was chosen: what the last one lacked says nothing about it. */
+        _forgetMissingCovers() {
+            const waiting = (this._obfuscator?._queue || []).filter((item) => item.status === 'needs_cover');
+            if (!waiting.length) return;
+            waiting.forEach((item) => {
+                item.status = 'pending';
+                item.mode = null;
+                item.disguiseReason = '';
+            });
+            this._obfuscator._renderQueue();
+        },
+
         _setUploadCover(file) {
             if (this._uploadCoverUrl) URL.revokeObjectURL(this._uploadCoverUrl);
             this._uploadCover = file;
@@ -150,6 +165,11 @@
                 const response = await fetch('/api/disguise/default-cover/info', { cache: 'no-store' });
                 const info = response.ok ? await response.json() : { exists: false };
                 this._hasDefaultCover = Boolean(info.exists);
+                // Nobody chose a cover yet, and there is no default one: a text card works at once.
+                const kind = byId('disguise-cover-kind');
+                if (kind && !readSetting('cover_kind', '')) kind.value = info.exists ? 'default' : 'text';
+                const folder = byId('disguise-output-folder');
+                if (folder && info.output_folder) window.fitPathPlaceholder(folder, (path) => this._t('pub.folderDefault', 'Empty = {path}', { path }), info.output_folder);
                 const thumb = byId('disguise-default-thumb');
                 if (thumb && info.exists) thumb.src = `/api/disguise/default-cover?v=${info.version}`;
                 else thumb?.removeAttribute('src');
@@ -321,7 +341,9 @@
             form.append('max_side', String(settings.maxSide));
             form.append('scrub', String(settings.scrub));
             form.append('output_folder', settings.outputFolder);
-            if (items.length === 1) form.append('output_name', this._obfuscator._getBaseName(items[0]));
+            // A library picture whose file name is not here yet is named after its file by the server.
+            const isNamed = items.length === 1 && (!items[0].libraryImageId || items[0].hasOwnName || items[0].editedName);
+            if (isNamed) form.append('output_name', this._obfuscator._getBaseName(items[0]));
             if (settings.pack && settings.packFormat === 'gif') form.append('output_format', 'gif');
             if (settings.coverKind === 'mosaic') {
                 const detector = this._detectorSettings();
@@ -338,7 +360,7 @@
             const settings = this._settings();
             const item = this._obfuscator?._queue[0];
             const isShown = this.isActive() && item && COVERS_DRAWN.includes(settings.coverKind) && !(settings.pack && settings.packFormat === 'gif');
-            const of = item && (item.libraryImageId || [item.name, item.file?.size, item.file?.lastModified]);
+            const of = item && [item.libraryImageId, item.name, ...(item.libraryImageId ? [] : [item.file?.size, item.file?.lastModified])];
             const { coverKind, coverText, coverBg, coverFg } = settings;
             showCover(isShown ? JSON.stringify([of, coverKind, ...(coverKind === 'text' ? [coverText, coverBg, coverFg] : [])]) : '', () => this._drawCover(settings, item));
         },
@@ -416,6 +438,7 @@
             item.resultName = result.file_name;
             item.disguise = {
                 token: result.token,
+                path: result.output_path,
                 fileName: result.file_name,
                 width: result.width,
                 height: result.height,
@@ -589,6 +612,14 @@
             return '';
         },
 
+        /** Where the file is; the two last folders are enough to know it, the row's tooltip has the whole path. */
+        savedText(item) {
+            const parts = String(item.disguise.path).split(/[\\/]/).slice(0, -1);
+            const sep = String(item.disguise.path).includes('\\') ? '\\' : '/';
+            const folder = parts.length > SHOWN_FOLDERS ? `…${sep}${parts.slice(-SHOWN_FOLDERS).join(sep)}` : parts.join(sep);
+            return this._t('disguise.savedInFolder', 'saved in {folder}', { folder });
+        },
+
         afterRender() {
             this._previewCover();
             const queue = this._obfuscator?._queue || [];
@@ -612,6 +643,9 @@
                     button.dataset.i18n = this._hasDefaultCover ? use : choose;
                     button.textContent = I18n.t(button.dataset.i18n);
                 }
+                // Every picture waits: "for these" and "for all" are the same.
+                const forAll = byId('disguise-redo-all');
+                if (forAll) forAll.hidden = waiting.length === queue.length;
             }
             const card = byId('disguise-pack-result');
             if (card) {

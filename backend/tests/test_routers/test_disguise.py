@@ -425,7 +425,10 @@ def test_reveal_opens_the_file_manager_on_the_made_file(test_client, data_dir, m
 
 
 def test_the_page_can_ask_whether_a_default_cover_exists(test_client, data_dir) -> None:
-    assert test_client.get("/api/disguise/default-cover/info").json() == {"exists": False}
+    empty = test_client.get("/api/disguise/default-cover/info").json()
+    assert empty["exists"] is False
+    # The page names the folder a disguise goes to while none is set.
+    assert Path(empty["output_folder"]).is_dir()
 
     test_client.put("/api/disguise/default-cover", files={"file": ("c.png", _png(BLUE), "image/png")})
     info = test_client.get("/api/disguise/default-cover/info").json()

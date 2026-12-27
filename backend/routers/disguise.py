@@ -380,11 +380,13 @@ async def restore_upload(file: UploadFile = File(...)):
 
 @router.get("/default-cover/info")
 async def get_default_cover_info():
-    """Whether a default cover is saved (a 404 image request would log a browser error)."""
+    """Whether a default cover is saved (a 404 image request would log a browser error), and
+    the folder a disguise goes to while none is set."""
     path = disguise_service.default_cover_path()
+    place = {"output_folder": str(_output_folder(""))}
     if not path.is_file():
-        return {"exists": False}
-    return {"exists": True, "version": int(path.stat().st_mtime_ns)}
+        return {"exists": False, **place}
+    return {"exists": True, "version": int(path.stat().st_mtime_ns), **place}
 
 
 @router.get("/default-cover")

@@ -466,6 +466,8 @@ async function startTagging() {
 
         _tagPollingActive = true;
         _tagStartInFlight = false;
+        hidePipelineNextStep(); // it told of an earlier run
+        $('#tag-modal .tagger-modal-shell').scrollTop = 0; // what is worked on stands at the top
         resetTagUiProgressState();
         clearTagProgressTimer();
 
@@ -562,8 +564,11 @@ function tagStatusText(progress) {
         case 'batch_error': return fill('tagger.msg.batchError', 'A batch failed. Images processed: {current}/{total}', { current, total });
         case 'cancelling': return fill('tagger.progressCancelling', 'Cancelling... {current}/{total}', { current, total: Math.max(total, current) });
         case 'cancelled_early': return appT('tagger.msg.cancelledEarly', 'Tagging cancelled before any image was processed');
-        case 'cancelled': return fill('tagger.msg.cancelledCount', 'Tagging cancelled. Images processed: {current}/{total}', { current, total });
-        case 'cancelled_worker_stopped': return appT('tagger.progressCancelled', 'Tagging cancelled');
+        // Stopped while the model still loads, the run does not know its total yet.
+        case 'cancelled':
+        case 'cancelled_worker_stopped': return current > 0
+            ? fill('tagger.msg.cancelledCount', 'Tagging stopped after {current} of {total}. The others keep the tags they had.', { current, total })
+            : appT('tagger.msg.cancelledEarly', 'Tagging stopped before the first image was done. All images keep the tags they had.');
         case 'done': {
             const errors = Number(progress.errors || 0);
             const base = fill('tagger.msg.done', 'Tagging complete. Images processed: {current}, tagged: {tagged}', {
@@ -735,7 +740,7 @@ async function pollTagProgress(retryCount = 0) {
             // when the worker emits last_run_stats on the terminal send.
             if (progress.last_run_stats && typeof window.TagStatsModal === 'object'
                 && typeof window.TagStatsModal.show === 'function') {
-                try { window.TagStatsModal.show(progress.last_run_stats); } catch (_e) { /* */ }
+                try { window.TagStatsModal.show({ ...progress.last_run_stats, model: progress.model }); } catch (_e) { /* */ }
             }
             // v3.2.2 T-power-PR3 (G): two-layer completion notification
             // (favicon+title blink always; Notification API if user opted in).

@@ -408,6 +408,10 @@
     grid-column: 1 / -1;
 }
 
+.pub-watermark-grid input:out-of-range {
+    border-color: var(--danger);
+}
+
 /* The first picture as the export will mark it. */
 .pub-watermark-preview {
     display: flex;

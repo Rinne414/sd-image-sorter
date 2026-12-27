@@ -205,3 +205,29 @@ def test_limit_is_clamped(suggest_env):
 def test_spaces_normalize_to_underscores(suggest_env):
     result = tag_suggest_service.suggest(q="long hair")
     assert "long_hair" in _tags(result)
+
+
+def test_zh_names_answer_under_the_spelling_asked(suggest_env):
+    suggest_env["danbooru"].write_text(DANBOORU_FIXTURE, encoding="utf-8")
+    suggest_env["zh"].write_text(ZH_FIXTURE, encoding="utf-8")
+
+    names = tag_suggest_service.zh_names(["long hair", "breasts", "my own tag", ""])
+
+    assert names == {"long hair": "长发", "breasts": "乳房"}
+
+
+def test_zh_names_endpoint(test_client, suggest_env):
+    suggest_env["zh"].write_text(ZH_FIXTURE, encoding="utf-8")
+
+    answer = test_client.post("/api/tags/zh-names", json={"tags": ["long_hair", "nothing"]})
+
+    assert answer.status_code == 200
+    assert answer.json() == {"names": {"long_hair": "长发"}}
+
+
+def test_zh_names_skip_japanese_and_traditional_names(suggest_env):
+    suggest_env["zh"].write_text('tag,zh\nsolo,"ソロ,ひとり,单人"\nlong_sleeves,"長袖,长袖"\nchibi,"ちび,デフォルメ"\n', encoding="utf-8")
+
+    names = tag_suggest_service.zh_names(["solo", "long sleeves", "chibi"])
+
+    assert names == {"solo": "单人", "long sleeves": "长袖"}

@@ -268,20 +268,21 @@ export class StyleMapPanel {
                 ? t('stylemap.emptyEyebrowRunning', 'In progress')
                 : t('stylemap.emptyEyebrow', 'Start Here');
         }
+        const toLookAt = Number(points.missing_vectors || 0).toLocaleString();
         if (isKaloscope) {
             emptyTitle.textContent = jobRunning
                 ? t('stylemap.emptyTitleRunning', 'Building the style index')
                 : t('stylemap.emptyTitle', 'Build the style index first');
             emptyText.textContent = jobRunning
                 ? t('stylemap.emptyTextRunning', 'The map fills in once the pictures have their style vectors; you can keep browsing meanwhile.')
-                : t('stylemap.emptyText', 'Each picture in the filter gets a style vector; the map has nothing to draw before that. It uses the Style Finder model (Kaloscope), and a GPU makes it much faster.');
+                : t('stylemap.emptyText', 'Each picture in the filter gets a style vector; the map has nothing to draw before that. Pictures: {count}. It uses the Style Finder model (Kaloscope), and a GPU makes it much faster.', { count: toLookAt });
         } else if (space === 'csd') {
             emptyTitle.textContent = jobRunning
                 ? t('stylemap.emptyTitleRunning', 'Building the style index')
                 : t('stylemap.emptyTitleCsd', 'Build the CSD index first');
             emptyText.textContent = jobRunning
                 ? t('stylemap.emptyTextRunning', 'The map fills in once the pictures have their style vectors; you can keep browsing meanwhile.')
-                : t('stylemap.emptyTextCsd', 'CSD places pictures by how they are drawn. It is an optional model: prepare it in the Model Center first (about 2.4 GB), then build the index here. A GPU makes it much faster.');
+                : t('stylemap.emptyTextCsd', 'CSD places pictures by how they are drawn. It is an optional model: prepare it in the Model Center first (about 2.27 GB), then build the index here. Pictures: {count}. A GPU makes it much faster.', { count: toLookAt });
         } else {
             emptyTitle.textContent = t('stylemap.emptyTitleClip', 'The Similarity index is empty');
             emptyText.textContent = t('stylemap.emptyTextClip', 'This space uses the Similarity index (CLIP). Build it in Find Similar, then come back.');

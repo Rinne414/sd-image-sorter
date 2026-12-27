@@ -426,9 +426,14 @@
     line-height: 1.4;
 }
 
+/* As high as its words: a long sentence is read whole while it is typed. */
 .disguise-text-input {
-    width: 200px;
+    width: 280px;
     max-width: 100%;
+    max-height: 9em;
+    line-height: 1.5;
+    field-sizing: content;
+    resize: vertical;
 }
 
 .disguise-color {

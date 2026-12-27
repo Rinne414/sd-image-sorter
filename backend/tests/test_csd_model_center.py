@@ -44,7 +44,7 @@ class TestCard:
         assert card["status"] == "missing"
         assert card["external_links"][0]["url"] == csd_weights.CSD_LINK
         text = " ".join(card["setup_steps"]) + " " + card.get("note", "")
-        assert "CC-BY-4.0" in text and "2.44 GB" in text and "torch" in text
+        assert "CC-BY-4.0" in text and "2.27 GB" in text and "torch" in text
         assert card["path"] == "/m/csd.bin"
 
     def test_ready_when_installed_with_its_runtime(self, inventory):

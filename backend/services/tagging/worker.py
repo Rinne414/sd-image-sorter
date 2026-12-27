@@ -291,6 +291,8 @@ def _tagging_worker_run(
     total_errors = 0
     total = 0
     gpu_fallback_announced = False
+    # The summary's time is what somebody waited for: starting and loading are part of it.
+    run_start_time = float(runtime_plan_payload.get("started_at") or time.time())
     tagging_start_time = 0.0
     runtime_backend_target = "gpu" if effective_use_gpu else "cpu"
     # Don't claim an actual backend until the tagger is actually loaded. ONNX Runtime
@@ -1103,7 +1105,7 @@ def _tagging_worker_run(
                 f"Tagging cancelled. Processed {total_processed}/{count_text(total, 'image')}.",
                 key="cancelled",
                 last_run_stats=_build_last_run_stats(
-                    tagging_start_time,
+                    run_start_time,
                     total_processed,
                     total_tagged,
                     total_errors,
@@ -1122,7 +1124,7 @@ def _tagging_worker_run(
             + (f", {total_errors} failed." if total_errors else "."),
             key="done",
             last_run_stats=_build_last_run_stats(
-                tagging_start_time,
+                run_start_time,
                 total_processed,
                 total_tagged,
                 total_errors,

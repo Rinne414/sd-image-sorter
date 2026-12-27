@@ -67,6 +67,7 @@
             radio.addEventListener('change', () => {
                 isSmartTagOnlyPart = Boolean(smartTag$('#smart-tag-scope-picked')?.checked);
                 smartTag$('#smart-tag-image-count').textContent = String(getDatasetSources().total || 0);
+                void sayAlreadyTagged();
             });
         });
         ['#smart-tag-general-threshold', '#smart-tag-character-threshold', '#smart-tag-copyright-threshold'].forEach((selector) => {

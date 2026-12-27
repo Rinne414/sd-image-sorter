@@ -189,7 +189,7 @@ test.describe('Style Map CSD space', () => {
     await expect(card).toBeVisible({ timeout: 15000 })
     await expect(card.locator('.model-card-title')).toHaveText('CSD 画风描述（可选）')
     await expect(card.locator('.model-card-message')).toContainText('CC-BY-4.0')
-    await expect(card.locator('.model-card-message')).toContainText('2.44 GB')
+    await expect(card.locator('.model-card-message')).toContainText('2.27 GB')
     await expect(card.locator('.btn-prepare-model')).toBeVisible()
     await expect(card.locator('a[href*="tomg-group-umd/CSD-ViT-L"]')).toBeVisible()
     // One row of actions (rule 17): the link sits beside the button, not alone below it.

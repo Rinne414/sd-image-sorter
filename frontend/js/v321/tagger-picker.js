@@ -109,7 +109,9 @@ Object.assign(window.V321Integration, {
         for (const button of document.querySelectorAll('[data-advised-tagger]')) {
             const name = button.dataset.advisedTagger;
             button.setAttribute('aria-pressed', String(name === currentValue));
-            button.closest('.tagger-advice-row').hidden = !shown.some((opt) => opt.value === name && !opt.disabled);
+            const row = button.closest('.tagger-advice-row');
+            row.hidden = !shown.some((opt) => opt.value === name && !opt.disabled);
+            row.querySelector('span').dataset.download = taggerDownloadNote(name);
         }
     },
 

@@ -198,8 +198,9 @@ function updateCensorReviewPanel() {
     if (detectBtn) detectBtn.disabled = !hasActive || CensorReviewState.busy;
     if (skipBtn) skipBtn.disabled = !hasActive || idx >= total - 1;
     if (approveBtn) {
-        approveBtn.disabled = !hasActive || !hasRegions || CensorReviewState.busy;
-        approveBtn.title = hasActive && !hasRegions ? censorT('censor.reviewApproveWaits', null, 'Detect this picture first: approving covers the regions that were found.') : '';
+        const canApprove = hasActive && (hasRegions || isCensorReviewCovered());
+        approveBtn.disabled = !canApprove || CensorReviewState.busy;
+        approveBtn.title = hasActive && !canApprove ? censorT('censor.reviewApproveWaits', null, 'Detect this picture first: approving covers the regions that were found.') : '';
     }
 
     const detectLabel = document.getElementById('censor-review-detect-label');
@@ -230,6 +231,13 @@ function updateCensorReviewPanel() {
     }
 }
 
+/** Covered by "Detect all", by words or by hand, and no regions wait here: it can be approved as it is. */
+function isCensorReviewCovered() {
+    const item = CensorState.queue.find((entry) => entry.id === CensorState.activeId);
+    const waits = CensorReviewState.detectedForId === CensorState.activeId && CensorReviewState.regions.length > 0;
+    return !waits && itemHasCensorContent(item);
+}
+
 // The picture was not detected from this tab. Detect all or the Brush tab may
 // have looked at it already: say what they found, not "detect first".
 function censorReviewNotDetectedHereText() {
@@ -242,7 +250,7 @@ function censorReviewNotDetectedHereText() {
         return censorT('censor.reviewCheckedNoMatch', null, 'This picture was checked and nothing to censor was found. Lower the confidence and detect again if something was missed.');
     }
     if (itemHasCensorContent(item)) {
-        return censorT('censor.reviewCheckedCensored', null, 'This picture has covers already. To go through its regions one by one, detect it again.');
+        return censorT('censor.reviewCheckedCensored', null, 'This picture is covered already. Approve it if it looks right; to go through its regions one by one, detect it again.');
     }
     return censorT('censor.reviewDetectFirst', null, 'Detect first to review regions on this image.');
 }
@@ -313,9 +321,23 @@ async function censorReviewDetect() {
     }
 }
 
+/** The covers stay as they are; the page goes on to the next picture. */
+function approveCensorAsItIs(item) {
+    CensorReviewState.approvedId = item.id;
+    const goesOn = getCensorReviewOrderedIds().at(-1) !== item.id;
+    window.App.showToast(window.I18n.t(goesOn ? 'censor.reviewApprovedAsIs' : 'censor.reviewApprovedAsIsOnly'), 'success');
+    renderQueue();
+    if (goesOn) censorReviewGoTo(1);
+    else updateCensorReviewPanel();
+}
+
 async function censorReviewApprove() {
     const item = CensorState.queue.find((i) => i.id === CensorState.activeId);
     if (!item || CensorReviewState.busy) return;
+    if (isCensorReviewCovered()) {
+        approveCensorAsItIs(item);
+        return;
+    }
     if (CensorReviewState.detectedForId !== item.id || CensorReviewState.regions.length === 0) return;
     CensorReviewState.busy = true;
     updateCensorReviewPanel();

@@ -7,6 +7,11 @@
     --modal-pad-bottom: 24px;
 }
 
+.tag-stats-model {
+    margin: 0 0 12px;
+    color: var(--text-secondary);
+}
+
 .tag-stats-grid {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));

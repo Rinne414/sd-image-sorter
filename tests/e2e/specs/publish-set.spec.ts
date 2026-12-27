@@ -551,10 +551,10 @@ test('the watermark can be seen on any picture, and a number out of range is tol
   await expect(note).not.toHaveText(first!)
 
   await page.locator('#pub-watermark-size').fill('40')
-  await expect(note).toHaveText('Size (%): enter a whole number from 1 to 20.')
+  await expect(note).toHaveText('Size (1–20%): enter a whole number from 1 to 20.')
   await expect(page.locator('#pub-watermark-preview-image')).toBeVisible()
   await page.locator('#btn-pub-export').click()
-  await expect(page.locator('#toast-container .toast-message').last()).toHaveText('Size (%): enter a whole number from 1 to 20.')
+  await expect(page.locator('#toast-container .toast-message').last()).toHaveText('Size (1–20%): enter a whole number from 1 to 20.')
   await expect(page.locator('#pub-watermark-size')).toBeFocused()
   await page.locator('#pub-watermark-size').fill('6')
   await expect(note).toContainText('Preview on')

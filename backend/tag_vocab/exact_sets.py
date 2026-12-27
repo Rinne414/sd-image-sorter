@@ -38,6 +38,7 @@ SUBJECT_COUNT_TAGS = {
 }
 
 META_TAGS = {
+    "bad_anatomy",
     "comic",
     "4koma",
     "multiple_views",
@@ -117,7 +118,6 @@ QUALITY_TAGS = {
     "huge filesize",
     "ultra-detailed",
     "high_resolution",
-    "bad_anatomy",
 }
 
 # Rating tags

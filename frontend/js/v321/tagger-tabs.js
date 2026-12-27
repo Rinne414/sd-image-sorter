@@ -7,6 +7,9 @@
  * DOMContentLoaded init LAST; index.html lists the family in original
  * line order.
  */
+const WAYS_TO_TAG = ['smart', 'local', 'nl'];
+const LAST_WAY_KEY = 'sd-image-sorter-tagger-tab';
+
 Object.assign(window.V321Integration, {
 
     // ====================================================================
@@ -35,6 +38,7 @@ Object.assign(window.V321Integration, {
                 const tab = btn.dataset.taggerTab;
                 if (!tab) return;
                 this.setTaggerTab(tab);
+                if (WAYS_TO_TAG.includes(tab)) window.localStorage.setItem(LAST_WAY_KEY, tab);
             });
         }
 
@@ -208,6 +212,12 @@ Object.assign(window.V321Integration, {
         } else {
             scopeEl.textContent = i18n('tagger.smartScopeAll', 'Runs on the Gallery selection, filtered scope, or Dataset Maker queue you set up next.');
         }
+    },
+
+    /** "Tag" on chosen pictures: the way of tagging picked last, Smart Tag until one was. */
+    openForSelection() {
+        const last = window.localStorage.getItem(LAST_WAY_KEY);
+        this.setTaggerTab(WAYS_TO_TAG.includes(last) ? last : 'smart');
     },
 
     /** "Tag" asks for tags: scores and colors keep their own entrances and are not what is left open from last time. */

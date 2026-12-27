@@ -229,6 +229,28 @@ test('refresh: caps the rendered list at 800 rows and shows the overflow notice'
   await expect(overflow).toContainText('800 of 810')
 })
 
+test('search: a tag is found by its Chinese name, and a list without a match says so', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sd-image-sorter-lang', 'zh-CN'))
+  let answer = () => {}
+  const names = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/tags/zh-names', async (route) => {
+    await names
+    await route.fulfill({ json: { names: { umbrella: '\u4f1e' } } })
+  })
+  await boot(page)
+  await seedQueue(page, [{ id: 601, filename: 'a.png', caption: 'umbrella, solo' }])
+  await openConsole(page)
+  await page.locator('#sepcon-search').fill('\u4f1e')
+  await expect(page.locator('#sepcon-rows .sepcon-row')).toHaveCount(0)
+  // The names are still on their way: nothing is claimed yet.
+  await expect(page.locator('#sepcon-overflow')).toBeHidden()
+  answer()
+  await expect(rowByTag(page, /^umbrella$/)).toHaveCount(1)
+  await expect(page.locator('#sepcon-rows .sepcon-row')).toHaveCount(1)
+  await page.locator('#sepcon-search').fill('zebra')
+  await expect(page.locator('#sepcon-overflow')).toHaveText('\u6e05\u5355\u91cc\u6ca1\u6709\u8fd9\u6837\u7684\u6807\u7b7e\u3002')
+})
+
 test('prune action: writes the underscored tag to the export blacklist and toggles back off', async ({ page }) => {
   await boot(page)
   await seedQueue(page, [

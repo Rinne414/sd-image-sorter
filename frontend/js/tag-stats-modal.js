@@ -40,6 +40,7 @@
             <div class="modal-content tag-stats-content">
                 <button class="modal-close" id="${MODAL_ID}-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
                 <h3 id="${MODAL_ID}-title" data-i18n="modal.tagStatsTitle">Tagging complete</h3>
+                <p class="tag-stats-model" id="${MODAL_ID}-model"></p>
                 <div class="tag-stats-grid">
                     <div class="tag-stats-cell"><span class="tag-stats-num" id="${MODAL_ID}-processed">0</span><span class="tag-stats-label" data-i18n="modal.tagStatsProcessed">images processed</span></div>
                     <div class="tag-stats-cell"><span class="tag-stats-num" id="${MODAL_ID}-tagged">0</span><span class="tag-stats-label" data-i18n="modal.tagStatsTagged">tagged</span></div>
@@ -81,6 +82,9 @@
         lastShownSignature = sig;
 
         const modal = ensureModal();
+        const model = $(`${MODAL_ID}-model`);
+        model.hidden = !stats.model;
+        model.textContent = tT('modal.tagStatsModel', 'Tagged with {model}', { model: stats.model || '' });
         $(`${MODAL_ID}-processed`).textContent = String(stats.total_processed || 0);
         $(`${MODAL_ID}-tagged`).textContent = String(stats.total_tagged || 0);
         $(`${MODAL_ID}-errors`).textContent = String(stats.total_errors || 0);

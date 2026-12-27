@@ -11,6 +11,8 @@
 (function () {
     'use strict';
 
+    const NAMES_AT_ONCE = 200;
+
     const ImageObfuscator = {
         _queue: [],
         _processing: false,
@@ -186,7 +188,7 @@
                 : item.status === 'done' && done ? [done, ...way]
                     : [this._statusLabel(item.status), ...(item.mode ? [this._actionLabel(item.mode)] : []), ...way];
             // A disguise is written into its folder when it is made; everything else is only on this page.
-            if (item.resultUrl && item.disguise) parts.push(this._t('disguise.savedInFolder', 'saved in its folder'));
+            if (item.resultUrl && item.disguise) parts.push(window.ImageDisguise.savedText(item));
             else if (item.resultUrl && item.savedUrl !== item.resultUrl) parts.push(this._t('tools.notDownloaded', 'not downloaded yet'));
             return parts.join(' · ');
         },
@@ -321,26 +323,47 @@
             // The queue fills at once with thumbnails; each original is fetched
             // when that image is processed (_ensureSourceFile). Downloading every
             // original up front filled tab memory before anything showed up.
-            for (const id of ids) {
-                this._queue.push({
-                    file: null,
-                    libraryImageId: id,
-                    name: `image-${id}.png`,
-                    status: 'pending',
-                    mode: null,
-                    compatMode: null,
-                    previewUrl: `/api/image-thumbnail/${id}?size=256`,
-                    resultBlob: null,
-                    resultUrl: '',
-                    resultName: '',
-                });
-            }
+            const added = ids.map((id) => ({
+                file: null,
+                libraryImageId: id,
+                name: `image-${id}.png`,
+                status: 'pending',
+                mode: null,
+                compatMode: null,
+                previewUrl: `/api/image-thumbnail/${id}?size=256`,
+                resultBlob: null,
+                resultUrl: '',
+                resultName: '',
+            }));
+            this._queue.push(...added);
             this._renderQueue();
+            this._learnNames(added).catch((error) => Logger.warn('The file names of the pictures could not be read', error));
             window.App?.showToast?.(
                 this._t('tools.addedImages', `Added ${ids.length} images`, { count: ids.length }),
                 'success'
             );
             return true;
+        },
+
+        /** Library pictures come as ids: their file names follow, and a result is named after the picture. */
+        async _learnNames(items) {
+            const { API } = window.App;
+            for (let from = 0; from < items.length; from += NAMES_AT_ONCE) {
+                const part = items.slice(from, from + NAMES_AT_ONCE);
+                const { images } = await API.getSelectionData(part.map((item) => item.libraryImageId));
+                const names = new Map(images.map((image) => [Number(image.id), image.filename]));
+                part.forEach((item) => this._setName(item, names.get(item.libraryImageId)));
+                window.ImageDisguise?.afterRender?.();
+            }
+        },
+
+        _setName(item, name) {
+            if (!name) return;
+            item.name = name;
+            item.hasOwnName = true;
+            const row = document.querySelector(`#obfuscate-queue .obfuscate-item[data-index="${this._queue.indexOf(item)}"]`);
+            const field = row?.querySelector('.obfuscate-item-name-input');
+            if (field && !item.editedName && field !== document.activeElement) field.value = this._getBaseName(item);
         },
 
         // The ORIGINAL file of an item: every run starts from it (a second
@@ -357,7 +380,7 @@
             }
             const blob = await response.blob();
             const ext = (blob.type || 'image/png').split('/').pop() || 'png';
-            item.name = `image-${item.libraryImageId}.${ext}`;
+            item.name = `${item.hasOwnName ? String(item.name).replace(/\.[^.]+$/, '') : `image-${item.libraryImageId}`}.${ext}`;
             item.file = new File([blob], item.name, {
                 type: blob.type || 'image/png',
                 lastModified: Date.now(),
@@ -439,11 +462,12 @@
                         </div>
                         <div class="obfuscate-item-info">
                             <input type="text" class="obfuscate-item-name-input" data-index="${index}" value="${displayName}" title="${this._escapeHtml(editTitle)}" aria-label="${this._escapeHtml(editTitle)}">
-                            <span class="obfuscate-item-status">${this._escapeHtml(this._statusText(item))}</span>
+                            <span class="obfuscate-item-status" title="${this._escapeHtml(item.disguise?.path || '')}">${this._escapeHtml(this._statusText(item))}</span>
                         </div>
                         <div class="obfuscate-item-actions">
                             <button class="btn-icon obfuscate-copy" data-index="${index}" ${copyDisabled} title="${this._escapeHtml(copyTitle)}" aria-label="${this._escapeHtml(copyTitle)}"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"/></svg></button>
                             <button class="btn-icon obfuscate-download" data-index="${index}" ${downloadDisabled} title="${this._escapeHtml(downloadTitle)}" aria-label="${this._escapeHtml(downloadTitle)}"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg></button>
+                            ${item.disguise ? `<button class="btn-icon obfuscate-reveal" data-index="${index}" title="${this._escapeHtml(this._t('disguise.showInFolder', 'Show in folder'))}" aria-label="${this._escapeHtml(this._t('disguise.showInFolder', 'Show in folder'))}"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></button>` : ''}
                             <button class="btn-icon obfuscate-remove" data-index="${index}" title="${this._escapeHtml(this._t('tools.removeItem', 'Remove'))}" aria-label="${this._escapeHtml(this._t('tools.removeItem', 'Remove'))}"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
                         </div>
                     </div>
@@ -468,6 +492,13 @@
                 button.addEventListener('click', async (event) => {
                     const index = Number.parseInt(event.currentTarget.dataset.index, 10);
                     await this._copyItem(index);
+                });
+            });
+
+            container.querySelectorAll('.obfuscate-reveal').forEach((button) => {
+                button.addEventListener('click', () => {
+                    const item = this._queue[Number.parseInt(button.dataset.index, 10)];
+                    if (item?.disguise) window.ImageDisguise.reveal(item.disguise.token);
                 });
             });
 

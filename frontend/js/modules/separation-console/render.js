@@ -165,7 +165,8 @@ Object.assign(SeparationConsole, {
                     intrinsic: ratio >= SEPCON_INTRINSIC_MIN_RATIO && SEPCON_INTRINSIC_RE.test(key.replace(/ /g, '_')),
                 };
             });
-            if (query) rows = rows.filter(r => r.key.includes(query));
+            const zhNames = this._zhNames([...counts.values()].map((entry) => [...entry.spellings][0]));
+            if (query) rows = rows.filter((row) => row.key.includes(query) || (zhNames.get(row.spelling) || '').includes(query));
             if (sort === 'alpha') rows.sort((a, b) => a.key.localeCompare(b.key));
             else if (sort === 'category') rows.sort((a, b) => a.category.localeCompare(b.category) || b.count - a.count);
             else rows.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
@@ -178,7 +179,9 @@ Object.assign(SeparationConsole, {
             body.appendChild(frag);
             const overflow = document.getElementById('sepcon-overflow');
             if (overflow) {
-                overflow.hidden = rows.length <= 800;
+                const isNothingFound = Boolean(query) && !rows.length && !this._zhNamesAsked;
+                overflow.hidden = rows.length <= 800 && !isNothingFound;
+                if (isNothingFound) overflow.textContent = sepconT('No tag in this list fits.', '清单里没有这样的标签。');
                 if (rows.length > 800) {
                     overflow.textContent = I18n.format(sepconT(
                         `Showing 800 of {lengthCount} tags — narrow with search.`,
@@ -186,6 +189,25 @@ Object.assign(SeparationConsole, {
                     ), { lengthCount: rows.length });
                 }
             }
+        },
+
+        /** Chinese names of the tags (empty in English); the list is drawn again once new ones are known. */
+        _zhNames(tags) {
+            this._knownZhNames ??= new Map();
+            const unknown = I18n.getLang() === 'zh-CN' ? tags.filter((tag) => !this._knownZhNames.has(tag)) : [];
+            if (unknown.length) {
+                unknown.forEach((tag) => this._knownZhNames.set(tag, ''));
+                this._zhNamesAsked = (this._zhNamesAsked || 0) + 1;
+                window.App.API.post('/api/tags/zh-names', { tags: unknown }).then(({ names }) => {
+                    Object.entries(names).forEach(([tag, name]) => this._knownZhNames.set(tag, name));
+                }).catch((error) => {
+                    window.Logger?.warn?.('the Chinese tag names could not be read', { message: error.message });
+                }).finally(() => {
+                    this._zhNamesAsked -= 1;
+                    this._scheduleRefresh(0);
+                });
+            }
+            return this._knownZhNames;
         },
 
         _buildRow(row, total) {
@@ -199,7 +221,8 @@ Object.assign(SeparationConsole, {
             const name = document.createElement('span');
             name.className = 'sepcon-tag sepcon-tag-clickable';
             name.textContent = row.spelling;
-            name.title = sepconT('Click for tag info: category, aliases, implications, counts',
+            const zhName = this._knownZhNames?.get(row.spelling);
+            name.title = (zhName ? `${zhName} · ` : '') + sepconT('Click for tag info: category, aliases, implications, counts',
                 '点击查看标签资料：分类、别名、蕴含关系、数量');
             name.addEventListener('click', (e) => { e.stopPropagation(); this.showTagInfo(row); });
             div.appendChild(name);

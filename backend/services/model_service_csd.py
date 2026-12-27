@@ -28,10 +28,10 @@ def csd_card(health: Dict[str, Any]) -> Dict[str, Any]:
         ],
         "note": (
             f"License {csd_weights.CSD_LICENSE} (Somepalli et al., University of Maryland). "
-            "Download ~2.44 GB, pinned to one commit and checked by SHA-256. Needs torch."
+            "Download ~2.27 GB, pinned to one commit and checked by SHA-256. Needs torch."
         ),
         "setup_steps": [
-            "Click Prepare / Download: it installs torch and open_clip if needed (restart once), then fetches the 2.44 GB pinned file.",
+            "Click Prepare / Download: it installs torch and open_clip if needed (restart once), then fetches the 2.27 GB pinned file.",
             "On the Style Map choose the CSD space and build the CSD index: pictures are placed by how they are drawn, which suits unusual art styles best.",
             f"License {csd_weights.CSD_LICENSE}; weights from {csd_weights.CSD_FILE.repo}.",
         ],

@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any, Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from services.service_provider import ServiceProvider
@@ -38,6 +39,12 @@ from services.tag_score_service import (
 
 
 router = APIRouter(prefix="/api", tags=["tags"])
+
+
+class TagNamesRequest(BaseModel):
+    """The tags whose Chinese names are asked for."""
+
+    tags: list[str] = Field(max_length=20000)
 
 # Service instance - will be set via dependency injection
 tag_progress: Any = None
@@ -308,6 +315,14 @@ def tag_info(
     from services import tag_suggest_service
 
     return tag_suggest_service.get_tag_info(tag)
+
+
+@router.post("/tags/zh-names")
+def tag_zh_names(request: TagNamesRequest):
+    """Chinese names of many tags at once, from the bundled list (no AI, no network)."""
+    from services import tag_suggest_service
+
+    return {"names": tag_suggest_service.zh_names(request.tags)}
 
 
 @router.post("/tags/rethreshold")

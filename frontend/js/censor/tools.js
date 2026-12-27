@@ -603,8 +603,8 @@ function finishCurrentCensorImage() {
     const detectedHere = activeId != null && CensorReviewState.detectedForId === activeId;
     if (detectedHere && CensorReviewState.regions.length > 0) {
         censorReviewApprove();
-    } else if (detectedHere || (activeId != null && CensorReviewState.approvedId === activeId)) {
-        // Nothing found, or already approved: this picture is done.
+    } else if (detectedHere || (activeId != null && CensorReviewState.approvedId === activeId) || isCensorReviewCovered()) {
+        // Nothing found, already approved, or covered before it was opened here: this picture is done.
         CensorReviewState.approvedId = activeId;
         advanceCensorQueueOrSave();
     } else if (activeId == null) {

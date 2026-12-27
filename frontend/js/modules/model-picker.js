@@ -107,7 +107,7 @@
     function noteText(items) {
         const here = items.filter((item) => item.status === 'ready').map(nameOf);
         return [
-            here.length ? t('models.pick.here', 'Already downloaded: {names}.', { names: here.join(t('models.pick.comma', ', ')) }) : '',
+            here.length ? t('models.pick.here', 'From this list you already have: {names}.', { names: here.join(t('models.pick.comma', ', ')) }) : '',
             t('models.bulkConfirmNote', 'Sizes are estimates. The models come one after another; if one needs a restart, the rest continues after it. Models that are not listed are downloaded from their own cards.'),
         ].filter(Boolean).join('\n');
     }

@@ -2867,6 +2867,11 @@ html:has(#view-gallery.active) {
     display: none;
 }
 
+/* A suggested model that is not on the disk yet: "Download first (480 MB)". */
+.tagger-advice-row > span:not([data-download=""])[data-download]::after {
+    content: " " attr(data-download);
+}
+
 .tagger-advice-row > .btn {
     width: 100%;
     justify-content: center;

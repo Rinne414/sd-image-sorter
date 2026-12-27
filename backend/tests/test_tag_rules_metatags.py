@@ -228,7 +228,7 @@ def test_tagger_vocab_general_tags_get_semantic_groups():
         "company_connection": "meta",
         "name_connection": "meta",
         "gameplay_mechanics": "meta",
-        "bad_anatomy": "quality",
+        "bad_anatomy": "meta",
         "limited_palette": "style",
         "electricity": "style",
         "cheerleader": "outfit",

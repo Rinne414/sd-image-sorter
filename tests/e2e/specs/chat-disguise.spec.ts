@@ -136,7 +136,17 @@ test('a dropped picture becomes a disguise that shows the cover and plays the re
   const item = page.locator('#obfuscate-queue .obfuscate-item').first()
   await expect(item).toHaveClass(/done/)
   // It is in its folder already: nothing is left to download.
-  await expect(item.locator('.obfuscate-item-status')).toHaveText(/^Disguised as [^·]+\.\w+ · 96×64 · [^·]+ · saved in its folder$/)
+  const status = item.locator('.obfuscate-item-status')
+  await expect(status).toHaveText(/^Disguised as mine\w*\.png · 96×64 · [^·]+ · saved in …[\\/]disguise[\\/]output$/)
+  await expect(status).toHaveAttribute('title', /[\\/]disguise[\\/]output[\\/]mine\w*\.png$/)
+  // The folder opens on the made file, not on a place typed by the page.
+  const shown: string[] = []
+  await page.route('**/api/disguise/reveal', async (route) => {
+    shown.push(route.request().postDataJSON().token)
+    await route.fulfill({ json: { status: 'ok' } })
+  })
+  await item.locator('.obfuscate-reveal').click()
+  await expect.poll(() => shown).toEqual([await page.evaluate(() => (window as any).ImageObfuscator._queue[0].disguise.token)])
   await expect(item.locator('.result-thumb')).toHaveAttribute('src', /^data:image\/png;base64,/)
   const chunks = await resultChunkTypes(page)
   expect(chunks.indexOf('acTL')).toBeGreaterThan(-1)
@@ -186,6 +196,34 @@ test('a picture with no automatic cover is marked and the default cover fixes it
   await expect(item).toHaveClass(/done/)
   await expect(page.locator('#disguise-needs-cover-bar')).toBeHidden()
   await request.delete('/api/disguise/default-cover')
+})
+
+test('without a default cover a text card is chosen, and choosing another cover takes the question away', async ({ page, request }) => {
+  await request.delete('/api/disguise/default-cover')
+  await openPrivacyTools(page)
+  await page.locator('#obfuscate-compat-mode').selectOption('chat_disguise')
+  await expect(page.locator('#disguise-cover-kind')).toHaveValue('text')
+  await expect(page.locator('#disguise-output-folder')).toHaveAttribute('placeholder', /^Empty = .*output$/)
+
+  await addPictures(page, [{ name: 'plain.png', buffer: await pngBytes(page, '#30a060') }])
+  await page.locator('#disguise-cover-kind').selectOption('default')
+  await page.locator('#obfuscate-btn-encode').click()
+  const item = page.locator('#obfuscate-queue .obfuscate-item').first()
+  await expect(item).toHaveClass(/needs_cover/)
+  await expect(page.locator('#disguise-needs-cover-bar')).toBeVisible()
+  // All pictures wait: "for all" would do the same as "for these".
+  await expect(page.locator('#disguise-redo-all')).toBeHidden()
+
+  await page.locator('#disguise-cover-kind').selectOption('text')
+  await expect(page.locator('#disguise-needs-cover-bar')).toBeHidden()
+  await expect(item.locator('.obfuscate-item-status')).toHaveText('Pending')
+})
+
+test('pictures of the library keep their file names', async ({ page, request }) => {
+  await openPrivacyTools(page)
+  const picture = (await (await request.get('/api/images?limit=1')).json()).images[0]
+  await page.evaluate((id) => (window as any).ImageObfuscator.addLibraryImages([id]), picture.id)
+  await expect(page.locator('.obfuscate-item-name-input').first()).toHaveValue(picture.filename.replace(/\.[^.]+$/, ''))
 })
 
 test('pack mode turns the whole queue into one disguise', async ({ page }) => {

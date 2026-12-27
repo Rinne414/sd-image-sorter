@@ -316,7 +316,13 @@
             return 'skip';
         }
         const count = Number(counts?.already_tagged) || 0;
-        return count > 0 ? showExistingChoice(count) : 'skip';
+        if (!count) return 'skip';
+        const choice = await showExistingChoice(count);
+        // Files of a folder are never skipped; with none of them nothing is left to run.
+        const isAll = count >= Number(counts.checked) && !form.image_paths.length && !form.dataset_scan_token;
+        if (choice !== 'skip' || !isAll) return choice;
+        window.showToast(I18n.format(smartTagT('smartTag.allSkipped', 'All {count} images have tags already, so nothing was run.'), { count: String(count) }), 'info');
+        return 'cancel';
     }
 
     // The trigger typed in Smart Tag is the dataset's trigger too: fill an

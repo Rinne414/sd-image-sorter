@@ -57,6 +57,7 @@ _ZH_BLOBS: Optional[List[Tuple[str, str, int, int]]] = None  # zh_lower, tag, co
 _ZH_IS_OWN = False  # the names come from the user's own file
 _ZH_FOLDED: Tuple[Optional[list], List[str]] = (None, [])  # see folded_names()
 _VOCAB_INDEX: Optional[Dict[str, int]] = None  # tag -> vocab list index
+_ZH_NAMES: Optional[Dict[str, str]] = None  # tag -> name in simplified Chinese
 
 _CJK_RE = re.compile(r"[぀-ヿ㐀-䶿一-鿿豈-﫿]")
 _KANA_RE = re.compile(r"[ぁ-ゖァ-ヺ]")
@@ -97,9 +98,10 @@ def _zh_csv_paths() -> List[Path]:
 
 def reset_cache() -> None:
     """Testing hook: drop the loaded vocabulary so paths can be re-resolved."""
-    global _VOCAB, _ZH_DISPLAY, _ZH_BLOBS, _ZH_IS_OWN, _VOCAB_INDEX
+    global _VOCAB, _ZH_DISPLAY, _ZH_BLOBS, _ZH_IS_OWN, _VOCAB_INDEX, _ZH_NAMES
     with _LOCK:
         _VOCAB = None
+        _ZH_NAMES = None
         _ZH_DISPLAY = None
         _ZH_BLOBS = None
         _ZH_IS_OWN = False
@@ -443,6 +445,35 @@ def _scan_zh(typed: str, limit: int, seen: set) -> List[Dict[str, Any]]:
     found = (exact + contains)[:limit]
     seen.update(item["tag"] for item in found)
     return found
+
+
+def _chinese_name(every: str) -> str:
+    """The first name in simplified Chinese; the bundled list mixes in Japanese and traditional ones."""
+    for name in (part.strip() for part in every.split(",")):
+        if not _CJK_RE.search(name) or _KANA_RE.search(name):
+            continue
+        try:
+            name.encode("gb2312")
+        except UnicodeEncodeError:
+            continue
+        return name
+    return ""
+
+
+def zh_names(tags: List[str]) -> Dict[str, str]:
+    """The Chinese name of each tag the bundled list knows, under the spelling it was asked with."""
+    global _ZH_NAMES
+    _ensure_loaded()
+    if _ZH_NAMES is None:
+        shown = _ZH_DISPLAY or {}
+        found = (
+            (tag, _chinese_name(every))
+            for every, tag, _count, _code in _ZH_BLOBS or []
+            if tag in shown
+        )
+        _ZH_NAMES = {tag: name for tag, name in found if name}
+    named = {tag: _ZH_NAMES.get(_normalize_tag(tag)) for tag in tags}
+    return {tag: name for tag, name in named.items() if name}
 
 
 def get_tag_info(tag: str) -> Dict[str, Any]:

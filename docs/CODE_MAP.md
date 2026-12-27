@@ -234,7 +234,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `smart_tag.py`: `/api/smart-tag`, 5 routes; FastAPI router for the Smart Tag wizard. (tests: `test_routers/test_smart_tag.py`, `test_smart_tag_cancel_scope.py`, `test_smart_tag_captioner_status.py` and 9 more)
 - `sorting.py`: `/api`, 37 routes; Sorting endpoints for SD Image Sorter. (tests: `test_routers/test_sorting.py`, `test_sorting_service_pins.py`)
 - `style_map.py`: `/api/style-map`, 16 routes; Style map API: style-vector extraction jobs (slice S1). (tests: `test_style_map_axes.py`, `test_style_map_clip_real_mtimes.py`, `test_style_map_colors.py` and 10 more)
-- `tags.py`: `/api`, 38 routes; Tag endpoints for SD Image Sorter. (tests: `test_routers/test_tags.py`, `test_routers/test_tags_bulk.py`, `test_tags_bulk_pins.py`)
+- `tags.py`: `/api`, 39 routes; Tag endpoints for SD Image Sorter. (tests: `test_routers/test_tags.py`, `test_routers/test_tags_bulk.py`, `test_tags_bulk_pins.py`)
 - `tags_bulk.py`: `/api/tags/bulk`, 7 routes; Mass tag editor router (v3.2.1). (tests: `test_routers/test_tags_bulk.py`, `test_tags_bulk_pins.py`)
 - `tags_bulk_journal_ops.py`: no prefix of its own; Op-state singletons + journal/transaction helpers for the bulk tag router.
 - `tags_bulk_models.py`: no prefix of its own; Request models + warning types for the bulk tag router.
@@ -1078,7 +1078,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 594 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 272 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 273 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

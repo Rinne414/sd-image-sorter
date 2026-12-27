@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import re
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -697,3 +698,14 @@ def test_start_export_bulk_job_snapshots_selection_token_chunks(
     job = get_bulk_job_service().get_job(envelope["job_id"])
     assert job["status"] == "done"
     assert job["result"]["status"] == "ok"
+
+
+def test_worker_time_counts_from_the_start_of_the_job(
+    fake_tagger_env, tmp_path: Path
+) -> None:
+    _add_image(tmp_path, "slow_start.png")
+    payload = {**_payload(None, retag_all=True), "started_at": time.time() - 40}
+
+    stats = _run_worker(payload)[-1]["last_run_stats"]
+
+    assert 40 <= stats["elapsed_seconds"] < 70

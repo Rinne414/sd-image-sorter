@@ -433,6 +433,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **撤掉打码就不再算“完成”**：在打码编辑器里，把最后一处遮挡撤销以后，那张图还是显示已完成；“通过”按钮按不了时也没说原因。现在都改对了。
 - **No words cut off in lists**: every page and window was measured with every tab and choice. In the training set's tag list the search field was 16 pixels wide on a small screen; the name of the detector, the scramble mode and what happens to an existing caption were cut. They are shorter now or have the room they need.
   - **下拉列表里的字不再被切掉**：每一页、每个窗口、每个选项都量过一遍。小屏幕上，训练集标签列表的搜索框以前只剩 16 像素宽；检测器名称、打乱方式、“图片已经有标注时”这几个列表的字会被切掉。现在改短了，或留够了位置。
+- **Tagging says what it did**: the summary names the model and counts the time from the press of the button. A stopped run says how many pictures are done and that the others keep their tags. The window opens on the way of tagging you used last, Smart Tag says how many of the pictures have tags already, and each suggested tagger shows how big its download is.
+  - **打标会说清楚做了什么**：完成后的统计写出用的是哪个模型，时间从按下按钮算起；中途停止会说打完了几张、其余的标签都没动。窗口打开时是你上次用的打标方式，智能打标会说其中几张已有标签，推荐的模型旁边写着要下载多大。
+- **Approve a picture you covered yourself**: the review in the censor editor only approved pictures it had searched itself. A picture that is covered already can now be approved as it is, with the button or Enter.
+  - **自己盖好的图也能直接通过**：打码编辑器的审核以前只能通过它自己检测过的图。已经盖好的图现在可以照现状通过，按按钮或回车都行。
+- **The chat disguise names its files and shows where they are**: pictures from the library were called "image-453". They keep their file names, the whole folder is shown, and a button opens it. Without a default cover a text card is chosen, and choosing another cover takes the red question away.
+  - **聊天伪装的文件有名字、找得到**：图库里的图以前叫 “image-453”，现在沿用原来的文件名；会写出完整的文件夹，并有按钮直接打开。没设默认封面时自动选文字卡片；换一种封面，红色提示就会消失。
+- **The numbers of the watermark say what they take**: opacity, size and margin show their range, and a number outside it gets a red frame.
+  - **水印的数字写明范围**：不透明度、大小和边距都标出能填多少，超出范围会有红框。
+- **The tag list of a training set is found in Chinese**: typing 女孩 finds "1girl", and when nothing fits the list says so.
+  - **训练集的标签清单可以用中文找**：输入“女孩”能找到 1girl；没有符合的标签时会直接说明。
 
 ## [3.11.0] - 2026-11-16
 
