@@ -340,7 +340,9 @@ def test_frontend_names_the_model_in_both_languages_and_sizes_its_download():
     )
 
     assert "'pixai-tagger-v1.0': 'tagger.model.pixaiV10'" in ui
-    assert "'pixai-tagger-v1.0': 2.0" in ensure
+    assert "'pixai-tagger-v1.0-light': 'tagger.model.pixaiV10Light'" in ui
+    assert "'pixai-tagger-v1.0-light': 947" in ensure
     for key in ("summary", "bestFor", "runtimeNote", "safeModeNote"):
-        assert f"'tagger.model.pixaiV10.{key}'" in en
-        assert f"'tagger.model.pixaiV10.{key}'" in zh
+        for name in ("pixaiV10", "pixaiV10Light"):
+            assert f"'tagger.model.{name}.{key}'" in en
+            assert f"'tagger.model.{name}.{key}'" in zh

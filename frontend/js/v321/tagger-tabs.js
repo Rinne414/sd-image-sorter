@@ -48,8 +48,13 @@ Object.assign(window.V321Integration, {
 
         const tagModal = document.getElementById('tag-modal');
         if (tagModal) {
+            let wasOpen = false;
             const modalObserver = new MutationObserver(() => {
-                if (tagModal.classList.contains('visible') && this.activeTaggerTab === 'aesthetic') {
+                const isOpen = tagModal.classList.contains('visible');
+                // Which models are here can have changed since the window was open last.
+                if (isOpen && !wasOpen) void readTaggersOnDisk().then((isRead) => isRead && this.renderTaggerModelChoices());
+                wasOpen = isOpen;
+                if (isOpen && this.activeTaggerTab === 'aesthetic') {
                     void this._refreshAestheticTab();
                 }
             });
@@ -67,6 +72,11 @@ Object.assign(window.V321Integration, {
             if (this.activeTaggerTab !== 'local') return;
             this.localModelPickerOpen = !this.localModelPickerOpen;
             this.renderTaggerModelChoices();
+        });
+
+        document.getElementById('tagger-advice')?.addEventListener('click', (event) => {
+            const advised = event.target.closest('[data-advised-tagger], [data-advised-tab]');
+            if (advised) this._pickAdvised(advised);
         });
 
         // The "Open VLM Settings" button used by the Natural Language flow.

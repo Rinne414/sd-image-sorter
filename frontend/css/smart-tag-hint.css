@@ -12,7 +12,8 @@
     align-items: center;
     gap: 10px 14px;
     margin: 10px 0 14px;
-    padding: 11px 14px;
+    /* The window's X stays in this corner while the window scrolls. */
+    padding: 11px 44px 11px 14px;
     border-radius: var(--radius-md);
     background: rgba(var(--accent-secondary-rgb), 0.12);
     border: 1px solid rgba(var(--accent-secondary-rgb), 0.32);
@@ -275,10 +276,12 @@
 
 /* No captioner set up: the hint sits in the natural-language section (top
    right, no scrolling) and stays readable while the rest of it is dimmed. */
-#smart-tag-modal #smart-tag-natural-section.is-disabled:has(> .smart-tag-nl-unconfigured:not([hidden])) {
+/* The class comes from js/smart-tag/captioner-choice.js: as a :has() rule this made
+   every picture added to the gallery restyle the whole page (2026-12-22). */
+#smart-tag-modal #smart-tag-natural-section.is-disabled.has-nl-hint {
     opacity: 1;
 }
-#smart-tag-modal #smart-tag-natural-section.is-disabled:has(> .smart-tag-nl-unconfigured:not([hidden])) > :not(.smart-tag-nl-unconfigured) {
+#smart-tag-modal #smart-tag-natural-section.is-disabled.has-nl-hint > :not(.smart-tag-nl-unconfigured) {
     opacity: 0.58;
 }
 #smart-tag-modal .smart-tag-nl-unconfigured:not([hidden]) {

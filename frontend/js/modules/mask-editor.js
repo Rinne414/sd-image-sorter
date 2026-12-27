@@ -44,6 +44,37 @@
     // Browsers show no larger cursor.
     const LARGEST_CURSOR = 126;
 
+    const maskFormat = () => document.getElementById('dataset-mask-export');
+    // Said once for a training set, not after every picture.
+    let toldSet = null;
+
+    /** Brings the choice of the export into sight: a mask only goes out in the format of a trainer. */
+    function showMaskFormat() {
+        window.DatasetMaker?._setPipelineTab?.('export');
+        const select = maskFormat();
+        for (let at = select.parentElement; at; at = at.parentElement) if (at.tagName === 'DETAILS') at.open = true;
+        // The export's part of the page is there with the next picture of the screen.
+        window.requestAnimationFrame(() => {
+            const field = select.closest('label');
+            field.scrollIntoView({ block: 'center' });
+            field.querySelector('button, select')?.focus({ preventScroll: true });
+        });
+    }
+
+    /** Saved; and when the export leaves masks behind, that and the way to change it. */
+    function sayMasksSaved(words, type) {
+        const set = window.DatasetMaker?._activeProject?.id ?? 0;
+        if (maskFormat()?.value !== 'none' || toldSet === set) {
+            window.App?.showToast?.(words, type);
+            return;
+        }
+        toldSet = set;
+        window.App?.showToast?.(
+            words + t('. Exports leave masks out until you choose a mask format.', '。导出时默认不带遮罩，要带上就先选一种格式。'),
+            type, { duration: 10000, actionLabel: t('Choose', '去选'), onAction: () => MaskEditor.showFormat() },
+        );
+    }
+
     function blankCanvas(width, height) {
         const canvas = document.createElement('canvas');
         canvas.width = width;
@@ -81,6 +112,7 @@
     const MaskEditor = {
         _hooked: false,
         _imageId: null,
+        _opening: null,        // this one time the window is open: a late answer knows whether it still is
         _image: null,          // HTMLImageElement (full-res source)
         _maskCanvas: null,     // offscreen, natural size, grayscale content
         _tool: 'include',
@@ -127,6 +159,13 @@
                 this._syncCursor();
             });
             this._bindCanvas();
+
+            // Painting that is saved nowhere goes with the page: the browser and the desktop window ask first.
+            window.addEventListener('beforeunload', (event) => {
+                if (!this._drafts.size && !this._isChanged()) return;
+                event.preventDefault();
+                event.returnValue = '';
+            });
 
             window.addEventListener('dataset:changed', () => this._ensureHook());
             // DM's parts load dynamically AFTER this static module, so the
@@ -180,6 +219,7 @@
             const modal = document.getElementById('mask-editor-modal');
             if (!modal) return;
             this._imageId = imageId;
+            this._opening = {};
             this._image = null;
             this._maskCanvas = null;
             this._saved = null;
@@ -241,8 +281,8 @@
         _putAside() {
             if (this._isChanged()) {
                 this._drafts.set(this._imageId, this._maskCanvas);
-                window.App?.showToast?.(t('Not saved yet. Your painting is there when you open this picture’s mask again.',
-                    '还没有保存。再打开这张图的遮罩时，涂过的部分还在。'), 'info');
+                window.App?.showToast?.(t('Not saved yet. Your painting is kept until the program is closed: open this picture’s mask again to go on.',
+                    '还没有保存。关掉程序之前，再打开这张图的遮罩就能接着涂。'), 'info', { duration: 6000 });
                 this._hide();
             } else {
                 this.close();
@@ -275,6 +315,7 @@
             const modal = document.getElementById('mask-editor-modal');
             if (modal) modal.hidden = true;
             this._imageId = null;
+            this._opening = null;
             this._image = null;
             this._maskCanvas = null;
             this._saved = null;
@@ -618,7 +659,9 @@
                         + (result.error_count ? `，${result.error_count} 张失败` : '')
                         + (bare ? `。有 ${bare} 张没找到主体，没有存遮罩，会整张训练。` : ''),
                 );
-                window.App?.showToast?.(summary, result.error_count || bare ? 'warning' : 'success');
+                const kind = result.error_count || bare ? 'warning' : 'success';
+                if (result.saved) sayMasksSaved(summary.replace(/[.。]$/, ''), kind);
+                else window.App?.showToast?.(summary, kind);
                 if (this.dm?.activeId != null) await this._refreshEntry(Number(this.dm.activeId));
                 if (state) state.textContent = summary;
             } catch (e) {
@@ -628,44 +671,65 @@
             }
         },
 
+        /** How many of these pictures have a saved mask. */
+        async countSaved(imageIds) {
+            const ids = imageIds.filter((id) => id > 0);
+            if (!ids.length) return 0;
+            const { masks = {} } = await window.App.API.post('/api/masks/status', { image_ids: ids });
+            return Object.values(masks).filter(Boolean).length;
+        },
+
+        showFormat: showMaskFormat,
+
         // ---- persistence ---------------------------------------------------------
         async save() {
-            if (!this._imageId || !this._maskCanvas) return;
+            const { _imageId: imageId, _maskCanvas: painting, _opening: opening } = this;
+            if (!imageId || !painting) return;
             const button = document.getElementById('mask-editor-save');
             if (button) button.disabled = true;
             try {
-                const response = await fetch(`/api/masks/${this._imageId}`, {
+                const response = await fetch(`/api/masks/${imageId}`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ data_url: this._maskCanvas.toDataURL('image/png') }),
+                    body: JSON.stringify({ data_url: painting.toDataURL('image/png') }),
                 });
                 const body = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(window.apiErrorText(body, `HTTP ${response.status}`));
-                window.App?.showToast?.(t('Training mask saved', '训练遮罩已保存'), 'success');
-                this._refreshEntry(this._imageId);
-                this.close();
+                sayMasksSaved(t('Training mask saved', '训练遮罩已保存'), 'success');
+                this._refreshEntry(imageId);
+                if (this._opening === opening) this.close();
+                else if (this._drafts.get(imageId) === painting) this._drafts.delete(imageId);
             } catch (e) {
-                this._status(t('Save failed: ', '保存失败：') + String(e.message || e));
+                this._sayFailed(opening, t('Save failed: ', '保存失败：') + String(e.message || e));
             } finally {
                 if (button) button.disabled = false;
             }
         },
 
         async deleteMask() {
-            if (!this._imageId) return;
+            const { _imageId: imageId, _opening: opening } = this;
+            if (!imageId) return;
             try {
-                const response = await fetch(`/api/masks/${this._imageId}`, { method: 'DELETE' });
+                const response = await fetch(`/api/masks/${imageId}`, { method: 'DELETE' });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                this._fillWhite();
-                this._saved = this._maskCanvas;
-                this._sayWhetherSaved();
-                this._hasStoredMask = false;
+                if (this._opening === opening) {
+                    this._fillWhite();
+                    this._saved = this._maskCanvas;
+                    this._sayWhetherSaved();
+                    this._hasStoredMask = false;
+                }
                 window.App?.showToast?.(t('Mask removed — the whole image is trained again',
                     '遮罩已移除 — 整张图恢复参与训练'), 'success');
-                this._refreshEntry(this._imageId);
+                this._refreshEntry(imageId);
             } catch (e) {
-                this._status(t('Remove failed: ', '移除失败：') + String(e.message || e));
+                this._sayFailed(opening, t('Remove failed: ', '移除失败：') + String(e.message || e));
             }
+        },
+
+        /** In the window it happened in; closed by now, as a message. */
+        _sayFailed(opening, words) {
+            if (this._opening === opening) this._status(words);
+            else window.App?.showToast?.(words, 'error');
         },
 
         _status(message) {

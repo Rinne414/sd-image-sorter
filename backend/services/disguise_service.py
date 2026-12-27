@@ -26,12 +26,13 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional, Sequence
 
 from fastapi import HTTPException
-from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps
 
 import database as db
 import disguise_apng
 from censor_transforms import auto_block_size, censor_under_mask
 from disguise_registry import disguise_dir, remember_made
+from services import text_fonts
 from utils.source_paths import resolve_existing_indexed_image_path
 
 logger = logging.getLogger(__name__)
@@ -43,27 +44,20 @@ BLUR_WORKING_SIDE = 96
 BLUR_RADIUS = 6
 TEXT_CARD_BACKGROUND = "#26272b"
 TEXT_CARD_FOREGROUND = "#f2f2f2"
-
-# Fonts that can draw Chinese, Japanese and Latin text, checked in order.
-_CJK_FONT_CANDIDATES = (
-    r"C:\Windows\Fonts\msyh.ttc",
-    r"C:\Windows\Fonts\msyhbd.ttc",
-    r"C:\Windows\Fonts\simhei.ttf",
-    r"C:\Windows\Fonts\YuGothM.ttc",
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-    "/System/Library/Fonts/PingFang.ttc",
-)
+TEXT_CARD_LINE_HEIGHT = 1.4
+TEXT_CARD_ROOM = 0.88  # how much of the card the words may take, each way
+TEXT_CARD_SMALLEST = 12
+# One look for all lines: a font of the system first, also for a line of plain English.
+TEXT_CARD_FONTS = (*text_fonts.SYSTEM_FONTS, None)
 
 
 class CoverUnavailable(Exception):
     """No cover could be made for this item; the user has to choose one."""
 
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, characters: str = "") -> None:
         super().__init__(reason)
         self.reason = reason
+        self.characters = characters
 
 
 @dataclass(frozen=True)
@@ -141,34 +135,38 @@ def text_card(
     lines = [line.strip() for line in str(text or "").splitlines() if line.strip()]
     if not lines:
         return card
-    font = _cjk_font(max(14, min(size) // 12))
+    font_size, runs = _fitting_rows(lines, size)
     draw = ImageDraw.Draw(card)
-    spacing = font.size // 3 if hasattr(font, "size") else 4
-    box = draw.multiline_textbbox(
-        (0, 0), "\n".join(lines), font=font, spacing=spacing, align="center"
-    )
-    width, height = box[2] - box[0], box[3] - box[1]
-    origin = ((size[0] - width) / 2 - box[0], (size[1] - height) / 2 - box[1])
-    draw.multiline_text(
-        origin,
-        "\n".join(lines),
-        font=font,
-        fill=_color(foreground, TEXT_CARD_FOREGROUND),
-        spacing=spacing,
-        align="center",
-    )
+    pieces = [
+        ((size[0] - length) / 2 + at, row * font_size * TEXT_CARD_LINE_HEIGHT, piece, how)
+        for row, (placed, length) in enumerate(map(text_fonts.on_one_line, runs))
+        for at, piece, how in placed
+    ]
+    boxes = [draw.textbbox((x, y), piece, **how) for x, y, piece, how in pieces]
+    down = (size[1] - min(box[1] for box in boxes) - max(box[3] for box in boxes)) / 2
+    for x, y, piece, how in pieces:
+        draw.text(
+            (x, y + down), piece, fill=_color(foreground, TEXT_CARD_FOREGROUND), **how
+        )
     return card
 
 
-def _cjk_font(size: int) -> ImageFont.ImageFont:
-    for candidate in _CJK_FONT_CANDIDATES:
-        if os.path.isfile(candidate):
-            try:
-                return ImageFont.truetype(candidate, size)
-            except OSError:
-                continue
-    logger.warning("No CJK font found; the text cover can show Latin text only")
-    return ImageFont.load_default(size)
+def _fitting_rows(
+    lines: list[str], size: tuple[int, int]
+) -> tuple[int, list[list[tuple[str, text_fonts.Font]]]]:
+    """The largest letters with which all ``lines`` fit on the card, and the rows they make."""
+    width, height = (side * TEXT_CARD_ROOM for side in size)
+    largest = max(TEXT_CARD_SMALLEST, min(size) // 12)
+    step = max(1, largest // 16)
+    for font_size in (*range(largest, TEXT_CARD_SMALLEST, -step), TEXT_CARD_SMALLEST):
+        try:
+            runs = [text_fonts.text_runs(line, font_size, TEXT_CARD_FONTS) for line in lines]
+        except text_fonts.NoFontForText as exc:
+            raise CoverUnavailable("no_font", exc.characters) from exc
+        rows = [row for line in runs for row in text_fonts.in_rows(line, width)]
+        if len(rows) * font_size * TEXT_CARD_LINE_HEIGHT <= height:
+            return font_size, rows
+    raise CoverUnavailable("text_too_long")
 
 
 def _color(value: str, fallback: str) -> tuple[int, int, int, int]:
@@ -253,6 +251,20 @@ def limit_side(image: Image.Image, max_side: int) -> Image.Image:
     return image.resize(size, Image.Resampling.LANCZOS)
 
 
+def draw_cover(
+    picture: Image.Image,
+    cover: CoverSpec,
+    options: MakeOptions = MakeOptions(),
+    detect_regions: Optional[Callable[[], Sequence[dict]]] = None,
+) -> Image.Image:
+    """The cover alone, as ``make_disguise`` would put it before ``picture``."""
+    first = picture.convert("RGBA")
+    still = resolve_cover(cover, first, detect_regions)
+    canvas = limit_side(first, options.max_side).size
+    background = _color(options.canvas_background, "#ffffff")
+    return disguise_apng.fit_onto_canvas(still, canvas, background)
+
+
 def make_disguise(
     pictures: Sequence[Image.Image],
     cover: CoverSpec,
@@ -331,8 +343,8 @@ class LibraryPictureMissing(LookupError):
 def load_library_picture(image_id: int) -> tuple[Image.Image, str]:
     """The library image's pixels as stored (no EXIF rotation) and its file stem.
 
-    The raw pixel frame matches the frame the censor detectors report boxes
-    in, so a mosaic cover lines up with what was detected.
+    It stands upright, and so do the boxes :func:`censor_detector` asks for,
+    so a mosaic cover lines up with what was detected.
     """
     row = db.get_image_by_id(image_id)
     if not row:
@@ -342,7 +354,7 @@ def load_library_picture(image_id: int) -> tuple[Image.Image, str]:
         raise LibraryPictureMissing(f"The file of image {image_id} is missing.")
     with Image.open(path) as image:
         image.load()
-        return image.convert("RGBA"), Path(path).stem
+        return ImageOps.exif_transpose(image).convert("RGBA"), Path(path).stem
 
 
 def censor_detector(
@@ -367,6 +379,7 @@ def censor_detector(
             model_path=model_path,
             confidence_threshold=confidence,
             target_classes=[str(target) for target in targets] or None,
+            upright=True,
         )
         try:
             return censor_service.detect(request).get("detections") or []

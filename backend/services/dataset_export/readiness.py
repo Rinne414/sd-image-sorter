@@ -803,6 +803,7 @@ def plan_dataset_readiness(
                     nl_overrides_int=nl_overrides_int,
                     nl_overrides_path=nl_overrides_path,
                     advisories=compose_advisories,
+                    is_dynamic_source=annotation is not None,
                 )
         except Exception as exc:  # noqa: BLE001 - the failure becomes an actionable blocker
             settle_skippable(annotation_key, [_make_issue(

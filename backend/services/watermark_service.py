@@ -7,8 +7,9 @@ import os
 from pathlib import Path
 from typing import Literal, Optional
 
-from PIL import Image, ImageColor, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageOps
 
+from services import text_fonts
 from utils.atomic_staging import (
     create_staging_sibling,
     discard_staging_file,
@@ -30,6 +31,20 @@ class WatermarkServiceError(ValueError):
     """Raised when a watermark transform cannot be applied safely."""
 
 
+# Smaller could not be read on any picture.
+_LEAST_FONT_SIZE = 12
+
+
+def _runs(text: str, size: int) -> list[tuple[str, text_fonts.Font]]:
+    try:
+        return text_fonts.text_runs(text, size)
+    except text_fonts.NoFontForText as exc:
+        raise WatermarkServiceError(
+            f"These characters cannot be written into a picture: {exc.characters}. Take them out of the watermark text."
+            f" / 这些字写不进图片：{exc.characters}。请从水印文字里去掉。"
+        ) from exc
+
+
 @dataclass(frozen=True)
 class TextWatermarkConfig:
     enabled: bool
@@ -47,6 +62,8 @@ class TextWatermarkConfig:
             raise WatermarkServiceError("watermark.text must contain at most 200 characters")
         if self.enabled and not self.text.strip():
             raise WatermarkServiceError("watermark.text is required when watermark is enabled")
+        if self.enabled:
+            _runs(self.text, _LEAST_FONT_SIZE)
         if self.position not in {
             "top_left", "top_right", "bottom_left", "bottom_right", "center",
         }:
@@ -135,9 +152,16 @@ class WatermarkRemovalConfig:
             )
 
 
-def _font_for_image(image: Image.Image, size_percent: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    font_size = max(12, round(min(image.width, image.height) * size_percent / 100))
-    return ImageFont.load_default(size=font_size)
+def _font_size(image: Image.Image, size_percent: int) -> int:
+    return max(_LEAST_FONT_SIZE, round(min(image.width, image.height) * size_percent / 100))
+
+
+def _placed(runs: list[tuple[str, text_fonts.Font]]) -> list[tuple[float, str, dict]]:
+    """Each piece with its place in the line; pieces of several fonts stand on one base line."""
+    if len(runs) == 1:
+        [(text, font)] = runs
+        return [(0, text, {"font": font})]
+    return text_fonts.on_one_line(runs)[0]
 
 
 def _text_position(
@@ -166,35 +190,55 @@ def _text_position(
     return positions[position]
 
 
+def _laid_out(
+    draw: ImageDraw.ImageDraw, text: str, font_size: int
+) -> tuple[list[tuple[float, str, dict]], int, tuple[int, int, int, int]]:
+    """The pieces of the line, the width of their outline and the box around them all."""
+    pieces = _placed(_runs(text, font_size))
+    stroke_width = max(1, round(font_size / 12))
+    boxes = [draw.textbbox((at, 0), piece, stroke_width=stroke_width, **how) for at, piece, how in pieces]
+    box = (
+        min(one[0] for one in boxes),
+        min(one[1] for one in boxes),
+        max(one[2] for one in boxes),
+        max(one[3] for one in boxes),
+    )
+    return pieces, stroke_width, box
+
+
 def apply_text_watermark(image: Image.Image, config: TextWatermarkConfig) -> Image.Image:
-    """Return a new image with an optional readable text overlay."""
+    """Return a new image with an optional readable text overlay.
+
+    A text wider than the picture is written smaller until it fits.
+    """
     if not isinstance(image, Image.Image):
         raise WatermarkServiceError("watermark source must be a Pillow image")
+    image = ImageOps.exif_transpose(image)
     if not config.enabled:
-        return image.copy()
+        return image
 
     base = image.convert("RGBA")
     overlay = Image.new("RGBA", base.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    font = _font_for_image(base, config.size_percent)
-    stroke_width = max(1, round(font.size / 12))
-    text_box = draw.textbbox(
-        (0, 0),
-        config.text,
-        font=font,
-        stroke_width=stroke_width,
-    )
+    font_size = _font_size(base, config.size_percent)
+    pieces, stroke_width, text_box = _laid_out(draw, config.text, font_size)
+    room = base.width - 2 * round(min(base.width, base.height) * config.margin_percent / 100)
+    while text_box[2] - text_box[0] > room and font_size > _LEAST_FONT_SIZE:
+        fitting = int(font_size * room / (text_box[2] - text_box[0]))
+        font_size = max(_LEAST_FONT_SIZE, min(font_size - 1, fitting))
+        pieces, stroke_width, text_box = _laid_out(draw, config.text, font_size)
     x, y = _text_position(base, text_box, config.position, config.margin_percent)
     rgb = ImageColor.getrgb(config.color)
     alpha = round(255 * config.opacity / 100)
-    draw.text(
-        (x, y),
-        config.text,
-        font=font,
-        fill=(*rgb, alpha),
-        stroke_width=stroke_width,
-        stroke_fill=(0, 0, 0, alpha),
-    )
+    for at, text, how in pieces:
+        draw.text(
+            (x + at, y),
+            text,
+            fill=(*rgb, alpha),
+            stroke_width=stroke_width,
+            stroke_fill=(0, 0, 0, alpha),
+            **how,
+        )
     return Image.alpha_composite(base, overlay)
 
 

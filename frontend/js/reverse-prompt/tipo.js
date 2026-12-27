@@ -157,6 +157,7 @@ Object.assign(window.ReversePrompt, {
         const tags = this._draftTagCandidates();
         if (tags.length === 0) return;
 
+        const turn = this._readingTurn;
         const model = this._tipoSelectedModel();
         const size = this._tipoSizeHint(model);
         if (!(await this._tipoWeightsInstalled())) {
@@ -173,6 +174,7 @@ Object.assign(window.ReversePrompt, {
             });
             if (!confirmed) return;
         }
+        if (turn !== this._readingTurn) return;
 
         button.disabled = true;
         this._renderTipoMessage(this._t('reverse.tipoRunning', 'Asking TIPO…', '正在询问 TIPO…'));
@@ -182,8 +184,9 @@ Object.assign(window.ReversePrompt, {
                 target: 'short',
                 model,
             });
-            this._renderTipoProposals(report);
+            if (turn === this._readingTurn) this._renderTipoProposals(report);
         } catch (error) {
+            if (turn !== this._readingTurn) return;
             // A 400 carries the actionable install command verbatim; the shared
             // formatter keeps it intact and localizes everything else.
             this._renderTipoMessage(window.formatUserError(

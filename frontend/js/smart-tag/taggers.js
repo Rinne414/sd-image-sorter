@@ -10,9 +10,31 @@
  * applyMaxTagsDefault/applyThresholdDefaults, populateSmartTaggerSelects)
  * and loadSmartTaggerModels
  * (GET /api/tagger/models -> catalog). Classic script; family renames
- * applied.
+ * applied. The list says which models must be downloaded first. It starts
+ * at the taggers of the last run.
  */
 'use strict';
+    const SMART_TAG_TAGGERS_KEY = 'sd-image-sorter-smart-tag-taggers';
+
+    function rememberSmartTaggers(form) {
+        if (!form.enable_wd14) return;
+        const names = form.taggers ? form.taggers.map((item) => item.model) : [form.tagger_model].filter(Boolean);
+        try {
+            localStorage.setItem(SMART_TAG_TAGGERS_KEY, JSON.stringify({
+                names,
+                merge: form.consensus_min === 2 ? 'and' : 'or',
+            }));
+        } catch (_e) { /* storage blocked: the next visit starts with the recommended one */ }
+    }
+
+    function lastSmartTaggers() {
+        try {
+            const last = JSON.parse(localStorage.getItem(SMART_TAG_TAGGERS_KEY) || 'null');
+            if (Array.isArray(last?.names)) return last;
+        } catch (_e) { /* unreadable: as if there was none */ }
+        return { names: [], merge: '' };
+    }
+
     function setSelectLoading(select, label) {
         if (!select) return;
         select.innerHTML = '';
@@ -37,7 +59,8 @@
         // copy of the same line is used when there is one.
         const bestFor = window.getTaggerModelMetaForV321?.(name)?.best_for || model?.best_for || '';
         const bestForSuffix = bestFor ? ` — ${bestFor}` : '';
-        option.textContent = name + recommendedSuffix + bestForSuffix;
+        const note = taggerDownloadNote(name);
+        option.textContent = name + recommendedSuffix + (note && ` · ${note}`) + bestForSuffix;
         if (bestFor) option.title = `${name} - ${bestFor}`;
         if (model?.disabled) {
             option.disabled = true;
@@ -150,8 +173,13 @@
 
         const enabledModels = getEnabledBooruTaggerModels();
         const fallbackDefault = enabledModels[0]?.name || taggerModelDefault || '';
-        const previous1 = select1.value || taggerModelDefault || fallbackDefault;
-        const previous2 = select2.value || '';
+        // An empty first list has nothing chosen yet: the last run's choice stands there.
+        const last = !select1.value && enabledModels.length ? lastSmartTaggers() : null;
+        const isKnown = (name) => enabledModels.some((model) => model.name === name);
+        const previous1 = select1.value || last?.names.find(isKnown) || taggerModelDefault || fallbackDefault;
+        const previous2 = select2.value || last?.names.find((name) => isKnown(name) && name !== previous1) || '';
+        const merge = smartTag$('#smart-tag-consensus-mode');
+        if (merge && ['or', 'and'].includes(last?.merge)) merge.value = last.merge;
         const selected1 = enabledModels.some((model) => model.name === previous1) ? previous1 : fallbackDefault;
         const selected2 = enabledModels.some((model) => model.name === previous2) && previous2 !== selected1
             ? previous2
@@ -166,7 +194,8 @@
             return;
         }
 
-        for (const model of taggerModelCatalog.filter(isBooruTaggerModel)) {
+        const listed = taggersInOrder(taggerModelCatalog.filter(isBooruTaggerModel), selected1, selected2);
+        for (const model of listed) {
             appendTaggerOption(select1, model, selected1);
         }
 
@@ -174,13 +203,17 @@
         offOption.value = '';
         offOption.textContent = smartTagT('smartTag.taggerDisabled', 'Off');
         select2.appendChild(offOption);
-        for (const model of taggerModelCatalog.filter(isBooruTaggerModel)) {
+        for (const model of listed) {
             appendTaggerOption(select2, model, selected2);
         }
         select2.value = selected2;
         applyThresholdDefaults(selected1, { force: false });
         applyMaxTagsDefault([selected1, selected2].filter(Boolean), { force: false });
         syncSmartTagVoteUi();
+    }
+
+    async function markTaggersToDownload() {
+        if (await readTaggersOnDisk() && taggerModelCatalog.length) populateSmartTaggerSelects();
     }
 
     async function loadSmartTaggerModels() {
@@ -195,6 +228,7 @@
             taggerModelCatalog = Array.isArray(data.models) ? data.models : [];
             taggerModelDefault = String(data.default || '').trim();
             populateSmartTaggerSelects();
+            void markTaggersToDownload();
         } catch (err) {
             taggerModelCatalog = [];
             taggerModelDefault = '';

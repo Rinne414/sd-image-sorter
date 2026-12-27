@@ -30,11 +30,13 @@ const TILE_FOCUS_FRAMES = 10;
 
 /** Draws the grid anew without taking the focus from the picture the keys are on. */
 function keepTileFocus(redraw) {
-    const id = document.activeElement?.closest?.('#gallery-grid .gallery-item')?.dataset.id;
+    const focusedId = () => document.activeElement?.closest?.('#gallery-grid .gallery-item')?.dataset.id;
+    let id = focusedId();
     redraw();
     if (!id) return;
     // The reading place is restored a little later, which may draw the picture once more.
     const giveBack = (framesLeft) => {
+        id = focusedId() || id;
         if (document.activeElement === document.body) {
             document.querySelector(`#gallery-grid .gallery-item[data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
         }
@@ -95,8 +97,9 @@ const TAGGER_MODEL_ALIASES = {
     'camie': 'camie-tagger-v2',
     'camie v2': 'camie-tagger-v2',
     'pixai': 'pixai-tagger-v0.9',
-    'pixai v1': 'pixai-tagger-v1.0',
-    'pixai v1.0': 'pixai-tagger-v1.0',
+    'pixai v1': 'pixai-tagger-v1.0-light',
+    'pixai v1.0': 'pixai-tagger-v1.0-light',
+    'haruka': 'haruka-tagger',
     'dtq': 'danbooru-tag-query-b16',
     'danbooru tag query': 'danbooru-tag-query-b16',
     'dtq b16': 'danbooru-tag-query-b16',
@@ -111,7 +114,9 @@ const TAGGER_MODEL_I18N_PREFIXES = {
     'wd-vit-large-tagger-v3': 'tagger.model.wdVitLarge',
     'camie-tagger-v2': 'tagger.model.camieV2',
     'pixai-tagger-v0.9': 'tagger.model.pixaiV09',
+    'pixai-tagger-v1.0-light': 'tagger.model.pixaiV10Light',
     'pixai-tagger-v1.0': 'tagger.model.pixaiV10',
+    'haruka-tagger': 'tagger.model.haruka',
     'danbooru-tag-query-b16': 'tagger.model.dtqB16',
     'danbooru-tag-query-l16': 'tagger.model.dtqL16',
     'oppai-oracle-v1.1': 'tagger.model.oppaiV11',
@@ -127,7 +132,7 @@ function getTaggerLocalizedScale(value) {
 let _taggerModelCatalog = [];
 let _taggerModelCatalogMap = new Map();
 // The tagger the backend preselects on this computer (`default` of
-// GET /api/tagger/models: PixAI v1.0 on a 12 GB+ NVIDIA GPU, else SwinV2).
+// GET /api/tagger/models: Haruka-Tagger, or a PixAI v1.0 that is already here).
 let _taggerCatalogDefaultModel = '';
 let _suppressTaggerPreferencePersistence = false;
 const TAGGER_CHUNK_OPTIONS = [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 24, 32, 48, 64];
@@ -152,7 +157,7 @@ function getLocalizedTaggerMeta(modelName, meta) {
     const prefix = TAGGER_MODEL_I18N_PREFIXES[normalizeTaggerModelName(modelName, '')];
     if (!prefix) return meta;
 
-    const summaryFallback = meta.description || meta.summary || appT('tagger.defaultSummary', 'WD14 tagger model');
+    const summaryFallback = meta.description || meta.summary || appT('tagger.defaultSummary', 'A model that tags pictures');
     return {
         ...meta,
         summary: appT(`${prefix}.summary`, summaryFallback),
@@ -219,7 +224,7 @@ function describeTaggerModel(meta) {
         return appT('tagger.descDefault', 'Balanced default. Good speed, good quality, and solid stability.');
     }
 
-    const summary = meta.description || meta.summary || appT('tagger.defaultSummary', 'WD14 tagger model');
+    const summary = meta.description || meta.summary || appT('tagger.defaultSummary', 'A model that tags pictures');
     const quality = Number(meta.quality_score || 0);
     const speed = Number(meta.speed_score || 0);
     const stability = Number(meta.stability_score || 0);
@@ -706,6 +711,6 @@ function syncTaggerRuntimeChunkUi(options = {}) {
         return;
     }
 
-    batchHelp.textContent = appT('tagger.chunkHelpDefault', 'This controls the true WD14 batch size when the selected model supports dynamic batching.');
+    batchHelp.textContent = appT('tagger.chunkHelpDefault', 'How many images the tagger reads per batch.');
 }
 

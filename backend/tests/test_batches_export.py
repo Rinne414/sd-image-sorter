@@ -432,10 +432,10 @@ def test_a_failing_item_is_reported_and_never_replaced_by_its_original(
     save_censored(test_client, batch["id"], b)
     real_load = batch_export_service._load_pixels
 
-    def load_or_fail(item, keep_orientation_tag):
+    def load_or_fail(item):
         if item.image_id == a:
             raise OSError("censored copy unreadable")
-        return real_load(item, keep_orientation_tag=keep_orientation_tag)
+        return real_load(item)
 
     monkeypatch.setattr(batch_export_service, "_load_pixels", load_or_fail)
     out_dir = tmp_path / "out"

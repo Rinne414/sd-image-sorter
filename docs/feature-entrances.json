@@ -786,6 +786,7 @@
         "#btn-tag",
         "#btn-start-tag",
         "#btn-cancel-tag",
+        "#btn-stop-tag",
         "#tagger-model-current",
         "#btn-confirm-model-select",
         "#btn-tag-scope-clear"

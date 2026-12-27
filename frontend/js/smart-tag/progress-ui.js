@@ -136,22 +136,8 @@
      * running job with no visible progress and no way to cancel it.
      */
     async function resumeActiveSmartTagJob() {
-        if (progressTimer) return; // already attached to a live poll loop
+        if (await resumeOwnSmartTagRun()) return;
         try {
-            const own = readOwnSmartTagRun();
-            if (own.jobId || own.queueId) {
-                const snap = await getJson(smartTagProgressUrl(own));
-                if (progressTimer) return;
-                followSmartTagRun(own);
-                if (watchSmartTagRun(snap)) return;
-                // Our run ended while the page was reloading: its texts are
-                // still to be taken over.
-                if (snap?.job_id && (!own.jobId || own.jobId === snap.job_id)) {
-                    await onJobFinished(snap);
-                    return;
-                }
-                forgetSmartTagRun();
-            }
             // Another page's run: shown here, and stopped only while it runs.
             const snap = await getJson('/api/smart-tag/progress');
             if (progressTimer) return;
@@ -160,6 +146,46 @@
         } catch (_err) {
             // idle / 404 / unreachable backend — nothing to resume.
         }
+    }
+
+    let smartTagResuming = null;
+
+    /**
+     * The run this page started, found again after a reload or after the
+     * server could not be reached: watched while it goes on, its texts taken
+     * over when it has ended meanwhile. Answers whether it goes on.
+     */
+    function resumeOwnSmartTagRun() {
+        smartTagResuming = smartTagResuming || findOwnSmartTagRun().finally(() => { smartTagResuming = null; });
+        return smartTagResuming;
+    }
+
+    async function findOwnSmartTagRun() {
+        const own = readOwnSmartTagRun();
+        if (progressTimer || !(own.jobId || own.queueId)) return Boolean(progressTimer);
+        try {
+            const snap = await getJson(smartTagProgressUrl(own));
+            if (progressTimer) return true;
+            followSmartTagRun(own);
+            if (watchSmartTagRun(snap)) return true;
+            if (isSmartTagRunLost(snap)) dropLostSmartTagRun();
+            else await onJobFinished(snap);
+        } catch (_err) {
+            // The server cannot be reached: the run stays ours, asked for again later.
+        }
+        return false;
+    }
+
+    // The server knows its runs only until it is started again.
+    const isSmartTagRunLost = (snap) => !snap?.job_id || snap.found === false || ['idle', 'unknown'].includes(snap.status);
+
+    function dropLostSmartTagRun() {
+        const isOurs = Boolean(smartTagRun);
+        forgetSmartTagRun();
+        showProgress(false);
+        if (!isOurs) return;
+        window.showToast?.(smartTagT('smartTag.runLost',
+            'This Smart Tag run is no longer known; the program was probably started again. What it had finished for library pictures is saved. Run it once more for the rest.'), 'warning', { duration: 12000 });
     }
 
     const isSmartTagLive = (snap) => snap?.active === true || snap?.status === 'queued' || snap?.status === 'running';
@@ -255,7 +281,8 @@
                 }
                 pipelineQueuedSince = 0;
                 stopProgressPolling();
-                await onJobFinished(snap);
+                if (isSmartTagRunLost(snap)) dropLostSmartTagRun();
+                else await onJobFinished(snap);
             }
         } catch (err) {
             // A transient fetch failure (server busy, network blip) must not

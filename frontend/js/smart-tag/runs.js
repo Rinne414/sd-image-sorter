@@ -19,9 +19,10 @@
     const smartTagProjectKey = (projectId) => `project:${projectId}`;
 
     // The training set on the page: a saved one, or the draft of a library.
+    // None until its page was opened once: only then the draft is read.
     function openTrainingSet() {
         const dm = window.DatasetMaker;
-        if (!dm) return null;
+        if (!dm?.boundOnce) return null;
         const project = dm._activeProject;
         return project
             ? { key: smartTagProjectKey(project.id), name: String(project.name || '') }
@@ -68,11 +69,15 @@
         const run = isOurs ? smartTagRun : { home: null, marks: [] };
         forgetSmartTagRun();
         const hasEnded = ['completed', 'warning', 'cancelled'].includes(snap.status || 'completed');
+        const strategy = snap.settings?.merge_strategy || 'replace';
+        // Did every picture of the run get a text? Then none was left out without a word.
+        const isWhole = (snap.status || 'completed') === 'completed' && strategy === 'replace' && !snap.failed && !snap.skipped;
         return {
             ...run,
             jobId: snap.job_id || null,
-            strategy: snap.settings?.merge_strategy || 'replace',
+            strategy,
             isDescribed: smartTagDescribes(snap),
+            wroteAll: { booru: isWhole && snap.settings?.enable_wd14 === true, nl: isWhole && smartTagDescribes(snap) },
             hasFolderTexts: Boolean(snap.job_id) && hasEnded && (snap.caption_result_count || 0) > 0,
             isApplied: false,
             replaced: [],
@@ -112,6 +117,7 @@
             if (!isTrainingSetOpenFor(run) || smartTagBeingPut.has(run.jobId)) continue;
             const isNew = run.hasFolderTexts && !run.isApplied;
             if (await putRunTexts(run) !== 'done') continue;
+            takeDownSmartTagMessages();
             if (isNew) {
                 window.showToast?.(smartTagSetText('smartTag.waitingArrived',
                     'The texts written for the training set “{name}” are in it now.', run.home), 'success');
@@ -137,6 +143,7 @@
         window.addEventListener('dataset:changed', ({ detail }) => {
             if (detail?.projectLoad || detail?.unsavedDraftRestore) void takeOverWaitingRuns();
         });
+        window.addEventListener('dataset:ready', () => void takeOverWaitingRuns());
         window.addEventListener('dataset:saved-as', ({ detail }) => {
             moveSmartTagHome(
                 detail.fromProjectId ? smartTagProjectKey(detail.fromProjectId) : smartTagDraftKey(detail.libraryId),

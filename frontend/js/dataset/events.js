@@ -608,21 +608,9 @@
             document.getElementById('btn-dataset-next-image')?.addEventListener('click', () => this._stepActive(1));
             document.getElementById('btn-dataset-revert-caption')?.addEventListener('click', () => this._revertActiveCaption());
             document.getElementById('btn-dataset-undo-caption')?.addEventListener('click', () => {
-                const ta = document.getElementById('dataset-editor-textarea');
-                if (!ta || this.activeId == null) return;
-                const stack = this._undoStacks.get(this.activeId);
-                if (!stack || stack.length === 0) {
-                    // The button looked dead when there was nothing to take back.
-                    this._toast(this._t('dataset.nothingToUndoCaption', 'Nothing to undo for this caption.'), 'info', 2500);
-                    return;
-                }
-                const prev = stack.pop();
-                ta.value = prev;
-                this.captionEdits.set(this.activeId, prev);
-                this._refreshQueueItem(this.activeId);
-                this._renderTagPills();
-                this._updateCaptionDiff?.(Number(this.activeId));
-                window.dispatchEvent(new CustomEvent('dataset:changed'));
+                if (this.activeId == null || this._undoCaptionStep(Number(this.activeId))) return;
+                // The button looked dead when there was nothing to take back.
+                this._toast(this._t('dataset.nothingToUndoCaption', 'Nothing to undo for this caption.'), 'info', 2500);
             });
             document.getElementById('btn-dataset-drop-image')?.addEventListener('click', () => {
                 if (this.activeId != null) this._dropImageForReview(this.activeId);
@@ -645,9 +633,7 @@
                     this._captionInputTimer = setTimeout(() => {
                         this._captionInputTimer = null;
                         this._pendingCaptionEdit = null;
-                        const prev = this.captionEdits.has(id)
-                            ? this.captionEdits.get(id)
-                            : (this.captions.get(id) || '');
+                        const prev = this._booruTextFor(id);
                         if (prev !== value && prev !== lastSaved) {
                             const stack = this._undoStacks.get(id) || [];
                             stack.push(prev);
@@ -660,19 +646,13 @@
                         this._renderTagPills();
                     }, 200);
                 });
+                // Back in the box: a new go of writing, and its own step back.
+                ta.addEventListener('focus', () => { lastSaved = null; });
                 ta.addEventListener('keydown', (e) => {
                     if (e.ctrlKey && e.key === 'z' && !e.shiftKey) {
-                        const id = this.activeId;
-                        if (id == null) return;
-                        const stack = this._undoStacks.get(id);
-                        if (!stack || stack.length === 0) return;
+                        if (this.activeId == null || !this._undoCaptionStep(Number(this.activeId), { isTagsOnly: true })) return;
                         e.preventDefault();
-                        const prev = stack.pop();
-                        ta.value = prev;
-                        lastSaved = prev;
-                        this.captionEdits.set(id, prev);
-                        this._refreshQueueItem(id);
-                        this._renderTagPills();
+                        lastSaved = ta.value;
                     }
                 });
             }
@@ -703,14 +683,14 @@
                 try {
                     for (const update of updates) {
                         if (update.channel === 'nl') {
+                            const before = this.nlEdits.has(update.id) ? this.nlEdits.get(update.id) : null;
+                            if (this._nlTextFor(update.id) !== update.value) this._keepCaptionStep(update.id, { sentence: before });
                             this.nlEdits.set(update.id, update.value);
                         } else {
                             // The caption as it was goes onto the picture's undo
                             // stack, so Undo takes the trigger word back out (it
                             // did nothing after "add to captions").
-                            const previous = this.captionEdits.has(update.id)
-                                ? this.captionEdits.get(update.id)
-                                : (this.captions.get(update.id) || '');
+                            const previous = this._booruTextFor(update.id);
                             if (previous !== update.value) {
                                 const stack = this._undoStacks.get(update.id) || [];
                                 stack.push(previous);

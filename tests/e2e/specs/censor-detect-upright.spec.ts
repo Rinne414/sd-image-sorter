@@ -69,10 +69,9 @@ function pixel(page: Page, x: number, y: number) {
   }, [x, y])
 }
 
-test('a box for a JPEG turned by EXIF orientation lands on the upright picture', async ({ page }) => {
+async function openInEditor(page: Page) {
   await page.addInitScript(() => localStorage.setItem('sd-image-sorter-lang', 'en'))
   await page.setViewportSize({ width: 1366, height: 768 })
-  const calls = await stubBackend(page)
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   await page.locator('#btn-toggle-select').click()
@@ -81,6 +80,11 @@ test('a box for a JPEG turned by EXIF orientation lands on the upright picture',
   await expect(page.locator('#view-censor.active')).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGE.id)
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+}
+
+test('a box for a JPEG turned by EXIF orientation lands on the upright picture', async ({ page }) => {
+  const calls = await stubBackend(page)
+  await openInEditor(page)
 
   // The canvas holds the upright picture: 40 x 80, the white square at x 25-34.
   const size = await page.evaluate(() => {
@@ -100,4 +104,28 @@ test('a box for a JPEG turned by EXIF orientation lands on the upright picture',
   await expect.poll(async () => (await pixel(page, 30, 15))[0]).toBeLessThan(40)
   const rawSpot = await pixel(page, 15, 10)
   expect(rawSpot[0]).toBeGreaterThan(100)
+})
+
+test('what was found for typed words covers a JPEG turned by EXIF orientation', async ({ page }) => {
+  await stubBackend(page)
+  const asked: Array<Record<string, unknown>> = []
+  await page.route('**/api/censor/segment-text', async (route) => {
+    asked.push(route.request().postDataJSON() as Record<string, unknown>)
+    // 10 x 10 pixels, all of them to be covered.
+    const mask = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAGUlEQVR42mP8////fwYiABMDkWBUIXUUAgBpmgQQ9ADyzAAAAABJRU5ErkJggg=='
+    await route.fulfill({ json: { status: 'ok', mask, mask_bounds: [25, 10, 35, 20], image_width: 40, image_height: 80 } })
+  })
+  await openInEditor(page)
+  await page.selectOption('#censor-style', 'black_bar')
+  expect((await pixel(page, 30, 15))[0]).toBeGreaterThan(200)
+
+  await page.evaluate(() => {
+    ;(document.getElementById('censor-text-prompt') as HTMLInputElement).value = 'square'
+    return (window as any).segmentCurrentImageByText()
+  })
+
+  await expect(page.locator('#toast-container .toast').last()).toContainText('Covered: square')
+  expect(asked[0].upright).toBe(true)
+  expect((await pixel(page, 30, 15))[0]).toBeLessThan(40)
+  expect((await pixel(page, 15, 10))[0]).toBeGreaterThan(100)
 })

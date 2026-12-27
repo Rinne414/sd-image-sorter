@@ -163,8 +163,11 @@ Object.assign(window.Gallery, {
     async _handleModalAnalysis(action) {
         const app = window.App || {};
         const api = getRequiredGalleryAPI();
-        const showToast = app.showToast || window.showToast;
         const id = Number(this._currentPreviewId);
+        const { filename = '' } = this._lastModalImage || {};
+        // With another picture open by then, the message says which one it is about.
+        const showToast = (words, ...how) => (app.showToast || window.showToast)?.(
+            Number(this._currentPreviewId) === id || !filename ? words : I18n.joinLabel(filename, words), ...how);
         if (!this._modalAnalysisActions.has(action) || !Number.isFinite(id) || this._modalAnalysisRunning.size > 0) return;
         if (window.VideoViewer?.imageId === id) {
             showToast?.(this._t('video.analysisPictureOnly', null, 'Scoring and tagging work on pictures only; videos are skipped.'), 'info');

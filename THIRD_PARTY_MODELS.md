@@ -22,9 +22,11 @@ in `models/aesthetic/` at the project root.
 
 | Feature | Model/source | Delivery | Notes |
 |---|---|---|---|
-| Default tagging | `SmilingWolf/wd-swinv2-tagger-v3` | Model Manager | WD14 ONNX + `selected_tags.csv`; the default revision is pinned. The default without a 12 GB+ NVIDIA GPU. |
+| Default tagging | `KaraKaraWitch/haruka-tagger` (`haruka-tagger.onnx`) | Model Center (the "Taggers" card) | Apache-2.0; commit-pinned; ~800 MB with its tag file. |
+| WD14 SwinV2 | `SmilingWolf/wd-swinv2-tagger-v3` | Model Manager | WD14 ONNX + `selected_tags.csv`; the default revision is pinned. Used by requests that name no tagger. |
 | Other WD14 taggers | EVA02, ConvNeXt, ViT, ViT-Large | Model Manager | Existing optional catalog entries; no weights are shipped. |
-| PixAI Tagger v1.0 | `noaione/pixai-tagger-v1.0-onnx` (ONNX export of `pixai-labs/pixai-tagger-v1.0`) | Model Manager (WD14 card) | Both Apache-2.0; commit-pinned; ~2 GB; official 1008 px RescalePad preprocessing and per-category thresholds. The default on an NVIDIA GPU with 12 GB or more. |
+| PixAI Tagger v1.0 (light) | `Mexes/pixai-tagger-v1.0-onnx-fp32-fp16-int8` (`model_fp16_mha.onnx`, half-precision ONNX export of `pixai-labs/pixai-tagger-v1.0`) | Model Manager (WD14 card) | Both Apache-2.0; commit-pinned; ~950 MB; the same tags as the full file on 200 pictures. |
+| PixAI Tagger v1.0 (full file) | `noaione/pixai-tagger-v1.0-onnx` (ONNX export of `pixai-labs/pixai-tagger-v1.0`) | Model Manager (WD14 card) | Both Apache-2.0; commit-pinned; ~2 GB; official 1008 px RescalePad preprocessing and per-category thresholds. Kept for those who already have it. |
 | DanbooruTagQuery B/16 and L/16 | `realphongha/danbooru-tag-query` (`models/DanbooruTagQuery_{b16,l16}_448x448/`) | Model Manager (WD14 card) | Built with DINOv3: the weights are under Meta's DINOv3 License (no military, warfare, nuclear or espionage use; a copy of the license goes with any redistribution, which this program never does). Commit-pinned; ~370 MB / ~1.2 GB; official bilinear fit on black with ImageNet colours. |
 | Modern optional tagger | `cella110n/cl_tagger_v2` (`v2_00`) | Explicit opt-in Model Manager download | Gated Hugging Face repository; the user must accept the terms and configure access. |
 | Natural-language captioning | `florence-community/Florence-2-base` | Model Manager | Commit-pinned native Transformers checkpoint; all processor/tokenizer files are required. |
@@ -46,6 +48,7 @@ The following companion files are part of the runtime contract:
 - WD14: `model.onnx` and `selected_tags.csv`.
 - PixAI Tagger v1.0: `model.onnx`, its external `model.onnx.data`, and
   `tags.json`.
+- Haruka-Tagger: `haruka-tagger.onnx` and `haruka-tagger_metadata.json`.
 - DanbooruTagQuery: `model.onnx`, `tag_to_id.json`, and `tag_category.json`
   from the same `models/DanbooruTagQuery_*_448x448/` folder.
 - Florence-2 Base: `model.safetensors`, `config.json`, generation and

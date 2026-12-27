@@ -8,10 +8,11 @@ The logger keeps the original "tagger" channel.
 """
 
 import csv
+import itertools
 import json
 import logging
 import os
-from typing import Tuple
+from typing import Iterator, List, Tuple
 
 from config import TAGGER_MODELS as MODELS
 from text_counts import count_text
@@ -27,13 +28,40 @@ _PIXAI_V1_RATINGS = {
     "rating:q": "questionable",
     "rating:e": "explicit",
 }
+# The same table as selected_tags.csv says the categories as danbooru numbers.
+_PIXAI_V1_CSV_CATEGORIES = {
+    "0": "general",
+    "1": "style",
+    "3": "copyright",
+    "4": "character",
+    "5": "meta",
+    "9": "rating",
+}
 # DanbooruTagQuery (realphongha/danbooru-tag-query, issue #20) ships its
 # vocabulary as two files: tag_to_id.json (tag -> output index) and, beside it,
 # tag_category.json (tag -> danbooru category code). Codes follow
 # selected_tags.csv: 0 general, 1 artist, 3 copyright, 4 character, 5 meta.
 DTQ_CATEGORY_FILE = "tag_category.json"
 _DTQ_GENERAL_OVERRIDES = {1: "artist", 5: "meta"}
-_JSON_METADATA_FORMATS = {"camie_v2", "pixai_v1", "dtq_json"}
+_JSON_METADATA_FORMATS = {"camie_v2", "pixai_v1", "dtq_json", "haruka_json"}
+
+
+def _pixai_v1_csv_groups(tags_path: str) -> Iterator[Tuple[str, int, List[str]]]:
+    """(category, model index of its first tag, its tags) of PixAI v1.0's ``selected_tags.csv``.
+
+    One row per model index. A missing or moved row would shift every tag after
+    it, so a file whose numbers do not count up, or that ends before the
+    ratings, is rejected.
+    """
+    with open(tags_path, "r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    if any(row["tag_id"] != str(index) for index, row in enumerate(rows)):
+        raise ValueError(f"PixAI tag file {tags_path} does not list its tags one after the other.")
+    if not rows or rows[-1]["category"] != "9":
+        raise ValueError(f"PixAI tag file {tags_path} is cut off: its last tags must be the ratings.")
+    for code, group in itertools.groupby(enumerate(rows), key=lambda item: item[1]["category"]):
+        members = list(group)
+        yield _PIXAI_V1_CSV_CATEGORIES[code], members[0][0], [row["name"] for _index, row in members]
 
 
 class _TagTableMixin:
@@ -159,8 +187,17 @@ class _TagTableMixin:
             self._load_pixai_v1_tags(tags_path)
             return
 
+        if self._metadata_format == "pixai_v1_csv":
+            for group in _pixai_v1_csv_groups(tags_path):
+                self._add_pixai_v1_group(*group)
+            return
+
         if self._metadata_format == "dtq_json":
             self._load_dtq_tags(tags_path)
+            return
+
+        if self._metadata_format == "haruka_json":
+            self._load_haruka_tags(tags_path)
             return
 
         if self._metadata_format == "camie_v2" or tags_path.lower().endswith(".json"):
@@ -253,30 +290,68 @@ class _TagTableMixin:
                     f"PixAI tag file {tags_path} lists {len(names)} {name} tags "
                     f"but declares {category.get('count')}."
                 )
-            for position, tag_name in enumerate(names):
-                tag_idx = offset + position
-                self.tags.append(tag_name)
-                if name == "character":
-                    self.character_tags.append((tag_idx, tag_name))
-                elif name == "copyright":
-                    self.copyright_tags.append((tag_idx, tag_name))
-                elif name == "rating":
-                    rating = _PIXAI_V1_RATINGS.get(
-                        tag_name.lower(), tag_name.split(":", 1)[-1]
-                    )
-                    self.rating_tags.append((tag_idx, rating))
-                    self.rating_indices[rating] = tag_idx
-                else:
-                    self.general_tags.append((tag_idx, tag_name))
-                    if name in _PIXAI_V1_GENERAL_OVERRIDES:
-                        self._general_category_overrides[tag_name] = (
-                            _PIXAI_V1_GENERAL_OVERRIDES[name]
-                        )
+            self._add_pixai_v1_group(name, offset, names)
         if expected_total and len(self.tags) != expected_total:
             raise ValueError(
                 f"PixAI tag file {tags_path} has {count_text(len(self.tags), 'tag')}; the model "
                 f"expects {expected_total}."
             )
+
+    def _add_pixai_v1_group(self, name: str, offset: int, names: List[str]) -> None:
+        """Take over one category of PixAI v1.0; ``offset`` is the model index of its first tag."""
+        for tag_idx, tag_name in enumerate(names, start=offset):
+            self.tags.append(tag_name)
+            if name == "character":
+                self.character_tags.append((tag_idx, tag_name))
+            elif name == "copyright":
+                self.copyright_tags.append((tag_idx, tag_name))
+            elif name == "rating":
+                rating = _PIXAI_V1_RATINGS.get(
+                    tag_name.lower(), tag_name.split(":", 1)[-1]
+                )
+                self.rating_tags.append((tag_idx, rating))
+                self.rating_indices[rating] = tag_idx
+            else:
+                self.general_tags.append((tag_idx, tag_name))
+                if name in _PIXAI_V1_GENERAL_OVERRIDES:
+                    self._general_category_overrides[tag_name] = (
+                        _PIXAI_V1_GENERAL_OVERRIDES[name]
+                    )
+
+    def _load_haruka_tags(self, tags_path: str) -> None:
+        """Load Haruka-Tagger's metadata: ``idx_to_tag`` and ``tag_to_category``.
+
+        The numbers must be exactly 0..N-1 of ``total_tags``: a gap would give
+        pictures the wrong names. The ``era_...`` tags are a guess of the year,
+        no words of a picture, and are left out.
+        """
+        with open(tags_path, "r", encoding="utf-8") as f:
+            metadata = json.load(f)
+        names, categories = metadata.get("idx_to_tag"), metadata.get("tag_to_category")
+        if not isinstance(names, dict) or not isinstance(categories, dict):
+            raise ValueError(f"{tags_path} is not the tag file of {self.model_name}.")
+        total = int(metadata.get("total_tags") or len(names))
+        if len(names) != total or any(str(index) not in names for index in range(total)):
+            raise ValueError(
+                f"Tag file {tags_path} does not number its {count_text(total, 'tag')} 0 to "
+                f"{total - 1}, so its tags cannot be matched to the model output."
+            )
+        for tag_idx in range(total):
+            tag_name = str(names[str(tag_idx)])
+            category = str(categories.get(tag_name) or "general")
+            self.tags.append(tag_name)
+            if category == "character":
+                self.character_tags.append((tag_idx, tag_name))
+            elif category == "copyright":
+                self.copyright_tags.append((tag_idx, tag_name))
+            elif category == "rating":
+                rating = _PIXAI_V1_RATINGS[tag_name.replace("_", ":")]
+                self.rating_tags.append((tag_idx, rating))
+                self.rating_indices[rating] = tag_idx
+            elif category != "year":
+                self.general_tags.append((tag_idx, tag_name))
+                if category != "general":
+                    self._general_category_overrides[tag_name] = category
 
     def _load_dtq_tags(self, tags_path: str) -> None:
         """Load DanbooruTagQuery's ``tag_to_id.json`` and the categories beside it.

@@ -24,6 +24,6 @@ test('the Model Center lists the anime censor card with a localized status', asy
 
   const rendered = page.locator('.model-card[data-model-id="censor-anime"]')
   await expect(rendered).toBeVisible()
-  await expect(rendered.locator('.model-card-title')).toHaveText('Anime Censor + Face Guard (deepghs)')
-  await expect(rendered).toContainText('还没有下载。点击准备 / 下载（约 89 MB）。')
+  await expect(rendered.locator('.model-card-title')).toHaveText('二次元打码 + 脸部保护（deepghs）')
+  await expect(rendered).toContainText('还没有下载。点击准备 / 下载（约 85 MB）。')
 })

@@ -27,6 +27,9 @@ import zlib
 from typing import Optional, Dict, Any, Tuple, Set
 from PIL import Image
 from pathlib import Path
+
+from utils.text_files import decode_text
+
 from ._exif_validation import _validate_webp_exif_payload
 from .constants import (
     PNG_SIGNATURE,
@@ -751,9 +754,14 @@ class ParserRuntimeMixin:
                 return {}
             if sidecar_path.stat().st_size > _MAX_SIDECAR_BYTES:
                 return {}
-            text = sidecar_path.read_text(encoding="utf-8-sig", errors="replace")
+            payload = sidecar_path.read_bytes()
         except OSError:
             return {}
+        try:
+            text = decode_text(payload)
+        except UnicodeDecodeError:
+            text = payload.decode("utf-8-sig", errors="replace")
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
 
         text = text.strip()
         if not text:

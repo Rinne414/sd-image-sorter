@@ -104,6 +104,41 @@ class TestTheThreeFormatsThatMatter:
             assert cf.detect_caption_format(text) == "tags", text
 
 
+class TestShortSentences:
+    """What somebody types by hand is often a few short sentences. Each of them
+    alone has the shape of a tag, and the export then warned that a description
+    which is a text was "partly words"."""
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Blue sky. Long hair. Red eyes.",
+            "She smiles at the camera from the window. Blue sky.",
+            "He waves. She smiles.",
+            "\u5fae\u7b11\u3002\u957f\u53d1\u3002",
+            "\u6211\u6539\u8fc7\u7684\u53e5\u5b50\u3002",
+        ],
+    )
+    def test_a_text_in_short_sentences_is_a_text(self, text):
+        assert cf.detect_caption_format(text) == "natural"
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Blue sky.",
+            "smile. long hair.",
+            "Long_hair. Red_eyes.",
+            "Smile! Wow!",
+            "1girl, solo, smile. Blue sky.",
+        ],
+    )
+    def test_one_of_them_or_words_without_a_capital_are_still_tags(self, text):
+        assert cf.detect_caption_format(text) == "tags"
+
+    def test_tags_before_short_sentences_are_both(self):
+        assert cf.detect_caption_format("1girl, solo, long hair. Blue sky. Red eyes.") == "mixed"
+
+
 class TestDefectsFoundOnTheOwnersRealLibrary:
     """Both of these were real misclassifications, found by running the
     classifier over the owner's 5,242 real sidecar files read-only and

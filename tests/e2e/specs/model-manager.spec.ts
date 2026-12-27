@@ -354,7 +354,7 @@ test.describe('Model Manager', () => {
         page.locator('#toast-container .toast.info .toast-message').filter({ hasText: /continues in background|继续在后台/i }),
       ).toBeVisible()
       await expect.poll(() => progressCalls).toBeGreaterThanOrEqual(2)
-      await expect(page.locator('#toast-container .toast.success .toast-message').last()).toContainText('WD14 ready.')
+      await expect(page.locator('#toast-container .toast.success .toast-message').last()).toContainText('WD14 Tagger is ready.')
       expect(consoleFailures).toEqual([])
       expect(pageFailures).toEqual([])
       expect(failedRequests).toEqual([])
@@ -421,7 +421,7 @@ test.describe('Model Manager', () => {
     ).toBeVisible({ timeout: 15_000 })
     await expect.poll(() => progressCalls, { timeout: 30_000 }).toBeGreaterThan(8)
     await expect(page.locator('#toast-container .toast.success .toast-message').last()).toContainText(
-      'WD14 recovered and ready.',
+      'WD14 Tagger is ready.',
     )
   })
 

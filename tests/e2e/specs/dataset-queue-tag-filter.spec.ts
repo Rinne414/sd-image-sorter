@@ -263,9 +263,6 @@ test('loading a project starts with no queue filter so its images are not hidden
   await page.evaluate(() => (window as any).DatasetMaker._refreshProjectLists())
 
   await page.getByTestId('dataset-project-selector').selectOption('95')
-  // The unsaved draft holds images, so loading asks before replacing it.
-  await expect(page.locator('#confirm-modal')).toHaveClass(/visible/)
-  await page.locator('#btn-confirm-ok').click()
   await expect(page.getByTestId('dataset-project-status')).toHaveAttribute('data-state', 'loaded')
   await expectFiltersReset(page, [951, 952])
 })

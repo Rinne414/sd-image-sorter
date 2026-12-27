@@ -96,6 +96,11 @@ test('red covers what is left out and nothing else; undo, and Escape keeps the p
     resolve([...canvas.getContext('2d')!.getImageData(canvas.width * px, canvas.height * py, 1, 1).data].slice(0, 3))
   }))), [x, y])
   const modal = page.locator('#mask-editor-modal')
+  const asksBeforeLeaving = () => page.evaluate(() => {
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    return leaving.defaultPrevented
+  })
   const paintAcross = async (height: number) => {
     const box = (await page.locator('#mask-editor-canvas').boundingBox())!
     await page.mouse.move(box.x + box.width * 0.2, box.y + box.height * height)
@@ -107,6 +112,7 @@ test('red covers what is left out and nothing else; undo, and Escape keeps the p
   await page.locator('#btn-dataset-mask-edit').click()
   await expect(page.locator('#mask-editor-status')).toContainText('No mask yet')
   expect(await colourAt(0.5, 0.5)).toEqual([0, 0, 255])
+  expect(await asksBeforeLeaving()).toBe(false)
 
   await page.locator('#mask-tool-exclude').click()
   await paintAcross(0.5)
@@ -122,6 +128,7 @@ test('red covers what is left out and nothing else; undo, and Escape keeps the p
 
   await page.keyboard.press('Escape')
   await expect(modal).toBeHidden()
+  expect(await asksBeforeLeaving()).toBe(true)
   await page.locator('#btn-dataset-mask-edit').click()
   await expect(page.locator('#mask-editor-status')).toContainText('still here')
   expect((await colourAt(0.5, 0.5) as number[])[0]).toBe(red)
@@ -136,11 +143,13 @@ test('red covers what is left out and nothing else; undo, and Escape keeps the p
   await expect(page.locator('#mask-editor-status')).toContainText('No mask yet')
   expect(await colourAt(0.5, 0.5)).toEqual([0, 0, 255])
   // Nothing painted: nothing to say.
-  await expect(page.locator('.toast', { hasText: 'not saved' })).toHaveCount(1)
-  await page.locator('.toast', { hasText: 'not saved' }).click()
+  const wasLost = page.locator('.toast', { hasText: 'What you painted was not saved.' })
+  await expect(wasLost).toHaveCount(1)
+  await wasLost.click()
   await page.locator('#mask-editor-cancel').click()
   await expect(modal).toBeHidden()
-  await expect(page.locator('.toast', { hasText: 'not saved' })).toHaveCount(0)
+  await expect(wasLost).toHaveCount(0)
+  expect(await asksBeforeLeaving()).toBe(false)
 })
 
 test('what cannot be undone any more is still painting that is not saved', async ({ page }) => {

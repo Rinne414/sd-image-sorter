@@ -88,9 +88,8 @@ def test_registry_pins_the_repo_files_and_the_official_contract(variant, sub, ti
 
 
 def test_the_app_default_is_never_a_danbooru_tag_query_model():
-    """Its rating is worked out from tags (177/240 against a rating head), so
-    the light default stays SwinV2 and a large card picks PixAI v1.0
-    (test_default_tagger_model)."""
+    """Its rating is worked out from tags (177/240 against a rating head); the
+    default has a rating head (test_default_tagger_model)."""
     from services.tagging.default_model import pick_default_tagger_model
 
     assert DEFAULT_TAGGER_MODEL == "wd-swinv2-tagger-v3"

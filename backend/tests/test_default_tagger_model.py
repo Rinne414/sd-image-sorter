@@ -1,9 +1,9 @@
-"""The tagger the UI preselects follows the computer's GPU (2026-10-26).
+"""The tagger the UI preselects on this computer.
 
-PixAI v1.0 (fresh 2025 tag list with characters and series) on an NVIDIA card
-of 12 GB or more, the light SwinV2 everywhere else. PixAI v1.0 states its
-measured memory, so a busy card does not page into RAM, and a CPU run that
-would not fit in the free memory is refused with a clear message.
+Haruka-Tagger since 2026-12-27; a PixAI v1.0 that is already here and fits the
+card stays. PixAI v1.0 states its measured memory, so a busy card does not page
+into RAM, and a CPU run that would not fit in the free memory is refused with a
+clear message.
 """
 
 from types import SimpleNamespace
@@ -22,7 +22,9 @@ from services.tagging.worker import _E2ETaggingStub
 REAL_DEFAULT_TAGGER_MODEL = default_model.default_tagger_model
 
 PIXAI = "pixai-tagger-v1.0"
+LIGHT = "pixai-tagger-v1.0-light"
 SWINV2 = "wd-swinv2-tagger-v3"
+HARUKA = "haruka-tagger"
 CUDA = ["CUDAExecutionProvider", "CPUExecutionProvider"]
 
 
@@ -41,36 +43,65 @@ def _no_default_override(monkeypatch):
     monkeypatch.delenv(default_model.DEFAULT_TAGGER_ENV, raising=False)
 
 
-def test_the_light_default_stays_swinv2():
+@pytest.fixture(autouse=True)
+def on_disk(monkeypatch):
+    """The taggers this computer has; none unless a test puts them in."""
+    names = set()
+    monkeypatch.setattr(default_model, "_is_on_disk", names.__contains__)
+    return names
+
+
+def test_a_computer_nothing_is_known_about_gets_the_small_one():
     assert DEFAULT_TAGGER_MODEL == SWINV2
     assert pick_default_tagger_model({}) == SWINV2
 
 
 @pytest.mark.parametrize(
-    "vram_mb, expected",
+    "info",
     [
-        (24576, PIXAI),
-        (16384, PIXAI),
-        (12288, PIXAI),
-        (12044, PIXAI),
-        (10240, SWINV2),
-        (8192, SWINV2),
+        _nvidia(24576),
+        _nvidia(4096),
+        _nvidia(24576, providers=["DmlExecutionProvider", "CPUExecutionProvider"]),
+        {"onnx_providers": ["CPUExecutionProvider"], "gpu_devices": []},
+    ],
+    ids=["large card", "small card", "DirectML", "no card"],
+)
+def test_every_computer_gets_the_same_tagger(info):
+    assert pick_default_tagger_model(info) == HARUKA
+
+
+@pytest.mark.parametrize(
+    "vram_mb, here, expected",
+    [
+        (24576, {PIXAI}, PIXAI),
+        (12044, {PIXAI}, PIXAI),
+        (24576, {PIXAI, LIGHT}, LIGHT),
+        (8151, {LIGHT}, LIGHT),
+        (24576, {LIGHT, HARUKA}, HARUKA),
+        # Its tag list is the old one: Haruka is worth the download.
+        (24576, {SWINV2}, HARUKA),
+        # The full file needs about 8.3 GB free, which a 10 GB card does not have beside the desktop.
+        (10240, {PIXAI}, HARUKA),
+        (6144, {PIXAI, LIGHT}, HARUKA),
     ],
 )
-def test_pixai_is_the_default_on_an_nvidia_card_with_room_for_it(vram_mb, expected):
-    """PixAI v1.0 needs about 8.3 GB free; a 12 GB card has that beside the desktop."""
+def test_who_has_pixai_is_not_sent_to_download_tags_as_good_again(on_disk, vram_mb, here, expected):
+    on_disk.update(here)
+
     assert pick_default_tagger_model(_nvidia(vram_mb)) == expected
 
 
-def test_no_cuda_runtime_keeps_swinv2():
-    """DirectML or CPU-only ONNX Runtime cannot run PixAI v1.0 at a usable speed."""
+def test_pixai_is_not_kept_where_it_would_run_on_the_processor(on_disk):
+    """Without CUDA it takes many seconds a picture."""
+    on_disk.add(LIGHT)
     info = _nvidia(24576, providers=["DmlExecutionProvider", "CPUExecutionProvider"])
 
-    assert pick_default_tagger_model(info) == SWINV2
+    assert pick_default_tagger_model(info) == HARUKA
 
 
-def test_a_large_amd_card_with_the_cuda_package_installed_keeps_swinv2():
+def test_a_large_amd_card_with_the_cuda_package_installed_does_not_keep_pixai(on_disk):
     """onnxruntime-gpu lists CUDA whatever the card is; only NVIDIA counts."""
+    on_disk.add(LIGHT)
     info = {
         "torch_cuda_available": False,
         "gpu_name": "AMD Radeon RX 7900 XTX",
@@ -79,11 +110,12 @@ def test_a_large_amd_card_with_the_cuda_package_installed_keeps_swinv2():
         "gpu_devices": [{"vendor": "amd", "vram_total_mb": 24576}],
     }
 
-    assert pick_default_tagger_model(info) == SWINV2
+    assert pick_default_tagger_model(info) == HARUKA
 
 
-def test_an_nvidia_card_behind_an_integrated_gpu_is_found():
+def test_an_nvidia_card_behind_an_integrated_gpu_is_found(on_disk):
     """Without torch the primary adapter can be the Intel one; the NVIDIA card still counts."""
+    on_disk.add(LIGHT)
     info = {
         "torch_cuda_available": False,
         "gpu_name": "Intel(R) UHD Graphics 770",
@@ -95,7 +127,7 @@ def test_an_nvidia_card_behind_an_integrated_gpu_is_found():
         ],
     }
 
-    assert pick_default_tagger_model(info) == PIXAI
+    assert pick_default_tagger_model(info) == LIGHT
 
 
 def test_an_explicit_setting_always_wins(monkeypatch):
@@ -131,6 +163,18 @@ def test_pixai_v1_asks_the_gpu_for_what_it_really_uses():
 
     assert 8000 <= need <= 9000
     assert need > TAGGER_GPU_NEED_MB["heavy"]
+
+
+def test_the_light_file_fits_beside_other_programs():
+    """It held 1.6 GB with one picture and 3.9 GB with eight (RTX 3090, 2026-12-27)."""
+    from gpu_headroom import tagger_gpu_need_mb
+    from hardware_monitor import recommend_tagger_config
+
+    assert 1700 <= tagger_gpu_need_mb(LIGHT) <= 3000
+    card = {"gpu_name": "NVIDIA GeForce RTX 3070", "gpu_vram_total_mb": 8192, "gpu_vram_available_mb": 6500,
+            "onnx_providers": CUDA, "total_ram_gb": 16, "available_ram_gb": 9}
+    chunk = recommend_tagger_config(card, model_name=LIGHT)["recommended_batch_size"]
+    assert 1 <= chunk and 950 + 450 * chunk <= 6500 / 2 + 450
 
 
 def test_pixai_v1_gets_the_hard_gpu_memory_limit(monkeypatch):
@@ -233,15 +277,16 @@ def test_loading_on_a_busy_gpu_stops_before_the_cpu_session(monkeypatch, tmp_pat
         tagger.load()
 
 
-def test_with_torch_the_card_onnx_runtime_uses_decides():
+def test_with_torch_the_card_onnx_runtime_uses_decides(on_disk):
     """CUDA device 0 is the card ONNX Runtime picks; a bigger second card does not count."""
-    info = _nvidia(8192)
+    on_disk.add(LIGHT)
+    info = _nvidia(6144)
     info["gpu_devices"] = [
-        {"vendor": "nvidia", "vram_total_mb": 8192},
+        {"vendor": "nvidia", "vram_total_mb": 6144},
         {"vendor": "nvidia", "vram_total_mb": 24576},
     ]
 
-    assert pick_default_tagger_model(info) == SWINV2
+    assert pick_default_tagger_model(info) == HARUKA
 
 
 def test_the_default_is_probed_again_rather_than_kept(monkeypatch):
@@ -262,7 +307,7 @@ def test_the_default_is_probed_again_rather_than_kept(monkeypatch):
     monkeypatch.setattr(hardware_monitor, "get_system_info", probe)
 
     assert default_model.default_tagger_model() == SWINV2
-    assert default_model.default_tagger_model() == PIXAI
+    assert default_model.default_tagger_model() == HARUKA
 
 
 def test_an_explicit_setting_skips_the_probe(monkeypatch):

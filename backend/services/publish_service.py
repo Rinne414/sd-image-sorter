@@ -26,6 +26,7 @@ staging folder (``create_staging_folder``) and sends each file's path as
 """
 from __future__ import annotations
 
+import io
 import logging
 import os
 import re
@@ -35,7 +36,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from services.output_registry import remember_saved_output
 from services.replaced_files import Leftover, put_in_place
@@ -56,6 +57,11 @@ DEFAULT_METADATA_OPTION = "strip"
 STAGING_DIRNAME = "publish-staging"
 _STAGING_SESSION_NAME = re.compile(r"\d{8}-\d{6}-[0-9a-f]{8}")
 _OUTPUT_FORMATS = {".png": "png", ".jpg": "jpg", ".jpeg": "jpg", ".webp": "webp"}
+# The preview of a watermark: drawn on a picture of at most this side, shown at most that large.
+_PREVIEW_WORK_SIDE = 2048
+_PREVIEW_SIDE = 1024
+_PREVIEW_GROUND = (24, 24, 27)
+
 # Same encoder choices as the watermark export: re-encoding a publish copy
 # must not cost visible quality (WebP stays lossless, JPEG keeps full chroma).
 _ENCODER_OPTIONS = {
@@ -345,8 +351,8 @@ def _write_export_copy(
                 " the animation. Choose 'Keep original metadata' to export it unchanged."
             )
         opened.load()
-        image = opened.copy()
-        image.info = dict(opened.info)
+        image = ImageOps.exif_transpose(opened)
+        image.info = dict(image.info)
 
     if watermark_on:
         image = apply_text_watermark(image, watermark)
@@ -355,7 +361,7 @@ def _write_export_copy(
     warnings: List[str] = []
     if metadata_option == "keep":
         save_kwargs = censor._prepare_metadata_for_save(
-            image, image_id, "keep", output_format, warnings=warnings
+            image, image_id, "keep", output_format, warnings=warnings, is_upright=True
         )
     else:
         image = censor._strip_all_metadata(_normalize_censor_source(image))
@@ -376,6 +382,36 @@ def _write_export_copy(
         {**encoder_options, **_pick_metadata_kwargs(save_kwargs, output_format)},
     )
     return list(dict.fromkeys(warnings))
+
+
+def watermark_preview(
+    item: Dict[str, Any],
+    watermark: TextWatermarkConfig,
+    censor_suffix: Optional[str] = None,
+) -> bytes:
+    """One picture of the set as the export would mark it: a JPEG for the window, no file is written."""
+    import database as db
+
+    row = _fetch_image_rows([int(item["image_id"])]).get(int(item["image_id"]))
+    if row is None:
+        raise FileNotFoundError("Image not found in library")
+    with db.get_db() as conn:
+        source = _resolve_export_source(
+            conn, row, bool(item.get("use_censored")), sanitize_censor_suffix(censor_suffix),
+            censored_path=item.get("censored_path"),
+        )
+    with Image.open(source["path"]) as opened:
+        opened.load()
+        picture = ImageOps.exif_transpose(opened).convert("RGBA")
+    # The size of the text goes by the picture, so a smaller picture shows the same.
+    picture.thumbnail((_PREVIEW_WORK_SIDE, _PREVIEW_WORK_SIDE), Image.Resampling.LANCZOS)
+    marked = apply_text_watermark(picture, watermark)
+    marked.thumbnail((_PREVIEW_SIDE, _PREVIEW_SIDE), Image.Resampling.LANCZOS)
+    flat = Image.new("RGB", marked.size, _PREVIEW_GROUND)
+    flat.paste(marked, mask=marked.getchannel("A"))
+    written = io.BytesIO()
+    flat.save(written, format="JPEG", quality=90)
+    return written.getvalue()
 
 
 def _file_key(path: Any) -> str:

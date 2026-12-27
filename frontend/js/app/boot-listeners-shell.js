@@ -209,10 +209,8 @@ function initBootListenersShell() {
     });
     setupNavToolsMenu();
 
-    // MODELS-08: reusable "Which should I pick?" affordance. Any element with
-    // data-action="open-model-guidance" opens the (now essentials-first) Model
-    // Manager, the canonical place that compares models and flags the
-    // recommended ones. Delegated so it works for every current/future picker.
+    // Any element with data-action="open-model-guidance" opens the Model Center,
+    // the place that lists every model. Delegated: some of them are drawn later.
     document.addEventListener('click', (e) => {
         const trigger = e.target.closest('[data-action="open-model-guidance"]');
         if (!trigger) return;
@@ -332,6 +330,7 @@ function initBootListenersShell() {
 
     // Tag modal
     $('#btn-cancel-tag').addEventListener('click', minimizeTaggingToBackground);
+    $('#btn-stop-tag').addEventListener('click', stopTaggingFromWindow);
     $('#btn-start-tag').addEventListener('click', startTagging);
     $('#btn-export-tags-json')?.addEventListener('click', exportTagLibraryJson);
 

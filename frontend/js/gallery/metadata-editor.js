@@ -91,6 +91,7 @@ Object.assign(window.Gallery, {
             return;
         }
 
+        const opened = this._fieldsWhenOpened;
         let saved;
         try {
             saved = await API.saveEditedMetadata(sourcePath, sourcePath, this._editableFormat(sourcePath),
@@ -100,7 +101,8 @@ Object.assign(window.Gallery, {
             return;
         }
 
-        hideModal('metadata-editor-modal');
+        // Closed meanwhile and opened for another picture: that one stays open.
+        if (this._fieldsWhenOpened === opened) hideModal('metadata-editor-modal');
         showToast?.(
             this._t('modal.metadataUpdated', null, 'Metadata updated'),
             'success',

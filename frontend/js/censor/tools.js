@@ -102,6 +102,11 @@ function onCanvasMouseMove(e) {
     CensorState.lastPoint = { x, y };
 }
 
+/** A picture left in the middle of a stroke keeps what was drawn so far. */
+function finishOpenStroke() {
+    if (CensorState.isDrawing) void onCanvasMouseUp();
+}
+
 async function onCanvasMouseUp() {
     // The eraser stroke's operation was built at mousedown, so the tool can come back now.
     if (CensorState.toolBeforeRightDrag) {

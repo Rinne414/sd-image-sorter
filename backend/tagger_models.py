@@ -165,6 +165,41 @@ TAGGER_MODELS: dict = {
         "supports_rating": False,
         "rating_fallback_mode": "derive_from_tags"
     },
+    "pixai-tagger-v1.0-light": {
+        # The same model in half precision with fused attention (Mexes,
+        # Apache-2.0). Measured 2026-12-27 on 200 pictures against the full file
+        # below (RTX 3090, .plans/pixai-light-2026-12/README.md): no score
+        # moved by more than 0.006; character, series, artist, meta and rating
+        # tags were the same on every picture, 15 of 9,130 general tags crossed
+        # their threshold. 0.125 s instead of 0.28 s per picture and 1.6 GB of
+        # video memory instead of 11 GB.
+        "writer_family": "pixai",
+        "repo_id": "Mexes/pixai-tagger-v1.0-onnx-fp32-fp16-int8",
+        "revision": "3b3ba424e3eff2ef07eb30ea145db22e594cea21",
+        "model_file": "model_fp16_mha.onnx",
+        "tags_file": "selected_tags.csv",
+        "size_bytes": 992_412_978,
+        "sha256": "fa21cf32be78bc5f6dd3f40f4e78caff59c44a14cef74793950f6fd893d6d766",
+        "tags_sha256": "a9455cbf0a910d4a3890739f2f70bd986278f4594285ef1049121a03896e2a6d",
+        "runtime_safety_tier": "heavy",
+        # 320 MB per further picture of a batch (1, 2, 4 and 8 measured).
+        "activation_mb_per_image": 450,
+        # One picture on the CPU held 5.5 GB (about 38 s with four threads).
+        "minimum_cpu_available_ram_gb": 6,
+        "metadata_format": "pixai_v1_csv",
+        "input_layout": "nchw",
+        "input_normalization": "minus_one_to_one",
+        "resize_mode": "rescale_pad",
+        "pad_color": [0, 0, 0],
+        "image_size": 1008,
+        "output_index": 0,
+        "output_activation": "identity",
+        "default_threshold": 0.17,
+        "default_character_threshold": 0.27,
+        "default_copyright_threshold": 0.24,
+        "default_max_tags_per_image": 80,
+        "supports_rating": True,
+    },
     "pixai-tagger-v1.0": {
         # Community ONNX export (noaione, Apache-2.0) of the official
         # pixai-labs/pixai-tagger-v1.0@9fe10ad (Apache-2.0). Fed the official
@@ -218,6 +253,43 @@ TAGGER_MODELS: dict = {
         "default_character_threshold": 0.27,
         "default_copyright_threshold": 0.24,
         "default_max_tags_per_image": 80,
+        "supports_rating": True,
+    },
+    # Haruka-Tagger (KaraKaraWitch, Apache-2.0, 2026-11): 98,782 danbooru tags
+    # with characters, series and artists, a rating head and the year the
+    # picture looks like (not used). ONNX: images [B, 3, 448, 448] -> raw
+    # logits. Preprocessing from its model card: fit on white, ImageNet colours.
+    # Compared 2026-12-27 on 885 pictures with SwinV2 and PixAI v1.0
+    # (.plans/haruka-2026-12/README.md): 77 % of the characters the prompt
+    # names (PixAI v1.0 75 %, SwinV2 42 %), at SwinV2's speed on a GPU.
+    "haruka-tagger": {
+        "writer_family": "haruka",
+        "repo_id": "KaraKaraWitch/haruka-tagger",
+        "revision": "a65f3de8a32da3a40eec6b41bd45b47ad1a1e7be",
+        "model_file": "haruka-tagger.onnx",
+        "tags_file": "haruka-tagger_metadata.json",
+        "size_bytes": 822_251_226,
+        "sha256": "b28b2297e3b17609ee4f1bb211f4f84906cfa9b35fad7f51a99bd492c774d2f5",
+        "tags_sha256": "2cf9d93efb84c6c2fe253e444ae6b6b47caf5c4e426eb38aa1b7ac24d5f1b3fe",
+        "runtime_safety_tier": "balanced",
+        "metadata_format": "haruka_json",
+        "input_layout": "nchw",
+        "input_normalization": "imagenet",
+        "resize_mode": "letterbox",
+        "pad_color": [255, 255, 255],
+        "image_size": 448,
+        "output_index": 0,
+        "output_activation": "sigmoid",
+        # The card says 0.35 for everything. Checked by eye without knowing the
+        # tagger (24 pictures): at 0.40 as many of its general tags are right
+        # as of PixAI v1.0's (96 %), at 0.35 fewer (93.5 %).
+        "default_threshold": 0.40,
+        "default_character_threshold": 0.50,
+        "default_copyright_threshold": 0.40,
+        # Below this its artist names are guesses: at 0.35 36 of 374 stood in
+        # the prompt.
+        "artist_threshold": 0.60,
+        "default_max_tags_per_image": 60,
         "supports_rating": True,
     },
     # DanbooruTagQuery (realphongha, issue #20): DINOv3 ViT backbone with a

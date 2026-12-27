@@ -21,19 +21,10 @@
         return `${existing}${separator}${incoming}`;
     }
 
-    function currentSmartTagChannel(pendingEdits, edits, originals, id) {
-        const value = pendingEdits.has(id)
-            ? pendingEdits.get(id)
-            : edits.has(id)
-                ? edits.get(id)
-                : originals?.get?.(id);
-        return String(value || '').trim();
-    }
-
-    function nextSmartTagChannel(pendingEdits, edits, originals, id, incoming, separator, mergeChannel) {
+    function nextSmartTagChannel(pendingEdits, shown, id, incoming, separator, mergeChannel) {
         const normalized = String(incoming || '').trim();
         if (!normalized) return null;
-        const existing = currentSmartTagChannel(pendingEdits, edits, originals, id);
+        const existing = smartTagText(pendingEdits.has(id) ? pendingEdits.get(id) : shown);
         const next = mergeChannel(existing, normalized, separator);
         return next === existing ? null : next;
     }
@@ -90,12 +81,13 @@
         for (const item of texts) {
             const id = idByPath.get(item.path);
             if (id === undefined) continue;
+            // Typed, saved as a version or written before: what the page shows.
+            const shown = smartTagShown(dm, id);
             // `caption` is the legacy combined field. Writing it into the
             // Booru editor would duplicate NL prose when both modes run.
             const nextBooru = nextSmartTagChannel(
                 pendingBooruEdits,
-                dm.captionEdits,
-                dm.captions,
+                shown.booru,
                 id,
                 item.booru_text,
                 ', ',
@@ -103,8 +95,7 @@
             );
             const nextNl = nextSmartTagChannel(
                 pendingNlEdits,
-                dm.nlEdits,
-                dm.nlCaptions,
+                shown.nl,
                 id,
                 item.nl_text,
                 ' ',
@@ -117,10 +108,9 @@
         const replaced = [];
         if (appliedIds.size > 0) {
             for (const id of mergeStrategy === 'replace' ? appliedIds : []) {
-                const hadText = (pendingBooruEdits.has(id)
-                    && currentSmartTagChannel(new Map(), dm.captionEdits, dm.captions, id))
-                    || (pendingNlEdits.has(id)
-                        && currentSmartTagChannel(new Map(), dm.nlEdits, dm.nlCaptions, id));
+                const shown = smartTagShown(dm, id);
+                const hadText = (pendingBooruEdits.has(id) && smartTagText(shown.booru))
+                    || (pendingNlEdits.has(id) && smartTagText(shown.nl));
                 if (hadText) replaced.push({ id, key: smartTagPictureKey(dm, id), own: readSmartTagSide(dm, id) });
             }
             for (const [id, value] of pendingBooruEdits.entries()) {
@@ -150,6 +140,7 @@
             if (put === 'done' && texts) {
                 run.replaced = keepReplacedTexts(run, applyPathCaptions(texts, run.strategy));
                 run.isApplied = true;
+                keepWaitingRuns();
             }
         } catch (err) {
             if (err?.status === 404 && run.home) {
@@ -212,6 +203,8 @@
         const fail = (snap.failed || 0);
         const total = snap.total || 0;
         const run = endSmartTagRun(snap);
+        // Kept until its texts are in: a reload finds it, "Save as" takes it along.
+        if (run.home) holdSmartTagRun(run);
         showProgress(false);
         const put = await putRunTexts(run);
 
@@ -273,8 +266,8 @@
             (window.Logger?.info || console.log)('[smart-tag]', message);
         }
         if (put === 'waiting' && run.hasFolderTexts) {
-            window.showToast?.(smartTagSetText('smartTag.waitingForSet',
-                'The new texts belong to the training set “{name}”. They go in when you open it.', run.home), 'info', { duration: 12000 });
+            showSmartTagMessage(smartTagSetText('smartTag.waitingForSet',
+                'The new texts belong to the training set “{name}”. They go in when you open it.', run.home), { duration: 12000 });
         }
         // Another run may have been started meanwhile: the window shows that one.
         if (!isSmartTagProgressShown()) showSmartTagDone(snap);
@@ -337,8 +330,16 @@
         field.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    // Counts the presses of Run: while one still asks or fetches a model, the
+    // next takes its place, so one run is started and not two.
+    let smartTagPress = 0;
+
     async function runSmartTag() {
+        smartTagPress += 1;
+        const press = smartTagPress;
         answerExistingChoice('cancel');
+        // A run of this page that was lost sight of goes on: show it instead.
+        if (await resumeOwnSmartTagRun() || press !== smartTagPress) return;
         const form = readForm();
         if (
             !form.image_ids.length
@@ -439,6 +440,7 @@
                 if (!ensured.ok) return;
             }
         }
+        if (press !== smartTagPress) return;
 
         showProgress(true);
         setProgressUI({ percent: 0, text: smartTagT('modal.scanStarting', 'Starting...'), preview: '' });
@@ -447,6 +449,7 @@
         try {
             const snap = await postJson('/api/smart-tag/start', form);
             rememberSmartTagCaptioner(form);
+            rememberSmartTaggers(form);
             if (fromDatasetMaker) carryTriggerToDatasetMaker(form.trigger_word);
             if (snap && snap.pipeline_queued === true) {
                 // v3.4.1 AI job queue: another AI job is running, so this

@@ -817,6 +817,8 @@ def test_digest_cache_prevents_rehashing_unchanged_files(comfy, tmp_path, monkey
         ("camie-tagger-v2", 788_983_561, "ab0aaf25", "de9f962e"),
         (PIXAI09, 1_271_365_854, "a8d47909", "76b5dd39"),
         ("pixai-tagger-v1.0", 2_633_225, "563f4576", "0d34f207"),
+        ("pixai-tagger-v1.0-light", 992_412_978, "fa21cf32", "a9455cbf"),
+        ("haruka-tagger", 822_251_226, "b28b2297", "2cf9d93e"),
         ("danbooru-tag-query-b16", 387_406_778, "aef21a2a", "00959521"),
         ("danbooru-tag-query-l16", 1_276_459_645, "728ba1d2", "00959521"),
     ],

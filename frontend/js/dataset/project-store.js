@@ -444,7 +444,39 @@
                 clearTimeout(this._saveSessionTimer);
                 this._saveSessionTimer = null;
             }
-            this._saveSession();
+            return this._saveSession();
+        },
+
+        // Another set is about to be opened. What is not saved in this one
+        // stays in the browser and is back when it is opened again, so that is
+        // only said. It is asked when the browser has no room left to keep it.
+        async _leaveOpenSet() {
+            const keptBy = this._flushProjectDraftPersistence();
+            const details = this._projectDraftDetails();
+            if (!details) return true;
+            if (!keptBy) {
+                return this._confirmProjectAction(
+                    this._t('dataset.projectLeaveTitle', 'Open the other set anyway?'),
+                    this._t(
+                        'dataset.projectLeaveWarning',
+                        'This browser has no room left to keep what is not saved here: {details}. It is gone when another set is opened.',
+                        { details },
+                    ),
+                    'answer.openAnyway',
+                );
+            }
+            if (keptBy === 'window') {
+                this._toast(this._t(
+                    'dataset.projectLeaveUntilClosed',
+                    'This browser has no room left: what you did not save here ({details}) stays only until you close this window. Save it as a set.',
+                    { details },
+                ), 'warning', 10000);
+                return true;
+            }
+            this._toast(this._activeProject
+                ? this._t('dataset.projectLeaveKept', 'What you did not save in “{name}” stays in this browser.', { name: this._activeProject.name })
+                : this._t('dataset.projectLeaveKeptDraft', 'The pictures that are in no saved set stay in this browser, under “Unsaved draft”.'), 'info', 5000);
+            return true;
         },
 
         _flushScheduledProjectDraftPersistence() {
@@ -897,22 +929,10 @@
             if (this._activeProject?.id === projectId) return;
             this._flushPendingDatasetEdits?.();
             const previousId = this._activeProject ? String(this._activeProject.id) : '';
-            const details = this._projectDraftDetails();
-            if (details) {
-                const confirmed = await this._confirmProjectAction(
-                    this._t('dataset.projectReplaceTitle', 'Replace browser draft'),
-                    this._t(
-                        'dataset.projectReplaceWarning',
-                        'Loading this project will replace the current browser draft containing {details}. Continue?',
-                        { details },
-                    ),
-                    'answer.replace',
-                );
-                if (!confirmed) {
-                    const selector = document.getElementById('dataset-project-selector');
-                    if (selector) selector.value = previousId;
-                    return;
-                }
+            if (!await this._leaveOpenSet()) {
+                const selector = document.getElementById('dataset-project-selector');
+                if (selector) selector.value = previousId;
+                return;
             }
             await this._loadProject(projectId);
         },
@@ -921,24 +941,11 @@
             const active = this._activeProject;
             if (!active) return;
             this._flushPendingDatasetEdits?.();
-            const details = this._projectDraftDetails();
-            if (details) {
-                const confirmed = await this._confirmProjectAction(
-                    this._t('dataset.projectReplaceTitle', 'Replace browser draft'),
-                    this._t(
-                        'dataset.projectReplaceWarning',
-                        'Switching drafts will replace the current browser draft containing {details}. Continue?',
-                        { details },
-                    ),
-                    'answer.replace',
-                );
-                if (!confirmed) {
-                    const selector = document.getElementById('dataset-project-selector');
-                    if (selector) selector.value = String(active.id);
-                    return;
-                }
+            if (!await this._leaveOpenSet()) {
+                const selector = document.getElementById('dataset-project-selector');
+                if (selector) selector.value = String(active.id);
+                return;
             }
-            this._flushProjectDraftPersistence();
             try {
                 await this._replaceQueueWithUnsavedDraft();
                 this._setProjectStatus('idle', 'dataset.projectStatusIdle', 'No saved project');

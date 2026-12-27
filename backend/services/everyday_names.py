@@ -1,7 +1,7 @@
 """The words people say for the most used tags, in Chinese, Japanese and English.
 
 ``backend/assets/everyday_tag_names.csv`` was written for this program: for about
-8,800 ordinary tags, 1,100 series and 2,500 characters the word somebody would
+9,100 ordinary tags, 1,100 series and 2,500 characters the word somebody would
 actually type or expect to read ("umbrella" is 伞, also 雨伞 and 阳伞). The large alias
 table beside it covers far more tags, but its first name is often a description or
 a mistranslation, so for these tags the words here are shown and matched first

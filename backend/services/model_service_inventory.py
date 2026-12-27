@@ -135,6 +135,21 @@ def _anime_card(anime: Dict[str, Any], *, aesthetic_available: bool) -> Dict[str
     )
 
 
+# The cards whose name is words and not only the name of a model: the page says it in its language.
+_NAME_KEYS = {
+    "wd14": "models.name.taggers",
+    "tipo": "models.name.tipo",
+    "clip": "models.name.clip",
+    "aesthetic": "models.name.aesthetic",
+    "aesthetic-waifu": "models.name.aestheticWaifu",
+    "aesthetic-anime": "models.name.aestheticAnime",
+    "artist": "models.name.artist",
+    "censor-anime": "models.name.censorAnime",
+    "video-ffmpeg": "models.name.ffmpeg",
+    "style-map-umap": "models.name.umap",
+}
+
+
 def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
     censor = health["censor"]
     artist = health["artist"]
@@ -149,6 +164,8 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
     cl_tagger_v2 = health.get("cl_tagger_v2", {})
     installed_wd14 = [item["name"] for item in health["wd14"]["installed_models"] if item["available"]]
     wd14_default_ready = bool(health["wd14"].get("available"))
+    # One tagger is enough to tag; the tagging windows ask before they fetch another one.
+    wd14_ready = wd14_default_ready or bool(installed_wd14)
     wd14_primary_path = None
     if wd14_default_ready and health["wd14"].get("model_path"):
         wd14_primary_path = health["wd14"]["model_path"]
@@ -214,13 +231,13 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
         return {"status": "missing", "status_label": "Missing"}
 
     # -- WD14 --
-    if wd14_default_ready:
+    if wd14_ready:
         wd14_message_key = "models.wd14.readyCount"
         wd14_message = f"Ready: {count_text(len(installed_wd14), 'WD14 variant')}."
         wd14_message_params = {"count": len(installed_wd14)}
     else:
         wd14_message_key = "models.wd14.missing"
-        wd14_message = "Default WD14 files (wd-swinv2-tagger-v3) are missing. Run Prepare / Download."
+        wd14_message = "No tagger is here yet. Prepare / Download fetches the one for this computer."
         wd14_message_params = {}
 
     # -- ToriiGate --
@@ -360,21 +377,21 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
     inventory = [
         {
             "id": "wd14",
-            "name": "WD14 Tagger",
+            "name": "Taggers (Haruka, PixAI, WD14 and more)",
             "group": "Tagging",
             "group_key": "models.group.tagging",
-            "available": wd14_default_ready,
-            **with_status(is_ready=wd14_default_ready, is_downloaded=bool(installed_wd14) or wd14_default_ready),
+            "available": wd14_ready,
+            **with_status(is_ready=wd14_ready, is_downloaded=wd14_ready),
             "message": wd14_message,
             "message_key": wd14_message_key,
             "message_params": wd14_message_params,
             "path": health["wd14"]["model_path"] or wd14_primary_path,
             "download_supported": True,
             "variants": [item["name"] for item in health["wd14"]["installed_models"]],
-            # The variant list follows TAGGER_MODELS insertion order (eva02
-            # is first), but the recommended default is swinv2. Surface the
-            # default so the card's <select> pre-selects it and one-click
-            # Prepare downloads the recommended model, not the heavy eva02.
+            # The variant list follows TAGGER_MODELS insertion order (eva02 is
+            # first). The card's <select> starts at the tagger the tagging
+            # windows preselect on this computer, so that one-click Prepare
+            # fetches the one that is going to be used.
             # .get(): production health always sets default_model, but a
             # partial/mocked health dict must not crash the whole inventory.
             "default_variant": health["wd14"].get("default_model"),
@@ -516,8 +533,8 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
         {
             "id": "tipo",
             "name": "TIPO Prompt Expansion",
-            "group": "Tagging",
-            "group_key": "models.group.tagging",
+            "group": "Prompts",
+            "group_key": "models.group.prompts",
             "available": tipo_available,
             **with_status(
                 is_ready=tipo_available,
@@ -735,7 +752,7 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
                 {"label": "Face model", "url": "https://huggingface.co/deepghs/anime_face_detection"},
             ],
             "setup_steps": [
-                "Click Prepare / Download to get both MIT-licensed models (~89 MB).",
+                "Click Prepare / Download to get both MIT-licensed models (~85 MB).",
                 "The censor model appears in the Censor page's YOLO list; the face model powers Face guard.",
             ],
         },
@@ -834,4 +851,6 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
     # OppaiOracle, Wenaka Privacy YOLO) fall into the "additional" section.
     for entry in inventory:
         entry["recommended"] = entry["id"] in _svc().RECOMMENDED_MODEL_IDS
+        if entry["id"] in _NAME_KEYS:
+            entry["name_key"] = _NAME_KEYS[entry["id"]]
     return inventory

@@ -27,7 +27,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional
 
 from fastapi import HTTPException
-from PIL import Image, PngImagePlugin
+from PIL import ExifTags, Image, ImageOps, PngImagePlugin
 
 import config
 import database as db
@@ -563,8 +563,8 @@ class _OutputMixin:
             else:
                 with Image.open(source_path) as src:
                     src.load()
-                    image = src.copy()
-                    image.info = dict(src.info)
+                    image = ImageOps.exif_transpose(src)
+                    image.info = dict(image.info)
                 metadata_warnings: List[str] = []
                 if request.metadata_option == "strip":
                     image = self._strip_all_metadata(image)
@@ -576,6 +576,7 @@ class _OutputMixin:
                         request.metadata_option,
                         output_format,
                         warnings=metadata_warnings,
+                        is_upright=True,
                     )
 
                 def _write(final_output_path: str, _overwrite_requested: bool) -> List[str]:
@@ -634,6 +635,7 @@ class _OutputMixin:
                     request.metadata_option,
                     output_format,
                     warnings=metadata_warnings,
+                    is_upright=True,
                 )
 
             def _write_canvas_save(final_output_path: str, _overwrite_requested: bool) -> List[str]:
@@ -788,11 +790,14 @@ class _OutputMixin:
         metadata_option: str,
         output_format: str,
         warnings: Optional[List[str]] = None,
+        is_upright: bool = False,
     ) -> Dict[str, object]:
         """Prepare save kwargs with metadata based on options.
 
         When the metadata of a given original cannot be read, ``warnings``
         gets METADATA_NOT_COPIED_WARNING: the save goes on without it.
+        ``is_upright``: the pixels already stand as the camera meant them, so
+        the original's rotation mark is left out; viewers would turn them again.
         """
         save_kwargs: Dict[str, object] = {}
 
@@ -829,6 +834,10 @@ class _OutputMixin:
 
                 if metadata_option == "keep" and 'exif' in original_img.info:
                     save_kwargs['exif'] = original_img.info['exif']
+                    exif = original_img.getexif()
+                    if is_upright and exif.get(ExifTags.Base.Orientation, 1) != 1:
+                        del exif[ExifTags.Base.Orientation]
+                        save_kwargs['exif'] = exif.tobytes()
 
                 if metadata_option == "keep" and output_format == 'png':
                     pnginfo = self._copy_png_text_metadata(original_img)

@@ -19,8 +19,7 @@ function markRecommendedDetectorMode() {
     Array.from(select.options).forEach((option) => {
         const key = option.getAttribute('data-i18n');
         const base = key && window.I18n?.t ? window.I18n.t(key) : option.textContent.replace(/\s+\([^)]*\)\s*$/, '');
-        // Some option labels (e.g. censor.both = "Recommended: Both …") already
-        // carry the recommended word in their i18n string; don't double-mark.
+        // A label that already carries the recommended word is not marked twice.
         const alreadyMarked = base.includes(label);
         option.textContent = (recommended && option.value === recommended && !alreadyMarked)
             ? `${base} (${label})`
@@ -256,13 +255,13 @@ function renderCensorCapabilityPanel(options = {}) {
         promptInput.setAttribute('aria-disabled', 'false');
     }
     if (segmentButton) {
-        segmentButton.disabled = !sam3?.available;
+        segmentButton.disabled = !sam3?.available || CensorState.detectionBusy;
         segmentButton.title = sam3?.available
             ? ''
             : censorT('censor.sam3UnavailableMessage', null, 'SAM3 isn\'t set up on this computer. Prepare it in Model Center (needs an NVIDIA card).');
     }
     if (batchRefineButton) {
-        batchRefineButton.disabled = !sam3?.available;
+        batchRefineButton.disabled = !sam3?.available || CensorState.detectionBusy;
         batchRefineButton.title = sam3?.available
             ? ''
             : censorT('censor.sam3BatchUnavailableMessage', null, 'SAM3 batch refine isn\'t available yet. Prepare SAM3 in Model Center first (needs an NVIDIA card).');

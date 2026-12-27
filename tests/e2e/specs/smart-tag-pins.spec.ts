@@ -453,6 +453,33 @@ test('run() posts the single-tagger payload with tagger_model set, consensus_min
   expect(startPayload.caption_profile).toBeUndefined()
 })
 
+test('the next visit starts with the taggers and the merge of the last run, a choice without a run is not kept', async ({ page }) => {
+  await page.route('**/api/smart-tag/start', (route) => route.fulfill({
+    json: { job_id: 'pin-memory', status: 'completed', active: false, total: 1, processed: 1, succeeded: 1, failed: 0 },
+  }))
+  await openScopedAndReady(page, [10])
+  await page.locator('#smart-tag-enable-vlm').uncheck()
+  await page.locator('#smart-tag-tagger-1').selectOption('model-b')
+  await page.locator('#smart-tag-tagger-2').selectOption('model-a')
+  await page.locator('#smart-tag-consensus-mode').selectOption('and')
+  const started = page.waitForRequest('**/api/smart-tag/start')
+  await page.locator('#btn-smart-tag-run').click()
+  expect((await started).postDataJSON()).toMatchObject({ consensus_min: 2, taggers: [{ model: 'model-b' }, { model: 'model-a' }] })
+
+  await gotoSmartTag(page)
+  await openScopedAndReady(page, [10])
+  await expect(page.locator('#smart-tag-tagger-1')).toHaveValue('model-b')
+  await expect(page.locator('#smart-tag-tagger-2')).toHaveValue('model-a')
+  await expect(page.locator('#smart-tag-consensus-mode')).toHaveValue('and')
+  await expect(page.locator('#smart-tag-general-threshold')).toHaveValue('0.5')
+
+  await page.locator('#smart-tag-tagger-2').selectOption('')
+  await page.locator('#smart-tag-tagger-1').selectOption('model-a')
+  await gotoSmartTag(page)
+  await openScopedAndReady(page, [10])
+  await expect(page.locator('#smart-tag-tagger-1')).toHaveValue('model-b')
+})
+
 test('Krea 2 target model posts the explicit long-NL caption profile', async ({ page }) => {
   let startPayload: any = null
   const item = { id: -900, path: 'C:/dataset/krea2-profile.png', booru: 'portrait', nl: 'A portrait.' }

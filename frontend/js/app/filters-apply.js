@@ -537,7 +537,7 @@ function renderFeatureAvailabilityNotice() {
         appT('features.ready.loraExport', 'LoRA training export: Caption Editor, template presets, batch export'),
     ];
     const prepareItems = [
-        appT('features.prepare.wd14', 'WD14 / ONNX tagging: first use downloads the selected model and shows install progress; Windows GPU runtime is repaired when needed'),
+        appT('features.prepare.wd14', 'Tagging: first use downloads the selected model and shows install progress; Windows GPU runtime is repaired when needed'),
         appT('features.prepare.clip', 'CLIP similarity / duplicate search: first use installs fastembed and downloads the vision+text pair (~580 MB) with progress'),
         appT('features.prepare.aesthetic', 'Aesthetic scoring: first use installs torch + open-clip and downloads CLIP / scoring head files (~2 GB; confirm first)'),
         appT('features.prepare.artist', 'Artist ID: first use installs torch / transformers / timm / safetensors / triton and downloads Kaloscope (~2.8 GB; confirm first)'),

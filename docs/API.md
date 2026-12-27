@@ -814,6 +814,10 @@ Resolve censored variants for a publish set (v3.5.0). Body: `{ "image_ids": [int
 #### POST /api/publish/staging-folder
 Create a fresh, empty folder under the data directory (`publish-staging/<session>`) for the Censor page's hand-over to the publish set. The Censor page renders each censored queue item there through its own save endpoints, then sends every file's path to `/api/publish/export` as `censored_path`. Earlier hand-over folders are removed. Returns `{ "folder" }`; 500 when the folder cannot be created.
 
+#### POST /api/publish/watermark-preview
+
+Show one picture of the set as `/api/publish/export` would mark it, drawn by the same code. Body: `item` (one item of the export request: `image_id`, `use_censored`, `censored_path`), `censor_suffix`, `watermark` (as in the export request). Returns a small JPEG and writes no file. 404 when the picture or its censored version is missing; 400 when the text cannot be drawn or the file cannot be read.
+
 #### POST /api/publish/export
 Export an ordered publish set with sequential platform-style names (v3.5.0). Body: `{ "items": [{ "image_id", "use_censored", "censored_path"?, "output_name"? }], "metadata_option": "strip" | "keep" | "minimal" (default "strip"), "output_folder", "name_prefix": "", "start_index": 1, "pad_width": 1-4 (default 2), "caption_text": "", "censor_suffix": "_censored", "overwrite": false, "watermark": { "enabled": false, "text": "", "position": "bottom_right", "opacity": 80, "size_percent": 8, "margin_percent": 2, "color": "#FFFFFF" } }`. Item position defines the publish index: each file is copied to `{name_prefix}{number:0{pad}}{ext}` (source extension kept, e.g. `01.png`, `02.jpg`); numbering stays stable across retries because it is positional. An item's `output_name` (a name given on the Censor page) replaces the numbered name; its extension always follows the exported file, and a name used twice in one set fails that item. Items requesting `use_censored` export their `censored_path` when one is sent, otherwise the `{stem}{suffix}.*` pairing; they FAIL (per-item error) when no censored file resolves — the uncensored original is never silently substituted. `metadata_option` controls generation info: `strip` (default) re-encodes without PNG text chunks, EXIF or XMP, `minimal` keeps only the color profile and DPI, `keep` copies the file unchanged (with a watermark it re-encodes and carries the original's generation info over). Animated sources can only be exported with `keep` and no watermark. Existing files are skipped unless `overwrite`. When `watermark.enabled` is true, the selected source is rendered with the configured text into the export copy only; gallery and training sources are untouched. Non-empty `caption_text` is written to `caption.txt`. Output folder is validated against traversal and created if needed (400 on invalid); a blank `output_folder` means the `publish` folder under the output root (see Output folders). Returns `{ "success", "exported": [{ "index", "output_name", "image_id", "used_censored", "source_path", "metadata" }], "skipped_existing", "errors", "caption_file", "output_folder", "reveal_path", "metadata_option" }`; `reveal_path` is the first written (else first skipped) file, for `POST /api/output-folders/reveal`. `overwrite` replaces files of the same name, but an original of the set itself fails that item, and every file it replaces goes to the Recycle Bin first (when that is refused, the item of a library picture fails and any other file is replaced as chosen). Without `overwrite` an existing `caption.txt` with other words stays and the caption is written as `caption_2.txt`; `caption_file` names the file.
 
@@ -896,7 +900,7 @@ Get the checkpoint (base model) library for the Library tab's Checkpoints facet.
 #### GET /api/tagger/models
 Get available tagger models and runtime guidance. Each model item includes default thresholds, GPU/runtime guidance, and Custom profile metadata such as `custom_profile_supported`, `custom_metadata_format`, and `custom_tags_file_hint`. v3.5.0: each item also carries `captioner_only` — `true` marks caption-only models (ToriiGate) that stay in the catalog for Smart Tag and model downloads but are hidden from the gallery tagger dropdown and rejected by `/api/tag` with a 400. Florence-2 Base is a separate Smart Tag local captioner and is intentionally absent from this booru tagger endpoint. `cl-tagger-v2` is an optional gated booru tagger exposed here; its fixed revision is downloaded only after explicit user preparation from official Hugging Face and its weights are never bundled in portable releases. `pixai-tagger-v1.0` (1008 px input, 30,877 tags) is prepared through the WD14 model card; GPU batch caps shrink with a model's input area relative to 448 px.
 
-`default` is the tagger the UI preselects on this computer: `pixai-tagger-v1.0` when ONNX Runtime has CUDA and an NVIDIA GPU has 12 GB or more, otherwise `wd-swinv2-tagger-v3`; `SD_IMAGE_SORTER_DEFAULT_TAGGER_MODEL`, when set, always wins. Exactly that model has `recommended: true`. A tagging request without `model_name` still uses `wd-swinv2-tagger-v3` (or the setting), which runs on any hardware.
+`same_tags_as` names the tagger this entry is only another file of (`""` for all others); the lists leave such an entry out until it is on the disk. `default` is the tagger the UI preselects on this computer: `haruka-tagger`, or, while that is not on the disk, a PixAI v1.0 that is and fits the NVIDIA GPU (`pixai-tagger-v1.0-light` from 8 GB on, `pixai-tagger-v1.0` from 12 GB on); `SD_IMAGE_SORTER_DEFAULT_TAGGER_MODEL`, when set, always wins. Exactly that model has `recommended: true`. A tagging request without `model_name` still uses `wd-swinv2-tagger-v3` (or the setting), which runs on any hardware.
 
 #### POST /api/tag/start
 Start background tagging (alias for POST /api/tag).
@@ -1173,7 +1177,7 @@ Clients should present this as guidance, not as an automatic cleanup operation. 
 Get local hardware summary and tagger runtime recommendation.
 
 #### GET /api/system/ai-jobs
-Get a live snapshot of the AI runtime scheduler (tiered semaphore). Returns `active`, `vram_active`, `cpu_active`, `cpu_pool_size`, and a `jobs` list of `{ label, tier }` for currently running AI work (tagging, censor detection, CLIP embedding). VRAM-tier work is mutually exclusive; CPU-tier work runs on a bounded pool so concurrent CPU jobs no longer serialize behind GPU work. A job that belongs to a run over many pictures (looking at pictures for the search) also has `done` and `total`, the pictures of that run.
+Get a live snapshot of the AI runtime scheduler (tiered semaphore). Returns `active`, `vram_active`, `cpu_active`, `cpu_pool_size`, and a `jobs` list of `{ label, tier }` for currently running AI work (tagging, censor detection, CLIP embedding). VRAM-tier work is mutually exclusive; CPU-tier work runs on a bounded pool so concurrent CPU jobs no longer serialize behind GPU work. A job that belongs to a run over many pictures (looking at pictures for the search, writing AI descriptions) also has `done` and `total`, the pictures of that run. A run of AI descriptions has `run: "smart-tag"` and is listed for as long as it goes on, also while it holds no lease (`tier: "none"`).
 
 #### POST /api/browse-folder
 List subdirectories for folder picker flows.
@@ -1747,7 +1751,7 @@ All three save routes (`save-data`, `save-original`, `save-operations`) accept a
 Save an image the user did not edit, read straight from its source file (reorder-and-rename exports from the censor queue). Body: `{original_image_id, filename, output_folder, metadata_option: keep|minimal|strip, output_format: original|png|jpg|jpeg|webp, allow_overwrite}`. With `output_format: original` and `metadata_option: keep` the source file is copied byte for byte; otherwise it is re-encoded on the server. An existing target is not replaced unless `allow_overwrite` is true (409). Does not count toward the censor activity stat. Returns the same shape as `/api/censor/save-data`.
 
 #### POST /api/censor/save-operations
-Save a non-destructive edit operation list on top of the original image.
+Save a non-destructive edit operation list on top of the original image. Coordinates, regions and masks are in the frame of the upright picture (the EXIF Orientation applied), and the saved file stands upright without that mark, whatever `metadata_option` says.
 
 #### POST /api/censor/refine-mask
 Refine mask with SAM3.
@@ -2702,11 +2706,14 @@ or `mosaic` (censor detections of the first library source; `detect_model_type`,
 `detect_model_path`, `detect_confidence`, `detect_targets`). Options: `frame_ms`,
 `max_side` (0 keeps the size, default 1600), `scrub`, `canvas_background`,
 `output_folder` (default `<data>/disguise/output`), `output_name`, and
-`output_format` (`disguise`, or `gif` for a plain looping GIF with no cover). An existing
+`output_format` (`disguise`, or `gif` for a plain looping GIF with no cover). With
+`cover_only=true` the answer is `{status: "ok", cover_preview}`, a small picture of the
+cover of the first source, and nothing is written. An existing
 file is never replaced (`name_2.png`). Returns `{status: "ok", token, file_url,
 output_path, file_name, cover_preview, width, height, real_frames, bytes}`, or
 `{status: "needs_cover", reason}` (`no_default_cover`, `no_upload`,
-`nothing_detected`, `detector_unavailable`, `not_in_library`) with nothing written.
+`nothing_detected`, `detector_unavailable`, `not_in_library`, or `no_font` with the
+`characters` that cannot be drawn) with nothing written.
 
 #### GET /api/disguise/result/{token}
 Serve a made disguise file by the token `make` returned (404 once unknown).

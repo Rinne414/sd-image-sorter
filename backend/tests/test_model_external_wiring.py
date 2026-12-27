@@ -169,7 +169,7 @@ def test_card_path_points_at_the_trusted_variant_when_only_it_is_installed(world
 
     card = cards()["wd14"]
 
-    assert card["status"] == "missing"  # the default variant is not there
+    assert card["status"] == "ready"  # one tagger is enough to tag, whichever it is
     assert card["installed_variants"] == [variant]
     assert card["path"] == str(path)
     assert card["source"]["path"] == str(path)

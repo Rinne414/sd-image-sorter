@@ -8,12 +8,12 @@ import { markModelsReady } from '../fixtures/model-status'
 /**
  * A large EXIF-rotated JPEG is censored where the detection box was (review of af94bb0).
  *
- * Large images open in proxy edit mode: the canvas is the raw stored frame
- * (its size comes from the database, the preview is a raw-frame thumbnail) and
- * the save replays the operations on the raw file. Asking the detector for
- * the upright frame there put the box on the wrong spot of the saved file
- * while the save reported success. In proxy mode the editor asks for the raw
- * frame; a normal load still asks for the upright one.
+ * Large images open in proxy edit mode: the canvas is a small preview and the
+ * save replays the operations on the file. The preview stands upright while
+ * the library knows the size of the stored file, so the picture was squeezed
+ * into the other shape, covers were drawn on the wrong spot, and the saved
+ * file lay on its side. Now the editor, the detector and the save all work on
+ * the upright picture (2026-12-27).
  *
  * The picture: stored 80 x 40 with EXIF orientation 6, grey with a white
  * square at raw x 10-19, y 5-14 (upright: 40 x 80, square at x 25-34, y 10-19).
@@ -113,11 +113,16 @@ test('a large rotated JPEG in proxy mode is censored where the box was when save
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(seeded.id)
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
   expect(await page.evaluate(() => (window as any).__CENSOR_STATE__?.proxyEditMode)).toBe(true)
+  // Stored 80 x 40, shown 40 x 80.
+  expect(await page.evaluate(() => {
+    const canvas = document.getElementById((window as any).__CENSOR_STATE__.activeCanvasId) as HTMLCanvasElement
+    return canvas.height / canvas.width
+  })).toBe(2)
 
   await page.selectOption('#censor-style', 'black_bar')
   await page.locator('#btn-auto-detect-current').click()
   await expect.poll(() => detectCalls.length).toBe(1)
-  expect(detectCalls[0].upright).toBe(false)
+  expect(detectCalls[0].upright).toBe(true)
   // The stub records the call before it answers; the regions are baked only
   // when the run ends. Saving earlier saved the frame without them.
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.detectionBusy)).toBe(false)
@@ -132,8 +137,9 @@ test('a large rotated JPEG in proxy mode is censored where the box was when save
   expect(result?.success ?? true).toBe(true)
   expect(fs.existsSync(output)).toBe(true)
 
-  // The saved file is the raw frame: the white square is covered, the spot the
-  // upright box would map to in raw coordinates is untouched.
-  expect(savedPixel(output, 15, 10)[0]).toBeLessThan(40)
-  expect(savedPixel(output, 30, 15)[0]).toBeGreaterThan(100)
+  // The saved file stands upright: the white square is covered, the spot it has
+  // in the stored file is untouched, and 70 pixels down there is a picture.
+  expect(savedPixel(output, 30, 15)[0]).toBeLessThan(40)
+  expect(savedPixel(output, 15, 10)[0]).toBeGreaterThan(100)
+  expect(savedPixel(output, 30, 70)[0]).toBeGreaterThan(100)
 })

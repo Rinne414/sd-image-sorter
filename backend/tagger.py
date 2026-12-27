@@ -455,6 +455,7 @@ class WD14Tagger(
             model_config.get("output_activation", "identity")
         ).lower()
         self._output_index = int(model_config.get("output_index", 0))
+        self._artist_threshold = float(model_config.get("artist_threshold", 0.0))
         self._metadata_format = str(
             model_config.get("metadata_format", "wd14_csv")
         ).lower()

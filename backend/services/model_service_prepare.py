@@ -47,9 +47,10 @@ def _prepare_model(service: Any, model_id: str, *, source: Optional[str] = None,
     if normalized_model_id == "wd14":
         runtime_repair = _svc()._repair_wd14_onnxruntime_if_possible()
 
-        from tagger import DEFAULT_MODEL, WD14Tagger
+        from services.tagging.default_model import model_center_tagger
+        from tagger import WD14Tagger
 
-        model_name = variant or DEFAULT_MODEL
+        model_name = variant or model_center_tagger()
         # Prepare on a card that says "download to the program folder" (the
         # trusted file is gone or changed) clears that record. With an intact
         # trusted copy it is only a check: nothing is cleared or downloaded.

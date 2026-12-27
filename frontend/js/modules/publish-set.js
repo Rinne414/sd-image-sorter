@@ -28,6 +28,7 @@
         loading: false,
         exporting: false,
         dragIndex: -1,
+        previewId: null,  // the picture the watermark is shown on; the first one while it is not in the set
         pendingCheck: null, // resolver of the open "not censored" check
     };
 
@@ -111,27 +112,34 @@
         return raw || '_censored';
     }
 
-    function readWatermarkInteger(id, minimum, maximum) {
-        const value = Number($(id).value);
+    /** The number in a watermark field, which knows its own limits. */
+    function readWatermarkInteger(id) {
+        const field = $(id);
+        const [minimum, maximum] = [Number(field.min), Number(field.max)];
+        const value = field.value === '' ? NaN : Number(field.value);
         if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
-            throw new Error(`${id} must be an integer from ${minimum} to ${maximum}`);
+            const name = field.closest('.pub-field').querySelector('span').textContent;
+            throw watermarkProblem(id, t('pub.watermarkRange', '{name}: enter a whole number from {min} to {max}.', { name, min: minimum, max: maximum }));
         }
         return value;
     }
 
+    /** What is wrong, and the field to correct it in. */
+    const watermarkProblem = (fieldId, message) => Object.assign(new Error(message), { fieldId });
+
     function currentWatermark() {
-        const enabled = $('pub-watermark-enabled').checked;
+        if (!$('pub-watermark-enabled').checked) return { enabled: false };
         const config = {
-            enabled,
+            enabled: true,
             text: $('pub-watermark-text').value || '',
             position: $('pub-watermark-position').value,
-            opacity: readWatermarkInteger('pub-watermark-opacity', 1, 100),
-            size_percent: readWatermarkInteger('pub-watermark-size', 1, 20),
-            margin_percent: readWatermarkInteger('pub-watermark-margin', 0, 10),
+            opacity: readWatermarkInteger('pub-watermark-opacity'),
+            size_percent: readWatermarkInteger('pub-watermark-size'),
+            margin_percent: readWatermarkInteger('pub-watermark-margin'),
             color: $('pub-watermark-color').value,
         };
-        if (enabled && !config.text.trim()) {
-            throw new Error(t('pub.watermarkTextRequired', 'Enter watermark text first'));
+        if (!config.text.trim()) {
+            throw watermarkProblem('pub-watermark-text', t('pub.watermarkTextRequired', 'Enter watermark text first'));
         }
         return config;
     }
@@ -146,6 +154,25 @@
         ].forEach((id) => {
             if ($(id)) $(id).disabled = !enabled;
         });
+        showWatermark();
+    }
+
+    /** The first picture, or the pressed one, with the watermark on it; a number that cannot be used is told under it. */
+    function showWatermark() {
+        const isOn = $('pub-watermark-enabled').checked;
+        const item = isOn && $('pub-watermark-text').value.trim() ? STATE.items.find((one) => one.id === STATE.previewId) || STATE.items[0] : null;
+        document.querySelectorAll('#pub-items .pub-item').forEach((row) => {
+            row.querySelector('.pub-item-look').disabled = !isOn;
+            row.classList.toggle('is-previewed', row.dataset.imageId === String(item?.id));
+        });
+        if (!item) return window.PublishWatermark.draw(null);
+        let watermark;
+        try {
+            watermark = currentWatermark();
+        } catch (error) {
+            return window.PublishWatermark.refuse(error.message);
+        }
+        window.PublishWatermark.draw({ item: exportItemPayload(item), censor_suffix: currentSuffix(), watermark }, item.filename);
     }
 
     async function fetchPairs(ids) {
@@ -415,10 +442,21 @@
         thumb.loading = 'lazy';
         thumb.alt = item.filename || '';
         thumb.src = '/api/image-thumbnail/' + item.id + '?size=256';
-        row.appendChild(thumb);
+        const look = makeEl('button', 'pub-item-look');
+        look.type = 'button';
+        look.title = t('pub.watermarkLook', 'Show the watermark on this picture');
+        look.setAttribute('aria-label', look.title);
+        look.appendChild(thumb);
+        look.addEventListener('click', () => {
+            STATE.previewId = item.id;
+            showWatermark();
+        });
+        row.appendChild(look);
 
         const meta = makeEl('div', 'pub-item-meta');
-        meta.appendChild(makeEl('div', 'pub-item-name', item.filename || ('#' + item.id)));
+        const name = makeEl('div', 'pub-item-name', item.filename || ('#' + item.id));
+        name.title = name.textContent;
+        meta.appendChild(name);
         const dims = (item.width && item.height) ? (item.width + '×' + item.height + ' · ') : '';
         meta.appendChild(makeEl('div', 'pub-item-facts', dims + fmtBytes(item.fileSize)));
         const pairLine = makeEl('div', 'pub-item-pair ' + (item.pair ? 'is-paired' : 'is-unpaired'));
@@ -479,6 +517,7 @@
         STATE.items.forEach((item, index) => list.appendChild(buildRow(item, index)));
         renderStatus();
         syncNamingFields();
+        showWatermark();
     }
 
     // Censor Edit names replace the numbered names, so prefix / start / digits
@@ -610,7 +649,7 @@
             watermark = currentWatermark();
         } catch (err) {
             showToast(String(err && err.message || err), 'warning');
-            $('pub-watermark-text')?.focus();
+            $(err.fieldId)?.focus();
             return;
         }
         let exportItems = STATE.items;
@@ -795,7 +834,10 @@
         [
             'pub-watermark-text', 'pub-watermark-position', 'pub-watermark-opacity',
             'pub-watermark-size', 'pub-watermark-margin', 'pub-watermark-color',
-        ].forEach((id) => $(id)?.addEventListener('change', saveSettings));
+        ].forEach((id) => {
+            $(id)?.addEventListener('change', saveSettings);
+            $(id)?.addEventListener('input', showWatermark);
+        });
         syncWatermarkControls();
     }
 

@@ -99,12 +99,12 @@
                     ],
                     steps: [
                         'Import: add images from the Gallery selection or a folder path (step 1).',
-                        'Workbench: review each image, edit its booru tags and natural-language caption, and use Smart Tag (WD14 + VLM) or Auto-tag to fill them in (step 2).',
+                        'Workbench: review each image, edit its booru tags and natural-language caption, and use Smart Tag (tags + descriptions) or Auto-tag to fill them in (step 2).',
                         'Export: choose the caption format and output folder, then export image + .txt pairs (step 3).',
                     ],
                     features: [
                         'Two-box caption editor: booru tags (with colored danbooru groups) plus a natural-language caption.',
-                        'Smart Tag bundles WD14 tagging and VLM captioning with an optional trigger word.',
+                        'Smart Tag writes tags and a description in sentences in one run, with an optional trigger word.',
                         'Mass tag editor for bulk find/replace, add, remove, and cleanup across the whole set.',
                     ],
                     tips: [
@@ -323,12 +323,12 @@
                     ],
                     steps: [
                         '导入：从图库选择或文件夹路径添加图片（第 1 步）。',
-                        '工作台：逐张查看图片，编辑 booru 标签和自然语言标注，用 智能打标（WD14 + VLM）或自动打标来填充（第 2 步）。',
+                        '工作台：逐张查看图片，编辑 booru 标签和自然语言标注，用 智能打标（标签 + 描述）或自动打标来填充（第 2 步）。',
                         '导出：选择标注格式和输出文件夹，导出 图片 + .txt 成对文件（第 3 步）。',
                     ],
                     features: [
                         '双框标注编辑器：booru 标签（带 danbooru 分组配色）+ 自然语言描述。',
-                        '智能打标把 WD14 打标和 VLM 描述打包，可选触发词。',
+                        '智能打标一次写好标签和整句描述，可选触发词。',
                         '批量标签编辑器，可对整组做查找替换、增删、清理。',
                     ],
                     tips: [

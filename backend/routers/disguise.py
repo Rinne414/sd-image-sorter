@@ -22,7 +22,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -61,7 +61,7 @@ def _open_image(data: bytes) -> Image.Image:
     try:
         with Image.open(io.BytesIO(data)) as image:
             image.load()
-            return image.convert("RGBA")
+            return ImageOps.exif_transpose(image).convert("RGBA")
     except Image.DecompressionBombError as exc:
         raise HTTPException(
             status_code=413, detail="Image is too large to process safely."
@@ -172,6 +172,7 @@ async def make_disguise(
     output_folder: str = Form(""),
     output_name: str = Form(""),
     output_format: str = Form("disguise", pattern="^(disguise|gif)$"),
+    cover_only: bool = Form(False),
     censor_service=Depends(get_censor_service),
 ):
     """Make one disguise. Several sources become one animation, in order.
@@ -179,6 +180,7 @@ async def make_disguise(
     When the requested cover cannot be made (nothing detected, no default
     cover saved, ...) the answer is ``status: "needs_cover"`` with a reason,
     not an error: in a batch that item waits for the user to pick a cover.
+    ``cover_only`` answers with the picture of the cover and writes nothing.
     """
     if cover_kind not in disguise_service.COVER_KINDS:
         raise HTTPException(
@@ -266,11 +268,17 @@ async def make_disguise(
         )
 
     try:
+        if cover_only:
+            cover = await run_in_threadpool(
+                disguise_service.draw_cover, pictures[0], spec, options, detector
+            )
+            return {"status": "ok", "cover_preview": _preview_data_url(cover)}
         made = await run_in_threadpool(
             disguise_service.make_disguise, pictures, spec, options, detector
         )
     except CoverUnavailable as exc:
-        return {"status": "needs_cover", "reason": exc.reason}
+        named = {"characters": exc.characters} if exc.characters else {}
+        return {"status": "needs_cover", "reason": exc.reason, **named}
     return await _save_made(made, stems, output_folder, output_name, ".png")
 
 

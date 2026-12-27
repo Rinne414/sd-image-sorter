@@ -1007,6 +1007,8 @@ def _tagging_worker_run(
                             # H: feed counter for post-run stats modal.
                             for t in filtered_tags or []:
                                 if isinstance(t, dict):
+                                    if t.get("category") == "rating":
+                                        continue
                                     name = str(t.get("tag") or "").strip()
                                 else:
                                     name = str(t or "").strip()

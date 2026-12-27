@@ -40,9 +40,7 @@ class _InferenceFlowMixin:
         try:
             # D46: rest after each GPU batch so long runs do not peg the card.
             with gpu_duty_cycle(self._session_uses_gpu()):
-                return self.session.run(None, {input_name: input_data})[
-                    self._output_index
-                ]
+                return self._answer(input_name, input_data)
         except Exception as error:
             if not allow_gpu_fallback or not self._session_uses_gpu():
                 raise
@@ -50,9 +48,23 @@ class _InferenceFlowMixin:
             assert self.session is not None
             self._refresh_session_metadata()
             retry_input_name = self._input_name or self.session.get_inputs()[0].name
-            return self.session.run(None, {retry_input_name: input_data})[
-                self._output_index
-            ]
+            return self._answer(retry_input_name, input_data)
+
+    def _answer(self, input_name: str, input_data: np.ndarray) -> np.ndarray:
+        """The model's scores for a batch.
+
+        A card that cannot calculate in half precision (reported for the GTX 16
+        series) answers with nothing but NaN and no error, which read as "no
+        tags". That is a failure: on the GPU the CPU takes over.
+        """
+        answer = np.asarray(
+            self.session.run(None, {input_name: input_data})[self._output_index]
+        )
+        if answer.size and np.isnan(answer.reshape(len(answer), -1)).all(axis=1).any():
+            raise FloatingPointError(
+                f"{self.model_name} answered without a single number for a picture."
+            )
+        return answer
 
     def _finalize_processed_images(self, image_count: int) -> None:
         """Advance refresh counters after successfully processing one or more images."""

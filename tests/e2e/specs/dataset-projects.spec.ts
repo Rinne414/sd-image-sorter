@@ -967,8 +967,6 @@ test('Save As persists settings v1 and loading restores the exact export configu
   await page.waitForLoadState('networkidle')
   await page.evaluate(() => (window as any).App.switchView('dataset'))
   await page.getByTestId('dataset-project-selector').selectOption('91')
-  await expect(page.locator('#confirm-modal')).toHaveClass(/visible/)
-  await acceptConfirm(page)
   await expect(page.getByTestId('dataset-project-status')).toHaveAttribute('data-state', 'loaded')
   await expect(page.locator('#btn-dataset-quickfill-trigger')).toBeEnabled()
 
@@ -1125,7 +1123,6 @@ test('switching to a local-only project supersedes an in-flight trigger quickfil
   await expect.poll(() => oldRequestStarted).toBe(true)
 
   await page.getByTestId('dataset-project-selector').selectOption('98')
-  await acceptConfirm(page)
   await expect(page.getByTestId('dataset-project-status')).toHaveAttribute('data-state', 'loaded')
   if (!oldRequestGate.release) throw new Error('Old trigger request was not held')
   oldRequestGate.release()
@@ -1623,7 +1620,7 @@ test('unverified unsaved draft settings fail without leaving the active project'
       local: null,
       settings,
     })
-    localStorage.setItem('sd-image-sorter-dataset-session', bytes)
+    localStorage.setItem('sd-image-sorter-dataset-session:main', bytes)
     return bytes
   })
 
@@ -1636,7 +1633,7 @@ test('unverified unsaved draft settings fail without leaving the active project'
     return { imageIds: dm.imageIds, activeProjectId: dm._activeProject?.id }
   })).toEqual({ imageIds: [101], activeProjectId: 100 })
   expect(await page.evaluate(() =>
-    localStorage.getItem('sd-image-sorter-dataset-session'))).toBe(unsavedDraftBytes)
+    localStorage.getItem('sd-image-sorter-dataset-session:main'))).toBe(unsavedDraftBytes)
 })
 
 test('Save As rejects settings changed during asynchronous source preparation', async ({ page }) => {
@@ -3129,7 +3126,7 @@ test('Save and Rename keep unresolved sources instead of refusing', async ({ pag
   })
 })
 
-test('loading over a dirty browser draft requires confirmation and exposes missing sources', async ({ page }) => {
+test('opening another set keeps what is not saved, asks nothing and exposes missing sources', async ({ page }) => {
   let readCount = 0
   const unsavedDraft = JSON.stringify({
     imageIds: [101],
@@ -3155,11 +3152,9 @@ test('loading over a dirty browser draft requires confirmation and exposes missi
   await openDataset(page)
 
   await page.getByTestId('dataset-project-selector').selectOption('12')
-  await expect(page.locator('#confirm-message')).toContainText('replace')
-  expect(readCount).toBe(0)
-  await acceptConfirm(page)
-
   await expect.poll(() => readCount).toBe(1)
+  await expect(page.locator('#confirm-modal')).not.toHaveClass(/visible/)
+  await expect(page.locator('#toast-container')).toContainText('stay in this browser, under “Unsaved draft”')
   await expect(page.getByTestId('dataset-project-missing')).toBeVisible()
   await expect(page.getByTestId('dataset-project-missing')).toContainText('#999')
   expect(await page.evaluate(() => (window as any).DatasetMaker.imageIds)).toEqual([202])
@@ -3178,11 +3173,86 @@ test('loading over a dirty browser draft requires confirmation and exposes missi
   expect(await page.evaluate(() => localStorage.getItem('sd-image-sorter-dataset-session'))).toBe(unsavedDraft)
 
   await page.getByTestId('dataset-project-selector').selectOption('')
-  await expect(page.locator('#confirm-message')).toContainText('replace')
-  await acceptConfirm(page)
   await expect(page.getByTestId('dataset-project-selector')).toHaveValue('')
-  expect(await page.evaluate(() => (window as any).DatasetMaker.imageIds)).toEqual([101])
+  await expect(page.locator('#confirm-modal')).not.toHaveClass(/visible/)
+  await expect(page.locator('#toast-container')).toContainText('What you did not save in “Stored queue” stays in this browser.')
+  await expect.poll(() => page.evaluate(() => (window as any).DatasetMaker.imageIds)).toEqual([101])
   expect(await page.evaluate(() => (window as any).DatasetMaker.captionEdits.get(101))).toBe('unsaved draft edit')
+
+  await page.getByTestId('dataset-project-selector').selectOption('12')
+  await expect.poll(() => page.evaluate(() => (window as any).DatasetMaker.captionEdits.get(202))).toBe('project browser-only edit')
+})
+
+test('what found no room in the browser is still the newest: after another set, and after a reload', async ({ page }) => {
+  const stored = project(12, 'Stored queue', 1, [
+    { position: 0, source_image_id: 202, image_id: 202, missing: false },
+  ], null)
+  await page.route('**/api/dataset/projects', (route) =>
+    route.fulfill({ json: { projects: [projectSummary(stored)] } }))
+  await page.route('**/api/dataset/projects/12', (route) => route.fulfill({ json: stored }))
+  await openDataset(page)
+  await page.evaluate(() => {
+    const dm = (window as any).DatasetMaker
+    dm.imageIds = [101]
+    dm.meta.set(101, { filename: 'library-101.png' })
+    dm.captionEdits.set(101, 'first words')
+    dm._renderQueue()
+    dm._saveSession()
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (this === localStorage && key.startsWith('sd-image-sorter-dataset-session')) throw new DOMException('full', 'QuotaExceededError')
+      return setItem.call(this, key, value)
+    }
+    dm.captionEdits.set(101, 'the newest words')
+  })
+  const words = () => page.evaluate(() => (window as any).DatasetMaker.captionEdits.get(101))
+
+  await page.getByTestId('dataset-project-selector').selectOption('12')
+  await expect(page.locator('#toast-container')).toContainText('stays only until you close this window')
+  await expect.poll(() => page.evaluate(() => (window as any).DatasetMaker.imageIds)).toEqual([202])
+  await page.getByTestId('dataset-project-selector').selectOption('')
+  await expect.poll(words).toBe('the newest words')
+
+  await openDataset(page)
+  await expect.poll(words).toBe('the newest words')
+})
+
+test('a browser with no room left asks before another set is opened, and No stays in this one', async ({ page }) => {
+  const stored = project(12, 'Stored queue', 1, [
+    { position: 0, source_image_id: 202, image_id: 202, missing: false },
+  ], null)
+  let readCount = 0
+  await page.route('**/api/dataset/projects', (route) =>
+    route.fulfill({ json: { projects: [projectSummary(stored)] } }))
+  await page.route('**/api/dataset/projects/12', (route) => {
+    readCount += 1
+    return route.fulfill({ json: stored })
+  })
+  await openDataset(page)
+  await page.evaluate(() => {
+    const setItem = Storage.prototype.setItem
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key.startsWith('sd-image-sorter-dataset-session')) throw new DOMException('full', 'QuotaExceededError')
+      return setItem.call(this, key, value)
+    }
+    const dm = (window as any).DatasetMaker
+    dm.imageIds = [101]
+    dm.meta.set(101, { filename: 'library-101.png' })
+    dm.captionEdits.set(101, 'my own words')
+    dm._renderQueue()
+  })
+
+  await page.getByTestId('dataset-project-selector').selectOption('12')
+  await expect(page.locator('#confirm-message')).toContainText('no room left to keep what is not saved here: 1 caption')
+  await page.locator('#btn-confirm-cancel').click()
+  await expect(page.getByTestId('dataset-project-selector')).toHaveValue('')
+  expect(readCount).toBe(0)
+  expect(await page.evaluate(() => (window as any).DatasetMaker.captionEdits.get(101))).toBe('my own words')
+
+  await page.getByTestId('dataset-project-selector').selectOption('12')
+  await expect(page.locator('#btn-confirm-ok')).toHaveText('Open it anyway')
+  await acceptConfirm(page)
+  await expect.poll(() => readCount).toBe(1)
 })
 
 test('pending Natural Language input is flushed before switching projects', async ({ page }) => {
@@ -3214,8 +3284,6 @@ test('pending Natural Language input is flushed before switching projects', asyn
   await page.locator('#dataset-editor-nl').fill('pending project A sentence')
   await page.getByTestId('dataset-project-selector').selectOption('42')
 
-  await expect(page.locator('#confirm-message')).toContainText('caption')
-  await acceptConfirm(page)
   await expect(page.getByTestId('dataset-project-selector')).toHaveValue('42')
   await expect.poll(() => page.evaluate(() => {
     const saved = localStorage.getItem('sd-image-sorter-dataset-project-session-41-r1')
@@ -3278,8 +3346,6 @@ test('project lifecycle migrates revision drafts and restores the unsaved Librar
   })
   await openDataset(page)
   await page.getByTestId('dataset-project-selector').selectOption('31')
-  await expect(page.locator('#confirm-message')).toContainText('Project queue changes')
-  await acceptConfirm(page)
   await expect.poll(() => page.evaluate(() => (
     localStorage.getItem('sd-image-sorter-dataset-project-session-31-r1')
   ))).not.toBeNull()
@@ -3347,7 +3413,8 @@ test('project lifecycle migrates revision drafts and restores the unsaved Librar
   ))).toBeNull()
 })
 
-test('training caption version survives project reload and exports by revision ref', async ({ page }) => {
+/** A set with one picture whose caption 'saved, blue_hair' was typed and saved as a version. */
+async function savedCaptionVersion(page: Page) {
   const stored = project(120, 'Caption ledger', 1, [{
     position: 0,
     source_image_id: 101,
@@ -3393,7 +3460,9 @@ test('training caption version survives project reload and exports by revision r
     stored,
   )
   await page.locator('#dataset-tab-workbench').click()
-  await page.locator('#dataset-editor-textarea').fill('saved, blue_hair')
+  const tags = page.locator('#dataset-editor-textarea')
+  const generated = await tags.inputValue()
+  await tags.fill('saved, blue_hair')
   await expect(page.getByTestId('dataset-annotation-provenance')).toContainText('Frozen draft')
   await page.getByTestId('dataset-save-caption-version').click()
   await expect(page.getByTestId('dataset-annotation-status')).toHaveAttribute('data-state', 'saved')
@@ -3418,16 +3487,38 @@ test('training caption version survives project reload and exports by revision r
   expect(await page.evaluate(() => (
     (window as any).DatasetMaker._buildExportPayload().annotation_selections['101']
   ))).toEqual({ kind: 'revision_ref', revision_id: 501 })
+  return { stored, tags, generated }
+}
 
+test('training caption version survives project reload and exports by revision ref', async ({ page }) => {
+  const { stored, tags } = await savedCaptionVersion(page)
   await page.evaluate(
     async (value) => (window as any).DatasetMaker._replaceQueueWithProject(value),
     stored,
   )
-
-  await expect(page.locator('#dataset-editor-textarea')).toHaveValue('saved, blue_hair')
+  await expect(tags).toHaveValue('saved, blue_hair')
   expect(await page.evaluate(() => (
     (window as any).DatasetMaker._buildExportPayload().annotation_selections['101']
   ))).toEqual({ kind: 'revision_ref', revision_id: 501 })
+})
+
+test('after saving a caption, Undo goes back step by step and Revert to what the program wrote', async ({ page }) => {
+  const { tags, generated } = await savedCaptionVersion(page)
+  // What is written after saving starts from the saved words; one Undo more goes back to the words before them.
+  await tags.fill('saved, blue_hair, hat')
+  await page.locator('#btn-dataset-undo-caption').click()
+  await expect(tags).toHaveValue('saved, blue_hair')
+  await page.locator('#btn-dataset-undo-caption').click()
+  await expect(tags).toHaveValue(generated)
+
+  // Revert has nothing to do there, says so and leaves no step; from other words it goes to the program's, and back.
+  await page.locator('#btn-dataset-revert-caption').click()
+  await expect(page.locator('#toast-container')).toContainText('You changed nothing in this caption.')
+  await tags.fill('mine')
+  await page.locator('#btn-dataset-revert-caption').click()
+  await expect(tags).toHaveValue(generated)
+  await page.locator('#btn-dataset-undo-caption').click()
+  await expect(tags).toHaveValue('mine')
 })
 
 test('malformed caption provenance fails closed before it becomes an export selection', async ({ page }) => {
@@ -3560,7 +3651,7 @@ test('restoring caption history appends a new active revision', async ({ page })
   const wd14Row = page.locator(
     '[data-testid="dataset-annotation-history-row"][data-revision-id="601"]',
   )
-  await expect(wd14Row).toContainText('WD14')
+  await expect(wd14Row).toContainText('Local tagger')
   await expect(wd14Row).toContainText('SmilingWolf')
   await expect(wd14Row).toContainText('wd-swinv2-tagger-v3')
   await expect(wd14Row).toContainText('AI')

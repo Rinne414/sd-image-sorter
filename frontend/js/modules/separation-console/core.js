@@ -127,8 +127,9 @@
             const blacklist = document.getElementById('dataset-blacklist');
             blacklist?.addEventListener('input', () => this._scheduleRefresh(300));
             // QW-1: live token budget under the booru caption box.
-            document.getElementById('dataset-editor-textarea')?.addEventListener(
-                'input', () => this._updateTokenCounter());
+            for (const id of ['dataset-editor-textarea', 'dataset-editor-nl']) {
+                document.getElementById(id)?.addEventListener('input', () => this._updateTokenCounter());
+            }
             // Exact Anima counts arrive (or the base model changes): redraw the counter.
             window.addEventListener('captiontokens:changed', () => this._updateTokenCounter());
             this._initRethreshold(details);

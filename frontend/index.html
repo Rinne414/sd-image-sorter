@@ -1870,19 +1870,29 @@
                                 </span>
                                 <span class="disguise-cover-extra" id="disguise-cover-text" hidden>
                                     <input type="text" id="disguise-text-input" class="input-field disguise-text-input" data-i18n-placeholder="disguise.coverTextPlaceholder" placeholder="Text on the card">
-                                    <input type="color" id="disguise-text-bg" class="disguise-color" value="#26272b" title="Card colour" data-i18n-title="disguise.cardColor">
-                                    <input type="color" id="disguise-text-fg" class="disguise-color" value="#f2f2f2" title="Text colour" data-i18n-title="disguise.textColor">
+                                    <label class="disguise-inline">
+                                        <span data-i18n="disguise.cardColor">Card colour</span>
+                                        <input type="color" id="disguise-text-bg" class="disguise-color" value="#26272b">
+                                    </label>
+                                    <label class="disguise-inline">
+                                        <span data-i18n="disguise.textColor">Text colour</span>
+                                        <input type="color" id="disguise-text-fg" class="disguise-color" value="#f2f2f2">
+                                    </label>
                                 </span>
                                 <span class="disguise-cover-extra disguise-note" id="disguise-cover-mosaic" data-i18n="disguise.mosaicNote" hidden>Uses the Censor page detector. Library images only; pictures with nothing found are marked for you to choose.</span>
                                 <input type="file" id="disguise-upload-file" accept="image/*" hidden>
                                 <input type="file" id="disguise-default-file" accept="image/*" hidden>
                             </div>
+                            <figure class="disguise-cover-preview" id="disguise-cover-preview" hidden>
+                                <img id="disguise-cover-preview-image" alt="" hidden>
+                                <figcaption id="disguise-cover-preview-note" class="disguise-note" role="status"></figcaption>
+                            </figure>
                             <div class="disguise-row">
                                 <label class="obfuscate-checkbox-row">
                                     <input type="checkbox" id="disguise-pack">
                                     <span data-i18n="disguise.packLabel">Pack all pictures into one file (they play in turn)</span>
                                 </label>
-                                <label class="disguise-inline">
+                                <label class="disguise-inline" id="disguise-frame-seconds-row" hidden>
                                     <span data-i18n="disguise.frameSeconds">Seconds per picture</span>
                                     <input type="number" id="disguise-frame-seconds" class="input-field disguise-number" min="0.1" step="0.1" value="1">
                                 </label>
@@ -3066,13 +3076,13 @@
                                         <option value="legacy" data-i18n="censor.legacyYolo">YOLO</option>
                                         <option value="nudenet" data-i18n="censor.nudenet">NudeNet</option>
                                         <option value="sam3" data-i18n="censor.sam3">Find what I type (SAM3)</option>
-                                        <option value="both" data-i18n="censor.both">Both</option>
+                                        <option value="both" data-i18n="censor.both">YOLO + NudeNet</option>
                                     </select>
                                     <button type="button" class="censor-help-toggle" aria-controls="censor-model-type-help" aria-expanded="false"
                                             title="About the detectors" aria-label="About the detectors"
                                             data-i18n-title="censor.modelTypeHelpToggle" data-i18n-aria="censor.modelTypeHelpToggle"><span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></span></button>
                                 </div>
-                                <small class="helper-text" id="censor-model-type-help" hidden data-i18n="censor.modelTypeHelp">Both (recommended) runs privacy YOLO and NudeNet together for the widest coverage. YOLO alone uses the local file below; NudeNet and SAM3 need their own models. The app picks the best detector you have installed.</small>
+                                <small class="helper-text" id="censor-model-type-help" hidden data-i18n="censor.modelTypeHelp">YOLO + NudeNet (recommended) runs the two together for the widest coverage. YOLO alone uses the local file below; NudeNet and SAM3 need their own models. The app picks the best detector you have installed.</small>
                                 <small class="helper-text" id="censor-model-type-status" aria-live="polite"></small>
                                 <div class="censor-detect-actions-inline">
                                     <button class="btn btn-primary btn-small censor-detect-action" id="btn-auto-detect-current" title="Detect Current (D)" data-i18n-title="censor.detectCurrent"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span class="censor-detect-label" data-i18n="censor.detectThisLabel">This picture</span> <kbd>D</kbd></button>
@@ -3569,7 +3579,7 @@
                                     <input type="radio" name="reverse-mode" value="tagger">
                                     <span class="reverse-mode-copy">
                                         <span class="reverse-mode-name" data-i18n="reverse.modeTagger">Tagger only</span>
-                                        <span class="reverse-mode-help" data-i18n="reverse.modeTaggerHelp">Local WD14 tags, no vision model. Fastest, and works offline.</span>
+                                        <span class="reverse-mode-help" data-i18n="reverse.modeTaggerHelp">Tags from the local tagger, no vision model. Fastest, and works offline.</span>
                                     </span>
                                 </label>
                                 <label class="reverse-mode-option">
@@ -4619,7 +4629,7 @@
                                         </ul>
                                         <p id="dataset-caption-help-shortcut"
                                            class="dataset-help-shortcut" data-i18n="dataset.helpShortcut">
-                                            Short on time? Click "Tag all images" under Generate captions; WD14 writes a usable first caption for every image.
+                                            Short on time? Click "Tag all images" under Generate captions; the tagger writes a usable first caption for every image.
                                         </p>
                                     </div>
                                 </details>
@@ -4909,7 +4919,7 @@
                                 </p>
                                 <button class="btn btn-primary full-width" id="btn-dataset-smart-tag" style="margin-top: 8px;">
                                     <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg></span>
-                                    <span data-i18n="dataset.smartTag">Smart Tag (WD14 + VLM)</span>
+                                    <span data-i18n="dataset.smartTag">Smart Tag (tags + descriptions)</span>
                                 </button>
                                 <p class="dataset-card-help" data-i18n="dataset.smartTagHelp" style="margin-top: 6px; font-size: 12px; opacity: 0.75;">
                                     Caption every image with a booru tagger, a natural-language captioner, or both, and clear out noise tags.
@@ -5827,7 +5837,7 @@
                                     <div class="mask-auto">
                                         <label class="mask-auto-engine" for="mask-auto-method">
                                             <span data-i18n="dataset.maskAutoEngine">Engine</span>
-                                            <select id="mask-auto-method">
+                                            <select id="mask-auto-method" class="form-input">
                                                 <option value="birefnet" data-i18n="dataset.maskAutoBirefnet">BiRefNet (most precise)</option>
                                                 <option value="rembg" data-i18n="dataset.maskAutoRemBg">rembg (U2Net)</option>
                                                 <option value="lucida" data-i18n="dataset.maskAutoLucida">Lucida (soft alpha)</option>
@@ -7140,7 +7150,7 @@
                 <div class="smart-tag-hint-banner smart-tag-hint-banner-primary" id="tag-modal-smart-tag-hint" role="region" aria-labelledby="tag-modal-smart-tag-hint-title">
                     <div class="smart-tag-hint-banner-icon" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg></div>
                     <div class="smart-tag-hint-banner-copy">
-                        <strong id="tag-modal-smart-tag-hint-title" data-i18n="tagModal.smartTagTitle">Smart Tag: WD14 + VLM in one run</strong>
+                        <strong id="tag-modal-smart-tag-hint-title" data-i18n="tagModal.smartTagTitle">Smart Tag: tags and sentences in one run</strong>
                         <span data-i18n="tagModal.smartTagBody">Use the current Gallery selection or filtered scope. Smart Tag can generate Danbooru tags, natural-language captions, trigger words, and cleaned training captions together.</span>
                     </div>
                     <div class="smart-tag-hint-banner-actions">
@@ -7173,7 +7183,7 @@
                         <span data-i18n="tagger.tabColor">Color Analysis</span>
                     </button>
                 </div>
-                <p class="tagger-tab-description" id="tagger-tab-description" data-i18n="tagger.tabLocalDesc">Fast Danbooru-style tags from local WD14 / Camie / PixAI models.</p>
+                <p class="tagger-tab-description" id="tagger-tab-description" data-i18n="tagger.tabLocalDesc">Danbooru tags, quickly, from a model on this computer.</p>
 
                 <!-- Aurora Phase 3: shown when the run is scoped to the Gallery
                      selection (opened via the batch action bar's Tag button). -->
@@ -7240,13 +7250,23 @@
                         <span class="tagger-model-current-copy">
                             <span class="tagger-model-current-kicker" data-i18n="tagger.selectedModel">Selected model</span>
                             <span class="tagger-model-current-title" id="tagger-model-current-title">wd-swinv2-tagger-v3</span>
+                            <span class="tagger-model-current-note" id="tagger-model-current-note" hidden></span>
                             <span class="tagger-model-current-meta" id="tagger-model-current-meta">Balanced default. Good if you are not sure.</span>
                         </span>
                         <span class="tagger-model-current-action" data-i18n="tagger.changeModel">Change model</span>
                     </button>
                     <div class="tagger-model-choice-list" id="tag-model-choice-list" role="radiogroup" aria-labelledby="tag-model-select-label"></div>
                     <small class="helper-text" id="tag-model-help" aria-live="polite">Balanced default. Good if you are not sure.</small>
-                    <button type="button" class="model-pick-help-link" data-action="open-model-guidance"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg> <span data-i18n="models.whichToPick">Which model should I pick?</span></button>
+                    <details class="tagger-advice" id="tagger-advice" data-tagger-shows="local">
+                        <summary class="fold-row"><span data-i18n="models.whichToPick">Which model should I pick?</span></summary>
+                        <div class="tagger-advice-rows">
+                            <div class="tagger-advice-row"><span data-i18n="tagger.advice.unsure">Not sure: this one. It knows characters and series, and runs on any computer.</span><button type="button" class="btn btn-small btn-secondary" data-advised-tagger="haruka-tagger">haruka-tagger</button></div>
+                            <div class="tagger-advice-row"><span data-i18n="tagger.advice.noCard">No graphics card and many pictures: it takes about half the time, but knows far fewer characters.</span><button type="button" class="btn btn-small btn-secondary" data-advised-tagger="wd-swinv2-tagger-v3">wd-swinv2-tagger-v3</button></div>
+                            <div class="tagger-advice-row"><span data-i18n="tagger.advice.general">No names, only what is in the picture: the most accurate general tags.</span><button type="button" class="btn btn-small btn-secondary" data-advised-tagger="oppai-oracle-v1.1">oppai-oracle-v1.1</button></div>
+                            <div class="tagger-advice-row"><span data-i18n="tagger.advice.sentences">Sentences instead of tags.</span><button type="button" class="btn btn-small btn-secondary" data-advised-tab="smart" data-i18n="tagger.tabSmart">Smart Tag</button></div>
+                            <div class="tagger-advice-row"><span data-i18n="tagger.advice.all">Every model, with its size and what it needs.</span><button type="button" class="btn btn-small btn-secondary" data-action="open-model-guidance" data-i18n="tagger.advice.openCenter">Model Center</button></div>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="tagger-nl-torii-route" data-tagger-shows="nl" style="display:none">
@@ -7515,7 +7535,7 @@
                                             <option value="48">48</option>
                                             <option value="64">64</option>
                                         </select>
-                                        <small class="helper-text" id="tag-batch-help">This is the real WD14 batch size.</small>
+                                        <small class="helper-text" id="tag-batch-help">How many images the tagger reads per batch.</small>
                                     </div>
                                 </div>
                             </details>
@@ -7572,6 +7592,7 @@
                         <span class="progress-text" id="tag-progress-text" data-i18n="modal.tagLoadingModel">Loading model...</span>
                     </div>
                     <div style="flex: 1;"></div>
+                    <button class="btn btn-ghost" id="btn-stop-tag" type="button" data-i18n="tagger.bgStopTitle" hidden>Stop tagging</button>
                     <button class="btn btn-ghost" id="btn-cancel-tag" data-i18n="modal.tagCancel">Cancel</button>
                     <button class="btn btn-primary" id="btn-start-tag" data-i18n="modal.tagStart">Start Tagging</button>
                 </div>
@@ -8148,6 +8169,7 @@
                         <p class="pub-watermark-hint" data-i18n="pub.watermarkHint">
                             Only the exported publish copy is changed; gallery and training sources stay untouched.
                         </p>
+                        <div class="pub-watermark-body">
                         <div class="pub-watermark-grid" id="pub-watermark-settings">
                             <label class="pub-field">
                                 <span data-i18n="pub.watermarkText">Watermark text</span>
@@ -8169,7 +8191,7 @@
                             </label>
                             <label class="pub-field">
                                 <span data-i18n="pub.watermarkSize">Size (%)</span>
-                                <input type="number" id="pub-watermark-size" class="input-field" min="1" max="20" step="1" value="8">
+                                <input type="number" id="pub-watermark-size" class="input-field" min="1" max="20" step="1" value="5">
                             </label>
                             <label class="pub-field">
                                 <span data-i18n="pub.watermarkMargin">Margin (%)</span>
@@ -8179,6 +8201,11 @@
                                 <span data-i18n="pub.watermarkColor">Color</span>
                                 <input type="color" id="pub-watermark-color" value="#FFFFFF">
                             </label>
+                        </div>
+                        <figure class="pub-watermark-preview" id="pub-watermark-preview" hidden>
+                            <img id="pub-watermark-preview-image" alt="" hidden>
+                            <figcaption id="pub-watermark-preview-note" aria-live="polite"></figcaption>
+                        </figure>
                         </div>
                     </details>
                     <div class="pub-uncensored-check" id="pub-uncensored-check" role="alertdialog" aria-labelledby="pub-uncensored-title" hidden>
@@ -9283,6 +9310,8 @@
     <script src="/static/js/tag-complete-notification.js"></script>
     <script src="/static/js/caption-autocomplete.js"></script>
     <script src="/static/js/modules/dup-cleaner.js"></script>
+    <script src="/static/js/modules/drawn-preview.js"></script>
+    <script src="/static/js/modules/publish-watermark.js"></script>
     <script src="/static/js/modules/publish-set.js"></script>
     <!-- artist family: verbatim Object.assign decomposition of artist-ident.js
          (Style Finder: Kaloscope/LSNet artist identification —
@@ -9482,7 +9511,7 @@
             <button class="modal-close" id="btn-smart-tag-close" aria-label="Close" data-i18n-aria="a11y.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
             <h3 id="smart-tag-modal-title">
                 <span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg></span>
-                <span data-i18n="smartTag.title">Smart Tag (WD14 + VLM)</span>
+                <span data-i18n="smartTag.title">Smart Tag (tags + descriptions)</span>
             </h3>
             <p class="modal-description" data-i18n="smartTag.description">
                 Build LoRA training captions from booru tags, natural-language descriptions, or both.
@@ -9494,7 +9523,7 @@
                         <span data-i18n="smartTag.trainingPurpose">Training purpose</span>
                         <select id="smart-tag-purpose" class="form-input">
                             <option value="style" data-i18n="smartTag.purposeStyle">Style LoRA: describe content, leave out style and artist tags</option>
-                            <option value="character" data-i18n="smartTag.purposeCharacter">Character LoRA: describe what varies; the trigger replaces the character name</option>
+                            <option value="character" data-i18n="smartTag.purposeCharacter">Character LoRA: what varies; the trigger stands for the name</option>
                             <option value="general" selected data-i18n="smartTag.purposeGeneral">General: full description of subject, pose, clothing and scene</option>
                             <option value="concept" data-i18n="smartTag.purposeConcept">Concept LoRA: keep the context, don't guess the target tag</option>
                         </select>
@@ -9515,8 +9544,8 @@
                     <label class="form-label">
                         <span data-i18n="smartTag.mergeStrategy">Existing captions</span>
                         <select id="smart-tag-merge" class="form-input">
-                            <option value="replace" selected data-i18n="smartTag.mergeReplace">Replace: write the new Smart Tag caption</option>
-                            <option value="append" data-i18n="smartTag.mergeAppend">Append: keep the old caption and add the new result</option>
+                            <option value="replace" selected data-i18n="smartTag.mergeReplace">Replace it</option>
+                            <option value="append" data-i18n="smartTag.mergeAppend">Keep it and add</option>
                         </select>
                     </label>
                 </div>

@@ -142,6 +142,11 @@ function finishCancelledTagging(message) {
     syncTaggerModelUi();
 }
 
+async function stopTaggingFromWindow() {
+    hideModal('tag-modal');
+    await requestStopTagging();
+}
+
 async function requestStopTagging() {
     if (!_tagPollingActive) {
         hideModal('tag-modal');
@@ -173,6 +178,7 @@ async function requestStopTagging() {
 function setTaggingUiState(isRunning) {
     const startBtn = $('#btn-start-tag');
     const cancelBtn = $('#btn-cancel-tag');
+    const stopBtn = $('#btn-stop-tag');
     const modelSelect = $('#tag-model-select');
     const thresholdInput = $('#tag-threshold');
     const characterThresholdInput = $('#tag-character-threshold');
@@ -209,12 +215,14 @@ function setTaggingUiState(isRunning) {
             ? appT('tagger.runInBackground', 'Run in Background')
             : appT('modal.tagCancel', 'Cancel');
     }
+    if (stopBtn) stopBtn.hidden = !isRunning;
 
     [modelSelect, thresholdInput, characterThresholdInput, retagAll, useGpu, customProfile, modelPath, tagsPath, exportBtn, importBtn].forEach((element) => {
         if (element) {
             element.disabled = isRunning;
         }
     });
+    if ($('#tag-modal')?.classList.contains('visible')) window.GalleryToolbar?.refreshScopeNote?.();
 
     if (!isRunning) {
         syncTaggerModelUi({ applyModelDefaults: false });
@@ -454,10 +462,7 @@ async function startTagging() {
             _tagQueuedWaiting = false;
         }
 
-        // Scoped run accepted — disarm so the NEXT run isn't silently scoped.
-        if (scopedTagIds && scopedTagIds.length) {
-            window.GalleryToolbar?.disarmTagSelection?.();
-        }
+        window.GalleryToolbar?.tagRunStarted?.(scopedTagIds);
 
         _tagPollingActive = true;
         _tagStartInFlight = false;
@@ -857,6 +862,7 @@ function _initBgTagProgressButtons() {
         openBtn.onclick = () => {
             _tagMinimizedToBackground = false;
             showModal('tag-modal');
+            window.GalleryToolbar?.refreshScopeNote?.();
         };
     }
 }

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import base64
 import io
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageStat
 
 import disguise_apng
 import disguise_registry
@@ -109,6 +110,67 @@ def test_the_text_card_draws_the_text_centered_on_its_background() -> None:
     assert card.getpixel((2, 2)) == (16, 32, 48, 255)
     colors = card.getcolors(maxcolors=100_000)
     assert len(colors) > 1
+
+
+def test_a_text_card_never_shows_empty_boxes(monkeypatch: pytest.MonkeyPatch) -> None:
+    # One font drew the whole card, so what it does not have came out as boxes without a word.
+    asked: list[str] = []
+
+    def no_font(text: str, _size: int, _paths: object) -> None:
+        asked.append(text)
+        raise service.text_fonts.NoFontForText("\u16a0")
+
+    monkeypatch.setattr(service.text_fonts, "text_runs", no_font)
+
+    with pytest.raises(CoverUnavailable) as caught:
+        service.text_card((400, 300), "a \u16a0", "#102030", "#ffffff")
+
+    assert (caught.value.reason, caught.value.characters) == ("no_font", "\u16a0")
+    assert asked == ["a \u16a0"]
+
+
+def test_the_lines_of_a_text_card_stand_apart_in_its_middle() -> None:
+    card = service.text_card((400, 300), "one\n\ntwo\nthree", "#000000", "#ffffff").convert("L")
+
+    left, top, right, bottom = card.getbbox()
+    rows = [card.crop((0, y, 400, y + 1)).getbbox() is not None for y in range(300)]
+    assert sum(1 for y in range(1, 300) if rows[y] and not rows[y - 1]) >= 3
+    assert abs((left + right) / 2 - 200) <= 3 and abs((top + bottom) / 2 - 150) <= 3
+
+
+@pytest.mark.parametrize("size", [(400, 700), (1600, 900), (200, 200)])
+@pytest.mark.parametrize("text", [
+    "周末画的草稿，点开看大图哦，别在公司打开 2026-12-27",
+    "Tap to see my weekend drawing, not safe for the office!",
+    "https://example.com/a/very/long/address/without/any/space/in/it/at/all",
+    "说明 " * 60,
+])
+def test_all_the_words_of_a_text_card_are_on_it(size: tuple[int, int], text: str) -> None:
+    # The words stood on one line, however many: both ends were cut off, without a word about it.
+    card = service.text_card(size, text, "#000000", "#ffffff").convert("L")
+
+    left, top, right, bottom = card.getbbox()
+    assert left >= size[0] * 0.03 and right <= size[0] * 0.97
+    assert top >= size[1] * 0.03 and bottom <= size[1] * 0.97
+
+
+def test_rows_keep_every_letter_and_break_where_a_reader_would() -> None:
+    def rows(text: str, width: int) -> list[str]:
+        runs = service.text_fonts.text_runs(text, 20, service.TEXT_CARD_FONTS)
+        return ["".join(piece for piece, _font in row) for row in service.text_fonts.in_rows(runs, width)]
+
+    assert rows("not safe for the office", 100) == ["not safe", "for the", "office"]
+    chinese = rows("点开看大图哦，别在公司打开。", 125)
+    assert "".join(chinese) == "点开看大图哦，别在公司打开。" and len(chinese) > 1
+    assert not any(row[0] in "，。" for row in chinese)
+    assert "".join(rows("withoutanyspace", 60)) == "withoutanyspace"
+
+
+def test_words_that_do_not_fit_even_in_small_letters_are_refused() -> None:
+    with pytest.raises(CoverUnavailable) as caught:
+        service.text_card((120, 60), "words " * 200, "#000000", "#ffffff")
+
+    assert caught.value.reason == "text_too_long"
 
 
 def test_an_empty_text_card_is_just_the_background() -> None:
@@ -268,3 +330,40 @@ def test_a_loop_gif_plays_every_picture_in_order_and_loops_forever() -> None:
     assert centers == [RED[:3], BLUE[:3], (40, 200, 40)]
     assert (made.width, made.height, made.real_frames) == (60, 60, 3)
     assert disguise_apng.probe_disguise(made.data) is None
+
+
+def test_the_cover_alone_is_the_cover_of_the_made_disguise() -> None:
+    picture = _checkerboard((90, 60))
+    options = MakeOptions(max_side=45)
+
+    for spec in (CoverSpec(kind="text", text="Hello"), CoverSpec(kind="blur")):
+        alone = service.draw_cover(picture, spec, options)
+        made = service.make_disguise([picture], spec, options).cover
+
+        assert alone.size == made.size == (45, 30)
+        # Taking hidden data out of the made one before it is scaled moves a colour by a step or two.
+        difference = ImageChops.difference(alone.convert("RGB"), made.convert("RGB"))
+        assert max(high for _low, high in difference.getextrema()) <= 2
+
+
+def test_asking_for_the_cover_writes_no_file(test_client, tmp_path: Path) -> None:
+    buffer = io.BytesIO()
+    Image.new("RGB", (80, 50), (200, 30, 30)).save(buffer, format="PNG")
+    asked = {
+        "sources": '[{"file_index": 0}]',
+        "cover_kind": "text",
+        "cover_text": "Hello",
+        "cover_background": "#0000ff",
+        "output_folder": str(tmp_path / "out"),
+        "cover_only": "true",
+    }
+
+    answer = test_client.post(
+        "/api/disguise/make", data=asked, files={"files": ("red.png", buffer.getvalue(), "image/png")}
+    )
+
+    body = answer.json()
+    assert (answer.status_code, set(body)) == (200, {"status", "cover_preview"})
+    drawn = Image.open(io.BytesIO(base64.b64decode(body["cover_preview"].split(",", 1)[1])))
+    assert (drawn.size, drawn.convert("RGB").getpixel((1, 1))) == ((80, 50), (0, 0, 255))
+    assert not (tmp_path / "out").exists()

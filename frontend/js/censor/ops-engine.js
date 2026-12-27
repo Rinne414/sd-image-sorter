@@ -597,9 +597,9 @@ async function redrawProxyCanvasFromOperations(item, canvas = null, baseImage = 
 
 async function renderProxyPreviewDataForItem(item) {
     if (!item) return null;
+    const baseImage = await loadImage(getCensorPreviewBaseUrl(item));
+    takeSizeAsShown(item, baseImage);
     const dims = getCensorItemCanvasDimensions(item);
-    const previewBaseUrl = getCensorPreviewBaseUrl(item, dims);
-    const baseImage = await loadImage(previewBaseUrl);
     const canvas = document.createElement('canvas');
     canvas.width = dims.width;
     canvas.height = dims.height;
@@ -825,12 +825,8 @@ async function applyRasterMaskToActiveCanvas(maskSource) {
         return;
     }
 
-    const logical = activeItem
-        ? getCensorItemLogicalDimensions(activeItem, canvas.width, canvas.height)
-        : { width: canvas.width, height: canvas.height };
-    const scaleX = logical.width > 0 ? (canvas.width / logical.width) : 1;
-    const scaleY = logical.height > 0 ? (canvas.height / logical.height) : 1;
-    await applyMaskOperationToCanvas(canvas, CensorState.originalImage, operation, scaleX, scaleY);
+    // The canvas holds the whole picture.
+    await applyMaskOperationToCanvas(canvas, CensorState.originalImage, operation, 1, 1);
     const committedState = pushUndoState();
     saveCurrentCanvasToState(committedState);
 

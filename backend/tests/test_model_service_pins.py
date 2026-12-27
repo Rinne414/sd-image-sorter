@@ -784,7 +784,8 @@ def test_inventory_wd14_surfaces_default_variant_from_health(monkeypatch):
     assert wd14["default_variant"] == "wd-swinv2-tagger-v3"
 
 
-def test_inventory_wd14_ready_requires_default_swinv2(monkeypatch):
+def test_inventory_wd14_is_ready_with_any_tagger(monkeypatch):
+    """The tagging windows ask before they fetch another one, so nothing is missing here."""
     health = _base_health()
     health["wd14"] = {
         "available": False,
@@ -799,9 +800,34 @@ def test_inventory_wd14_ready_requires_default_swinv2(monkeypatch):
     inventory = model_service.ModelService().build_model_inventory()
     wd14 = next(item for item in inventory if item["id"] == "wd14")
 
-    assert wd14["available"] is False
-    assert wd14["status"] == "missing"
+    assert wd14["available"] is True
+    assert wd14["status"] == "ready"
     assert wd14["installed_variants"] == ["wd-eva02-large-tagger-v3"]
+
+
+def test_the_model_center_fetches_the_tagger_the_windows_preselect(monkeypatch):
+    """It used to fetch SwinV2 while the tagging window asked for another one: two downloads."""
+    from routers.models import get_bulk_bundle
+    from services.tagging import default_model
+
+    monkeypatch.setattr(model_service, "get_model_health", _base_health)
+    monkeypatch.setattr(default_model, "default_tagger_model", lambda: "pixai-tagger-v1.0")
+
+    payload = asyncio.run(get_bulk_bundle(service=model_service.ModelService()))
+    tagger = next(item for item in payload["items"] if item["id"] == "wd14")
+
+    assert tagger["variant"] == "pixai-tagger-v1.0"
+    assert tagger["size_bytes"] == 2_633_225 + 1_955_123_200  # the graph and its weights
+    assert payload["all_total_bytes"] == sum(item["size_bytes"] for item in payload["items"])
+
+
+@pytest.mark.parametrize("own_card", ["oppai-oracle-v1.1", "cl-tagger-v2", "toriigate-0.5", "my-own-tagger"])
+def test_a_default_set_by_hand_that_has_another_card_leaves_this_card_usable(monkeypatch, own_card):
+    from services.tagging import default_model
+
+    monkeypatch.setattr(default_model, "default_tagger_model", lambda: own_card)
+
+    assert default_model.model_center_tagger() == "wd-swinv2-tagger-v3"
 
 
 def test_inventory_includes_oppai_oracle_as_non_recommended(monkeypatch):

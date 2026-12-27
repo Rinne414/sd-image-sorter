@@ -577,6 +577,7 @@
         // folder, naming). Any new item that embeds user-influenced text MUST
         // escapeHtml it before pushing — _t() does not escape its params.
         list.innerHTML = items.map(s => `<li>${s}</li>`).join('');
+        void this._addConfirmMaskNote(list);
         const opening = modal.hidden;
         if (opening) {
             const active = document.activeElement;
@@ -586,6 +587,24 @@
         this._renderConfirmCheck();
         if (opening) document.getElementById('btn-dataset-confirm-cancel')?.focus();
         void this._renderConfirmFolderNote(outputMode, folder);
+    };
+
+    /** Masks somebody drew stay behind unless the export is told how to write them: said before it starts. */
+    DM._addConfirmMaskNote = async function (list) {
+        if (document.getElementById('dataset-mask-export')?.value !== 'none') return;
+        const first = list.firstElementChild;
+        let count = 0;
+        try {
+            count = await window.MaskEditor.countSaved(this.imageIds.map(Number));
+        } catch (error) {
+            window.Logger?.warn?.('the saved masks could not be counted', { message: error.message });
+        }
+        // Drawn anew meanwhile: that one asks for itself.
+        if (!count || list.firstElementChild !== first) return;
+        const item = document.createElement('li');
+        item.textContent = this._t('dataset.confirmSummaryMasks',
+            '{count} pictures have a training mask. It is not exported: "Training masks" is set to "Don\'t export".', { count });
+        list.appendChild(item);
     };
 
     const CONFIRM_FOLDER_POLICY_TEXT = Object.freeze({

@@ -7,6 +7,7 @@ workbench; the request body's item order IS the publish order.
 from typing import List, Literal, Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from services import publish_service
@@ -59,6 +60,12 @@ class PublishWatermarkSettings(BaseModel):
         return self
 
 
+class WatermarkPreviewRequest(BaseModel):
+    item: PublishExportItem
+    censor_suffix: Optional[str] = None
+    watermark: PublishWatermarkSettings
+
+
 class PublishExportRequest(BaseModel):
     items: List[PublishExportItem] = Field(default_factory=list, description="Ordered set; position = publish index")
     output_folder: str = Field(default="", description="Blank = the built-in output/publish folder")
@@ -105,6 +112,33 @@ def create_publish_staging_folder():
         return publish_service.create_staging_folder()
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"Could not create the staging folder: {exc}") from exc
+
+
+@router.post(
+    "/publish/watermark-preview",
+    summary="Show one picture of the set with its watermark",
+    description="""
+Returns a small JPEG of the picture as `/publish/export` would mark it, drawn
+by the same code. `item` is an item of the export request. Nothing is written.
+404 when the picture or its censored version is missing, 400 when the text
+cannot be drawn or the file is not a readable picture.
+    """,
+    response_class=Response,
+    responses={200: {"content": {"image/jpeg": {}}}},
+)
+def preview_publish_watermark(request: WatermarkPreviewRequest):
+    """One marked picture for the publish window."""
+    try:
+        picture = publish_service.watermark_preview(
+            request.item.model_dump(),
+            publish_service.TextWatermarkConfig(**request.watermark.model_dump()),
+            request.censor_suffix,
+        )
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return Response(picture, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.post(

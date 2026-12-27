@@ -11,6 +11,7 @@ from caption_format import (
     detect_caption_format,
 )
 from services.export_tag_pipeline import DEFAULT_LORA_PRESERVE_PREFIXES, normalize_lora_tag
+from utils.text_files import decode_text
 
 
 MAX_DATASET_SIDECAR_BYTES = 1024 * 1024
@@ -21,7 +22,7 @@ _NOT_A_TAG_LIST = frozenset({CAPTION_FORMAT_NATURAL, CAPTION_FORMAT_MIXED})
 
 
 def read_dataset_sidecar(image_path: str, max_bytes: int) -> Optional[str]:
-    """Read a same-stem UTF-8 caption, preserving absent versus empty."""
+    """Read a same-stem caption, preserving absent versus empty."""
     sidecar_path = Path(image_path).with_suffix(".txt")
     try:
         if not sidecar_path.exists():
@@ -51,10 +52,10 @@ def read_dataset_sidecar(image_path: str, max_bytes: int) -> Optional[str]:
             f"path={sidecar_path}, size={len(payload)}, max_bytes={max_bytes}"
         )
     try:
-        return payload.decode("utf-8-sig").strip()
+        return decode_text(payload).strip()
     except UnicodeDecodeError as exc:
         raise ValueError(
-            f"Caption sidecar must be UTF-8: path={sidecar_path}, error={exc}"
+            f"Caption file is no text this program can read; save it as UTF-8: path={sidecar_path}, error={exc}"
         ) from exc
 
 

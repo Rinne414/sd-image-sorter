@@ -425,6 +425,8 @@ def test_worker_terminal_done_carries_last_run_stats_snapshot(
     assert stats["avg_tags_per_image"] == 3.0
     top = {row["tag"]: row["count"] for row in stats["top_tags"]}
     assert top["e2e_fixture"] == 2
+    # "general" is the rating of the picture, not something seen in it.
+    assert "general" not in top
     # Only the terminal payload carries the stats key.
     assert all("last_run_stats" not in m for m in messages[:-1])
 

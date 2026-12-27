@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Sequence, Tuple
 
-from PIL import Image
+from PIL import Image, ImageOps
 import database as db
 from services.indexed_file_mutation_service import save_and_reconcile_checked
 
@@ -567,7 +567,8 @@ def encode_image_bytes(
     normalized_mode = normalize_compat_mode(compat_mode)
     parsed_password = _resolve_password(password, normalized_mode)
     with Image.open(io.BytesIO(image_bytes)) as image:
-        rgba_image = image.convert("RGBA")
+        # The PNG that comes out has no rotation mark: the pixels themselves stand upright.
+        rgba_image = ImageOps.exif_transpose(image).convert("RGBA")
         width, height = rgba_image.size
         encoded_rgba, encoded_width, encoded_height = encrypt_rgba(
             rgba_image.tobytes(),

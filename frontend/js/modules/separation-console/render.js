@@ -33,7 +33,8 @@ Object.assign(SeparationConsole, {
 
         _updateTokenCounter() {
             const box = document.getElementById('dataset-editor-textarea');
-            if (!box || box.hidden) return;
+            const id = this.dm?.activeId;
+            if (!box || id == null) return;
             let counter = document.getElementById('dataset-token-counter');
             if (!counter) {
                 counter = document.createElement('div');
@@ -41,8 +42,16 @@ Object.assign(SeparationConsole, {
                 counter.className = 'dataset-token-counter';
                 box.insertAdjacentElement('afterend', counter);
             }
-            const text = box.value || '';
-            const tagCount = text.split(',').map(s => s.trim()).filter(Boolean).length;
+            // The trainer reads tags and sentence as one text, so both count.
+            const type = this.dm._captionTypeFor?.(id) || 'booru';
+            const tags = type === 'nl' ? '' : box.value || '';
+            const sentence = type === 'booru' ? '' : (document.getElementById('dataset-editor-nl')?.value || '').trim();
+            const text = window.CaptionCore?.compose?.(tags, sentence, type) ?? tags;
+            const tagCount = tags.split(',').map(s => s.trim()).filter(Boolean).length;
+            const parts = [
+                type !== 'nl' && I18n.format(sepconT('{tagCount} tags', '{tagCount} 个标签'), { tagCount }),
+                sentence && sepconT('sentence', '句子'),
+            ].filter(Boolean).join(' + ');
             // The base model's tokenizers downloaded: its exact counts, asked for
             // in the background; until they arrive, the labelled estimate.
             const tok = this.dm?._captionTokens;
@@ -52,15 +61,7 @@ Object.assign(SeparationConsole, {
             // (CLIP 75 / T5+Qwen-VL 512); unset targets keep the historical
             // CLIP default because it is the strictest common case.
             const budget = window.TargetModel?.tokenBudget?.() || 75;
-            counter.textContent = exact
-                ? I18n.format(sepconT(
-                    `{tagCount} tags · {counts} tokens`,
-                    `{tagCount} 个标签 · {counts} tokens`,
-                ), { tagCount, counts: tok.describe(exact) })
-                : I18n.format(sepconT(
-                    `{tagCount} tags · ≈{tokens} tokens`,
-                    `{tagCount} 个标签 · ≈{tokens} tokens`,
-                ), { tagCount, tokens });
+            counter.textContent = [parts, `${exact ? tok.describe(exact) : `≈${tokens}`} tokens`].filter(Boolean).join(' · ');
             this._appendExactCountsPrompt(counter);
             const over = tokens > budget;
             counter.classList.toggle('dataset-token-counter-over', over);

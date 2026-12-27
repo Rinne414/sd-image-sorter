@@ -1,32 +1,37 @@
-"""The tagger the UI preselects on this computer.
+"""The tagger the UI preselects on this computer: Haruka-Tagger.
 
-PixAI v1.0 knows far more characters and series than the WD v3 tag list, which
-stops around early 2024 and has no series tags. On 240 of the owner's pictures
-(2026-10-26, .plans/dtq-2026-10) it named 130 of the 168 prompt characters
-(SwinV2 79) and 110 of the 126 series (SwinV2 none), with equal general-tag
-quality, hair and eye colour and rating. It needs about 8.3 GB of free video
-memory at 1008 px and is about ten times slower than SwinV2 (0.53 s vs 0.05 s
-per picture on an RTX 3090), so it is the default only on an NVIDIA card with
-room for it; elsewhere the light SwinV2 stays the default.
+It names the series, which the WD v3 tag list cannot, and far more characters
+than that list, which stops around early 2024: 77 % and 85 % of the characters of
+the prompts on 885 and on 500 pictures, SwinV2 42 % and 39 %
+(2026-12-27, .plans/haruka-2026-12). PixAI v1.0 finds as many (75 % and 84 %), but
+takes seven times as long. Haruka-Tagger needs the memory and the time of SwinV2 on
+a card, DirectML included, and about twice its time on the CPU (1.4 s per picture
+with four threads).
+
+Who already has PixAI v1.0 and not Haruka-Tagger, on an NVIDIA card with room for
+it, keeps PixAI: tags as good are not worth another download nobody asked for.
 
 ``SD_IMAGE_SORTER_DEFAULT_TAGGER_MODEL`` set explicitly always wins. A request
-without a model name still uses ``config.DEFAULT_TAGGER_MODEL``, which runs on
-any hardware.
+without a model name, and a computer nothing is known about, still use
+``config.DEFAULT_TAGGER_MODEL`` (SwinV2).
 """
 
 import logging
 import os
+from pathlib import Path
 from typing import Any, Dict
 
-from config import DEFAULT_TAGGER_MODEL, TAGGER_MODELS
+import model_external
+from config import DEFAULT_TAGGER_MODEL, TAGGER_MODELS, get_wd14_model_dir
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_TAGGER_ENV = "SD_IMAGE_SORTER_DEFAULT_TAGGER_MODEL"
-LARGE_GPU_DEFAULT_TAGGER_MODEL = "pixai-tagger-v1.0"
-# A 12 GB card reports about 12,000-12,288 MiB; desktop use leaves it the
-# ~8.3 GB PixAI v1.0 needs. 8 and 10 GB cards keep SwinV2.
-LARGE_GPU_MIN_VRAM_MB = 11_500.0
+RECOMMENDED_TAGGER_MODEL = "haruka-tagger"
+# The two files of PixAI v1.0 and the video memory in MiB of the cards they suit. An
+# 8 GB card reports about 8,150-8,192, a 12 GB card 12,000-12,288; the full file
+# needs about 8.3 GB free.
+PIXAI_FILES = (("pixai-tagger-v1.0-light", 7_500.0), ("pixai-tagger-v1.0", 11_500.0))
 
 
 def _explicit_default() -> str:
@@ -52,19 +57,26 @@ def _cuda_card_vram_mb(system_info: Dict[str, Any]) -> float:
     return max(sizes, default=0.0)
 
 
+def _is_on_disk(model_name: str) -> bool:
+    """Whether the program has this tagger, in its own folder or a trusted one."""
+    own = Path(get_wd14_model_dir()) / model_name / TAGGER_MODELS[model_name]["model_file"]
+    return own.is_file() or model_external.wd14_files(model_name) is not None
+
+
 def pick_default_tagger_model(system_info: Dict[str, Any]) -> str:
-    """PixAI v1.0 on an NVIDIA (CUDA) card of 12 GB or more, otherwise SwinV2."""
+    """Haruka-Tagger, or the PixAI v1.0 that is already here and fits the card."""
     explicit = _explicit_default()
     if explicit:
         return explicit
     providers = system_info.get("onnx_providers") or []
-    if (
-        LARGE_GPU_DEFAULT_TAGGER_MODEL in TAGGER_MODELS
-        and "CUDAExecutionProvider" in providers
-        and _cuda_card_vram_mb(system_info) >= LARGE_GPU_MIN_VRAM_MB
-    ):
-        return LARGE_GPU_DEFAULT_TAGGER_MODEL
-    return DEFAULT_TAGGER_MODEL
+    if not providers:
+        return DEFAULT_TAGGER_MODEL
+    if "CUDAExecutionProvider" in providers and not _is_on_disk(RECOMMENDED_TAGGER_MODEL):
+        vram_mb = _cuda_card_vram_mb(system_info)
+        for name, needed_mb in PIXAI_FILES:
+            if vram_mb >= needed_mb and _is_on_disk(name):
+                return name
+    return RECOMMENDED_TAGGER_MODEL
 
 
 def default_tagger_model() -> str:
@@ -88,3 +100,23 @@ def default_tagger_model() -> str:
         )
         return DEFAULT_TAGGER_MODEL
     return pick_default_tagger_model(system_info)
+
+
+def model_center_tagger() -> str:
+    """The tagger the "WD14" card of the Model Center prepares: this computer's default.
+
+    A default set by hand can be a tagger with a card of its own (OppaiOracle, CL
+    Tagger v2) or none of the program's; the card then prepares the small one.
+    """
+    name = default_tagger_model()
+    entry = TAGGER_MODELS.get(name)
+    if entry is None or entry.get("runtime_backend") or entry.get("captioner_only"):
+        return DEFAULT_TAGGER_MODEL
+    return name
+
+
+def download_bytes(model_name: str) -> int:
+    """How much the files of a tagger of the "WD14" card weigh."""
+    entry = TAGGER_MODELS[model_name]
+    others = (entry.get("external_data_pins") or {}).values()
+    return int(entry["size_bytes"]) + sum(int(pin["size_bytes"]) for pin in others)

@@ -30,7 +30,8 @@ async function _readSetupPlan(api, modelId) {
     }
 }
 
-function _setupConfirmMessage(modelId, sizeHint, plan) {
+/** `here`: the taggers that are on this computer; one of them does the work without a download. */
+function _setupConfirmMessage(modelId, sizeHint, plan, here = []) {
     const lines = [];
     if (sizeHint) {
         // The sentence already says "about"; "~9.6 GB" would say it twice.
@@ -52,6 +53,10 @@ function _setupConfirmMessage(modelId, sizeHint, plan) {
     }
     const gpuNote = FEATURE_GPU_NOTES[modelId];
     if (gpuNote) lines.push(featureInstallT(gpuNote[0], gpuNote[1]));
+    if (here.length) {
+        lines.push(featureInstallT('featureInstall.confirmHere',
+            'Already on this computer, no download when you pick it in the list: {names}.', { names: here.join(', ') }));
+    }
     lines.push(featureInstallT('featureInstall.confirmQuestion', 'Download now?'));
     return lines.join('\n');
 }
@@ -97,8 +102,14 @@ function prepareSpecForTagger(modelName) {
     // Download sizes of the WD14-card models that differ from the ~446 MB default.
     const wd14DownloadMb = {
         'wd-eva02-large-tagger-v3': 1.2 * 1024,
+        'wd-vit-large-tagger-v3': 1.2 * 1024,
+        'wd-convnext-tagger-v3': 377,
+        'wd-vit-tagger-v3': 361,
+        'camie-tagger-v2': 752,
         'pixai-tagger-v0.9': 1.2 * 1024,
-        'pixai-tagger-v1.0': 2.0 * 1024,
+        'pixai-tagger-v1.0-light': 947,
+        'pixai-tagger-v1.0': 1.8 * 1024,
+        'haruka-tagger': 796,
         'danbooru-tag-query-b16': 370,
         'danbooru-tag-query-l16': 1.2 * 1024,
     }[name] || 446;
@@ -118,6 +129,41 @@ function _featureCardIsReady(card, variant) {
         return card.installed_variants.includes(variant);
     }
     return card.status === 'ready' || card.available === true;
+}
+
+// The cards of the Model Center, for the lists of taggers. Empty until the program has said what lies on the disk.
+let _taggerModelCards = [];
+
+/** Asks what lies on the disk. It takes a moment: a list stands first, its marks follow. False when nobody could say. */
+async function readTaggersOnDisk() {
+    try {
+        const { models } = await window.App.API.getModelStatus();
+        _taggerModelCards = Array.isArray(models) ? models : [];
+        return true;
+    } catch (error) {
+        window.Logger?.warn?.('the models on the disk could not be read', { message: error.message });
+        return false;
+    }
+}
+
+/** "download first (~2 GB)" for a tagger of the program that is not here yet; empty when it is here, or not known. */
+function taggerDownloadNote(name) {
+    const { modelId, variant, sizeHint } = prepareSpecForTagger(name);
+    const card = _taggerModelCards.find((one) => one?.id === modelId);
+    const isKnown = Boolean(card) && (!variant || Boolean(card.variants?.includes(variant)));
+    if (!isKnown || card.status === 'needs_restart' || _featureCardIsReady(card, variant)) return '';
+    return window.I18n.t('tagger.toDownload', { size: sizeHint });
+}
+
+/**
+ * The taggers in the order they are read: the recommended one, those on the disk, those to download.
+ * Another file of the same tagger stands there only when it is on the disk, or chosen.
+ */
+function taggersInOrder(models, ...chosen) {
+    const place = (model) => (model.recommended ? 0 : taggerDownloadNote(model.name) ? 2 : 1);
+    return models
+        .filter((model) => !model.same_tags_as || chosen.includes(model.name) || !taggerDownloadNote(model.name))
+        .sort((one, other) => place(one) - place(other));
 }
 
 function _ensureInstallOverlay() {
@@ -490,12 +536,14 @@ async function ensureFeatureModel(modelId, options = {}) {
         return { ok: false, error: 'api-unavailable' };
     }
 
+    let taggersHere = [];
     try {
         const status = await api.getModelStatus();
         const card = (status?.models || []).find((item) => item?.id === modelId);
         if (_featureCardIsReady(card, variant)) {
             return { ok: true, alreadyReady: true };
         }
+        if (modelId === 'wd14') taggersHere = card?.installed_variants || [];
         // Installed packages only load after a restart. Preparing again would
         // report "done" and let the feature run in this old process, so the
         // restart prompt is the only way forward.
@@ -535,7 +583,7 @@ async function ensureFeatureModel(modelId, options = {}) {
     if (confirmBytes >= FEATURE_INSTALL_CONFIRM_BYTES || plan?.restart_likely === true || FEATURE_GPU_NOTES[modelId]) {
         const confirmed = await featureInstallConfirm(
             featureInstallT('featureInstall.confirmTitle', 'Download {name}?', { name: label }),
-            _setupConfirmMessage(modelId, sizeHint, plan),
+            _setupConfirmMessage(modelId, sizeHint, plan, taggersHere),
         );
         if (!confirmed) {
             showToast(featureInstallT('featureInstall.cancelled', 'Download cancelled'), 'info');
@@ -628,21 +676,18 @@ function _finishPrepareResult(result, spec, showToast) {
                 'models.restartAfterInstall',
                 'Restart the app before using this feature.',
             );
-        showToast(message ? `${message} ${reminder}` : reminder, 'warning');
+        showToast(reminder, 'warning');
         _showInstallRestartPrompt(
             (spec && typeof spec === 'object') ? spec : { label, modelId: label },
             result,
         );
         return { ok: false, needsRestart: true };
     }
-    const finishedInBackground = _installInBackground;
     _hideInstallOverlay();
     if (status === 'done' || status === 'ok' || status === 'warning') {
-        if (finishedInBackground) {
-            showToast(featureInstallT('featureInstall.readyToast', '{name} is installed.', { name: label }), 'success');
-        } else if (message) {
-            showToast(message, status === 'warning' ? 'warning' : 'success');
-        }
+        // The backend's sentence is English; only a warning says more than "it is here".
+        const said = status === 'warning' && message;
+        showToast(said || featureInstallT('featureInstall.readyToast', '{name} is installed.', { name: label }), said ? 'warning' : 'success');
         return { ok: true, status };
     }
     showToast(message || featureInstallT(

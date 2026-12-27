@@ -25,6 +25,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed / 变更
 
+- **One tagger for every computer, and it knows the characters**: Haruka-Tagger (~800 MB) is now the preselected tagger. On 500 pictures of a real library it named 85% of the characters in the prompts and 199 of 233 series; SwinV2, until now the choice without a 12 GB NVIDIA card, named 39% and no series. On a graphics card it is as fast as SwinV2 (0.03 s per picture on an RTX 3090, about 1.4 GB of video memory), on the processor it takes about twice as long. If you have PixAI v1.0, which is as accurate but seven times slower, it stays in use and nothing is downloaded; a tagger you chose yourself stays too.
+  - **所有电脑都用同一个打标模型，而且认得角色**：现在预选 Haruka-Tagger（约 800 MB）。在一个真实图库的 500 张图里，它认出提示词中 85% 的角色和 233 个作品中的 199 个；以前没有 12 GB NVIDIA 显卡时用的 SwinV2 只认出 39%，作品一个也没有。在显卡上和 SwinV2 一样快（RTX 3090 每张 0.03 秒，显存约 1.4 GB），用处理器时间约两倍。已经有 PixAI v1.0 的会继续用（一样准，但慢约 7 倍），不会重新下载；你自己选过的模型也不变。
+- **Smart Tag keeps your taggers**: it starts with the taggers and the merge mode of the last run instead of the recommended one each time, and the question before a download names the taggers that are already on the computer.
+  - **智能打标记得你用的模型**：打开时是上次用的打标模型和合并方式，不再每次回到推荐的那个；下载前的确认会写出电脑里已经有哪些打标模型。
+- **PixAI v1.0 at half the size**: `pixai-tagger-v1.0-light` (~950 MB) gives the same tags as the full file (on 200 pictures every character and series tag was identical) in less than half the time, with about 1.6 GB of video memory instead of 11 GB.
+  - **PixAI v1.0 有了一半大小的文件**：`pixai-tagger-v1.0-light`（约 950 MB）和完整文件标签一样（200 张图里角色和作品标签完全相同），时间不到一半，显存从约 11 GB 降到约 1.6 GB。
+- **The Model Center prepares the tagger you are going to use**: "Download recommended models" fetched SwinV2 while the tagging window then asked for another tagger. Both now mean the same one, and one tagger of any kind counts as ready.
+  - **模型中心准备的就是你要用的打标模型**：以前“下载推荐模型”下载的是 SwinV2，打标窗口却要求另一个。现在两边是同一个；已经有任何一个打标模型就算就绪。
+- **Finished downloads speak your language**: "WD14 model … is ready." appeared in English in the Chinese interface. The summary after tagging no longer lists the picture's rating ("general") among the most frequent tags.
+  - **下载完成的提示跟着界面语言**：中文界面里以前会出现英文的 “WD14 model … is ready.”。打标完成后的统计也不再把图片分级（“general”）算进最常见的标签。
 - **Remove background works**: the button in the censor editor did nothing that could be seen, and behind it SAM 3 was asked for a "foreground subject", which it does not find in drawings. The window now shows the picture before and after with BiRefNet (467 MB, from the window or the Model Center; about a third of a second on an NVIDIA card, 40 seconds on the processor), with clean hair and soft edges. Covers painted before stay, taking it away is one step of undo, pictures of any size work, and the empty part of a saved PNG or WebP holds nothing of the old background. When the whole picture counts as the subject, it says so.
   - **“去除背景”真的能用了**：以前在打码编辑器里按这个按钮什么也看不到，背后是叫 SAM 3 去找“前景主体”，而它在插画里根本找不到。现在窗口会显示去除前后的样子，用的是 BiRefNet（467 MB，在这个窗口或模型中心下载；NVIDIA 显卡约 0.3 秒，用处理器约 40 秒），头发和柔和的边缘都干净。之前画的打码会留着，撤销一次就能还原，多大的图都可以；保存的 PNG 或 WebP，透明的部分不会留下原来背景的任何颜色。整张图都被当成主体时会直接说明。
 - **Training masks fit the subject better**: "Auto mask" uses BiRefNet first. In a blind comparison of five methods on nine pictures it came first or tied first every time; rembg and Lucida can still be chosen.
@@ -47,6 +57,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **想遮什么，用中文说就行**：SAM 3 只懂英文，以前输入“头发”“手”什么也找不到。现在会先换成它懂的词，中文、日文都可以；一行写几个词就逐个去找，结果会说明哪些找到了、哪些没有。
 - **The AI description window does what it says**: with pictures selected in the training set a run took the whole set anyway; it now takes the selected ones, with "all" one click away. When it is done, it names the pictures whose own text it left alone, and one button shows the new text or brings the old one back. Both texts stay until you close the tab, also after another run or a reload. Closing the window no longer loses the texts of a run that goes on, and when you open another training set meanwhile, they wait and go into their own when you open it again. While it works it says what it is doing, for how long, and about how much longer. Without a cloud service the two models that run on this computer are offered right there, and the one used last is chosen next time.
   - **AI 描述窗口说到做到**：以前在数据集里选了几张，运行时还是整个数据集都跑；现在只跑选中的，想跑全部点一下就行。跑完会说明哪几张有你自己写的文字、没有动，按一下换成新写的，再按一下换回来。两份文字都会留到你关掉分页为止，再跑一次或刷新页面也还在。运行途中关掉窗口，写好的描述也不会丢；这时打开了别的数据集，新文字会先等着，等你再打开原来那个才放进去。运行时会写出正在做什么、用了多久、大约还要多久。没设置云端服务时，直接给出两个在这台电脑上跑的模型；上次用的模型下次会自动选好。
+- **A full browser no longer brings back an older draft**: when the browser had no room for the newest draft of a training set, it went into the storage of that window, and after a reload the older one was read instead: the last captions were gone. The newest one is read now, and the message says that it stays only until the window is closed.
+  - **浏览器空间满了，也不会拿回旧的草稿**：训练集的最新草稿存不下时会改存在这个窗口里，可是刷新后读到的是旧的那一份，刚写的描述就不见了。现在读的是最新的，并且会说明它只留到关掉窗口。
+- **A saved training set exports the sentences too**: for pictures you had not corrected yourself, the exported text held only the tags, or nothing but the trigger word, although the page showed the sentence the AI had written and counted it as a description. Tags and sentence are now written as shown.
+  - **已保存的训练集，导出时不再漏掉整句描述**：没有亲手改过的图，导出的文字里以前只有标签，甚至只剩触发词，可是页面上明明显示着 AI 写的句子，还算作一份描述。现在页面上看到什么，就写出什么。
+- **Changing training sets asks nothing any more**: it warned that the pictures and texts you had not saved would be replaced, although the browser keeps them. It now says so and opens the other set; when you come back they are there. Only a browser with no room left still asks.
+  - **换数据集时不再多问**：以前会警告没保存的图片和文字会被覆盖，其实浏览器一直留着。现在直接打开另一个数据集，并说明没存的留在哪里，回来就看得到。只有浏览器没有空间时才会问。
+- **An AI description run survives a reload, and a restart is said**: after a reload nobody took the new texts over until the window was opened, and a reload at the wrong moment lost them. When the program had been started again meanwhile, the run was called "finished: 0 ok, 0 failed". Pressing Run twice no longer starts two runs.
+  - **刷新页面不会丢掉正在写的 AI 描述，程序重启过也会说清楚**：以前刷新之后要打开窗口，新写的文字才会放进去；刷新得不巧就整批不见。程序中途重启过时，还会显示“完成：成功 0，失败 0”。连按两次“运行”也不会再跑两次。
+- **A text watermark in Chinese is written, not drawn as empty boxes**: the built-in font knows plain English letters only, so 阿测 came out as □□ on every exported copy, and the window still said "exported". Chinese, Japanese, Korean, Thai, accented letters and symbols like ★ now use a font of your computer. Characters that cannot be written (Arabic and Indic letters among them) are named before anything is saved. The text cover of a disguise does the same: it used one font for everything and drew boxes for the rest.
+  - **中文文字水印不再印成空方框**：自带的字体只认得英文字母，所以“阿测”在每张导出的图上都变成 □□，窗口却照样显示导出成功。现在中文、日文、韩文、泰文、带重音的字母和 ★ 这类符号都会用电脑里的字体写出来；写不进图片的字（包括阿拉伯文和印度系文字）会在导出之前告诉你是哪几个。聊天伪装图的文字封面也一样：以前整张只用一种字体，其余的字都画成方框。
+- **"Revert" and "Undo" of a caption also work on the sentence**: both only knew the tags, so a changed sentence could not be taken back, and a reverted text was gone for good. Now they step back through both, and Undo brings a reverted text back. A text you leave and come back to later steps back in two, and after "Save version" Undo still leads to the words before.
+  - **“恢复原文”和“撤销”对整句描述也有效**：以前两个按钮只管标签，改过的句子退不回来，恢复原文之后自己写的也找不回来。现在标签和句子都能一步一步退回，恢复原文后还能撤销。分两次写的文字会分两步退回；存过一个版本之后，撤销也能回到之前的文字。
+- **What was found by words covers the picture you asked for**: when you went on to the next picture in the censor editor while SAM 3 was still looking, the cover landed on that next picture and the first one stayed open. It now goes where it belongs, and the message names the picture.
+  - **按词打码遮的是你问的那张图**：在打码编辑器里，SAM 3 还在找的时候切到下一张，遮盖会落到下一张上，原来那张反而没遮。现在会遮在该遮的那张，提示里也写明是哪张图。
+- **The last words of a caption are not lost**: going to another picture within a moment of the last key dropped the end of a sentence when you kept typing there, and on pictures from a folder the end of the tags as well.
+  - **描述的最后几个字不再丢失**：打完字马上换到另一张图接着打，前一张句子的结尾以前会丢；从文件夹加进来的图，连标签的结尾也会丢。
+- **Photos the camera turned are covered and saved the right way up**: a JPEG that carries a rotation mark could not be covered by words ("Invalid inline mask crop dimensions"). A very large one was squeezed in the censor editor, with covers on the wrong spot, and lay on its side when saved. Copies for posting without generation info, watermarked copies, chat disguises and protected files of such photos lay on their side too.
+  - **手机或相机转过方向的照片，打码和保存都是正的**：带旋转标记的 JPEG 以前不能按词打码（报错 “Invalid inline mask crop dimensions”）；特别大的那种在打码编辑器里会被压扁，遮盖落在错的位置，存出来还是躺着的。这种照片清除生成信息后导出、加水印、做聊天伪装图或混淆，以前也都会躺着，现在都是正的。
+- **"Auto" mosaic size fits every picture of a batch**: with "detect all" the cell size was taken from the picture that happened to be open, so a large picture next to a small one got a mosaic far too fine to hide anything. Every picture now gets the size that belongs to it.
+  - **批量打码时，“自动”马赛克按每张图的大小来算**：以前“检测全部”用的是当时打开的那张图的格子大小，小图开着时，大图上的马赛克细得几乎遮不住。现在每张图都用自己该有的大小。
+- **Text files saved by Chinese Notepad are read**: a .txt beside a picture that was saved as "ANSI" or "Unicode" showed garbled words in the Gallery, and an export refused it. Both read it now, in simplified and traditional Chinese and in Japanese on a Japanese Windows.
+  - **看得懂记事本存的中文文本**：图片旁边的 .txt 如果存成“ANSI”或“Unicode”，图库里显示的是乱码，导出时还会被拒绝。现在两边都能正常读，简体、繁体都可以，日文 Windows 上的日文也可以。
+- **Covers you approved stay on the picture**: "Approve & Next" in the censor editor's review put the cover on, and going on to the next picture took it off again, so the picture was saved as if nothing had been covered. This was so since 3.5.0. A cover now stays, also after a stroke of your own and on very large pictures, and only looking at a picture no longer marks it as changed.
+  - **审核通过的打码不会再消失**：在打码编辑器的审核里按“通过并下一张”，遮盖先放上去，切到下一张时又被拿掉，存出来的图就像没打过码。从 3.5.0 起一直这样。现在遮盖会留着，自己先画过几笔、图特别大也一样；只是看过一张图，也不再算“改过”。
+- **An answer that comes late stays with its picture**: when you go on while tags, a description or a mask is still being saved, or while Reverse Prompt is still reading a picture, the result no longer shows up on the picture that is open by then.
+  - **迟到的结果不会跑到别的图上**：标签、描述、遮罩还在保存，或者“反推提示词”还在读图时切到别的图，结果以前会显示在当时打开的那张上。现在一定留在原来那张。
+- **The watermark shows what it will look like**: the window for exporting a set draws the first picture with your mark, in its place and size, while you type. A text too long for the picture is written smaller instead of being cut off, and a new watermark starts at 5 % of the picture instead of 8 %.
+  - **水印先看得到效果**：在导出一套图的窗口里，一边打字就会用第一张图画出水印的位置和大小。文字太长放不下时会自动缩小，不再被切掉；第一次使用时的大小从图片的 8% 改成 5%。
+- **The cover of a chat disguise is seen before it is made**: a text card or a blurred picture is drawn for the first picture while you choose its text and colours.
+  - **聊天伪装的封面，做之前就看得到**：选文字卡片或模糊图时，会马上用第一张图画出封面，文字和颜色一改就跟着变。
+- **The censor editor says what it is still looking for**: when another picture was opened during a search by words, the sign that it was working disappeared, and a second search could be started on top. It stays now and names the picture, and the buttons wait until the search is done.
+  - **打码编辑器会说清楚还在找什么**：按词找的时候切到别的图，“正在找”的提示以前会消失，还能再按一次叠着跑。现在提示会留着并写明是哪张图，找完之前按钮不能再按。
+- **A graphics card that cannot calculate a model no longer means "no tags"**: some cards answer half-precision models with nothing and no error, and the picture was stored as done without a tag. The processor takes over now.
+  - **显卡算不出结果时，不再当成“没有标签”**：有些显卡跑半精度模型时什么都算不出来，也不报错，图片就这样没有标签地算作完成。现在会改用 CPU 重新算。
+- **Short sentences are sentences**: a description such as "A girl smiles. Blue sky." was taken for a list of tags and could be cut up like one.
+  - **短句子也算句子**：像 “A girl smiles. Blue sky.” 这样的描述，以前会被当成标签列表，可能被拆开处理。
+- **The caption length counts the sentence too**: the number under the box and its warning only counted the tags, although the trainer reads both as one text.
+  - **描述长度会把句子算进去**：以前方框下面的数字和超长提醒只算标签，可是训练时标签和句子是连在一起读的。
+- **Mask painting that is not saved is not lost with the window**: closing the program or reloading the page asks first.
+  - **还没保存的遮罩不会跟着窗口消失**：关掉程序或刷新页面之前会先问。
+- **Training masks do not stay behind unnoticed**: exports leave them out until you choose a mask format, and nothing said so. Saving a mask now says it once and leads to the choice, and the question before an export names how many pictures have one.
+  - **训练遮罩不会再悄悄漏掉**：导出时默认不带遮罩，要先选一种格式，可是以前哪里都没有说。现在保存遮罩时会提醒一次，按一下就到选择的地方；导出前的确认窗口也会写出有几张图有遮罩。
+- **The lists of taggers mark the ones that must be downloaded first**, with their size: in the Gallery's tagging window and in the AI description window.
+  - **标签模型的列表会标出哪些要先下载**，以及有多大：图库的打标签窗口和 AI 描述窗口都有。
+- **Closing the AI description window no longer hides the run**: the sign at the top says how many of the pictures are done, also between two pictures and with a cloud service, and a click on it opens the window again, where the run can be stopped.
+  - **关掉 AI 描述窗口后，也看得到写到第几张**：顶部的标记会显示做到第几张、一共几张，用云端服务时也一样；点一下就能再打开窗口，在里面停止。
 - **Descriptions keep their accents**: ToriiGate writes "Pokmon" and "caf" because its training texts had lost the letter; they are now saved as Pokémon and café.
   - **描述里的字母不再缺一个**：ToriiGate 会把 Pokémon、café 写成 “Pokmon”“caf”，现在存下来的是完整的词。
 - **SAM 3 says when it failed**: an error of the model was shown as "nothing found", so a part could stay uncovered without a word. It now gives the reason, and "Refine all" marks those pictures as failed.
@@ -361,6 +417,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **做不到的时候用中文说明**：以前在中文界面里，做不到时的回答多半是英文（如“Collection not found”“Dataset project changed since it was loaded”）。现在都是中文，有办法解决的也会写出该怎么做。
 - **A long job is not called failed for one lost answer**: when the computer was too busy to answer a single question about the progress, moving, copying, deleting, taking out, undoing a move, identifying artists, scoring and building the similarity index were reported as failed while they went on. The question is asked again now, and when nobody can say how a move goes on, the message says that instead of "failed". A move that was being cancelled is followed again after a reload.
   - **长时间的工作不会因为一次没连上就说失败**：电脑很忙的时候，只要有一次读不到进度，移动、复制、删除、移除、撤销移动、识别画师、美学评分和建立相似索引就会显示失败，其实还在进行。现在会再问几次；真的读不到移动的进度时，也会照实说读不到，而不是说失败。正在取消的移动在刷新页面后也会继续显示。
+- **"Which model should I pick?" answers**: the question under the taggers opened the Model Center and left you there. It now unfolds three short answers, for who is not sure, for a computer without a graphics card and for tags without names, and one press takes the answer.
+  - **“我该选哪个模型？”会给答案了**：以前点了只会打开模型中心，还是不知道选哪个。现在就地展开几句话：拿不准选哪个、没有显卡选哪个、不需要角色名选哪个，点一下就选好。
+- **The Model Center in Chinese**: its cards were called "Same character (CCIP, deepghs)" or "Aesthetic Predictor" in the Chinese interface too, the taggers' card still said WD14 although other models are on it, and one model had two different sizes.
+  - **模型中心的名称改成中文**：以前中文界面里的卡片也叫“Same character (CCIP, deepghs)”“Aesthetic Predictor”；打标模型那张卡片还写着 WD14，其实里面早就有别的模型；同一个模型还写了两种大小。
+- **No half-translated tags**: about 3,400 tags had a Chinese name with an English word left in it ("steaming杯子"). 270 of the common ones have a real name now, the others show the tag itself.
+  - **标签不再只翻译一半**：约 3400 个标签的中文名里夹着没翻译的英文（如“steaming杯子”）。常见的 270 个换成了正常的中文名，其余的直接显示原来的标签。
+- **A tagging run can be stopped where it was started**: the tagging window has a Stop button while a run goes on, and says how many chosen pictures the run is for; until now it named the whole library.
+  - **打标可以在打标窗口里停下**：正在打标时，窗口里就有停止按钮，也会写清楚这次给选中的几张图打标；以前写的是整个图库。
+- **All the words fit on the cover of a chat disguise**: a long text was cut off on both sides. It wraps and gets smaller until it fits, and a text that cannot fit is refused in words. The line of a finished picture names the file that was written.
+  - **聊天伪装的封面放得下整段文字**：长一点的文字以前两边会被切掉。现在会换行、缩小到放得下为止，实在放不下会说明原因。做好的图也会写出存成了哪个文件。
+- **The watermark can be checked on any picture of the set**: press a picture in the list and the preview shows the mark on that one. A number outside its range is told in words beside the preview.
+  - **水印可以在这一套的任何一张图上预览**：点列表里的图，预览就换成那一张。数值超出范围时，预览旁边会用文字说明。
+- **A cover taken back takes the tick back**: in the censor editor a picture still counted as done after its last cover was undone, and the button to approve said nothing about why it could not be pressed.
+  - **撤掉打码就不再算“完成”**：在打码编辑器里，把最后一处遮挡撤销以后，那张图还是显示已完成；“通过”按钮按不了时也没说原因。现在都改对了。
+- **No words cut off in lists**: every page and window was measured with every tab and choice. In the training set's tag list the search field was 16 pixels wide on a small screen; the name of the detector, the scramble mode and what happens to an existing caption were cut. They are shorter now or have the room they need.
+  - **下拉列表里的字不再被切掉**：每一页、每个窗口、每个选项都量过一遍。小屏幕上，训练集标签列表的搜索框以前只剩 16 像素宽；检测器名称、打乱方式、“图片已经有标注时”这几个列表的字会被切掉。现在改短了，或留够了位置。
 
 ## [3.11.0] - 2026-11-16
 

@@ -28,7 +28,7 @@
         if (!isChoice) return;
         smartTag$('#smart-tag-scope-picked').checked = true;
         smartTag$('#smart-tag-scope-picked-text').textContent = askedDatasetIds
-            ? smartTagCountText('smartTag.scopeThese', 'these {count}', smartTagPart.size)
+            ? smartTagCountText('smartTag.scopeThese', 'the {count} you asked for', smartTagPart.size)
             : smartTagCountText('smartTag.scopePicked', 'the {count} you selected', smartTagPart.size);
         smartTag$('#smart-tag-scope-all-text').textContent = smartTagCountText('smartTag.scopeAll', 'all {count} in Dataset Maker', all.length);
     }
@@ -41,6 +41,7 @@
         // The last run's finish notice belongs to that visit only; the choice
         // between your texts and the new ones stays.
         if (!progressTimer) hideSmartTagDone();
+        takeDownSmartTagMessages();
         void takeOverWaitingRuns();
         recallSmartTagCaptioner();
         syncSmartTagScope();

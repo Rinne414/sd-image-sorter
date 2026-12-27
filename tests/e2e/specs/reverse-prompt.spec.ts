@@ -198,7 +198,7 @@ test('a file that recorded nothing gets a guess, labelled as a guess', async ({ 
   expect(badge, 'the badge must claim a guess').toMatch(/guess/i)
   expect(badge, 'and must not claim a record').not.toMatch(/record/i)
   const note = await page.locator(`${inferred} .reverse-result-note`).innerText()
-  expect(note, 'the sentence names the method that produced it').toMatch(/WD14 tagger/i)
+  expect(note, 'the sentence names the method that produced it').toMatch(/local tagger/i)
   expect(note).toMatch(/check it before you use it/i)
   await expect(page.locator(`${inferred} .reverse-result-text`)).toContainText('1girl')
   // With no record on screen there is nothing to compare against.

@@ -60,6 +60,7 @@ _VOCAB_INDEX: Optional[Dict[str, int]] = None  # tag -> vocab list index
 
 _CJK_RE = re.compile(r"[぀-ヿ㐀-䶿一-鿿豈-﫿]")
 _KANA_RE = re.compile(r"[ぁ-ゖァ-ヺ]")
+_HAN_RE = re.compile(r"[㐀-䶿一-鿿]")
 
 # Mirrors the mapping categorize_tag() applies to booru category names.
 _BOORU_CODE_TO_APP_CATEGORY = {
@@ -180,6 +181,14 @@ def _read_zh_names(path: Path) -> Dict[str, List[str]]:
     return names
 
 
+def _is_half_translated(tag: str, name: str) -> bool:
+    """steaming杯子, trefoil（译名）: the table left a word of the tag as it was."""
+    if "译名" in name:
+        return True
+    left = (word for word in re.findall(r"[a-z]{4,}", tag) if word in name)
+    return bool(_HAN_RE.search(name)) and any(left)
+
+
 def _without_the_bracket(names: List[str]) -> List[str]:
     """asuna（蔚蓝档案）,蔚蓝档案: the table also lists what stands in the bracket, which is
     the name of the series and none of hers."""
@@ -216,8 +225,11 @@ def _load_zh_translations(
             display[tag] = names[0]
         else:
             names = [*spoken, *listed]
-            # A Japanese name only when the table has no Chinese one.
-            display[tag] = next((n for n in names if not _KANA_RE.search(n)), names[0])
+            # A Japanese name only when the table has no Chinese one. A name that is half
+            # English is still found by typing it, and the tag itself is shown instead.
+            shown = next((n for n in names if not _KANA_RE.search(n)), names[0])
+            if spoken or not _is_half_translated(tag, shown):
+                display[tag] = shown
         count, code = _zh_count_and_code(tag, vocab, vocab_index)
         blobs.append((",".join(dict.fromkeys(names)).lower(), tag, count, code))
     blobs.sort(key=lambda item: item[2], reverse=True)
@@ -483,7 +495,7 @@ def get_tag_info(tag: str) -> Dict[str, Any]:
         if named:
             # The tag shown under this word, before one that only also uses it.
             canonical = next(
-                (t for t in named if everyday_names.fold((_ZH_DISPLAY or {})[t]) == wanted),
+                (t for t in named if everyday_names.fold((_ZH_DISPLAY or {}).get(t, "")) == wanted),
                 named[0],
             )
             idx = index.get(canonical)

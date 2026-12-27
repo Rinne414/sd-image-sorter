@@ -53,6 +53,8 @@
         ['oppai-oracle', 'aiBusy.jobTags', 'Tagging pictures'],
         ['florence2', 'aiBusy.jobWords', 'Describing pictures'],
         ['toriigate', 'aiBusy.jobWords', 'Describing pictures'],
+        ['smart-tag-tags', 'aiBusy.jobTags', 'Tagging pictures'],
+        ['smart-tag', 'aiBusy.jobWords', 'Describing pictures'],
         ['aesthetic', 'aiBusy.jobScore', 'Scoring pictures'],
         ['anime-aesthetic', 'aiBusy.jobScore', 'Scoring pictures'],
         ['artist-', 'aiBusy.jobStyle', 'Recognizing the style'],
@@ -122,6 +124,7 @@
         // For a layout that names the job beside its sign.
         element.dataset.job = jobName(lead.label);
         element.dataset.percent = percent ?? '';
+        element.dataset.run = jobs.find((job) => job.run)?.run || '';
         const label = document.getElementById('nav-ai-busy-label');
         const stuck = jobs.some((job) => job.stuck === true);
         if (label) {
@@ -195,7 +198,11 @@
         const element = chip();
         window.App?.showToast?.(
             (element?.title || '').replace(/\n/g, ' '),
-            jobs.some((job) => job.stuck === true) ? 'warning' : 'info'
+            jobs.some((job) => job.stuck === true) ? 'warning' : 'info',
+            // Its window can be closed while it goes on: here is the way back to it.
+            element?.dataset.run === 'smart-tag'
+                ? { actionLabel: t('aiBusy.openRun', 'Show it', {}), onAction: () => window.SmartTag.open() }
+                : undefined
         );
     }
 

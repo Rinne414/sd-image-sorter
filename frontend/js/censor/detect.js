@@ -6,15 +6,6 @@
  * Load order is pinned in index.html - see censor/state.js for the full note.
  */
 
-// Boxes and masks must come in the frame the canvas draws. A normal load shows
-// the picture upright (the browser applies the EXIF orientation). Proxy edit
-// mode draws the raw stored frame (its size comes from the database) and the
-// save replays its operations on the raw file, so there the raw frame is asked
-// for: an upright box would censor the wrong spot of the saved file.
-function censorDetectionUpright(item) {
-    return !shouldUseProxyEditMode(item);
-}
-
 // One detection run at a time. A cold model load takes seconds; with no sign
 // of life the button got clicked again, and every queued run then reported
 // "done" at once. While a run is on, every way to start one is busy.
@@ -26,6 +17,9 @@ const CENSOR_DETECT_BUTTON_IDS = Object.freeze([
     'btn-censor-detect-single',
     'btn-auto-detect-current-modal',
     'btn-auto-detect-all-modal',
+    'btn-segment-text-current',
+    'btn-sam3-batch-refine',
+    'btn-sam3-refine-all-sidebar',
 ]);
 
 function setCensorDetectionBusy(busy) {
@@ -36,6 +30,8 @@ function setCensorDetectionBusy(busy) {
         button.disabled = busy;
         button.setAttribute('aria-busy', String(busy));
     });
+    // Those that need SAM3 are free again only where it is set up.
+    if (!busy) renderCensorCapabilityPanel();
 }
 
 // Runs the task unless a detection is already running; a repeat is dropped.
@@ -303,7 +299,7 @@ async function resolveQuickAutoCensorExecutionPlan(options = {}) {
         selectedLegacy = getSelectedLegacyModelRecord();
 
         const routeLabel = modelType === 'both'
-            ? censorT('censor.bothMode', null, 'Both mode')
+            ? censorT('censor.bothMode', null, 'YOLO + NudeNet')
             : (modelType === 'nudenet'
                 ? 'NudeNet'
                 : censorT('censor.privacyPartDetector', null, 'the privacy-part detector'));
@@ -504,11 +500,10 @@ async function applyDetectedRegionsToItem(item, regions, data = {}) {
             }];
             item.currentDataUrl = null;
             item.isProcessed = true;
+            await renderProxyPreviewDataForItem(item);
             if (item.id === CensorState.activeId) {
                 await loadCanvasImage(item.id);
                 reloadedActiveItem = true;
-            } else {
-                await renderProxyPreviewDataForItem(item);
             }
         } else {
             const hasManualEdits = manualOperations.length > 0;
@@ -538,13 +533,16 @@ async function applyDetectedRegionsToItem(item, regions, data = {}) {
         cvs.height = img.height;
         const ctx = cvs.getContext('2d');
         ctx.drawImage(img, 0, 0);
+        // Auto's cell comes from this picture's own size, not from the one on the canvas.
+        const blockSize = censorBlockSizeFor(cvs.width, cvs.height);
+        const blurRadius = Math.max(1, Math.round(blockSize / 2));
 
         if (shouldUseMask) {
-            const maskOperation = createMaskEffectOperation(combinedMaskSource);
+            const maskOperation = { ...createMaskEffectOperation(combinedMaskSource), block_size: blockSize, blur_radius: blurRadius };
             await applyMaskOperationToCanvas(cvs, img, maskOperation, 1, 1);
         }
         if (shouldUseBoxes) {
-            applyBoxRegionsToCanvas(cvs, img, boxRegions);
+            applyBoxRegionsToCanvas(cvs, img, boxRegions, { blockSize, blurRadius });
         }
 
         if (shouldUseMask || shouldUseBoxes) {
@@ -610,7 +608,7 @@ async function detectImage(item, silent, executionPlan) {
             model_type: plan.modelType,
             confidence_threshold: CensorState.confidence,
             target_classes: plan.targetClasses,
-            upright: censorDetectionUpright(item),
+            upright: true,
             face_guard: CensorState.faceGuard,
             shape: CensorState.maskShape,
             expand_percent: CensorState.expandPercent,
@@ -663,10 +661,8 @@ async function detectImage(item, silent, executionPlan) {
             item.batchDetectorFailures = detectorFailures;
         }
 
+        if (isOnScreen(item) && !reloadedActiveItem) await loadCanvasImage(item.id);
         if (!silent && item.id === CensorState.activeId) {
-            if (!reloadedActiveItem) {
-                await loadCanvasImage(item.id);
-            }
             if (regions.length === 0) {
                 window.App.showToast(
                     censorT('censor.noMatchingRegionsHint', null, 'No matching regions found. Try a lower confidence or another model.'),
@@ -708,6 +704,46 @@ async function detectImage(item, silent, executionPlan) {
     }
 }
 
+/** Puts a mask on a picture of the queue that is not on the canvas. */
+async function coverQueuedItem(item, maskSource) {
+    const operation = createMaskEffectOperation(maskSource);
+    const sizeFor = (width, height) => {
+        const blockSize = censorBlockSizeFor(width, height);
+        return { ...operation, block_size: blockSize, blur_radius: Math.max(1, Math.round(blockSize / 2)) };
+    };
+    if (shouldUseProxyEditMode(item)) {
+        item.editOperations = [...(item.editOperations || []), sizeFor(item.width, item.height)];
+        item.currentDataUrl = null;
+        await renderProxyPreviewDataForItem(item);
+    } else {
+        const img = await loadImage(item.currentDataUrl || item.originalUrl);
+        const cvs = document.createElement('canvas');
+        cvs.width = img.width;
+        cvs.height = img.height;
+        cvs.getContext('2d').drawImage(img, 0, 0);
+        await applyMaskOperationToCanvas(cvs, img, sizeFor(img.width, img.height), 1, 1);
+        item.currentDataUrl = cvs.toDataURL('image/png');
+    }
+    item.isProcessed = true;
+    // The one on the screen shows it at once: the next stroke there starts from it.
+    if (isOnScreen(item)) await loadCanvasImage(item.id);
+}
+
+/** Open, or being opened. */
+const isOnScreen = (item) => item.id === (CensorState.pendingActiveId ?? CensorState.activeId);
+
+const isOnCanvas = (item) => item.id === CensorState.activeId && CensorState.pendingActiveId === null;
+
+/** What was found for typed words goes on the picture it was asked for, also when another one is open by now. */
+async function coverFoundPlaces(item, found) {
+    if (isOnCanvas(item)) {
+        await applyRasterMaskToActiveCanvas(found);
+        return;
+    }
+    await coverQueuedItem(item, found);
+    renderQueue();
+}
+
 /** The words SAM3 found or did not find: a word it was asked for in English shows both. */
 function nameSearchedWords(searched, isFound) {
     const isZh = window.I18n.getLang() === 'zh-CN';
@@ -732,26 +768,32 @@ async function segmentCurrentImageByText() {
         return;
     }
 
-    showLoading(true, censorT('censor.loadingSegmentText', {
-        prompt: textPrompt,
-    }, 'SAM3 text segment · {prompt}'));
+    const item = CensorState.queue.find((entry) => entry.id === CensorState.activeId);
+    await runExclusiveCensorDetection(() => coverTypedWords(item, textPrompt));
+}
+
+async function coverTypedWords(item, textPrompt) {
+    const name = item.outputFilename || item.originalFilename || `#${item.id}`;
+    showLoading(true, censorT('censor.loadingSegmentText', { prompt: textPrompt, name }, 'Looking for {prompt} · {name}'));
     try {
-        const activeItem = CensorState.queue.find((entry) => entry.id === CensorState.activeId);
         const result = await window.App.API.post('/api/censor/segment-text', {
-            image_id: CensorState.activeId,
+            image_id: item.id,
             text_prompt: textPrompt,
-            upright: censorDetectionUpright(activeItem),
+            upright: true,
         });
+        if (!CensorState.queue.includes(item)) return;
 
         const missing = nameSearchedWords(result?.searched, false);
+        // Another picture may be open by now: then the message says which one it is about.
+        const say = (text, type) => window.App.showToast(isOnCanvas(item) ? text : window.I18n.joinLabel(item.outputFilename, text), type);
         if (!result?.mask && !result?.mask_ref) {
-            window.App.showToast(window.I18n.t('censor.sam3NoMatch', { prompt: missing || textPrompt }), 'info');
+            say(window.I18n.t('censor.sam3NoMatch', { prompt: missing || textPrompt }), 'info');
             return;
         }
 
-        await applyRasterMaskToActiveCanvas(result);
+        await coverFoundPlaces(item, result);
         const covered = window.I18n.t('censor.sam3Applied', { prompt: nameSearchedWords(result.searched, true) || textPrompt });
-        window.App.showToast(
+        say(
             missing ? `${covered} ${window.I18n.t('censor.sam3NoMatch', { prompt: missing })}` : covered,
             missing ? 'warning' : 'success'
         );
@@ -844,7 +886,11 @@ async function detectAllImages() {
 }
 
 
-async function runSam3BatchRefine() {
+function runSam3BatchRefine() {
+    return runExclusiveCensorDetection(refineAllPlaces);
+}
+
+async function refineAllPlaces() {
     const { showToast } = window.App;
     if (CensorState.queue.length === 0) {
         showToast(censorT('censor.queueEmpty', null, 'Queue is empty'), 'error');
@@ -862,7 +908,7 @@ async function runSam3BatchRefine() {
                     image_id: item.id,
                     box: region.box,
                     text_prompt: null,
-                    upright: censorDetectionUpright(item),
+                    upright: true,
                 });
             }
         }
@@ -926,25 +972,7 @@ async function runSam3BatchRefine() {
 
                 // Apply mask to this item's canvas
                 try {
-                    const operation = createMaskEffectOperation(refined);
-                    if (shouldUseProxyEditMode(item)) {
-                        item.editOperations = [
-                            ...(item.editOperations || []),
-                            operation,
-                        ];
-                        item.currentDataUrl = null;
-                        await renderProxyPreviewDataForItem(item);
-                    } else {
-                        const img = await loadImage(item.currentDataUrl || item.originalUrl);
-                        const cvs = document.createElement('canvas');
-                        cvs.width = img.width;
-                        cvs.height = img.height;
-                        const ctx = cvs.getContext('2d');
-                        ctx.drawImage(img, 0, 0);
-                        await applyMaskOperationToCanvas(cvs, img, operation, 1, 1);
-                        item.currentDataUrl = cvs.toDataURL('image/png');
-                    }
-                    item.isProcessed = true;
+                    await coverQueuedItem(item, refined);
                     item.batchStatus = 'refined';
                 } catch (maskErr) {
                     Logger.error('Failed to apply SAM3 mask for item', refined.image_id, maskErr);

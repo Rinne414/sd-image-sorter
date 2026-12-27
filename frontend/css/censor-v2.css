@@ -1192,6 +1192,17 @@ button.censor-batch-outcome-badge:focus-visible {
     white-space: nowrap;
 }
 
+/* The icon's own margin comes on top of the gap and pushed the words into the key beside them. */
+#view-censor .censor-detect-actions-inline .censor-detect-action {
+    gap: 6px;
+    padding-inline: 8px;
+}
+
+#view-censor .censor-detect-actions-inline .censor-detect-action > :is(.icon, kbd) {
+    flex: none;
+    margin: 0;
+}
+
 /* 2-column filter slider grid */
 .sidebar-filter-2col {
     display: grid;

@@ -715,6 +715,8 @@ def test_health_wd14_installed_models_lists_wd14_runtime_models_only(
         "camie-tagger-v2",
         "pixai-tagger-v0.9",
         "pixai-tagger-v1.0",
+        "pixai-tagger-v1.0-light",
+        "haruka-tagger",
         "danbooru-tag-query-b16",
         "danbooru-tag-query-l16",
     } <= wd14_names

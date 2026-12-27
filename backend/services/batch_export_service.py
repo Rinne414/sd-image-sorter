@@ -208,15 +208,10 @@ def _check_existing(
         raise BatchExportFilesExistError(existing)
 
 
-def _load_pixels(item: _PlannedItem, keep_orientation_tag: bool) -> Image.Image:
+def _load_pixels(item: _PlannedItem) -> Image.Image:
     with Image.open(item.source_path) as source:
         source.load()
-        # The censored copy is already upright; an original's EXIF rotation is
-        # applied to the pixels unless its EXIF (with the tag) is being kept.
-        if item.source == "original" and not keep_orientation_tag:
-            upright = ImageOps.exif_transpose(source)
-            return _normalize_censor_source(upright if upright is not None else source)
-        return _normalize_censor_source(source)
+        return _normalize_censor_source(ImageOps.exif_transpose(source))
 
 
 def _watermarked(image: Image.Image, config: TextWatermarkConfig) -> Image.Image:
@@ -285,14 +280,14 @@ def _writer_for(
 
         return copy_bytes, False
 
-    image = _load_pixels(item, keep_orientation_tag=option == "keep")
+    image = _load_pixels(item)
     if watermark.enabled:
         image = _watermarked(image, watermark)
     clean = service._strip_all_metadata(image)
     save_kwargs: dict[str, object] = {}
     if option != "strip":
         save_kwargs = service()._prepare_metadata_for_save(
-            clean, item.image_id, option, item.output_format
+            clean, item.image_id, option, item.output_format, is_upright=True
         )
 
     def encode(final_path: str, _overwrite: bool) -> list[str]:

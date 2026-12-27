@@ -54,7 +54,7 @@ TAGGER_MODEL_HINTS = {
         "stability_score": 3,
     },
     "wd-swinv2-tagger-v3": {
-        "summary": "Light and fast, and runs on any computer. Its tag list (shared with EVA02) stops around early 2024 and has no series tags. The default when there is no NVIDIA GPU with 12 GB or more.",
+        "summary": "Light and fast, and runs on any computer. Its tag list (shared with EVA02) stops around early 2024 and has no series tags.",
         "speed": "Medium",
         "memory": "Medium",
         "best_for": "Fast tagging on any hardware",
@@ -129,8 +129,23 @@ TAGGER_MODEL_HINTS = {
         "speed_score": 2,
         "stability_score": 3,
     },
+    "pixai-tagger-v1.0-light": {
+        "summary": "PixAI Tagger v1.0 (2026) at half the size: 30,877 tags including characters, series and artist styles, reading images at 1008 px. On 240 real pictures PixAI v1.0 named 130 of 168 prompt characters (SwinV2 79) and 110 of 126 series (SwinV2 none), with general tags as good; this file gives the same tags as the full one.",
+        "speed": "Medium",
+        "memory": "Medium",
+        "best_for": "Characters, series and artist styles with a modern tag space",
+        "safe_mode_note": "The app scales its GPU batch to the 1008 px input and rests the GPU between batches.",
+        "gpu_default": True,
+        "gpu_confirmation_required": False,
+        "gpu_locked": False,
+        "runtime_note": "About 950 MB to download, 2 GB of free GPU memory and 0.13 s per image on an RTX 3090 (SwinV2: about 0.05 s). On the CPU it takes many seconds per image and about 6 GB of free memory.",
+        "quality_score": 4,
+        "speed_score": 2,
+        "stability_score": 3,
+    },
     "pixai-tagger-v1.0": {
-        "summary": "PixAI Tagger v1.0 (2026): 30,877 tags including characters, series and artist styles, reading images at 1008 px. The default on an NVIDIA GPU with 12 GB or more: on 240 real pictures it named 130 of 168 prompt characters (SwinV2 79) and 110 of 126 series (SwinV2 none), with general tags as good. The app uses the official preprocessing and per-category thresholds.",
+        "same_tags_as": "pixai-tagger-v1.0-light",
+        "summary": "The full file of PixAI Tagger v1.0. It gives the same tags as pixai-tagger-v1.0-light, but takes twice the download, twice the time and four times the GPU memory: only useful when you already have it.",
         "speed": "Slow",
         "memory": "High",
         "best_for": "Characters, series and artist styles with a modern tag space",
@@ -142,6 +157,20 @@ TAGGER_MODEL_HINTS = {
         "quality_score": 4,
         "speed_score": 1,
         "stability_score": 3,
+    },
+    "haruka-tagger": {
+        "summary": "Haruka-Tagger (2026): 98,782 danbooru tags with characters and series, as fast as SwinV2 on a GPU. The default. On 500 real pictures it named 85% of the characters in the prompts (PixAI v1.0 84%, SwinV2 39%) and 199 of 233 series (SwinV2 none).",
+        "speed": "Medium",
+        "memory": "Medium",
+        "best_for": "Characters, series and everyday tags on any computer",
+        "safe_mode_note": "Names an artist only when it is rather sure (0.60); below that its artist names were mostly guesses.",
+        "gpu_default": True,
+        "gpu_confirmation_required": False,
+        "gpu_locked": False,
+        "runtime_note": "About 800 MB to download and 1.4 GB of GPU memory; 0.03 s per image on an RTX 3090. On the CPU about 1.4 s per image with four threads (SwinV2: 0.8 s).",
+        "quality_score": 5,
+        "speed_score": 4,
+        "stability_score": 4,
     },
     "danbooru-tag-query-b16": {
         "summary": "DanbooruTagQuery B/16 (2026, built with DINOv3): 11,424 danbooru tags with characters and series, trained on posts up to 2025. In our test on 240 AI-generated pictures it tagged common tags about as well as SwinV2, and it also names the series (the WD models have no series tags) and characters the WD list lacks. It has no rating head; the rating is worked out from its tags.",
@@ -247,6 +276,7 @@ class CatalogMixin:
                     "best_for", "General use"
                 ),
                 "recommended": name == default_name,
+                "same_tags_as": TAGGER_MODEL_HINTS.get(name, {}).get("same_tags_as", ""),
                 "safe_mode_note": TAGGER_MODEL_HINTS.get(name, {}).get(
                     "safe_mode_note",
                     "Switch to CPU only when troubleshooting runtime issues.",
@@ -299,7 +329,7 @@ class CatalogMixin:
                 not in {"toriigate", "oppai-oracle", "cl-tagger-v2"},
                 "custom_metadata_format": config.get("metadata_format", "wd14_csv"),
                 "custom_tags_file_hint": ".json metadata"
-                if config.get("metadata_format") == "camie_v2"
+                if config.get("metadata_format") in {"camie_v2", "haruka_json"}
                 else "model_vocabulary.json"
                 if config.get("metadata_format") == "cl_tagger_v2"
                 else "selected_tags.csv",

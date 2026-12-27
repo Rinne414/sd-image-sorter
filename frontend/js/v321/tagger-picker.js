@@ -20,9 +20,14 @@ Object.assign(window.V321Integration, {
         if (!select || !list) return;
 
         const activeTab = this.activeTaggerTab || 'local';
-        const options = Array.from(select.querySelectorAll('option'))
+        const shown = Array.from(select.querySelectorAll('option'))
             .filter((opt) => !opt.hidden && !opt.closest('optgroup[hidden]'));
         const currentValue = select.value || '';
+        // The taggers of the program in their order, then what is no tagger of the program (a file of your own).
+        const taggers = activeTab === 'local' ? taggersInOrder(_taggerModelCatalog, currentValue).map((model) => model.name) : [];
+        const options = activeTab === 'local'
+            ? [...taggers.map((name) => shown.find((opt) => opt.value === name)).filter(Boolean), ...shown.filter((opt) => !getTaggerModelMeta(opt.value))]
+            : shown;
         const localClosed = activeTab === 'local' && !this.localModelPickerOpen;
         list.hidden = localClosed;
         list.setAttribute('aria-hidden', localClosed ? 'true' : 'false');
@@ -32,7 +37,7 @@ Object.assign(window.V321Integration, {
             const selected = value === currentValue;
             const disabled = opt.disabled;
             const title = this._getModelChoiceTitle(opt);
-            const meta = this._getModelChoiceMeta(value, opt, activeTab);
+            const meta = [activeTab === 'local' && taggerDownloadNote(value), this._getModelChoiceMeta(value, opt, activeTab)].filter(Boolean).join(' · ');
             const badge = this._getModelChoiceBadge(value, opt, activeTab);
             const icon = this._getModelChoiceIcon(value, activeTab);
             const actionHtml = this._getModelChoiceActionHtml(value, activeTab, selected, disabled);
@@ -96,6 +101,26 @@ Object.assign(window.V321Integration, {
             }
         });
         this._syncCurrentVisibleCopy();
+        this._syncTaggerAdvice(shown, currentValue);
+    },
+
+    /** "Which model should I pick?": the chosen one is marked, a model this program does not offer has no row. */
+    _syncTaggerAdvice(shown, currentValue) {
+        for (const button of document.querySelectorAll('[data-advised-tagger]')) {
+            const name = button.dataset.advisedTagger;
+            button.setAttribute('aria-pressed', String(name === currentValue));
+            button.closest('.tagger-advice-row').hidden = !shown.some((opt) => opt.value === name && !opt.disabled);
+        }
+    },
+
+    _pickAdvised(button) {
+        if (button.dataset.advisedTab) {
+            this.setTaggerTab(button.dataset.advisedTab);
+            return;
+        }
+        const select = document.getElementById('tag-model-select');
+        select.value = button.dataset.advisedTagger;
+        select.dispatchEvent(new Event('change'));
     },
 
     _syncCurrentVisibleCopy() {
@@ -131,6 +156,7 @@ Object.assign(window.V321Integration, {
         const current = document.getElementById('tagger-model-current');
         const titleEl = document.getElementById('tagger-model-current-title');
         const metaEl = document.getElementById('tagger-model-current-meta');
+        const noteEl = document.getElementById('tagger-model-current-note');
         const actionEl = current?.querySelector('.tagger-model-current-action');
         const select = document.getElementById('tag-model-select');
         if (!current || !select) return;
@@ -152,6 +178,10 @@ Object.assign(window.V321Integration, {
             const modelMeta = opt ? window.getTaggerModelMetaForV321?.(opt.value || '') : null;
             metaEl.textContent = modelMeta?.best_for
                 || (opt ? this._getModelChoiceMeta(opt.value || '', opt, 'local') : '');
+        }
+        if (noteEl) {
+            noteEl.textContent = opt ? taggerDownloadNote(opt.value) : '';
+            noteEl.hidden = !noteEl.textContent;
         }
         if (actionEl) {
             const i18n = (key, fallback) => { const v = window.I18n?.t?.(key); return (v && v !== key) ? v : fallback; };

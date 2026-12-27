@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Dict, List
 
 from fastapi import HTTPException
-from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 import database as db
 
@@ -63,7 +63,10 @@ class _EditApplyMixin:
     """Edit-operation appliers + save_operations slice of CensorService (assembled in services/censor_service.py)."""
 
     def save_operations(self, request: CensorSaveOperationsRequest) -> Dict[str, Any]:
-        """Save original image with non-destructive censor operations applied server-side."""
+        """Save original image with non-destructive censor operations applied server-side.
+
+        The operations are in the frame of the upright picture, as the editor shows it.
+        """
         from utils.path_validation import sanitize_filename
 
         output_folder = self._resolve_save_output_folder(request.output_folder)
@@ -82,7 +85,7 @@ class _EditApplyMixin:
             os.makedirs(output_folder, exist_ok=True)
 
             with Image.open(source_path) as src:
-                original_image = src.convert("RGBA")
+                original_image = ImageOps.exif_transpose(src).convert("RGBA")
             width, height = original_image.size
             if width <= 0 or height <= 0:
                 raise HTTPException(status_code=400, detail="Invalid source image")
@@ -108,6 +111,7 @@ class _EditApplyMixin:
                     request.metadata_option,
                     output_format,
                     warnings=metadata_warnings,
+                    is_upright=True,
                 )
 
             def _write_operations_save(final_output_path: str, _overwrite_requested: bool) -> List[str]:

@@ -1087,10 +1087,9 @@
 }
 
 #view-dataset .dataset-annotation-history-preview {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 48ch;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+    max-width: 72ch;
     font-size: var(--fs-body);
 }
 #view-dataset .dataset-caption-type-label {

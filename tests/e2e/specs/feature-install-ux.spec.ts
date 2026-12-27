@@ -18,7 +18,7 @@ async function stubPlan(page: Page, plan: { packages: string[]; restart_likely: 
   await page.route('**/api/models/plan**', (route) => route.fulfill({ json: { model_id: 'clip', ...plan } }))
 }
 
-async function stubSilentInstall(page: Page, settleAfterPolls: number) {
+async function stubSilentInstall(page: Page, settleAfterPolls: number, message = '') {
   let polls = 0
   await stubPlan(page, { packages: [], restart_likely: false })
   await page.route('**/api/models/status', (route) => route.fulfill({
@@ -36,7 +36,7 @@ async function stubSilentInstall(page: Page, settleAfterPolls: number) {
       json: {
         active: false,
         prepare_result: settled
-          ? { active: false, model_id: 'clip', status: 'done', message: '' }
+          ? { active: false, model_id: 'clip', status: 'done', message }
           : { active: true, model_id: 'clip' },
       },
     })
@@ -174,6 +174,40 @@ test('a large download that needs no restart says it is ready once downloaded', 
 
   await page.locator('#btn-confirm-ok').click()
   expect(await ensured).toMatchObject({ ok: true })
+})
+
+test('a finished download says so in the language of the page, not in the words of the backend', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sd-image-sorter-lang', 'zh-CN'))
+  await stubSilentInstall(page, 1, "WD14 model 'haruka-tagger' is ready.")
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => typeof (window as any).ensureFeatureModel)).toBe('function')
+
+  expect(await page.evaluate(() => (window as any).ensureFeatureModel('clip', { label: 'CLIP', confirmBytes: 0 }))).toMatchObject({ ok: true })
+  await expect(page.locator('#toast-container .toast').filter({ hasText: 'CLIP' }).first()).toContainText('CLIP 已经装好了')
+  await expect(page.locator('#toast-container')).not.toContainText('is ready')
+})
+
+test('who has another tagger is told that it needs no download, and nothing starts without a yes', async ({ page }) => {
+  await stubSilentInstall(page, 0)
+  await page.unroute('**/api/models/status')
+  await page.route('**/api/models/status', (route) => route.fulfill({
+    json: { models: [{ id: 'wd14', status: 'ready', available: true, variants: ['tagger-new', 'tagger-old'], installed_variants: ['tagger-old'] }], health: {} },
+  }))
+  const prepared: string[] = []
+  page.on('request', (request) => { if (request.url().endsWith('/api/models/prepare')) prepared.push(request.url()) })
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => typeof (window as any).ensureFeatureModel)).toBe('function')
+
+  const ensured = page.evaluate(() => (window as any).ensureFeatureModel('wd14', {
+    variant: 'tagger-new', label: 'tagger-new', sizeHint: '~796 MB', confirmBytes: 796 * 1024 * 1024,
+  }))
+  const message = page.locator('#confirm-message')
+  await expect(message).toContainText('796 MB')
+  await expect(message).toContainText('Already on this computer, no download when you pick it in the list: tagger-old.')
+
+  await page.locator('#btn-confirm-cancel').click()
+  expect(await ensured).toMatchObject({ ok: false, cancelled: true })
+  expect(prepared).toEqual([])
 })
 
 test('when the plan cannot tell, the confirm does not promise there is no restart', async ({ page }) => {

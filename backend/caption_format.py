@@ -194,17 +194,16 @@ _PROSE_MEAN_WORDS = 4.0
 _MAX_TAG_WORDS_IN_LONE_SEGMENT = 3
 
 
-def _chunks(text: str) -> list[tuple[str, bool]]:
-    """Split into (chunk, ended_with_sentence_punctuation) pairs."""
+def _chunks(text: str) -> list[tuple[str, str]]:
+    """Split into (chunk, the sentence punctuation behind it or "") pairs."""
     pieces = _CHUNK_BOUNDARY_RE.split(text)
-    chunks: list[tuple[str, bool]] = []
+    chunks: list[tuple[str, str]] = []
     for index in range(0, len(pieces), 2):
         body = pieces[index]
         if not body.strip():
             continue
         separator = pieces[index + 1] if index + 1 < len(pieces) else ""
-        terminated = bool(separator) and separator[0] not in "\r\n"
-        chunks.append((body, terminated))
+        chunks.append((body, "" if separator[:1] in "\r\n" else separator[0]))
     return chunks
 
 
@@ -216,9 +215,20 @@ def _chunks(text: str) -> list[tuple[str, bool]]:
 # individually tag-shaped). Genuine mixed files always carry a dense tag run.
 _TAGS_STRONG = "tags-strong"
 _TAGS_WEAK = "tags-weak"
+# "Blue sky." and "微笑。": words nobody separated, a capital or an ideograph in
+# front, a full stop behind. Beside prose they are prose; two or more of them
+# are a text in short sentences. One alone may still be a tag.
+_SHORT_SENTENCE = "short-sentence"
+_SHORT_SENTENCE_OR_TAG = "short-sentence-or-tag"
+_SHORT_SENTENCES = frozenset({_SHORT_SENTENCE, _SHORT_SENTENCE_OR_TAG})
+_FULL_STOPS = frozenset({".", "。"})
 
 
-def _classify_chunk(chunk: str, terminated: bool) -> str | None:
+def _is_short_sentence(part: str, end: str) -> bool:
+    return end in _FULL_STOPS and "_" not in part and (part[0].isupper() or bool(_CJK_RE.match(part)))
+
+
+def _classify_chunk(chunk: str, end: str) -> str | None:
     """Verdict for one chunk: strong/weak tags, natural, or ``None`` when unclear."""
     parts = [part.strip() for part in _PART_SPLIT_RE.split(chunk) if part.strip()]
     if not parts:
@@ -248,7 +258,7 @@ def _classify_chunk(chunk: str, terminated: bool) -> str | None:
         "_" in parts[0]
         or (word_count <= _MAX_TAG_WORDS_IN_LONE_SEGMENT and not has_function_word)
     ):
-        return _TAGS_STRONG
+        return _SHORT_SENTENCE_OR_TAG if _is_short_sentence(parts[0], end) else _TAGS_STRONG
 
     if has_function_word and word_count >= _MIN_PROSE_WORDS:
         return CAPTION_FORMAT_NATURAL
@@ -257,7 +267,7 @@ def _classify_chunk(chunk: str, terminated: bool) -> str | None:
     # "!?" and "?" tags in a real tag list and is not a sentence.
     if (
         has_function_word
-        and terminated
+        and end
         and word_count >= _MIN_TERMINATED_PROSE_WORDS
         and not (len(parts) == 1 and tag_shaped[0])
     ):
@@ -271,6 +281,8 @@ def _classify_chunk(chunk: str, terminated: bool) -> str | None:
     ):
         return CAPTION_FORMAT_NATURAL
 
+    if len(parts) == 1 and tag_shaped[0] and _is_short_sentence(parts[0], end):
+        return _SHORT_SENTENCE
     return None
 
 
@@ -285,20 +297,17 @@ def detect_caption_format(text: object) -> str:
     if not isinstance(text, str) or not text.strip():
         return CAPTION_FORMAT_UNKNOWN
 
-    verdicts = set()
-    for chunk, terminated in _chunks(text):
-        verdict = _classify_chunk(chunk, terminated)
-        if verdict is not None:
-            verdicts.add(verdict)
+    found = [_classify_chunk(chunk, end) for chunk, end in _chunks(text)]
+    verdicts = {verdict for verdict in found if verdict is not None}
 
-    has_prose = CAPTION_FORMAT_NATURAL in verdicts
+    has_prose = CAPTION_FORMAT_NATURAL in verdicts or len([verdict for verdict in found if verdict in _SHORT_SENTENCES]) > 1
     # Only a dense tag run can turn a file that also contains prose into
     # "mixed"; a merely tag-shaped run of prose clauses cannot.
     if has_prose and _TAGS_STRONG in verdicts:
         return CAPTION_FORMAT_MIXED
     if has_prose:
         return CAPTION_FORMAT_NATURAL
-    if verdicts & {_TAGS_STRONG, _TAGS_WEAK}:
+    if verdicts & {_TAGS_STRONG, _TAGS_WEAK, _SHORT_SENTENCE_OR_TAG}:
         return CAPTION_FORMAT_TAGS
     return CAPTION_FORMAT_UNKNOWN
 

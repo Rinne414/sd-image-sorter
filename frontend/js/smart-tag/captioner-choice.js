@@ -30,6 +30,7 @@
         if (!hint) return;
         const nlMode = smartTag$('#smart-tag-nl-mode')?.value || 'vlm';
         hint.hidden = !(smartTagCaptionerReady === false && nlMode === 'vlm');
+        hint.parentElement.classList.toggle('has-nl-hint', !hint.hidden);
     }
 
     async function refreshNaturalLanguageHint() {

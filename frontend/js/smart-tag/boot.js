@@ -14,6 +14,7 @@
 'use strict';
     function bindHandlers() {
         bindSmartTagSets();
+        void resumeOwnSmartTagRun();
         const closeBtn = smartTag$('#btn-smart-tag-close');
         if (closeBtn) closeBtn.addEventListener('click', closeSmartTagModal);
         const cancelModalBtn = smartTag$('#btn-smart-tag-cancel-modal');

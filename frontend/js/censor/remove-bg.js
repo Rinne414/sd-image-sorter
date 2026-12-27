@@ -54,7 +54,7 @@ async function askForCutOut(item, threshold) {
             image_id: item.id,
             fill_mode: 'transparent',
             edge_threshold: threshold,
-            upright: censorDetectionUpright(item),
+            upright: true,
             mask_only: isLarge,
         }),
     });

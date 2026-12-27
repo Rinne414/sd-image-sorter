@@ -283,10 +283,10 @@ def get_models_status(service: ModelService = Depends(get_model_service)):
 # sizes, not VRAM usage.
 BULK_MODEL_BUNDLE: list[dict[str, object]] = [
     {
+        # variant, size and label: _bundle_of_this_computer()
         "id": "wd14",
-        "variant": "wd-swinv2-tagger-v3",
-        "size_bytes": 446 * 1024 * 1024,
-        "label": "WD14 Tagger (default: wd-swinv2-tagger-v3)",
+        "size_bytes": 0,
+        "label": "WD14 Tagger",
         "feature_key": "tagging",
         "recommended": True,
         "default_selected": True,
@@ -442,6 +442,15 @@ BULK_MODEL_BUNDLE: list[dict[str, object]] = [
 ]
 
 
+def _bundle_of_this_computer() -> list[dict[str, object]]:
+    """The bundle with the tagger the tagging windows preselect here, so that nobody downloads two."""
+    from services.tagging.default_model import download_bytes, model_center_tagger
+
+    name = model_center_tagger()
+    tagger = {"variant": name, "size_bytes": download_bytes(name), "label": f"Tagger ({name})"}
+    return [{**spec, **tagger} if spec["id"] == "wd14" else spec for spec in BULK_MODEL_BUNDLE]
+
+
 @router.get("/bulk-bundle")
 async def get_bulk_bundle(service: ModelService = Depends(get_model_service)):
     """Inventory of models the "Download all" button covers.
@@ -459,7 +468,8 @@ async def get_bulk_bundle(service: ModelService = Depends(get_model_service)):
     pending_total = 0
     recommended_pending_total = 0
     optional_pending_total = 0
-    for spec in BULK_MODEL_BUNDLE:
+    bundle = _bundle_of_this_computer()
+    for spec in bundle:
         entry = by_id.get(spec["id"])
         status = (entry or {}).get("status", "missing")
         is_ready = status == "ready"
@@ -469,6 +479,7 @@ async def get_bulk_bundle(service: ModelService = Depends(get_model_service)):
             "size_bytes": int(spec["size_bytes"]),
             "status": "ready" if is_ready else "missing",
             "name": (entry or {}).get("name") or spec["id"],
+            "name_key": (entry or {}).get("name_key") or "",
             "group": (entry or {}).get("group") or "",
             "variant": spec.get("variant"),
             "feature_key": spec.get("feature_key") or "",
@@ -496,7 +507,7 @@ async def get_bulk_bundle(service: ModelService = Depends(get_model_service)):
         "recommended_pending_total_bytes": recommended_pending_total,
         "optional_pending_total_bytes": optional_pending_total,
         "all_total_bytes": sum(
-            int(s["size_bytes"]) for s in BULK_MODEL_BUNDLE
+            int(s["size_bytes"]) for s in bundle
         ),
         "excluded": [
             {"id": "censor-legacy", "reason": "Privacy YOLO (Wenaka2004) is opt-in for content-safety reasons."},

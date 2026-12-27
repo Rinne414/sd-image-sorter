@@ -484,6 +484,94 @@ for (const viewport of [
   })
 }
 
+test('the watermark is shown on the first picture while it is typed, and only the last answer counts', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#view-gallery')).toBeVisible()
+  await page.evaluate((ids) => (window as any).PublishSet.open(ids), fixtureIds)
+  await expect(page.locator('.pub-item')).toHaveCount(3)
+  const box = page.locator('#pub-watermark-preview')
+  const picture = page.locator('#pub-watermark-preview-image')
+  await expect(box).toBeHidden()
+
+  const asked: any[] = []
+  page.on('request', (request) => { if (request.url().endsWith('/api/publish/watermark-preview')) asked.push(request.postDataJSON()) })
+  await page.locator('#pub-watermark-enabled').check()
+  await page.locator('#pub-watermark-text').fill('@mine')
+  await expect(picture).toBeVisible()
+  await expect.poll(() => picture.evaluate((node: HTMLImageElement) => node.naturalWidth)).toBeGreaterThan(0)
+  expect(asked.at(-1)).toMatchObject({ item: { image_id: fixtureIds[0] }, watermark: { text: '@mine' } })
+  const first = await picture.getAttribute('src')
+
+  // Another place is another picture.
+  await page.locator('#pub-watermark-position').selectOption('top_left')
+  await expect.poll(() => picture.getAttribute('src')).not.toBe(first)
+  expect(asked.at(-1)).toMatchObject({ watermark: { position: 'top_left' } })
+
+  // An answer that was overtaken is not shown any more.
+  let release = () => {}
+  const held = new Promise<void>((done) => { release = done })
+  await page.route('**/api/publish/watermark-preview', async (route) => {
+    if (route.request().postDataJSON().watermark.text === 'slow') await held
+    await route.continue()
+  })
+  const before = await picture.getAttribute('src')
+  const slow = page.waitForRequest((request) => request.url().endsWith('/watermark-preview') && request.postDataJSON().watermark.text === 'slow')
+  await page.locator('#pub-watermark-text').fill('slow')
+  await slow
+  await page.locator('#pub-watermark-text').fill('fast')
+  await expect.poll(() => picture.getAttribute('src')).not.toBe(before)
+  const fast = await picture.getAttribute('src')
+  const late = page.waitForResponse((answer) => answer.request().postDataJSON()?.watermark?.text === 'slow')
+  release()
+  await late
+  await page.waitForTimeout(200)
+  expect(await picture.getAttribute('src')).toBe(fast)
+
+  await page.locator('#pub-watermark-enabled').uncheck()
+  await expect(box).toBeHidden()
+})
+
+test('the watermark can be seen on any picture, and a number out of range is told in words', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#view-gallery')).toBeVisible()
+  await page.evaluate((ids) => (window as any).PublishSet.open(ids), fixtureIds)
+  await expect(page.locator('.pub-item')).toHaveCount(3)
+  const rowOf = (id: number) => page.locator(`.pub-item[data-image-id="${id}"]`)
+  const note = page.locator('#pub-watermark-preview-note')
+  await expect(rowOf(fixtureIds[2]).locator('.pub-item-look')).toBeDisabled()
+
+  await page.locator('#pub-watermark-enabled').check()
+  await page.locator('#pub-watermark-text').fill('@mine')
+  await expect(rowOf(fixtureIds[0])).toHaveClass(/is-previewed/)
+  await expect(note).toContainText('Preview on')
+  const first = await note.textContent()
+  await rowOf(fixtureIds[2]).locator('.pub-item-look').click()
+  await expect(rowOf(fixtureIds[2])).toHaveClass(/is-previewed/)
+  await expect(rowOf(fixtureIds[0])).not.toHaveClass(/is-previewed/)
+  await expect(note).not.toHaveText(first!)
+
+  await page.locator('#pub-watermark-size').fill('40')
+  await expect(note).toHaveText('Size (%): enter a whole number from 1 to 20.')
+  await expect(page.locator('#pub-watermark-preview-image')).toBeVisible()
+  await page.locator('#btn-pub-export').click()
+  await expect(page.locator('#toast-container .toast-message').last()).toHaveText('Size (%): enter a whole number from 1 to 20.')
+  await expect(page.locator('#pub-watermark-size')).toBeFocused()
+  await page.locator('#pub-watermark-size').fill('6')
+  await expect(note).toContainText('Preview on')
+
+  // A picture taken out of the set is not previewed any more; without a watermark its numbers do not matter.
+  await rowOf(fixtureIds[2]).locator('.pub-item-remove').click()
+  await expect(rowOf(fixtureIds[0])).toHaveClass(/is-previewed/)
+  await expect(note).toHaveText(first!)
+  await page.locator('#pub-watermark-size').fill('40')
+  await page.locator('#pub-watermark-enabled').uncheck()
+  const asked = page.waitForRequest((request) => request.url().endsWith('/api/publish/export'))
+  await page.route('**/api/publish/export', (route) => route.fulfill({ json: { exported: 0, total: 0, output_folder: '', items: [], errors: [] } }))
+  await page.locator('#btn-pub-export').click()
+  await page.locator('#btn-pub-uncensored-include').click()
+  expect((await asked).postDataJSON().watermark).toEqual({ enabled: false })
+})
+
 test('the watermark starts off on every open while its text and layout are remembered', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#view-gallery')).toBeVisible()

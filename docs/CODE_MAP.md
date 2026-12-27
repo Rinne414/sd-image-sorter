@@ -162,8 +162,8 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `similarity_vector_cache.py`: Vector-cache persistence family of ``SimilarityIndex`` (split from similarity.py, 2026-07). (tests: `test_similarity_vector_cache.py`)
 - `tag_rules.py`: Tag categorization rules and built-in mappings for SD Image Sorter. (tests: `test_tag_rules_metatags.py`, `test_tag_rules_pins.py`)
 - `tag_writer_provenance.py`: Strict provenance contract for one tag-writer family. (tests: `test_tag_writer_provenance.py`)
-- `tagger.py`: WD14 Tagger using ONNX Runtime for image tagging. (tests: `test_tagger.py`, `test_tagger_model_revision_pins.py`, `test_tagger_pins.py`)
-- `tagger_download.py`: HuggingFace download mixin for WD14Tagger (split from tagger.py, 2026-07).
+- `tagger.py`: WD14 Tagger using ONNX Runtime for image tagging. (tests: `test_tagger.py`, `test_tagger_download_sizes.py`, `test_tagger_model_revision_pins.py` and 1 more)
+- `tagger_download.py`: HuggingFace download mixin for WD14Tagger (split from tagger.py, 2026-07). (tests: `test_tagger_download_sizes.py`)
 - `tagger_inference.py`: Inference-flow mixin for WD14Tagger (split from tagger.py, 2026-07).
 - `tagger_models.py`: WD14/ONNX tagger-model catalog (split from config.py, 2026-07).
 - `tagger_preprocess.py`: Preprocess + session-metadata mixin for WD14Tagger (split 2026-07).
@@ -184,7 +184,7 @@ Packages:
 - `metadata_parser/`: 10 modules; Metadata parser for Stable Diffusion generated images. (tests: `test_metadata_parser.py`, `test_metadata_parser_comfyui_enhanced.py`, `test_metadata_parser_comparison_ladder.py` and 7 more)
 - `migrations/`: 63 modules; SQLite migration loader for numbered migration files.
 - `tag_vocab/`: 8 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
-- `utils/`: 9 modules
+- `utils/`: 10 modules
 - `vlm_providers/`: 10 modules; VLM (Vision Language Model) provider system for natural language image captioning.
 
 ## Routers (`backend/routers/`)
@@ -229,7 +229,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `obfuscation.py`: `/api/obfuscate`, 4 routes; Image obfuscation endpoints for SD Image Sorter. (tests: `test_routers/test_obfuscation.py`, `test_obfuscation_client_engine_parity.py`, `test_obfuscation_metadata_roundtrip.py` and 1 more)
 - `output_folders.py`: `/api/output-folders`, 3 routes; Where save flows write when their folder field is left blank, and "Open folder". (tests: `test_output_folders.py`)
 - `prompts.py`: `/api/prompts`, 17 routes; Prompt generation and tag management router. (tests: `test_routers/test_prompts_censor_similarity_artists.py`)
-- `publish.py`: `/api`, 3 routes; Publish-set workbench endpoints (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_export_honest.py`, `test_publish_metadata.py`, `test_publish_replace.py` and 1 more)
+- `publish.py`: `/api`, 4 routes; Publish-set workbench endpoints (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_export_honest.py`, `test_publish_metadata.py`, `test_publish_replace.py` and 2 more)
 - `similarity.py`: `/api/similarity`, 13 routes; Similarity search router. (tests: `test_routers/test_similarity_compare_near.py`, `test_routers/test_similarity_embed_body.py`, `test_similarity_ann.py` and 3 more)
 - `smart_tag.py`: `/api/smart-tag`, 5 routes; FastAPI router for the Smart Tag wizard. (tests: `test_routers/test_smart_tag.py`, `test_smart_tag_cancel_scope.py`, `test_smart_tag_captioner_status.py` and 9 more)
 - `sorting.py`: `/api`, 37 routes; Sorting endpoints for SD Image Sorter. (tests: `test_routers/test_sorting.py`, `test_sorting_service_pins.py`)
@@ -406,6 +406,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `tag_word_lookup.py`: Chinese and Japanese words typed into the Gallery search, read as tags. (tests: `test_tag_word_lookup.py`)
 - `tagging_pipeline_service.py`: Unified backend boundary for AI tagging entry points. (tests: `test_tagging_pipeline_service.py`)
 - `tagging_service.py`: Compatibility facade for the tagging service (decomposed 2026-07). (tests: `test_tagging_service.py`)
+- `text_fonts.py`: Fonts for text drawn into pictures: each character with a font of this computer that has it.
 - `tipo_service.py`: TIPO tag-upsampling assist (roadmap #8, v1). (tests: `test_tipo_service.py`)
 - `trait_pruning_service.py`: Character trait-pruning candidates (P1-17, owner-approved 2026-07-07).
 - `typed_text.py`: A typed search made plain before its words are looked at (``typed_words``).
@@ -522,7 +523,7 @@ Business logic between the routers and the database. Several top-level modules a
 ### `backend/services/tagging/`: AI tagging pipeline: catalog, validation, runtime plan, worker, exports.
 
 - `catalog.py`: Tagger model catalog: custom-ONNX profile tables, model hints, catalog assembly.
-- `default_model.py`: The tagger the UI preselects on this computer.
+- `default_model.py`: The tagger the UI preselects on this computer: Haruka-Tagger.
 - `exports.py`: Tag export surface: batch/combined/preview exports and export-job progress.
 - `filters.py`: Pre-write tag filtering and batch-iteration helpers for the tagging worker.
 - `jobs.py`: Tagging job supervision: worker-process lifecycle and start_tagging.
@@ -710,7 +711,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `tools.js`: Censor Editor - drawing tools (split VERBATIM from censor-edit.js; god-file decomposition).
 - `zoom-pan.js`: Censor Editor - zoom + pan (split VERBATIM from censor-edit.js; god-file decomposition).
 
-### `frontend/js/dataset/` (tests: `dataset-add-tag-field-width.spec.ts`, `dataset-add-tag-selected.spec.ts`, `dataset-audit-hints.spec.ts` and 28 more)
+### `frontend/js/dataset/` (tests: `dataset-add-tag-field-width.spec.ts`, `dataset-add-tag-selected.spec.ts`, `dataset-audit-hints.spec.ts` and 29 more)
 
 - `active-editor.js`: Dataset Maker — active-image editor: _setActive dispatch + gallery branch, full-res bar, remove/revert,...
 - `annotation-ledger.js`: Dataset Project training-caption revisions.
@@ -827,6 +828,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `confirm-details.js`: confirm-details.js - an optional list, a body of its own and a small note
 - `dataset-estimator.js`: Dataset size + training-step estimator (standing optimize directive;
 - `dataset-next-step.js`: Dataset Maker: one line that says what is left and where to do it.
+- `drawn-preview.js`: modules/drawn-preview.js - a small picture the server draws while somebody changes the settings of it.
 - `dup-cleaner.js`: Duplicate Cleanup workflow (v3.5.0 Tier 1).
 - `eagle-import.js`: "From an Eagle library…": bring an Eagle library in without copying it.
 - `entry-catalog.js`: Function catalog — the "what can this app actually do?" listing.
@@ -858,6 +860,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `pro-inspector.js`: pro-inspector.js - the pro look's details panel beside the gallery grid.
 - `pro-toolbar.js`: pro-toolbar.js - the pro look's gallery toolbar in one row when it fits.
 - `publish-set.js`: SD Image Sorter — Publish Set workbench (v3.5.0 Tier 1, Pixiv 成套發布).
+- `publish-watermark.js`: modules/publish-watermark.js - what the watermark will look like: a picture of the set, marked as the...
 - `recent-moves.js`: Recent moves: undo a move or copy after its toast is gone.
 - `reference-window.js`: "Float as reference": keep one picture in a small window above other work.
 - `repair-review.js`: Aurora Phase 3 / Roadmap-C — review UI for AMBIGUOUS reconnect matches.
@@ -1073,9 +1076,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 588 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 594 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 269 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 272 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

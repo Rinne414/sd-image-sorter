@@ -135,7 +135,7 @@ def test_scan_reads_existing_utf8_sidecars_and_preserves_empty_caption(tmp_path:
 def test_scan_rejects_non_utf8_sidecar_with_actionable_error(tmp_path: Path):
     Image.new("RGB", (32, 32)).save(tmp_path / "invalid.png")
     sidecar = tmp_path / "invalid.txt"
-    sidecar.write_bytes(b"\xff\xfe\x00\x80")
+    sidecar.write_bytes(b"\xff\xfe\x00\x80\x00")
 
     with pytest.raises(ValueError, match=r"UTF-8.*invalid\.txt"):
         scan_folder_for_dataset(str(tmp_path))
@@ -396,7 +396,7 @@ def test_route_folder_scan_happy_path(test_client, folder_with_mixed_files):
 
 def test_route_folder_scan_rejects_invalid_sidecar_encoding(test_client, tmp_path: Path):
     Image.new("RGB", (32, 32)).save(tmp_path / "invalid.png")
-    (tmp_path / "invalid.txt").write_bytes(b"\xff\xfe\x00\x80")
+    (tmp_path / "invalid.txt").write_bytes(b"\xff\xfe\x00\x80\x00")
 
     response = test_client.post("/api/dataset/folder-scan", json={
         "folder_path": str(tmp_path),

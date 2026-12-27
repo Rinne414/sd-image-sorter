@@ -154,6 +154,9 @@ Object.assign(window.Gallery, {
 
         const app = window.App || {};
         const api = app.API;
+        // Another picture may be open, with its own editor, when the answer comes.
+        const editing = this._tagEditOriginal;
+        const closeEditor = () => { if (this._tagEditOriginal === editing) this._exitTagEdit(); };
         const saveBtn = document.querySelector('#btn-save-modal-tags');
         if (saveBtn) saveBtn.disabled = true;
         // FE-2s: both bulk endpoints journal applied ops server-side —
@@ -176,7 +179,7 @@ Object.assign(window.Gallery, {
                 if (result?.op_id && result?.undo_available) opIds.push(result.op_id);
             }
             app.showToast?.(this._t('modal.tagsSaved', null, 'Tags updated'), 'success', undoOptions());
-            this._exitTagEdit();
+            closeEditor();
             await this._reloadModalTags(id);
             app.loadImages?.();
         } catch (e) {
@@ -184,7 +187,7 @@ Object.assign(window.Gallery, {
                 // The new tags are saved; taking the others out failed. Show
                 // what is saved now, with the undo of what was written.
                 app.showToast?.(this._t('modal.tagsSavePartial', null, 'The new tags were saved, but removing tags failed.'), 'warning', undoOptions());
-                this._exitTagEdit();
+                closeEditor();
                 await this._reloadModalTags(id);
                 app.loadImages?.();
             } else {
@@ -233,7 +236,7 @@ Object.assign(window.Gallery, {
         if (!api?.getImage) return;
         try {
             const result = await api.getImage(Number(id));
-            if (result?.tags) {
+            if (result?.tags && Number(this._currentPreviewId) === Number(id)) {
                 this._lastModalTags = result.tags;
                 this._renderModalTags(result.tags);
             }
@@ -307,6 +310,7 @@ Object.assign(window.Gallery, {
         const image = this._lastModalImage;
         if (!image) return;
         this._captionEditMode = true;
+        this._captionEdit = {}; // this one time the texts are open
         const aiBox = document.querySelector('#modal-caption-edit-ai');
         const nlBox = document.querySelector('#modal-caption-edit-nl');
         if (aiBox) {
@@ -346,13 +350,19 @@ Object.assign(window.Gallery, {
 
         const app = window.App || {};
         const backup = { ai_caption: image.ai_caption || '', nl_caption: image.nl_caption || '' };
+        const edit = this._captionEdit;
         const saveBtn = document.querySelector('#btn-save-caption');
         if (saveBtn) saveBtn.disabled = true;
         try {
             const updated = await app.API.patch(`/api/images/${id}/caption`, body);
-            image.ai_caption = updated?.ai_caption ?? nextAi;
-            image.nl_caption = updated?.nl_caption ?? nextNl;
-            this._renderModalCaption(image);
+            const texts = { ai_caption: updated?.ai_caption ?? nextAi, nl_caption: updated?.nl_caption ?? nextNl };
+            Object.assign(image, texts);
+            // Another picture may be open by now, or this one again with its texts being edited anew.
+            const shown = this._lastModalImage;
+            if (shown && Number(this._currentPreviewId) === id) {
+                Object.assign(shown, texts);
+                if (!this._captionEditMode || this._captionEdit === edit) this._renderModalCaption(shown);
+            }
             app.showToast?.(
                 this._t('modal.captionSaved', null, 'Caption updated'),
                 'success',

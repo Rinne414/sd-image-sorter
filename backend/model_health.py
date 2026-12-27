@@ -35,7 +35,6 @@ from config import (
     ARTIST_LSNET_CODE_PATH,
     CLIP_MODEL_NAME,
     CLIP_TEXT_MODEL_NAME,
-    DEFAULT_TAGGER_MODEL,
     TAGGER_MODELS,
     get_artist_model_dir,
     get_cl_tagger_v2_model_dir,
@@ -354,11 +353,14 @@ def _wd14_external_source(model_name: str, own_missing: Iterable[str]) -> Option
 
 def get_model_health() -> Dict[str, Any]:
     """Return a machine-readable summary of local model readiness."""
+    from services.tagging.default_model import model_center_tagger
+
     clip_model_path = get_clip_local_model_path()
     clip_text_model_path = get_clip_text_local_model_path()
-    default_tagger_dir = Path(get_wd14_model_dir()) / DEFAULT_TAGGER_MODEL
-    default_tagger_model = default_tagger_dir / TAGGER_MODELS[DEFAULT_TAGGER_MODEL]["model_file"]
-    default_tagger_tags = default_tagger_dir / TAGGER_MODELS[DEFAULT_TAGGER_MODEL]["tags_file"]
+    default_tagger = model_center_tagger()
+    default_tagger_dir = Path(get_wd14_model_dir()) / default_tagger
+    default_tagger_model = default_tagger_dir / TAGGER_MODELS[default_tagger]["model_file"]
+    default_tagger_tags = default_tagger_dir / TAGGER_MODELS[default_tagger]["tags_file"]
     toriigate_dir = Path(get_toriigate_model_dir()) / "toriigate-0.5"
     florence2_checkpoint = get_florence2_checkpoint_path()
     oppai_oracle_root = Path(get_oppai_oracle_model_dir()) / "oppai-oracle-v1.1" / "V1.1_onnx"
@@ -374,18 +376,19 @@ def get_model_health() -> Dict[str, Any]:
     artist_class_mapping = get_artist_class_mapping_path()
 
     default_tagger_required_files = (
-        TAGGER_MODELS[DEFAULT_TAGGER_MODEL]["model_file"],
-        TAGGER_MODELS[DEFAULT_TAGGER_MODEL]["tags_file"],
+        TAGGER_MODELS[default_tagger]["model_file"],
+        TAGGER_MODELS[default_tagger]["tags_file"],
+        *(TAGGER_MODELS[default_tagger].get("external_data_files") or ()),
     )
     default_tagger_missing = missing_model_artifacts(
         default_tagger_dir,
         default_tagger_required_files,
     )
     default_tagger_external = _wd14_external_source(
-        DEFAULT_TAGGER_MODEL, default_tagger_missing
+        default_tagger, default_tagger_missing
     )
     default_tagger_files = (
-        model_external.wd14_files(DEFAULT_TAGGER_MODEL)
+        model_external.wd14_files(default_tagger)
         if default_tagger_external
         else None
     )
@@ -562,7 +565,7 @@ def get_model_health() -> Dict[str, Any]:
 
     health = {
         "wd14": {
-            "default_model": DEFAULT_TAGGER_MODEL,
+            "default_model": default_tagger,
             "available": not default_tagger_missing or default_tagger_files is not None,
             "model_path": (
                 str(default_tagger_model.resolve())
@@ -983,7 +986,7 @@ def get_startup_readiness(
     if "CPUExecutionProvider" in providers:
         provider_parts.append("CPU")
 
-    if wd14["available"]:
+    if wd14["available"] or any(item["available"] for item in wd14.get("installed_models") or ()):
         if recommended_gpu:
             tagger_status = {
                 "level": "ready",
@@ -1000,7 +1003,7 @@ def get_startup_readiness(
         tagger_status = {
             "level": "warn",
             "headline": "WD14 tagging: model files missing",
-            "detail": "The default WD14 files are not ready yet.",
+            "detail": "No tagger is here yet. The Model Center prepares the one for this computer.",
         }
 
     if clip.get("feature_ready"):

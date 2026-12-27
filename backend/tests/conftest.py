@@ -186,7 +186,7 @@ def _no_real_free_vram_probe(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_hardware_default_tagger(monkeypatch):
     """The UI's default tagger never comes from the card of the machine the
-    suite runs on (a 12 GB+ NVIDIA card picks PixAI v1.0); tests of the
+    suite runs on, nor from the taggers it has on the disk; tests of the
     choice call pick_default_tagger_model with their own hardware."""
     from services.tagging import default_model
 

@@ -17,7 +17,7 @@
         legacy_snapshot: ['dataset.annotationSourceLegacySnapshot', 'Legacy snapshot'],
         manual: ['dataset.annotationSourceManual', 'Manual save'],
         metadata: ['dataset.annotationSourceMetadata', 'Image metadata'],
-        wd14: ['dataset.annotationSourceWd14', 'WD14'],
+        wd14: ['dataset.annotationSourceWd14', 'Local tagger'],
         vlm: ['dataset.annotationSourceVlm', 'VLM'],
         translation: ['dataset.annotationSourceTranslation', 'Translation'],
         sidecar_import: ['dataset.annotationSourceSidecarImport', 'Sidecar import'],
@@ -671,13 +671,14 @@
 
         _applySavedAnnotationHead(id, head, draftSignature) {
             const numericId = Number(id);
-            this.annotationHeads.set(numericId, head);
-            this.annotationConflicts.delete(numericId);
             if (this._annotationDraftSignature(numericId) === draftSignature) {
                 this.captionEdits.delete(numericId);
                 this.nlEdits.delete(numericId);
                 this.captionType.delete(numericId);
+                this._nameUnwrittenSteps(numericId);
             }
+            this.annotationHeads.set(numericId, head);
+            this.annotationConflicts.delete(numericId);
             this._saveSession?.();
             this._markReadinessStale?.();
             this._renderReadiness?.();
@@ -796,15 +797,17 @@
                     meta.textContent = [
                         `#${revision.id}`,
                         ...this._annotationRevisionProvenanceParts(revision),
-                        revision.created_at,
+                        new Date(revision.created_at).toLocaleString(I18n.getLang(), { dateStyle: 'medium', timeStyle: 'short' }),
                     ].join(' · ');
-                    const preview = document.createElement('span');
-                    preview.className = 'dataset-annotation-history-preview';
-                    preview.textContent = revision.content.booru_caption
-                        || revision.content.nl_caption
-                        || '(empty)';
                     copy.appendChild(meta);
-                    copy.appendChild(preview);
+                    const { booru_caption: tags, nl_caption: sentence } = revision.content;
+                    const texts = [tags, sentence].filter((text) => text.trim());
+                    for (const text of texts.length ? texts : [I18n.t('dataset.annotationNothingWritten')]) {
+                        const preview = document.createElement('span');
+                        preview.className = 'dataset-annotation-history-preview';
+                        preview.textContent = text;
+                        copy.appendChild(preview);
+                    }
                     row.appendChild(copy);
                     if (revision.id !== activeRevisionId) {
                         const restore = document.createElement('button');
@@ -1113,6 +1116,7 @@
                 if (opening) {
                     try {
                         await DM._loadAnnotationHistory(true);
+                        panel.scrollIntoView({ block: 'nearest' });
                     } catch (error) {
                         window.Logger?.error?.('dataset_annotation_history_failed', {
                             error: String(error),

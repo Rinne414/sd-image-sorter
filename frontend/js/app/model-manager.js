@@ -164,7 +164,9 @@ async function promptBulkDownloadModels() {
     }
 
     const rawItems = Array.isArray(bundle?.items) ? bundle.items : [];
-    const items = rawItems.filter((item) => item && typeof item.id === 'string' && item.id.trim());
+    const items = rawItems
+        .filter((item) => item && typeof item.id === 'string' && item.id.trim())
+        .map((item) => ({ ...item, name: modelCardName(item) }));
     const pendingItems = items.filter((item) => item.status !== 'ready' && item.download_supported !== false);
     if (pendingItems.length === 0) {
         showToast(items.length

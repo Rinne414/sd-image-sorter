@@ -7583,7 +7583,7 @@ test.describe('Smoke Tests', () => {
     expect(detectPayload.model_type).toBe('both')
     expect(detectPayload.model_path).toBe('C:/models/wenaka_yolov8s-seg.onnx')
     expect(detectPayload.target_classes).toEqual(['breasts', 'pussy', 'dick', 'anus', 'buttocks'])
-    await expect(page.locator('#toast-container')).toContainText('Quick Auto Censor used Both mode: the model you picked only knows everyday objects')
+    await expect(page.locator('#toast-container')).toContainText('Quick Auto Censor used YOLO + NudeNet: the model you picked only knows everyday objects')
   })
 
   test('quick auto censor mixed geometry should affect only matched regions instead of the whole image', async ({ page }) => {

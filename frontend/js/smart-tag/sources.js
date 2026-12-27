@@ -32,22 +32,27 @@
         let datasetScanTotal = 0;
         if (window.DatasetMaker && Array.isArray(window.DatasetMaker.imageIds)) {
             const part = isSmartTagOnlyPart ? smartTagPart : null;
+            const folderToken = String(window.DatasetMaker._folderScanToken || '').trim();
             let localCount = 0;
+            let isAllOfFolder = !part;
             for (const rawId of window.DatasetMaker.imageIds) {
                 const id = Number(rawId);
                 if (!Number.isFinite(id)) continue;
                 if (part && !part.has(id)) continue;
                 if (window.DatasetMaker.isLocalId?.(id)) {
                     localCount += 1;
+                    if (window.DatasetMaker.meta?.get?.(id)?.folder_scan_token !== folderToken) isAllOfFolder = false;
                     const path = window.DatasetMaker.localItemPaths?.get?.(id);
                     if (path) imagePaths.push(path);
                 } else if (id > 0) {
                     imageIds.push(id);
                 }
             }
-            datasetScanToken = String(window.DatasetMaker._folderScanToken || '').trim() || null;
+            // The scan stands for the folder's pictures only while they are
+            // exactly those of the training set, not merely as many.
+            datasetScanToken = folderToken || null;
             datasetScanTotal = Number(window.DatasetMaker._folderScanTotal || 0);
-            if (datasetScanToken && datasetScanTotal > 0 && localCount === datasetScanTotal) {
+            if (datasetScanToken && isAllOfFolder && datasetScanTotal > 0 && localCount === datasetScanTotal) {
                 imagePaths.length = 0;
             } else {
                 datasetScanToken = null;

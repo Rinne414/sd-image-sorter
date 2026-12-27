@@ -21,6 +21,10 @@ logger = logging.getLogger("tagger")
 class _ScoringMixin:
     """Probs -> public result payload (thresholds, tag_scores floor, rating)."""
 
+    # A tagger whose artist names are guesses below this says so in the registry
+    # (``artist_threshold``). The other ones judge them like general tags.
+    _artist_threshold: float = 0.0
+
     def _build_empty_result(self, error: Optional[str] = None) -> Dict[str, Any]:
         result: Dict[str, Any] = {
             "general_tags": [],
@@ -102,18 +106,14 @@ class _ScoringMixin:
         for tag_id, tag_name in self.general_tags:
             if tag_id < len(probs):
                 conf = float(probs[tag_id])
+                category = self._general_category_overrides.get(tag_name, "general")
+                if category == "artist" and conf < self._artist_threshold:
+                    continue
                 if collect_scores and conf >= score_floor:
                     raw_scores.append(
-                        {
-                            "tag": tag_name,
-                            "score": conf,
-                            "category": self._general_category_overrides.get(
-                                tag_name, "general"
-                            ),
-                        }
+                        {"tag": tag_name, "score": conf, "category": category}
                     )
                 if conf >= general_thresh:
-                    category = self._general_category_overrides.get(tag_name, "general")
                     result["general_tags"].append(
                         {"tag": tag_name, "confidence": conf, "category": category}
                     )

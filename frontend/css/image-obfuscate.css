@@ -70,7 +70,7 @@
 
 .obfuscate-mode-select {
     min-width: 160px;
-    max-width: 220px;
+    max-width: 260px;
     flex-shrink: 0;
 }
 
@@ -338,9 +338,11 @@
 
 /* Chat disguise mode (image-disguise.js) */
 .disguise-settings {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 16px;
     padding: 10px 14px;
     background: rgba(0, 0, 0, 0.2);
     border-radius: 10px;
@@ -390,6 +392,32 @@
     object-fit: cover;
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.3);
+}
+
+/* Beside the fields, where it pushes nothing down. */
+.disguise-cover-preview {
+    display: flex;
+    flex-direction: column;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    gap: 6px;
+    width: 220px;
+    margin: 0;
+}
+
+.disguise-cover-preview img {
+    align-self: flex-start;
+    max-width: 100%;
+    max-height: 180px;
+    border-radius: 8px;
+}
+
+.disguise-cover-preview figcaption {
+    overflow-wrap: anywhere;
+}
+
+.disguise-cover-preview .is-problem {
+    color: var(--danger);
 }
 
 .disguise-note {

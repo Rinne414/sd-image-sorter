@@ -37,12 +37,14 @@ Object.assign(window.ReversePrompt, {
         if (!Number.isFinite(id) || id <= 0) {
             return false;
         }
+        const opening = this._startReading();
         try {
             const response = await fetch(`/api/image-file/${id}`);
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
             const blob = await response.blob();
+            if (opening !== this._readingTurn) return false;
             const ext = (blob.type || 'image/png').split('/').pop() || 'png';
             const safeFilename = filename || `image-${id}.${ext}`;
             const file = new File([blob], safeFilename, {
@@ -52,6 +54,7 @@ Object.assign(window.ReversePrompt, {
             await this._handleFile(file);
             return true;
         } catch (error) {
+            if (opening !== this._readingTurn) return false;
             window.App?.showToast?.(
                 this._t(
                     'reverse.loadLibraryFailed',
@@ -64,6 +67,18 @@ Object.assign(window.ReversePrompt, {
         }
     },
 
+    /** A picture opened after this one wins, even when this one is read last. */
+    _startReading() {
+        this._readingTurn = (this._readingTurn || 0) + 1;
+        // What was suggested for the picture before says nothing about this one.
+        const suggested = this._el('reverse-tipo-results');
+        if (suggested) {
+            suggested.textContent = '';
+            suggested.hidden = true;
+        }
+        return this._readingTurn;
+    },
+
     /** The receiver `_setupDropZone` calls. Same signature, this page's flow. */
     async _handleFile(file) {
         if (!file || !String(file.type || '').startsWith('image/')) {
@@ -74,6 +89,9 @@ Object.assign(window.ReversePrompt, {
             return;
         }
 
+        const turn = this._startReading();
+        // A guess still being made is for the picture before this one.
+        this.cancel();
         this.state.sourcePath = '';
         this.state.recorded = null;
         this.state.inferred = null;
@@ -87,6 +105,7 @@ Object.assign(window.ReversePrompt, {
             form.append('file', file);
             const response = await fetch('/api/parse-image', { method: 'POST', body: form });
             const parsed = await response.json().catch(() => ({}));
+            if (turn !== this._readingTurn) return;
             if (!response.ok) {
                 throw new Error(window.apiErrorText(parsed, `HTTP ${response.status}`));
             }
@@ -99,6 +118,7 @@ Object.assign(window.ReversePrompt, {
             this.renderRunButtons();
             this.renderTipo();
         } catch (error) {
+            if (turn !== this._readingTurn) return;
             this._setStatus(
                 window.formatUserError(
                     error,
@@ -148,6 +168,7 @@ Object.assign(window.ReversePrompt, {
     async run() {
         if (this.state.running || !this.state.sourcePath) return;
         const mode = this.currentMode();
+        const turn = this._readingTurn;
         this.state.running = true;
         this.state.cancelRequested = false;
         this.state.jobId = '';
@@ -157,12 +178,16 @@ Object.assign(window.ReversePrompt, {
 
         try {
             const record = await this.runMode(mode, this.state.sourcePath, {
-                onProgress: (snapshot) => this._reportProgress(snapshot),
+                onProgress: (snapshot) => {
+                    if (turn === this._readingTurn) this._reportProgress(snapshot);
+                },
             });
+            if (turn !== this._readingTurn) return;
             this.state.inferred = record;
             this._setStatus('', '');
             this.renderInferred(record);
         } catch (error) {
+            if (turn !== this._readingTurn) return;
             this.state.inferred = null;
             this.renderInferred(null);
             // A stop the user asked for is not a failure, and painting it red

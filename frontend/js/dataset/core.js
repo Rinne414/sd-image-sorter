@@ -284,6 +284,8 @@
             }, delayMs);
         },
 
+        // Answers how long the draft is kept: 'browser' (it is back after the
+        // window is closed), 'window' (until then) or '' (not at all).
         _saveSession() {
             // DUR-1: localStorage, not sessionStorage. Caption edits are
             // hours of work — they must survive tab close, browser crash,
@@ -306,22 +308,28 @@
             const storageKey = this._currentDatasetSessionKey();
             try {
                 localStorage.setItem(storageKey, payload);
-                return;
+                sessionStorage.removeItem(storageKey);
+                return 'browser';
             } catch {
                 // Quota exceeded or storage unavailable — degrade to the
                 // old per-tab storage rather than silently losing edits.
             }
             try {
                 sessionStorage.setItem(storageKey, payload);
-            } catch {}
+                return 'window';
+            } catch {
+                return '';
+            }
         },
 
         _readDatasetSession(project) {
             const storageKey = this._datasetSessionKey(project);
             let saved = null;
-            try { saved = localStorage.getItem(storageKey); } catch {}
+            // A copy of this window is there only while the browser had no room
+            // for the last one: what the browser still holds is older.
+            try { saved = sessionStorage.getItem(storageKey); } catch {}
             if (!saved) {
-                try { saved = sessionStorage.getItem(storageKey); } catch {}
+                try { saved = localStorage.getItem(storageKey); } catch {}
             }
             // Drafts from before libraries existed used the bare key; they belong to main.
             if (!saved && storageKey === `${DATASET_DRAFT_SESSION_KEY}:main`) {
@@ -438,9 +446,7 @@
             if (!pending || pending.id == null) return;
             const id = Number(pending.id);
             const value = String(pending.value ?? '');
-            const prev = this.captionEdits.has(id)
-                ? this.captionEdits.get(id)
-                : (this.captions.get(id) || '');
+            const prev = this._booruTextFor(id);
             this.captionEdits.set(id, value);
             this._pendingCaptionEdit = null;
             if (prev !== value) {
@@ -507,6 +513,7 @@
                 await this._fetchMissingCaptions?.();
                 this._renderQueue?.();
                 if (this.activeId !== null) this._setActive?.(this.activeId);
+                window.dispatchEvent(new CustomEvent('dataset:ready'));
             }).catch((error) => {
                 window.Logger?.error?.('dataset_project_settings_restore_failed', {
                     error_type: error?.constructor?.name || typeof error,

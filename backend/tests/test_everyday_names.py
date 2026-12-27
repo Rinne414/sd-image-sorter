@@ -55,6 +55,33 @@ def test_the_shown_chinese_name_is_the_everyday_word(test_db, bundled_names):
     assert shown == {"umbrella": "伞", "cat_ears": "猫耳", "jellyfish": "水母"}
 
 
+def test_a_name_that_is_half_english_is_not_shown_but_still_found(test_db, bundled_names):
+    def named(tag):
+        hits = tag_suggest_service.suggest(q=tag)["suggestions"]
+        return next(hit["zh"] for hit in hits if hit["tag"] == tag)
+
+    assert named("exit_sign") == "出口标志"
+    assert named("watson_cross") is None
+    assert "watson_cross" in [
+        hit["tag"] for hit in tag_suggest_service.suggest(q="watson十字")["suggestions"]
+    ]
+
+
+@pytest.mark.parametrize(
+    "tag, name, is_half",
+    [
+        ("steaming_cup", "steaming杯子", True),
+        ("trefoil", "trefoil（译名）", True),
+        ("xbox_(original)", "初代Xbox", False),
+        ("nemesis_(jishenkong_jihua)", "涅默Nemesis", False),
+        ("ipad", "ipad", False),
+        ("cat_ears", "猫耳", False),
+    ],
+)
+def test_a_name_counts_as_half_english_when_a_word_of_the_tag_stands_in_it(tag, name, is_half):
+    assert tag_suggest_service._is_half_translated(tag, name) is is_half
+
+
 def test_typing_an_everyday_word_suggests_its_tag(test_db, bundled_names):
     for typed in ("雨伞", "雨傘"):
         tags = [s["tag"] for s in tag_suggest_service.suggest(q=typed)["suggestions"]]

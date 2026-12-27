@@ -197,7 +197,10 @@ function updateCensorReviewPanel() {
     if (nextBtn) nextBtn.disabled = !hasActive || idx >= total - 1;
     if (detectBtn) detectBtn.disabled = !hasActive || CensorReviewState.busy;
     if (skipBtn) skipBtn.disabled = !hasActive || idx >= total - 1;
-    if (approveBtn) approveBtn.disabled = !hasActive || !hasRegions || CensorReviewState.busy;
+    if (approveBtn) {
+        approveBtn.disabled = !hasActive || !hasRegions || CensorReviewState.busy;
+        approveBtn.title = hasActive && !hasRegions ? censorT('censor.reviewApproveWaits', null, 'Detect this picture first: approving covers the regions that were found.') : '';
+    }
 
     const detectLabel = document.getElementById('censor-review-detect-label');
     if (detectLabel) {
@@ -231,12 +234,15 @@ function updateCensorReviewPanel() {
 // have looked at it already: say what they found, not "detect first".
 function censorReviewNotDetectedHereText() {
     const item = CensorState.queue.find((entry) => entry.id === CensorState.activeId);
+    if (item && CensorReviewState.approvedId === item.id && getCensorReviewOrderedIds().at(-1) === item.id) {
+        return censorT('censor.reviewAllDone', null, 'Queue fully reviewed — nothing left');
+    }
     const outcome = typeof getCensorBatchOutcome === 'function' ? getCensorBatchOutcome(item) : null;
     if (outcome === 'no-match') {
         return censorT('censor.reviewCheckedNoMatch', null, 'This picture was checked and nothing to censor was found. Lower the confidence and detect again if something was missed.');
     }
-    if (outcome === 'censored') {
-        return censorT('censor.reviewCheckedCensored', null, 'This picture was censored automatically. Detect it again to go through its regions one by one.');
+    if (itemHasCensorContent(item)) {
+        return censorT('censor.reviewCheckedCensored', null, 'This picture has covers already. To go through its regions one by one, detect it again.');
     }
     return censorT('censor.reviewDetectFirst', null, 'Detect first to review regions on this image.');
 }
@@ -247,7 +253,14 @@ async function censorReviewDetect() {
     CensorReviewState.busy = true;
     updateCensorReviewPanel();
     const statusEl = document.getElementById('censor-review-status');
-    const setStatus = (msg) => { if (statusEl) statusEl.textContent = msg; };
+    // Another picture may be open by the time the answer comes.
+    const setStatus = (msg) => {
+        if (isOnCanvas(item)) {
+            if (statusEl) statusEl.textContent = msg;
+        } else if (msg === failureMessage) {
+            window.App.showToast(window.I18n.joinLabel(item.outputFilename, msg), 'error');
+        }
+    };
     let failureMessage = '';
     setStatus(censorT('censor.processing', null, 'Processing...'));
 
@@ -257,7 +270,6 @@ async function censorReviewDetect() {
             CensorReviewState.regions = [];
             CensorReviewState.detectedForId = null;
             failureMessage = plan?.message || censorT('censor.detectFailed', null, 'Detection failed');
-            setStatus(failureMessage);
             return;
         }
         const detectBody = {
@@ -266,7 +278,7 @@ async function censorReviewDetect() {
             model_type: plan.modelType,
             confidence_threshold: CensorState.confidence,
             target_classes: plan.targetClasses,
-            upright: censorDetectionUpright(item), // the frame the canvas draws
+            upright: true, // the frame the canvas draws
         };
         if (plan.modelType === 'sam3') {
             const customInput = document.getElementById('sam3-custom-prompt')?.value?.trim();
@@ -294,7 +306,6 @@ async function censorReviewDetect() {
         CensorReviewState.regions = [];
         CensorReviewState.detectedForId = null;
         failureMessage = formatUserError(e, censorT('censor.detectFailed', null, 'Detection failed'));
-        setStatus(failureMessage);
     } finally {
         CensorReviewState.busy = false;
         updateCensorReviewPanel();
@@ -347,13 +358,14 @@ async function censorReviewApprove() {
             return;
         }
 
+        // Somebody who went to another picture meanwhile has not reviewed that one: the page stays there.
+        const isHere = isOnScreen(item);
+        const goesOn = isHere && getCensorReviewOrderedIds().at(-1) !== item.id;
         const count = keptRaw.length;
-        window.App.showToast(
-            count > 0
-                ? censorT('censor.reviewApproved', { count }, 'Approved {count} regions; moved to the next image')
-                : censorT('censor.reviewApprovedNone', null, 'Approved with nothing censored; moved on'),
-            'success'
-        );
+        const said = count > 0
+            ? (goesOn ? censorT('censor.reviewApproved', { count }, 'Approved {count} regions; moved to the next image') : window.I18n.t('censor.reviewApprovedOnly', { count }))
+            : (goesOn ? censorT('censor.reviewApprovedNone', null, 'Approved with nothing censored; moved on') : window.I18n.t('censor.reviewApprovedNoneOnly'));
+        window.App.showToast(isHere ? said : window.I18n.joinLabel(item.outputFilename, said), 'success');
 
         CensorReviewState.regions = [];
         CensorReviewState.excluded = new Set();
@@ -361,7 +373,8 @@ async function censorReviewApprove() {
         CensorReviewState.detectedForId = null;
         CensorReviewState.approvedId = item.id;
         clearCensorReviewOverlay();
-        censorReviewGoTo(1, { atEndMessage: true });
+        if (goesOn) censorReviewGoTo(1);
+        else if (isHere) await loadCanvasImage(item.id); // the last one: it shows its covers
     } catch (e) {
         Logger.error(e);
         window.App.showToast(formatUserError(e, censorT('censor.detectFailed', null, 'Detection failed')), 'error');

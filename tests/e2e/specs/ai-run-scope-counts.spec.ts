@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
+import { markModelsReady } from '../fixtures/model-status'
 import { resizeAndSettleUiScale } from '../fixtures/ui-scale'
 
 /**
@@ -70,6 +71,47 @@ test('with every picture tagged Start does nothing, and the note says how to tag
   await page.locator('#tag-modal label', { has: page.locator('#tag-retag-all') }).click()
   await expect(note).toContainText('1,500')
   await expect(start).not.toHaveAttribute('aria-disabled', 'true')
+})
+
+test('while chosen pictures are tagged the window names them, and the run can be stopped in it', async ({ page }) => {
+  let isStopped = false
+  await markModelsReady(page)
+  await page.route('**/api/tag/scope-count**', (route) => route.fulfill({ json: { count: 1234, retag_all: false } }))
+  await page.route('**/api/tag/start', (route) => route.fulfill({ json: { status: 'started' } }))
+  await page.route('**/api/tag/cancel', (route) => {
+    isStopped = true
+    return route.fulfill({ json: { status: 'cancelling', message: '', removed_queued: 0, owner_kind: 'gallery' } })
+  })
+  await openApp(page)
+  await page.route('**/api/tag/progress**', (route) => route.fulfill({ json: isStopped
+    ? { status: 'cancelled', current: 1, processed: 1, total: 3, tagged: 1, errors: 0 }
+    : { status: 'running', current: 1, processed: 1, total: 3, tagged: 1, errors: 0 } }))
+  await page.evaluate(() => {
+    const app = (window as any).App
+    app.AppState.selectedIds = new Set([9301, 9302, 9303])
+    app.AppState.selectionMode = true
+    document.getElementById('btn-tag-selected')!.click()
+  })
+  await page.locator('#tag-modal .tagger-tab[data-tagger-tab="local"]').click()
+  const note = page.locator('#tag-scope-note-text')
+  const stop = page.locator('#btn-stop-tag')
+  await expect(note).toHaveText('Tagging only the 3 selected images.')
+  await expect(stop).toBeHidden()
+
+  await page.locator('#btn-start-tag').click()
+  await expect(note).toHaveText('Now tagging the 3 selected images.')
+  await expect(page.locator('#btn-tag-scope-clear')).toBeHidden()
+  await page.locator('#tag-modal .tagger-tab[data-tagger-tab="local"]').click()
+  await expect(note).toHaveText('Now tagging the 3 selected images.')
+
+  await stop.click()
+  await expect(page.locator('#tag-modal')).not.toHaveClass(/visible/)
+  await expect.poll(() => isStopped).toBe(true)
+  await expect(page.locator('#btn-start-tag')).toBeEnabled({ timeout: 15000 })
+  await expect(stop).toBeHidden()
+  await page.locator('#btn-tag').click()
+  await page.locator('#tag-modal .tagger-tab[data-tagger-tab="local"]').click()
+  await expect(note).toContainText('1,234')
 })
 
 test('tagging right after an import is for the library, not for the pictures the window was opened for before', async ({ page }) => {

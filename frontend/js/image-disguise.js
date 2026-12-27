@@ -38,6 +38,9 @@
         return document.getElementById(id);
     }
 
+    const COVERS_DRAWN = ['text', 'blur'];
+    const showCover = window.DrawnPreview.on('disguise-cover-preview');
+
     const ImageDisguise = {
         _obfuscator: null,
         _uploadCover: null,
@@ -101,6 +104,7 @@
             remember('disguise-pack', 'pack', (el) => (el.checked ? '1' : '0'));
             remember('disguise-scrub', 'scrub', (el) => (el.checked ? '1' : '0'));
             byId('disguise-text-input')?.addEventListener('keydown', (event) => event.stopPropagation());
+            ['disguise-text-input', 'disguise-text-bg', 'disguise-text-fg'].forEach((id) => byId(id)?.addEventListener('input', () => this._previewCover()));
             byId('disguise-output-folder')?.addEventListener('keydown', (event) => event.stopPropagation());
 
             byId('disguise-upload-pick')?.addEventListener('click', () => byId('disguise-upload-file')?.click());
@@ -215,6 +219,7 @@
 
             show('disguise-settings', active);
             show('disguise-pack-format-row', settings.pack);
+            show('disguise-frame-seconds-row', settings.pack);
             show('disguise-cover-row', !(settings.pack && settings.packFormat === 'gif'));
             show('disguise-advanced', active);
             show('obfuscate-metadata-row', !active);
@@ -236,8 +241,6 @@
                 uploadThumb.hidden = !this._uploadCoverUrl;
             }
             show('disguise-upload-as-default', Boolean(this._uploadCover));
-            const frameSeconds = byId('disguise-frame-seconds');
-            if (frameSeconds) frameSeconds.disabled = !settings.pack;
 
             this._relabel('obfuscate-btn-encode', active ? 'disguise.make' : 'tools.encode', active ? 'Make disguise' : 'Protect');
             this._relabel('obfuscate-btn-decode', active ? 'disguise.restore' : 'tools.decode', 'Restore');
@@ -330,6 +333,26 @@
             return form;
         },
 
+        /** A cover that is drawn is shown on the first picture; the others are pictures one can see already. */
+        _previewCover() {
+            const settings = this._settings();
+            const item = this._obfuscator?._queue[0];
+            const isShown = this.isActive() && item && COVERS_DRAWN.includes(settings.coverKind) && !(settings.pack && settings.packFormat === 'gif');
+            const of = item && (item.libraryImageId || [item.name, item.file?.size, item.file?.lastModified]);
+            const { coverKind, coverText, coverBg, coverFg } = settings;
+            showCover(isShown ? JSON.stringify([of, coverKind, ...(coverKind === 'text' ? [coverText, coverBg, coverFg] : [])]) : '', () => this._drawCover(settings, item));
+        },
+
+        async _drawCover(settings, item) {
+            const form = this._form(settings, [item]);
+            form.append('cover_only', 'true');
+            const response = await fetch('/api/disguise/make', { method: 'POST', body: form });
+            if (!response.ok) throw new Error(await this._errorText(response, this._t('tools.processingFailed', 'Processing failed')));
+            const body = await response.json();
+            if (body.status !== 'ok') throw new Error(this.reasonLabel(body.reason, body.characters));
+            return { src: body.cover_preview, note: this._t('disguise.coverPreview', 'What the chat shows for {name}', { name: item.name }) };
+        },
+
         async _make(settings, items) {
             const response = await fetch('/api/disguise/make', { method: 'POST', body: this._form(settings, items) });
             if (!response.ok) {
@@ -383,6 +406,7 @@
             if (result.status !== 'ok') {
                 item.status = 'needs_cover';
                 item.disguiseReason = result.reason || '';
+                item.disguiseCharacters = result.characters || '';
                 return;
             }
             item.status = 'done';
@@ -410,7 +434,7 @@
                 const result = await this._make(settings, items);
                 if (result.status !== 'ok') {
                     items.forEach((item) => { item.status = 'pending'; });
-                    this._toast(this._t('disguise.packNeedsCover', 'The pack needs a cover: {reason}', { reason: this.reasonLabel(result.reason) }), 'warning');
+                    this._toast(this._t('disguise.packNeedsCover', 'The pack needs a cover: {reason}', { reason: this.reasonLabel(result.reason, result.characters) }), 'warning');
                     return;
                 }
                 this._packResult = { ...result, url: URL.createObjectURL(result.blob) };
@@ -531,29 +555,32 @@
             this.afterRender();
         },
 
-        reasonLabel(reason) {
+        reasonLabel(reason, characters) {
             const labels = {
                 nothing_detected: ['disguise.reasonNothingDetected', 'nothing to mosaic was found'],
                 detector_unavailable: ['disguise.reasonDetectorUnavailable', 'the censor detector is not ready'],
                 not_in_library: ['disguise.reasonNotInLibrary', 'auto mosaic works on library images only'],
                 no_default_cover: ['disguise.reasonNoDefaultCover', 'no default cover is set'],
                 no_upload: ['disguise.reasonNoUpload', 'no cover picture was chosen'],
+                no_font: ['disguise.reasonNoFont', 'these characters cannot be written into a picture: {characters}'],
+                text_too_long: ['disguise.reasonTextTooLong', 'the text is too long for this picture'],
             };
             const [key, fallback] = labels[reason] || ['disguise.reasonUnknown', reason || 'unknown'];
-            return this._t(key, fallback);
+            return this._t(key, fallback, { characters });
         },
 
         /** Status line for a queue item in this mode, or '' to keep the default one. */
         statusText(item) {
             if (!this.isActive()) return '';
             if (item.status === 'needs_cover') {
-                return this._t('disguise.statusNeedsCover', 'Needs a cover: {reason}', { reason: this.reasonLabel(item.disguiseReason) });
+                return this._t('disguise.statusNeedsCover', 'Needs a cover: {reason}', { reason: this.reasonLabel(item.disguiseReason, item.disguiseCharacters) });
             }
             if (item.status === 'packed') return this._t('disguise.statusPacked', 'In the packed disguise');
             if (item.status === 'error' && item.disguiseError) return item.disguiseError;
             if (item.status === 'done' && item.disguise) {
                 const info = item.disguise;
-                return this._t('disguise.statusDone', 'Disguised · {width}×{height} · {size}', {
+                return this._t('disguise.statusDone', '{name} · {width}×{height} · {size}', {
+                    name: info.fileName,
                     width: info.width,
                     height: info.height,
                     size: this._formatBytes(info.bytes),
@@ -563,6 +590,7 @@
         },
 
         afterRender() {
+            this._previewCover();
             const queue = this._obfuscator?._queue || [];
             const active = this.isActive();
             const waiting = queue.filter((item) => item.status === 'needs_cover');
@@ -571,8 +599,18 @@
                 bar.hidden = !active || !waiting.length;
                 const text = byId('disguise-needs-cover-text');
                 if (text && waiting.length) {
-                    const reasons = [...new Set(waiting.map((item) => this.reasonLabel(item.disguiseReason)))].join('; ');
+                    const reasons = [...new Set(waiting.map((item) => this.reasonLabel(item.disguiseReason, item.disguiseCharacters)))].join('; ');
                     text.textContent = this._t('disguise.needsCoverBar', '{count} pictures need a cover ({reasons})', { count: waiting.length, reasons });
+                }
+                // Without a default cover the same buttons ask for one first.
+                for (const [id, use, choose] of [
+                    ['disguise-redo-failed', 'disguise.redoFailed', 'disguise.chooseForFailed'],
+                    ['disguise-redo-all', 'disguise.redoAll', 'disguise.chooseForAll'],
+                ]) {
+                    const button = byId(id);
+                    if (!button) continue;
+                    button.dataset.i18n = this._hasDefaultCover ? use : choose;
+                    button.textContent = I18n.t(button.dataset.i18n);
                 }
             }
             const card = byId('disguise-pack-result');

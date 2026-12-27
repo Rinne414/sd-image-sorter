@@ -14,6 +14,14 @@ function getCensorItemLogicalDimensions(item, fallbackWidth = 0, fallbackHeight 
     };
 }
 
+/** The library keeps the size of the stored file. A photo the camera turned is shown, covered and saved the other way round. */
+function takeSizeAsShown(item, picture) {
+    if (item.width > 0 && item.height > 0 && picture.width !== picture.height
+        && (picture.width > picture.height) !== (item.width > item.height)) {
+        [item.width, item.height] = [item.height, item.width];
+    }
+}
+
 function getCensorItemPixelCount(item, fallbackWidth = 0, fallbackHeight = 0) {
     const { width, height } = getCensorItemLogicalDimensions(item, fallbackWidth, fallbackHeight);
     return width > 0 && height > 0 ? width * height : 0;
@@ -116,9 +124,7 @@ async function loadCanvasImage(id) {
     CensorState.pendingActiveId = id;
     CensorState.isLoadingImage = true;
 
-    if (CensorState.activeId && CensorState.activeId !== id) {
-        saveCurrentCanvasToState();
-    }
+    if (CensorState.activeId !== id) finishOpenStroke();
 
     renderQueue();
     scrollQueueItemIntoView(id);
@@ -135,7 +141,9 @@ async function loadCanvasImage(id) {
     // superseded load request early-returns before the RAF write, which used to
     // leave the status bar stuck on the empty-state text.
     if (filenameEl && item) filenameEl.textContent = item.outputFilename || item.originalFilename || '';
-    showLoading(true, censorT('censor.loadingImage', null, 'Loading image...'));
+    // A detection that runs keeps its own progress on the canvas.
+    const say = (...words) => { if (!CensorState.detectionBusy) showLoading(...words); };
+    say(true, censorT('censor.loadingImage', null, 'Loading image...'));
 
     try {
         const comingBack = CensorWork.of(item);
@@ -150,7 +158,7 @@ async function loadCanvasImage(id) {
         }
 
         const proxyMode = shouldUseProxyEditMode(item, logicalDims.width, logicalDims.height);
-        const canvasDims = getCensorItemCanvasDimensions(item, logicalDims.width, logicalDims.height);
+        let canvasDims = getCensorItemCanvasDimensions(item, logicalDims.width, logicalDims.height);
         const displayUrl = proxyMode
             ? getCensorPreviewBaseUrl(item, canvasDims)
             : (item.currentDataUrl || item.originalUrl);
@@ -166,6 +174,9 @@ async function loadCanvasImage(id) {
             return;
         }
 
+        takeSizeAsShown(item, originalImg);
+        logicalDims = getCensorItemLogicalDimensions(item);
+        canvasDims = getCensorItemCanvasDimensions(item);
         CensorState.originalImage = originalImg;
         CensorState.originalImageData = null;
         CensorState.originalLogicalWidth = logicalDims.width || img.width;
@@ -234,7 +245,7 @@ async function loadCanvasImage(id) {
             // Finalize
             noImageEl.style.display = 'none';
             setCensorEditorHasImage(true);
-            showLoading(false);
+            say(false);
             if (filenameEl) filenameEl.textContent = item.outputFilename;
 
             resetZoom();
@@ -258,7 +269,7 @@ async function loadCanvasImage(id) {
             return;
         }
         Logger.error('Failed to load image:', error);
-        showLoading(false);
+        say(false);
         CensorState.isLoadingImage = false;
         CensorState.pendingActiveId = null;
         if (CensorState.activeId) {
@@ -357,36 +368,22 @@ function _handleCensorResize() {
 boundHandlers.resize = _handleCensorResize;
 window.addEventListener('resize', _handleCensorResize);
 
-function saveCurrentCanvasToState(serializedState = null) {
-    // Save from the CURRENT active canvas
-    if (!CensorState.activeId) return;
-    const item = CensorState.queue.find(i => i.id === CensorState.activeId);
-    const canvas = document.getElementById(CensorState.activeCanvasId || 'censor-canvas');
-
-    if (item && canvas) {
-        if (isProxyEditActive()) {
-            const hasPendingFilterPreview = typeof window.__censorHasPendingFilterPreview === 'function'
-                ? Boolean(window.__censorHasPendingFilterPreview())
-                : false;
-            if (!hasPendingFilterPreview) {
-                syncProxyItemPreviewFromCanvas(item, canvas);
-            }
-            return;
-        }
-
-        const nextState = serializedState || captureCanvasState(canvas);
-        if (!nextState) return;
-
-        if (CensorState.baseCanvasState && nextState === CensorState.baseCanvasState) {
-            item.currentDataUrl = CensorState.baseItemState?.currentDataUrl || null;
-            item.isModified = Boolean(CensorState.baseItemState?.isModified);
-            item.isProcessed = Boolean(item.currentDataUrl);
-            return;
-        }
-
-        item.currentDataUrl = nextState;
-        item.isModified = true;
+/**
+ * One finished step (a stroke, undo, a cover) goes from the canvas into the queue.
+ * Nothing is written back when a picture is left: every step is in the queue
+ * already, and the canvas buried covers that were put on in the queue meanwhile.
+ */
+function saveCurrentCanvasToState(state) {
+    const item = getActiveCensorItem();
+    if (!item || !state || isProxyEditActive()) return;
+    if (state === CensorState.baseCanvasState) {
+        item.currentDataUrl = CensorState.baseItemState?.currentDataUrl || null;
+        item.isModified = Boolean(CensorState.baseItemState?.isModified);
+        item.isProcessed = Boolean(item.currentDataUrl);
+        return;
     }
+    item.currentDataUrl = state;
+    item.isModified = true;
 }
 
 // v3.3.2 UX: while the editor has no image loaded, hide the editing chrome

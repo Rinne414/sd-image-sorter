@@ -31,6 +31,7 @@ from services.dataset_export._constants import (
     TRAINING_TAG_CONTENT_MODES,
 )
 from services.dataset_export.v4_options import dedupe_content_implications
+from services.tag_export.captions import _image_nl_source_text
 from services.dataset_sidecar import (
     MAX_DATASET_SIDECAR_BYTES,
     clean_edited_tag_caption,
@@ -207,6 +208,7 @@ def _compose_nl_caption(
     advisories: Optional[List[Any]] = None,
     tags: Optional[List[Any]] = None,
     trigger: str = "",
+    is_dynamic_source: bool = False,
 ) -> str:
     """Fold the natural-language sentence into a booru caption per the image's
     caption type (point 3: two-box editor / per-image Booru-NL-Both control).
@@ -225,6 +227,10 @@ def _compose_nl_caption(
     about the returned caption — the composition mode is still obeyed exactly and
     the text is emitted in full — it only records that the prose slot is about to
     receive tag text so the caller can say so.
+
+    ``is_dynamic_source``: a gallery picture of a saved set without a correction
+    of its own. Nobody chose a type for it, so the page's rule counts
+    (``CaptionCore.effectiveType``): tags and sentence where it has a sentence.
     """
     caption_type = None
     if image_id and image_id in types_int:
@@ -232,6 +238,9 @@ def _compose_nl_caption(
     elif src_image_path and src_image_path in types_path:
         caption_type = types_path[src_image_path]
     caption_type = str(caption_type or "").strip().lower()
+    if not caption_type and is_dynamic_source and image_id:
+        has_sentence = bool(_image_nl_source_text(record, image_id, {}, tags).strip())
+        caption_type = "both" if has_sentence else ""
     if caption_type not in ("nl", "both"):
         return rendered
     if str(content_mode or "").strip().lower() not in _NL_COMPOSE_MODES:
@@ -435,6 +444,7 @@ def _render_dataset_sidecar(
     nl_overrides_int: Optional[Dict[int, str]] = None,
     nl_overrides_path: Optional[Dict[str, str]] = None,
     advisories: Optional[List[Any]] = None,
+    is_dynamic_source: bool = False,
 ) -> str:
     image_id = int(record.get("id") or 0)
     src_image_path = str(record.get("path") or "")
@@ -490,6 +500,7 @@ def _render_dataset_sidecar(
         advisories=advisories,
         tags=tags,
         trigger=str(getattr(request, "trigger", "") or ""),
+        is_dynamic_source=is_dynamic_source,
     )
     transformed = apply_caption_transforms(
         rendered,

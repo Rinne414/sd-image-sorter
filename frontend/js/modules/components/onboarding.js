@@ -75,7 +75,7 @@ const OnboardingTour = (function() {
             title: 'You\'re All Set!',
             content: `<p>The fastest way to start:</p>
                 <p><button type="button" class="btn btn-primary" data-onboarding-action="quickstart"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> Quick Start — choose a folder to scan</button></p>
-                <p class="helper-text">This opens the import dialog. After scanning, open Model Center and Prepare WD14, then click <strong><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Tag</strong> to auto-tag with <strong>wd-swinv2</strong> — the balanced, recommended model.</p>
+                <p class="helper-text">This opens the import dialog. After scanning, open Model Center and prepare the tagger, then click <strong><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> Tag</strong> — the tagger that suits this computer is already picked.</p>
                 <p>Or click anywhere outside this dialog to explore on your own.</p>`,
             target: null,
             position: 'center'
@@ -143,7 +143,7 @@ const OnboardingTour = (function() {
             title: '准备就绪！',
             content: `<p>最快的上手方式：</p>
                 <p><button type="button" class="btn btn-primary" data-onboarding-action="quickstart"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> 快速开始 — 选择要扫描的文件夹</button></p>
-                <p class="helper-text">这会打开导入对话框。扫描完后先到模型中心准备 WD14，再点 <strong><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> 打标</strong>，即可用 <strong>wd-swinv2</strong>（已为你选好的均衡推荐模型）自动打标。</p>
+                <p class="helper-text">这会打开导入对话框。扫描完后先到模型中心准备打标模型，再点 <strong><svg class="icon" aria-hidden="true"><use href="#i-tag"/></svg> 打标</strong>，适合这台电脑的模型已经选好了。</p>
                 <p>或点击对话框外任意位置，自行探索。</p>`,
             target: null,
             position: 'center'
@@ -390,7 +390,7 @@ const OnboardingTour = (function() {
         // MODELS-01: the final step offers a "Quick Start" CTA that does the
         // choosing for a new user — finish the tour and open the Import/Scan
         // dialog so the only decision left is picking a folder. Tagging then
-        // defaults to the recommended wd-swinv2 model, so no model choice is
+        // defaults to the tagger recommended here, so no model choice is
         // forced on a beginner.
         const quickStartBtn = contentEl.querySelector('[data-onboarding-action="quickstart"]');
         if (quickStartBtn) {

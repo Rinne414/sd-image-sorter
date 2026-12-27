@@ -136,7 +136,7 @@ test('a dropped picture becomes a disguise that shows the cover and plays the re
   const item = page.locator('#obfuscate-queue .obfuscate-item').first()
   await expect(item).toHaveClass(/done/)
   // It is in its folder already: nothing is left to download.
-  await expect(item.locator('.obfuscate-item-status')).toHaveText(/^Disguised · 96×64 · [^·]+ · saved in its folder$/)
+  await expect(item.locator('.obfuscate-item-status')).toHaveText(/^Disguised as [^·]+\.\w+ · 96×64 · [^·]+ · saved in its folder$/)
   await expect(item.locator('.result-thumb')).toHaveAttribute('src', /^data:image\/png;base64,/)
   const chunks = await resultChunkTypes(page)
   expect(chunks.indexOf('acTL')).toBeGreaterThan(-1)
@@ -227,9 +227,12 @@ for (const lang of ['en', 'zh-CN']) {
     { name: 'layout-two.png', buffer: await pngBytes(page, '#3060c8') },
   ])
   await chooseDisguiseMode(page, 'text')
+  await page.locator('#disguise-pack').uncheck()
   await page.locator('#obfuscate-settings-toggle').click()
   await page.locator('#obfuscate-btn-encode').click()
   await expect(page.locator('#obfuscate-queue .obfuscate-item.done')).toHaveCount(2)
+  // With a pack every field is there.
+  await page.locator('#disguise-pack').check()
 
   for (const size of DESKTOP_SIZES) {
     await resizeAndSettleUiScale(page, size)
@@ -257,6 +260,50 @@ for (const lang of ['en', 'zh-CN']) {
   expect(consoleErrors).toEqual([])
 })
 }
+
+test('a drawn cover is seen before it is made, on the first picture and while it is typed', async ({ page }) => {
+  const errors = await openPrivacyTools(page)
+  await chooseDisguiseMode(page, 'text')
+  const preview = page.locator('#disguise-cover-preview')
+  const picture = page.locator('#disguise-cover-preview-image')
+  // Without a picture there is nothing to cover.
+  await expect(preview).toBeHidden()
+  await addPictures(page, [{ name: 'red.png', buffer: await pngBytes(page, '#c02020') }])
+  await expect(picture).toBeVisible()
+  await expect(page.locator('#disguise-cover-preview-note')).toHaveText('What the chat shows for red.png')
+  const pixel = () => picture.evaluate((node: HTMLImageElement) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = node.naturalWidth
+    canvas.height = node.naturalHeight
+    const drawing = canvas.getContext('2d')!
+    drawing.drawImage(node, 0, 0)
+    return [canvas.width, canvas.height, ...drawing.getImageData(1, 1, 1, 1).data.slice(0, 3)]
+  })
+  expect(await pixel()).toEqual([96, 64, 0x26, 0x27, 0x2b])
+
+  // Typing and choosing a colour are enough: nothing has to be left first.
+  const first = await picture.getAttribute('src')
+  await page.locator('#disguise-text-input').pressSequentially('!!')
+  await expect.poll(() => picture.getAttribute('src')).not.toBe(first)
+  await page.locator('#disguise-text-bg').fill('#0000ff')
+  await expect.poll(pixel).toEqual([96, 64, 0, 0, 255])
+
+  // Characters no font has are named here, not after making.
+  await page.locator('#disguise-text-input').fill('\u05d0')
+  await expect(page.locator('#disguise-cover-preview-note')).toHaveClass(/is-problem/)
+  await expect(picture).toBeHidden()
+
+  await page.locator('#disguise-cover-kind').selectOption('blur')
+  await expect(picture).toBeVisible()
+  await page.locator('#disguise-cover-kind').selectOption('default')
+  await expect(preview).toBeHidden()
+
+  // How long each picture stays only counts when several play in turn.
+  await expect(page.locator('#disguise-frame-seconds')).toBeHidden()
+  await page.locator('#disguise-pack').check()
+  await expect(page.locator('#disguise-frame-seconds')).toBeVisible()
+  expect(errors).toEqual([])
+})
 
 test('a chosen cover picture is used and can become the default cover', async ({ page, request }) => {
   await openPrivacyTools(page)

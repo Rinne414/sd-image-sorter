@@ -4,6 +4,12 @@
  */
 const _MODEL_EXTERNAL_MESSAGE = /^models\.external\./;
 
+/** What a model's card is called, in the language of the page. */
+function modelCardName(model) {
+    const name = model.name || model.label || model.id;
+    return model.name_key ? appT(model.name_key, name) : name;
+}
+
 function _modelFileWentMissing(model) {
     return _MODEL_EXTERNAL_MESSAGE.test(String(model.message_key || ''));
 }
@@ -119,9 +125,9 @@ function renderModelManager(models = []) {
                 ? appT('models.restartRequiredBadge', 'Restart required')
                 : appT('models.missingBadge', 'Missing'));
         const sourceOptions = Array.isArray(model.sources) ? model.sources.map((source) => `
-            <option value="${escapeHtml(source)}">${escapeHtml(source)}</option>
+            <option value="${escapeHtml(source)}">${escapeHtml(source === 'auto' ? appT('models.sourceAuto', 'Automatic') : source)}</option>
         `).join('') : '';
-        // Pre-select the backend-recommended default variant (e.g. wd-swinv2)
+        // Pre-select the backend-recommended default variant (this computer's tagger)
         // so the card's Prepare downloads the recommended model, not whichever
         // variant happens to be first in the list (eva02-large is heavy/opt-in).
         const defaultVariant = model.default_variant || '';
@@ -161,7 +167,7 @@ function renderModelManager(models = []) {
                 <div class="model-card-header">
                     <div>
                         <div class="model-card-group">${escapeHtml(model.group_key ? appT(model.group_key, model.group || appT('models.groupFallback', 'Feature')) : (model.group || appT('models.groupFallback', 'Feature')))}${model.recommended ? ` <span class="model-card-badge" title="${escapeHtml(appT('models.recommendedTooltip', 'Included in “Download all recommended models”'))}">${escapeHtml(appT('models.recommended', 'Recommended'))}</span>` : ''}</div>
-                        <div class="model-card-title">${escapeHtml(model.name_key ? appT(model.name_key, model.name || model.id) : (model.name || model.id))}</div>
+                        <div class="model-card-title">${escapeHtml(modelCardName(model))}</div>
                     </div>
                     <span class="model-card-status ${statusClass}">${escapeHtml(statusLabel)}</span>
                 </div>
@@ -189,7 +195,7 @@ function renderModelManager(models = []) {
                 ` : ''}
                 <div class="model-card-actions">
                     ${status === 'needs_restart'
-                        ? `<button class="btn btn-primary btn-restart-model" data-model-id="${safeId}" data-model-name="${escapeHtml(model.name || model.id)}">${escapeHtml(appT('models.restartNowAndContinue', 'Restart now and continue'))}</button>`
+                        ? `<button class="btn btn-primary btn-restart-model" data-model-id="${safeId}" data-model-name="${escapeHtml(modelCardName(model))}">${escapeHtml(appT('models.restartNowAndContinue', 'Restart now and continue'))}</button>`
                         : (model.download_supported ? `<button class="btn btn-primary btn-prepare-model" data-model-id="${safeId}">${escapeHtml(status === 'ready' ? appT('models.repair', 'Recheck / Repair') : (_modelFileWentMissing(model) ? appT('models.downloadToProgramFolder', 'Download to the program folder') : appT('models.prepare', 'Prepare / Download')))}</button>` : '')}
                     ${!model.download_supported && status !== 'ready' ? `<span class="model-card-hint">${escapeHtml(appT('models.noAutoDownload', 'Can\'t download automatically. Follow the manual steps above'))}</span>` : ''}
                     ${externalLinks}
@@ -350,7 +356,7 @@ function renderModelManager(models = []) {
                         if (typeof prepareResultNeedsRestart === 'function'
                             ? prepareResultNeedsRestart(pr)
                             : (pr.restart_recommended || pr.status === 'needs_restart')) {
-                            showToast(withRestartReminder(pr.message || appT('models.restartAfterInstall', 'Restart the app before using this feature.'), pr), 'warning');
+                            showToast(withRestartReminder('', pr) || appT('models.restartAfterInstall', 'Restart the app before using this feature.'), 'warning');
                             button.disabled = false;
                             button.textContent = originalLabel;
                             if (typeof showPrepareRestartPrompt === 'function') {
@@ -368,7 +374,8 @@ function renderModelManager(models = []) {
                             return;
                         }
                         if (pr.status === 'done') {
-                            showToast(withRestartReminder(pr.message || appT('models.readyToast', '{model} is ready.', { model: modelId }), pr), pr.restart_recommended ? 'warning' : 'success');
+                            const name = variant || button.closest('.model-card')?.querySelector('.model-card-title')?.textContent.trim() || modelId;
+                            showToast(appT('models.readyToast', '{model} is ready.', { model: name }), 'success');
                             const refreshed = await API.getModelStatus();
                             renderModelManager(refreshed.models || []);
                             document.dispatchEvent(new CustomEvent('model-status-changed', { detail: { modelId } }));

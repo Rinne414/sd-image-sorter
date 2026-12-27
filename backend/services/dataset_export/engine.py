@@ -1126,6 +1126,7 @@ def _run_export(
                     image_types_path=image_types_path,
                     nl_overrides_int=nl_overrides_int,
                     nl_overrides_path=nl_overrides_path,
+                    is_dynamic_source=annotation is not None,
                 )
         except Exception as exc:  # pragma: no cover - defensive
             msg = f"caption render failed for image {image_id}: {exc}"
@@ -1896,6 +1897,7 @@ def preview_dataset_export(request: DatasetExportPreviewRequest) -> Dict[str, An
                         nl_overrides_int=nl_overrides_int,
                         nl_overrides_path=nl_overrides_path,
                         advisories=compose_advisories,
+                        is_dynamic_source=annotation is not None,
                     )
             except Exception as exc:  # pragma: no cover - defensive preview fallback
                 render_error = str(exc)

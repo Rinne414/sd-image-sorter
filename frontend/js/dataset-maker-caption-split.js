@@ -85,6 +85,7 @@
                 btn.setAttribute('aria-checked', on ? 'true' : 'false');
             }
         }
+        window.SeparationConsole?._updateTokenCounter?.();
     };
 
     // Populate the NL box for the active image + apply visibility. The booru
@@ -293,6 +294,9 @@
         });
     }
 
+    // The sentence that was written last, so that one go of writing is one step back, as in the tag box.
+    let lastSentence = { id: null, value: null };
+
     DM._flushPendingNlCaptionEdit = function () {
         const pending = this._pendingNlCaptionEdit;
         if (this._nlCaptionInputTimer) {
@@ -303,7 +307,12 @@
         this._pendingNlCaptionEdit = null;
         const id = Number(pending.id);
         const value = String(pending.value ?? '');
+        const before = this.nlEdits.has(id) ? this.nlEdits.get(id) : null;
+        const isGoingOn = lastSentence.id === id && lastSentence.value === before;
+        if (!isGoingOn && value !== this._nlTextFor(id)) this._keepCaptionStep(id, { sentence: before });
+        lastSentence = { id, value };
         this.nlEdits.set(id, value);
+        if (Number(this.activeId) === id) this._updateCaptionDiff?.(id);
         this._refreshQueueItem?.(id);
         this._scheduleSaveSession?.();
         this._refreshExportPreview?.();
@@ -317,6 +326,11 @@
         // NL box -> nlEdits (debounced, mirrors the booru box's 200ms debounce)
         const nlBox = document.getElementById('dataset-editor-nl');
         if (nlBox) {
+            // Back in the box: a new go of writing, and its own step back.
+            nlBox.addEventListener('focus', () => {
+                DM._flushPendingNlCaptionEdit();
+                lastSentence = { id: null, value: null };
+            });
             nlBox.addEventListener('input', () => {
                 if (DM.activeId == null) return;
                 DM._supersedeCaptionFetch?.();

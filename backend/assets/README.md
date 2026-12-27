@@ -35,11 +35,12 @@ included and remain copyright of their authors.
 
 ## everyday_tag_names.csv (bundled, written for this program)
 
-The word somebody would actually type or expect to read, for the 12,286 most
-used tags (8,740 ordinary ones and art styles, 3,546 series and characters): `umbrella` is 伞,
+The word somebody would actually type or expect to read, for the 12,678 most
+used tags (about 9,100 ordinary ones and art styles, 3,500 series and characters): `umbrella` is 伞,
 also 雨伞, 阳伞 and "parasol". `danbooru_zh.csv` covers far more tags, but its
 first name is often a description or a mistranslation, so for these tags the
-words here are shown and matched first.
+words here are shown and matched first. Where that table left a word in English
+("watson十字"), the name is only searched and the tag itself is shown.
 
 - Shape: `tag,zh,zh_more,ja,en_more,alone,if_here`. `zh` is the name shown on
   screen; `zh_more`, `ja` and `en_more` only help searching. A column may hold

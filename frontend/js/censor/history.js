@@ -86,6 +86,7 @@ async function restoreFilterActionEntry(entry, direction = 'undo') {
             item.previewDataUrl = snapshot.beforePreviewDataUrl || null;
             item.editOperations = cloneEditOperations(snapshot.beforeOperations || []);
             item.isModified = Boolean(snapshot.beforeModified);
+            waitAgainWithoutCovers(item);
         } else {
             item.currentDataUrl = proxySnapshot ? null : (snapshot.afterDataUrl || null);
             item.previewDataUrl = snapshot.afterPreviewDataUrl || null;
@@ -141,6 +142,13 @@ async function restoreCanvasSnapshot(canvas, serializedState) {
 }
 
 
+/** Without its covers a picture is not done any more, and was not approved like this. */
+function waitAgainWithoutCovers(item) {
+    if (!item || itemHasCensorContent(item)) return;
+    item.isDoneHere = false;
+    if (CensorReviewState.approvedId === item.id) CensorReviewState.approvedId = null;
+}
+
 async function undo() {
     if (CensorState.lastHistorySource === 'filter' && CensorState.filterActionUndoStack.length > 0) {
         const entry = CensorState.filterActionUndoStack.pop();
@@ -156,6 +164,7 @@ async function undo() {
         CensorState.operationRedoStack.push(operation);
         // Without a single edit the picture is uncensored again, also after an automatic one.
         if (!item.editOperations.length) Object.assign(item, { isProcessed: false, isModified: false });
+        waitAgainWithoutCovers(item);
         await loadCanvasImage(item.id);
         CensorState.lastHistorySource = 'operation';
         updateUndoRedoButtons();
@@ -172,6 +181,7 @@ async function undo() {
 
     await restoreCanvasSnapshot(canvas, prev);
     saveCurrentCanvasToState(prev);
+    waitAgainWithoutCovers(getActiveCensorItem());
     renderQueue();
     CensorState.lastHistorySource = 'canvas';
     updateUndoRedoButtons();
@@ -225,6 +235,7 @@ function clearAllEdits() {
         item.currentDataUrl = null;
         item.previewDataUrl = null;
         item.editOperations = [];
+        waitAgainWithoutCovers(item);
     }
 
     const restoredState = CENSOR_ORIGINAL_STATE_TOKEN;

@@ -36,12 +36,15 @@
 
     DM._setActive = function (imageId) {
         const id = Number(imageId);
+        // Typing is taken over after a pause: what was typed just now would be written over by the
+        // next picture's typing, and would be missing when this one is opened again.
+        if (Number(this.activeId) !== id) this._flushPendingDatasetEdits?.();
         if (this.isLocalId?.(id) && typeof this._setActiveLocal === 'function') {
             // Local-source items (negative ids) render via the branch in
             // dataset-maker-local-import.js. NOTE: the local branch never
-            // flushed pending caption edits, refreshed the split view, or
-            // updated the caption diff — gallery-only hooks below guard on
-            // isLocalId themselves to preserve that.
+            // refreshed the split view or updated the caption diff —
+            // gallery-only hooks below guard on isLocalId themselves to
+            // preserve that.
             this._setActiveLocal(id);
         } else {
             this._setActiveGallery(id);
@@ -50,7 +53,6 @@
     };
 
     DM._setActiveGallery = function (id) {
-        if (Number(this.activeId) !== id) this._flushPendingCaptionEdit?.();
         if (!this.imageIds.includes(id)) return;
         this.activeId = id;
         const meta = this.meta.get(id) || {};
@@ -295,14 +297,78 @@
         window.dispatchEvent(new CustomEvent('dataset:changed', { detail: { removed: id } }));
     };
 
-    DM._revertActiveCaption = function () {
-        if (this.activeId == null) return;
-        const id = Number(this.activeId);
-        this.captionEdits.delete(id);
-        const ta = document.getElementById('dataset-editor-textarea');
-        if (ta) ta.value = this.captions.get(id) || '';
+    // ---------- One step back for the two texts of a picture ----------
+    const CAPTION_STEPS = 20;
+    const WRITTEN = { tags: 'captionEdits', sentence: 'nlEdits' };
+
+    /** A step holds the tags as text, or { tags, sentence } as they were written; null = nothing was written there. */
+    DM._keepCaptionStep = function (id, texts) {
+        this._undoStacks.set(id, [...(this._undoStacks.get(id) || []), texts].slice(-CAPTION_STEPS));
+    };
+
+    /** Before a version is saved over them: steps back to "nothing written" name the text that stood there. */
+    DM._nameUnwrittenSteps = function (id) {
+        const shown = { tags: this._booruTextFor(id), sentence: this._nlTextFor(id) };
+        const named = (step) => (typeof step === 'string' ? step : Object.fromEntries(
+            Object.entries(step).map(([name, text]) => [name, text ?? shown[name]])));
+        if (this._undoStacks.has(id)) this._undoStacks.set(id, this._undoStacks.get(id).map(named));
+    };
+
+    /** The fields, the list and the marks follow what this picture's texts are now. */
+    DM._showCaptionTexts = function (id) {
+        if (Number(this.activeId) === id) {
+            const field = document.getElementById('dataset-editor-textarea');
+            if (field) field.value = this._booruTextFor(id);
+            this._refreshActiveCaptionBoxes?.();
+            this._renderTagPills?.();
+            this._updateCaptionDiff?.(id);
+            this._renderAnnotationLedger?.();
+        }
         this._refreshQueueItem(id);
         this._saveSession?.();
+        window.dispatchEvent(new CustomEvent('dataset:changed'));
+    };
+
+    /** The last change of this picture's texts goes back; isTagsOnly: the last one of its tags. False when there is none. */
+    DM._undoCaptionStep = function (id, { isTagsOnly = false } = {}) {
+        this._flushPendingDatasetEdits();
+        const steps = [...(this._undoStacks.get(id) || [])];
+        const at = steps.map((step) => !isTagsOnly || typeof step === 'string' || step.tags !== undefined).lastIndexOf(true);
+        if (at < 0) return false;
+        const [step] = steps.splice(at, 1);
+        this._undoStacks.set(id, steps);
+        const texts = typeof step === 'string' ? { tags: step } : step;
+        for (const [name, map] of Object.entries(WRITTEN)) {
+            if (texts[name] === undefined) continue;
+            if (texts[name] === null) this[map].delete(id);
+            else this[map].set(id, texts[name]);
+        }
+        this._showCaptionTexts(id);
+        return true;
+    };
+
+    /** Back to what the program wrote, in the texts this picture exports, also behind a saved version; Undo brings it back. */
+    DM._revertActiveCaption = function () {
+        if (this.activeId == null) return;
+        this._flushPendingDatasetEdits();
+        const id = Number(this.activeId);
+        const type = this._captionTypeFor(id);
+        const exported = { tags: type !== 'nl', sentence: type !== 'booru' };
+        const program = { tags: this.captions.get(id) || '', sentence: this.nlCaptions.get(id) || '' };
+        const shown = () => ({ tags: this._booruTextFor(id), sentence: this._nlTextFor(id) });
+        const now = shown();
+        const isOther = (name, map) => program[name] !== now[name] && (program[name].trim() !== '' || this[map].has(id));
+        const written = Object.entries(WRITTEN).filter(([name, map]) => exported[name] && isOther(name, map));
+        if (!written.length) {
+            this._toast(this._t('dataset.nothingToRevertCaption', 'You changed nothing in this caption.'), 'info', 2500);
+            return;
+        }
+        this._keepCaptionStep(id, Object.fromEntries(written.map(([name, map]) => [name, this[map].get(id) ?? null])));
+        for (const [name, map] of written) {
+            this[map].delete(id);
+            if (program[name].trim() && shown()[name] !== program[name]) this[map].set(id, program[name]);
+        }
+        this._showCaptionTexts(id);
     };
 
     DM._renderEmptyEditor = function () {
@@ -367,20 +433,19 @@
     })();
 
     // ---------- Caption diff indicator ----------
+    /** What the texts are now, beside what the program wrote. */
     DM._updateCaptionDiff = function (id) {
         const el = document.getElementById('dataset-caption-diff');
         if (!el) return;
-        if (!this.captionEdits.has(id)) {
-            el.hidden = true;
-            return;
-        }
-        const original = (this.captions.get(id) || '').split(', ').filter(Boolean);
-        const edited = (this.captionEdits.get(id) || '').split(', ').filter(Boolean);
-        const origSet = new Set(original);
-        const editSet = new Set(edited);
-        const added = edited.filter(t => !origSet.has(t)).length;
-        const removed = original.filter(t => !editSet.has(t)).length;
-        if (added === 0 && removed === 0) {
+        const type = this._captionTypeFor(id);
+        const split = (text) => new Set(String(text || '').split(',').map((tag) => tag.trim()).filter(Boolean));
+        const original = split(this.captions.get(id));
+        const edited = type !== 'nl' && this.captions.has(id) ? split(this._booruTextFor(id)) : original;
+        const added = [...edited].filter((tag) => !original.has(tag)).length;
+        const removed = [...original].filter((tag) => !edited.has(tag)).length;
+        const isOtherSentence = type !== 'booru'
+            && String(this._nlTextFor(id) || '').trim() !== String(this.nlCaptions.get(id) || '').trim();
+        if (!added && !removed && !isOtherSentence) {
             el.hidden = true;
             return;
         }
@@ -394,14 +459,13 @@
         const parts = [];
         if (added > 0) parts.push(part('dataset-diff-added', 'dataset.diffAdded', '+{count} tags', added));
         if (removed > 0) parts.push(part('dataset-diff-removed', 'dataset.diffRemoved', '-{count} tags', removed));
+        if (isOtherSentence) parts.push(part('dataset-diff-sentence', 'dataset.diffSentence', 'sentence changed'));
         el.replaceChildren(...parts.flatMap((node, index) => (index ? [document.createTextNode(', '), node] : [node])));
         el.hidden = false;
     };
 
     // Update the caption diff on image change (former _setActive wrapper).
-    // Gallery-only: the local-import branch never updated the diff.
-    DM._activeChangedHooks.push(function (id) {
-        if (this.isLocalId?.(id)) return;
+    DM._activeChangedHooks.push(function () {
         if (this.activeId != null) this._updateCaptionDiff(Number(this.activeId));
     });
 

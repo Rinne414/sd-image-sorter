@@ -840,7 +840,7 @@ test('the background of a large picture is gone in the saved file too', async ({
 
   await expect.poll(() => activePixel(page, 4, 4)).toEqual(COVER)
   expect(await activePixel(page, 60, 60)).toEqual(PLAIN)
-  expect(asked).toEqual([expect.objectContaining({ upright: false, mask_only: true })])
+  expect(asked).toEqual([expect.objectContaining({ upright: true, mask_only: true })])
   await page.locator('#btn-undo').click()
   await expect.poll(() => activePixel(page, 4, 4)).toEqual(PLAIN)
   await page.locator('#btn-redo').click()
@@ -924,6 +924,61 @@ test('text that SAM 3 could not look for is an error, never "nothing found"', as
   isBroken = false
   await ask()
   await expect(page.locator('#toast-container .toast').last()).toContainText('Nothing in this picture matches "hand".')
+})
+
+test('Auto takes the mosaic size from every picture of a batch, not from the one on the canvas', async ({ page }) => {
+  await stubCensorBackend(page)
+  await page.route(`**/api/image-file/${IMAGES[1].id}**`, (route) => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1600"><defs><linearGradient id="g"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#fff"/></linearGradient></defs><rect width="1600" height="1600" fill="url(#g)"/></svg>`,
+  }))
+  await seedCensorQueue(page)
+
+  const cell = await page.evaluate(async (id) => {
+    const w = window as any
+    const state = w.__CENSOR_STATE__
+    Object.assign(state, { blockSizeAuto: true, style: 'mosaic' })
+    const item = state.queue.find((one: any) => one.id === id)
+    await w.applyDetectedRegionsToItem(item, [{ class: 'x', box: [0, 0, 1600, 160] }], { image_width: 1600, image_height: 1600 })
+    const image = await w.loadImage(item.currentDataUrl)
+    const canvas = document.createElement('canvas')
+    canvas.width = 1600
+    canvas.height = 1
+    const ctx = canvas.getContext('2d')!
+    ctx.drawImage(image, 0, 0)
+    const row = ctx.getImageData(0, 0, 1600, 1).data
+    let changes = 1
+    for (let x = 1; x < 1600; x += 1) if (row[x * 4] !== row[(x - 1) * 4]) changes += 1
+    return 1600 / changes
+  }, IMAGES[1].id)
+
+  // 1600 px: cells of 16 px. The 64 px picture on the canvas would have given 4.
+  expect(cell).toBe(16)
+})
+
+test('what was found for typed words covers the picture it was asked for, not the one opened meanwhile', async ({ page }) => {
+  await stubCensorBackend(page)
+  await markModelsReady(page, ['sam3'])
+  await seedCensorQueue(page)
+  let answer: () => void = () => {}
+  const isLate = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/censor/segment-text', async (route) => {
+    expect(route.request().postDataJSON().image_id).toBe(IMAGES[0].id)
+    await isLate
+    await route.fulfill({ json: { status: 'ok', mask: WHITE_PNG_DATA_URL, mask_bounds: [16, 16, 17, 17], image_width: 64, image_height: 64 } })
+  })
+  const url = (id: number) => page.evaluate((one) => (window as any).__CENSOR_STATE__.queue.find((item: any) => item.id === one).currentDataUrl || '', id)
+  await page.evaluate(() => {
+    (document.getElementById('censor-text-prompt') as HTMLInputElement).value = 'hand'
+    ;(window as any).segmentCurrentImageByText()
+  })
+  await page.evaluate((id) => (window as any).loadCanvasImage(id), IMAGES[1].id)
+  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__.activeId)).toBe(IMAGES[1].id)
+  answer()
+
+  await expect(page.locator('#toast-container .toast').last()).toContainText('censor-core-a')
+  expect(await url(IMAGES[0].id)).toContain('data:image/png')
+  expect(await url(IMAGES[1].id)).toBe('')
 })
 
 test('background removal shows the server\'s reason when it cannot run', async ({ page }) => {

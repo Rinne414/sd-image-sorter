@@ -2831,22 +2831,50 @@ html:has(#view-gallery.active) {
     pointer-events: none;
 }
 
-/* MODELS-08: reusable "Which should I pick?" link sitting under a model picker.
-   Styled as a quiet inline link-button that opens the Model Manager. */
-.model-pick-help-link {
-    display: inline-block;
-    margin-top: 6px;
-    padding: 0;
-    background: none;
-    border: none;
+/* "Which model should I pick?" under the taggers: a fold with one row per situation. */
+.tagger-advice {
+    margin-top: 8px;
+}
+
+.tagger-advice > summary {
+    width: fit-content;
     color: var(--color-accent);
     font-size: 12px;
     font-weight: 600;
-    cursor: pointer;
-    text-align: left;
 }
-.model-pick-help-link:hover {
+
+.tagger-advice > summary:hover {
     text-decoration: underline;
+}
+
+.tagger-advice-rows {
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.tagger-advice-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.tagger-advice-row[hidden] {
+    display: none;
+}
+
+.tagger-advice-row > .btn {
+    width: 100%;
+    justify-content: center;
+}
+
+.tagger-advice-row > .btn[aria-pressed="true"] {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
 }
 
 .model-card.is-missing {
@@ -11434,6 +11462,7 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 .sepcon-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
@@ -11443,14 +11472,20 @@ html.lang-zh #view-censor .queue-action-btn span {
     font-size: 12px;
     color: var(--text-secondary, #BDBDBD);
 }
+/* In a narrow column the list of orders stands under the search field instead of crushing it. */
 .sepcon-controls {
     display: flex;
+    flex-wrap: wrap;
     gap: 6px;
     margin-bottom: 6px;
 }
 .sepcon-controls .form-input {
-    flex: 1;
+    flex: 1 1 140px;
     min-width: 0;
+}
+#view-dataset .sepcon-controls .dataset-custom-dropdown {
+    flex: 1 1 130px;
+    width: auto;
 }
 .sepcon-controls .input-field {
     width: auto;

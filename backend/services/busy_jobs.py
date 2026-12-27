@@ -8,6 +8,7 @@ anyway?"; it never blocks the restart.
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Callable, Dict, List
 
 from fastapi import HTTPException
@@ -131,6 +132,32 @@ _LONG_RUNS: Dict[str, Callable[[], Dict[str, Any]]] = {
 }
 
 
+# What a run of AI descriptions (Smart Tag) takes the AI for, one picture at a time.
+_DESCRIPTION_WORK = ("toriigate", "florence2", "tagger-load:", "wd14-tagger", "cl-tagger", "oppai-oracle")
+
+
+def _with_descriptions(jobs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """The run of AI descriptions as one job, also between two pictures and when a cloud service writes them."""
+    from services.smart_tag.pipeline import get_active_job
+
+    run = get_active_job()
+    if run is None:
+        return jobs
+    told: Dict[str, Any] = {"run": "smart-tag"}
+    if run.total:
+        told.update(done=run.processed, total=run.total)
+    at = next((i for i, job in enumerate(jobs) if str(job["label"]).startswith(_DESCRIPTION_WORK)), None)
+    if at is not None:
+        return [*jobs[:at], {**jobs[at], **told}, *jobs[at + 1 :]]
+    own = {
+        "label": "smart-tag-tags" if run.stage in ("tagging", "consensus") else "smart-tag",
+        "tier": "none",
+        "elapsed_seconds": round(max(0.0, time.time() - run.started_at), 1),
+        "stuck": False,
+    }
+    return [*jobs, {**own, **told}]
+
+
 def with_progress(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     """The snapshot of the AI's jobs; one that belongs to a long run also says ``done`` and ``total``."""
 
@@ -142,7 +169,7 @@ def with_progress(snapshot: Dict[str, Any]) -> Dict[str, Any]:
                     return {**job, "done": progress["processed"], "total": progress["total"]}
         return job
 
-    return {**snapshot, "jobs": [told(job) for job in snapshot["jobs"]]}
+    return {**snapshot, "jobs": _with_descriptions([told(job) for job in snapshot["jobs"]])}
 
 
 def collect_busy_jobs() -> List[str]:

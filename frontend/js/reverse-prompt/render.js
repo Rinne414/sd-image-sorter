@@ -27,7 +27,7 @@ Object.assign(window.ReversePrompt, {
     }),
 
     METHOD_KEYS: Object.freeze({
-        tagger: ['reverse.methodTagger', 'read by the WD14 tagger', '由 WD14 打标器识别'],
+        tagger: ['reverse.methodTagger', 'read by the local tagger', '由本地打标模型识别'],
         vlm: ['reverse.methodVlm', 'written by the vision model', '由视觉模型撰写'],
         grounded: [
             'reverse.methodGrounded',

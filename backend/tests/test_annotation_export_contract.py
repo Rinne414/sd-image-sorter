@@ -710,6 +710,68 @@ def test_named_project_dynamic_source_applies_current_caption_settings(
     assert (output_folder / "dynamic.txt").read_text(encoding="utf-8") == expected
 
 
+@pytest.mark.parametrize("has_sentence", [True, False])
+def test_saved_set_exports_the_sentence_of_a_picture_nobody_corrected(
+    test_client,
+    tmp_path: Path,
+    has_sentence: bool,
+) -> None:
+    import database as db
+    from services.dataset_export.engine import export_dataset, preview_dataset_export
+    from services.dataset_export.readiness import run_dataset_readiness
+
+    source = tmp_path / "described.png"
+    Image.new("RGB", (12, 12), color=(92, 102, 112)).save(source)
+    image_id = db.add_image(path=str(source), filename=source.name, metadata_json="{}")
+    sentence = "A girl holds a sparkler on a beach at dusk."
+    db.add_tags_batch([{
+        "image_id": image_id,
+        "tags": [{"tag": "1girl", "confidence": 1.0}],
+        "nl_caption": sentence if has_sentence else None,
+    }])
+    project_response = test_client.post(
+        "/api/dataset/projects",
+        json={
+            "name": f"Described by the AI {has_sentence}",
+            "items": [{"item_type": "library", "image_id": image_id}],
+            "settings": json.loads(DEFAULT_SETTINGS_JSON_V1),
+        },
+    )
+    assert project_response.status_code == 201, project_response.text
+    project = project_response.json()
+    output_folder = tmp_path / "described-output"
+    payload = {
+        "image_ids": [image_id],
+        "output_folder": str(output_folder),
+        "naming_pattern": "described",
+        "content_mode": "tags",
+        "trigger": "hero",
+        "common_tags": ["hero"],
+        "dataset_project_id": project["id"],
+        "dataset_project_revision": project["revision"],
+        "annotation_selections": {str(image_id): {"kind": "dynamic_source"}},
+    }
+
+    preview = preview_dataset_export(
+        DatasetExportPreviewRequest.model_validate(payload, strict=True)
+    )
+    readiness = run_dataset_readiness(
+        DatasetReadinessRequest.model_validate(payload, strict=True),
+        readiness_report_id="described-by-the-ai",
+        progress_callback=lambda _processed, _total, _message: None,
+        cancellation_requested=lambda: False,
+    )
+    exported = export_dataset(
+        DatasetExportRequest.model_validate(payload, strict=True)
+    )
+
+    expected = f"1girl, hero, {sentence}" if has_sentence else "1girl, hero"
+    assert preview["items"][0]["caption"] == expected
+    assert readiness.summary.status in {"ready", "warnings"}
+    assert exported.status == "ok"
+    assert (output_folder / "described.txt").read_text(encoding="utf-8") == expected
+
+
 def test_local_multiline_template_deduplicates_trigger_after_final_render(
     tmp_path: Path,
 ) -> None:

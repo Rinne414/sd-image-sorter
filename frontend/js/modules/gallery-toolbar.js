@@ -66,6 +66,7 @@
 
     let searchTimer = null;
     let armedTagIds = null;
+    let runningPicked = 0; // of the run that goes on: how many chosen pictures, 0 for the library
     let cacheStats = { at: 0, text: '' };
     let queueStats = { at: 0, text: '', unsupported: false };
     let boxOwnedScalars = new Set();
@@ -1086,7 +1087,18 @@
         const text = document.getElementById('tag-scope-note-text');
         const clearBtn = document.getElementById('btn-tag-scope-clear');
         if (!note || !text) return;
+        const activeTab = document.querySelector('#tag-modal .tagger-tab.active')?.dataset?.taggerTab;
+        delete note.dataset.picked;
+        if (activeTab === 'local' && document.getElementById('btn-start-tag')?.disabled) {
+            // What the next run would do is not what happens now.
+            if (runningPicked) note.dataset.picked = String(runningPicked);
+            text.textContent = I18n.format(t('tagModal.scopeRunning', 'Now tagging the {count} selected images.'), { count: String(runningPicked) });
+            if (clearBtn) clearBtn.hidden = true;
+            note.hidden = !runningPicked;
+            return;
+        }
         if (Array.isArray(armedTagIds) && armedTagIds.length) {
+            note.dataset.picked = String(armedTagIds.length);
             text.textContent = I18n.format(t('tagModal.scopeSelected', 'Tagging only the {count} selected images.'), {
                 count: String(armedTagIds.length),
             });
@@ -1094,7 +1106,6 @@
             note.hidden = false;
             return;
         }
-        const activeTab = document.querySelector('#tag-modal .tagger-tab.active')?.dataset?.taggerTab;
         if (activeTab !== 'local') {
             note.hidden = true;
             return;
@@ -1106,6 +1117,12 @@
         if (clearBtn) clearBtn.hidden = true;
         note.hidden = false;
         void fillLibraryScopeCount(text, retagAll);
+    }
+
+    /** A run was accepted: for the chosen pictures, or for the library. The next one is for the library again. */
+    function tagRunStarted(ids) {
+        runningPicked = ids?.length || 0;
+        if (runningPicked) disarmTagSelection();
     }
 
     // Not `disabled`: that one says that a run is going on (app/tagging-flow.js).
@@ -1237,6 +1254,8 @@
         syncFromFilters,
         consumeTagSelectionIds,
         disarmTagSelection,
+        tagRunStarted,
+        refreshScopeNote,
         parseQuery,
         wordsAndOtherFilters,
         boxState,

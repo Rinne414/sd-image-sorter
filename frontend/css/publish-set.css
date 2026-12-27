@@ -111,6 +111,31 @@
     flex: 0 0 auto;
 }
 
+.pub-item-look {
+    display: flex;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    cursor: pointer;
+}
+
+.pub-item-look:disabled {
+    cursor: inherit;
+}
+
+/* The watermark is shown on this one. */
+.pub-item.is-previewed .pub-item-look,
+.pub-item-look:hover:not(:disabled) {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 1px;
+}
+
+.pub-item-look:hover:not(:disabled) {
+    outline-color: var(--text-secondary);
+}
+
 .pub-item-meta {
     min-width: 0;
     flex: 1 1 auto;
@@ -366,10 +391,53 @@
     font-size: var(--fs-label);
 }
 
+.pub-watermark-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+}
+
 .pub-watermark-grid {
     display: grid;
-    grid-template-columns: minmax(220px, 2fr) repeat(5, minmax(96px, 1fr));
+    flex: 1 1 0;
+    grid-template-columns: repeat(5, minmax(72px, 1fr));
     gap: 10px;
+}
+
+.pub-watermark-grid > .pub-field:first-child {
+    grid-column: 1 / -1;
+}
+
+/* The first picture as the export will mark it. */
+.pub-watermark-preview {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 6px;
+    width: 280px;
+    margin: 0;
+}
+
+.pub-watermark-preview[hidden] {
+    display: none;
+}
+
+.pub-watermark-preview img {
+    max-width: 100%;
+    max-height: 320px;
+    border-radius: 8px;
+    object-fit: contain;
+    object-position: left top;
+}
+
+.pub-watermark-preview figcaption {
+    overflow-wrap: anywhere;
+    color: var(--text-muted);
+    font-size: var(--fs-label);
+}
+
+.pub-watermark-preview figcaption.is-problem {
+    color: var(--danger);
 }
 
 /* As high as the fields beside it. */

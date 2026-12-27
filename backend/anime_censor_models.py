@@ -97,7 +97,7 @@ def health() -> Dict[str, Any]:
     else:
         key, message = (
             "models.censorAnime.missing",
-            "Not downloaded yet. Click Prepare / Download (~89 MB).",
+            "Not downloaded yet. Click Prepare / Download (~85 MB).",
         )
     return {
         "available": censor_ok and face_ok,

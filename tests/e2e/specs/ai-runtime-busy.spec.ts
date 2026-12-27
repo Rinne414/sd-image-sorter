@@ -108,6 +108,17 @@ test('a run over many pictures says how far it is, not how long one batch takes'
   await expect(page.locator(badge)).toHaveAttribute('title', /Looking at pictures for the search · 330 \/ 1,290/)
 })
 
+test('a run of AI descriptions says how far it is, and its window is one click away', async ({ page }) => {
+  await openWith(page, busy([
+    { label: 'toriigate-inference', tier: 'vram', priority: 50, estimated_vram_mb: null, elapsed_seconds: 1.2, stuck: false, run: 'smart-tag', done: 2, total: 8 },
+  ]))
+  await expect(page.locator('#nav-ai-busy-label')).toHaveText('25%')
+  await expect(page.locator(badge)).toHaveAttribute('title', /Describing pictures · 2 \/ 8/)
+  await page.locator(badge).click()
+  await page.getByRole('button', { name: 'Show it' }).click()
+  await expect(page.locator('#smart-tag-modal')).toHaveClass(/visible/)
+})
+
 test('two jobs report the longest-running one and say how many there are', async ({ page }) => {
   await openWith(page, busy([
     WD14_JOB,
