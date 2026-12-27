@@ -9,7 +9,7 @@ import pytest
 
 from routers import vlm as vlm_router
 from services import smart_tag_service
-from services.smart_tag import caption_phase
+from services.smart_tag import caption_phase, tagging
 from services.smart_tag.jobs import SmartTagJobState
 from services.smart_tag.pipeline_stages import _finish_job
 from services.smart_tag.request import SmartTagRequest, vlm_captioner_problem
@@ -117,6 +117,25 @@ def test_a_local_description_without_one_whole_sentence_says_what_helps(stored):
     job = _run_toriigate({"nl_text": "", "general_tags": [], "truncated": True})
 
     assert "token limit" in job.message_args["undescribed_reason"]
+
+
+def test_a_description_that_was_stopped_is_neither_saved_nor_counted(stored):
+    job = _run_toriigate({"nl_text": "", "general_tags": [], "stopped": True})
+
+    assert stored == []
+    assert (job.processed, job.undescribed, job.failed) == (0, 0, 0)
+
+
+def test_the_local_describer_hears_that_the_run_was_cancelled(monkeypatch):
+    describer = SimpleNamespace(load=lambda: None)
+    monkeypatch.setattr("toriigate_tagger.get_toriigate_tagger", lambda **_settings: describer)
+    monkeypatch.setattr("model_health.get_torch_onnx_runtime_health", lambda: {"torch_cuda_available": True})
+    job = SmartTagJobState(job_id="job")
+    tagging._load_toriigate_for_phase2(job, SmartTagRequest(image_ids=[1], natural_language_mode="toriigate"))
+
+    assert describer.should_stop() is False
+    job.cancel_requested = True
+    assert describer.should_stop() is True
 
 
 def test_a_describer_that_could_not_start_is_reported(monkeypatch):

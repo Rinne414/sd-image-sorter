@@ -125,6 +125,13 @@ function showToast(rawMessage, type = 'info', options = {}) {
         setTimeout(() => toast.remove(), 300);
     }, duration);
 
+    // A good message that is gone in a moment never swallows a click: what lies
+    // under it (the tabs of the censor editor) works while it is shown.
+    if (!options.persistent && !options.onAction && duration <= 4000 && ['success', 'info'].includes(type)) {
+        toast.style.pointerEvents = 'none';
+        return toast;
+    }
+
     // Allow manual dismissal and cancel timeout
     if (options.dismissible !== false) {
         toast.style.cursor = 'pointer';

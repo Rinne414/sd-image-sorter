@@ -57,6 +57,14 @@ test('classic: only a real English / Chinese pair is split', async ({ page }) =>
   const pair = 'Install Node.js, then run run.sh (Linux / macOS) again. / 安装 Node.js 后重新运行 run.sh（Linux / macOS）。'
   expect(await pick(pair, 'en')).toBe('Install Node.js, then run run.sh (Linux / macOS) again.')
   expect(await pick(pair, 'zh-CN')).toBe('安装 Node.js 后重新运行 run.sh（Linux / macOS）。')
+  // Some sentences are written the other way round, also with a cause in the language of Windows.
+  const turned = "在 Linux / macOS 上读不到 'images' 文件夹 / The 'images' folder cannot be read on Linux / macOS."
+  expect(await pick(turned, 'en')).toBe("The 'images' folder cannot be read on Linux / macOS.")
+  expect(await pick(turned, 'zh-CN')).toBe("在 Linux / macOS 上读不到 'images' 文件夹")
+  const cause = 'SAM 3 没能处理这张图：拒绝访问。 / SAM 3 could not work on this picture: 拒绝访问。'
+  expect(await pick(cause, 'en')).toBe('SAM 3 could not work on this picture: 拒绝访问。')
+  expect(await pick(cause, 'zh-CN')).toBe('SAM 3 没能处理这张图：拒绝访问。')
+  expect(await pick('已移动 3 张 / 共 10 张', 'en')).toBe('已移动 3 张 / 共 10 张')
   // An English line that names a Chinese folder, and a Chinese-only line, stay whole.
   expect(await pick('Moved 3 pictures / skipped 2 already in 新建', 'zh-CN')).toBe('Moved 3 pictures / skipped 2 already in 新建')
   expect(await pick('运行 run.sh（Linux / macOS）', 'en')).toBe('运行 run.sh（Linux / macOS）')

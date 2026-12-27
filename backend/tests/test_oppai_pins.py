@@ -408,7 +408,8 @@ def test_ensure_imports_binds_ort_and_hf_from_their_modules(monkeypatch):
     fake_ort = SimpleNamespace(preload_dlls=lambda: None)
     fake_hub = object()
     fake_runtime_env = SimpleNamespace(
-        prepare_onnxruntime_environment=lambda: prep_called.__setitem__("n", 1)
+        prepare_onnxruntime_environment=lambda: prep_called.__setitem__("n", 1),
+        load_card_libraries=lambda: None,
     )
     monkeypatch.setitem(sys.modules, "runtime_env", fake_runtime_env)
     monkeypatch.setitem(sys.modules, "onnxruntime", fake_ort)

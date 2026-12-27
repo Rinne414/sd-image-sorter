@@ -90,7 +90,11 @@ SOMEBODY = (
     "people",
     CROWD,
 )
-SOMEBODY_SAID = ("1girl", "1boy", "girl", "boy", "woman", "man", "people")
+# In a prompt somebody is also called so; the tags above stand in it as they are.
+SOMEBODY_SAID = tuple(
+    "girl boy woman man people lady guy female male she her his".split()
+)
+NOBODY_SAID = ("no humans", "no people", "nobody", "no one")
 # From this much on, a picture counts as having the word.
 HAS_THE_WORD = 0.5
 # Below this many letters, "begins with" would match nearly anything.
@@ -116,6 +120,8 @@ _SQL_CHUNK = 400
 
 # A text -> picture: how much more than the library's average it looks like it.
 Look = Callable[[str], Optional[Dict[int, float]]]
+# Picture -> how plainly nobody is on it, 0 to 1; below 0 somebody is.
+Nobody = Callable[[], Optional[Dict[int, float]]]
 
 _ANGLED = re.compile(r"<[^<>]*>")
 _Key = TypeVar("_Key")
@@ -484,7 +490,7 @@ def _rarity(library: _Library, pictures: int) -> float:
 def _read(library: _Library, word: TypedWord) -> Tuple[ReadWord, Dict[int, float]]:
     """How one word is understood, and every picture's share of it."""
     if word.compared in lists.PEOPLE:
-        said = set().union(*(library.by_prompt(who) for who in SOMEBODY_SAID))
+        said = _somebody_said(library)
         meant = _Meant(dict.fromkeys(SOMEBODY, 1.0), dict.fromkeys(said, IN_PROMPT))
     elif word_meanings.is_sign(word.compared):
         # As the prompts are kept: "> <" for >_<.
@@ -532,13 +538,42 @@ def _plainly(word: TypedWord) -> TypedWord:
     return TypedWord(word.absent, who, without=True) if who in lists.PEOPLE else word
 
 
-def _ask(library: _Library, word: TypedWord) -> _Asked:
+def _somebody_said(library: _Library) -> Set[int]:
+    """Pictures whose prompt has somebody in it."""
+    counted = library.saying([normalize_prompt_token(tag) for tag in SOMEBODY])
+    return counted.union(*(library.by_prompt(who) for who in SOMEBODY_SAID))
+
+
+def _nobody_there(
+    library: _Library, people: Dict[int, float], there: Dict[int, float]
+) -> Tuple[Dict[int, float], Set[int]]:
+    """Pictures without anybody -> how surely, and those with somebody.
+
+    A prompt may talk of a girl who is not there. So whoever looked is asked
+    first: the tagger, then the model (``there``); what the prompt says
+    (``people`` has it) counts for the other pictures only.
+    """
+    empty = library.by_tags({typed_words.NOBODY: 1.0})
+    somebody = _having(library.by_tags(dict.fromkeys(SOMEBODY, 1.0))) - empty.keys()
+    told = empty.keys() | somebody
+    for image_id, plainly in there.items():
+        if image_id in told:
+            continue
+        if plainly < 0:
+            somebody.add(image_id)
+        else:
+            empty[image_id] = HAS_THE_WORD + (1 - HAS_THE_WORD) * plainly
+    told = empty.keys() | somebody
+    written = library.saying(NOBODY_SAID) - told
+    empty.update(dict.fromkeys(written, IN_PROMPT))
+    return empty, somebody | (_having(people) - told - written)
+
+
+def _ask(library: _Library, word: TypedWord, there: Dict[int, float]) -> _Asked:
     """One thing the search asks for, or asks not to have."""
     read, scores = _read(library, word)
     if word.without and word.compared in lists.PEOPLE:
-        # A prompt may talk of a girl who is not there: the tagger looked.
-        empty = library.by_tags({typed_words.NOBODY: 1.0})
-        unwanted = _having(scores) - _having(empty)
+        empty, unwanted = _nobody_there(library, scores, there)
         # "people" says more than the tags that count them.
         return _Asked(read._replace(tags=[]), empty, unwanted, counts=False)
     if word.without:
@@ -554,9 +589,11 @@ def _ask(library: _Library, word: TypedWord) -> _Asked:
     return _Asked(read, scores, unwanted)
 
 
-def _ask_all(library: _Library, words: Sequence[TypedWord]) -> List[_Asked]:
+def _ask_all(
+    library: _Library, words: Sequence[TypedWord], there: Dict[int, float]
+) -> List[_Asked]:
     """Everything the search asks for, in the order typed."""
-    asked = [_ask(library, word) for word in words]
+    asked = [_ask(library, word, there) for word in words]
     who = {tag for one in asked if one.counts for tag in one.read.tags} & set(SOMEBODY)
     if not who:
         return asked
@@ -626,19 +663,23 @@ def rank(
     *,
     partly: int = PARTLY,
     look: Optional[Look] = None,
+    nobody: Optional[Nobody] = None,
 ) -> Closest:
     """The pictures of ``allowed`` closest to ``query``, best first.
 
     Every picture that has all the words, then at most ``partly`` that have some
     of them. ``allowed`` comes in the order to keep between equal pictures.
-    ``look`` (``services.sight.look``) also takes what the pictures show into account.
+    ``look`` (``services.sight.look``) also takes what the pictures show into account,
+    ``nobody`` (``services.sight.nobody``) whether somebody is on them.
     """
     conn = db.get_connection()
     try:
         library = _Library(conn)
         typed = typed_words.split(query, library.is_phrase, library.has)
         words = [_plainly(word) for word in typed[:MAX_WORDS]]
-        asked = _ask_all(library, words)
+        is_empty_asked = any(w.without and w.compared in lists.PEOPLE for w in words)
+        there = (nobody() if nobody and is_empty_asked else None) or {}
+        asked = _ask_all(library, words, there)
         parts = _parts(library, words)
         seen = look(_to_look_for(query, words)) if look else None
         pictures = library.pictures() if seen else []
@@ -656,7 +697,7 @@ def rank(
         complete,
         [one.read for one in asked],
         len(typed) - len(words),
-        looked=bool(seen),
+        looked=bool(seen or there),
     )
 
 

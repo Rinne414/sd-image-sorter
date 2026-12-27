@@ -251,6 +251,49 @@ def _florence2_release() -> None:
     module._runtime_by_device.clear()
 
 
+# Cutting out the subject (BiRefNet) -----------------------------------------------
+
+
+def _birefnet_probe() -> Optional[str]:
+    session = getattr(_module("birefnet_matting"), "_session", None)
+    return _onnx_device(session) if session is not None else None
+
+
+def _birefnet_release() -> None:
+    module = _module("birefnet_matting")
+    if module is not None:
+        module.release()
+
+
+# Finding what the user typed (SAM 3), the other mask engine (Lucida) ---------------
+
+
+def _sam3_probe() -> Optional[str]:
+    module = _module("sam3_refiner")
+    if getattr(module, "_sam3_model", None) is None:
+        return None
+    return "gpu" if str(module._sam3_device).startswith("cuda") else "cpu"
+
+
+def _sam3_release() -> None:
+    module = _module("sam3_refiner")
+    if module is not None:
+        module.release()
+
+
+def _lucida_probe() -> Optional[str]:
+    devices = list(getattr(_module("lucida_matting"), "_model_by_device", None) or {})
+    if not devices:
+        return None
+    return "gpu" if any(device != "cpu" for device in devices) else "cpu"
+
+
+def _lucida_release() -> None:
+    module = _module("lucida_matting")
+    if module is not None:
+        module._model_by_device.clear()
+
+
 def register_default_slots(residency: ModelResidency) -> None:
     """Describe every model holder this program has."""
     slots = (
@@ -284,6 +327,9 @@ def register_default_slots(residency: ModelResidency) -> None:
         ModelSlot("nudenet", ("nudenet",), _nudenet_probe, _nudenet_release),
         ModelSlot("toriigate", ("toriigate",), _toriigate_probe, _toriigate_release),
         ModelSlot("florence2", ("florence2",), _florence2_probe, _florence2_release),
+        ModelSlot("birefnet", ("birefnet",), _birefnet_probe, _birefnet_release),
+        ModelSlot("sam3", ("sam3-",), _sam3_probe, _sam3_release),
+        ModelSlot("lucida", ("lucida-",), _lucida_probe, _lucida_release),
     )
     for slot in slots:
         residency.register(slot)

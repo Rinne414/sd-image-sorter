@@ -63,7 +63,7 @@ def test_inventory_includes_lucida_as_optional_training_mask_model(monkeypatch):
 
     assert lucida["group"] == "Training Masks"
     assert lucida["group_key"] == "models.group.trainingMasks"
-    assert lucida["recommended"] is True
+    assert lucida["recommended"] is False
     assert lucida["default_variant"] == "pinned"
     assert lucida["default_model"] == "egeorcun/lucida"
     assert lucida["download_supported"] is True

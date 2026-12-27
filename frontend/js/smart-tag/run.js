@@ -2,7 +2,9 @@
  * smart-tag/run.js — smart-tag.js decomposition.
  * Extracted VERBATIM from frontend/js/smart-tag.js pre-split lines
  * 897-1098: applyPathCaptions (hosts the `/api/smart-tag/results`
- * literal pinned by backend/tests/test_frontend_contract.py),
+ * literal pinned by backend/tests/test_frontend_contract.py; answers which
+ * pictures had a text the run took the place of, see own-texts.js; runs.js
+ * says which training set they go into),
  * onJobFinished (toasts + Dataset Maker caption reseed/refresh),
  * runSmartTag (empty-source guard, pick-one-mode guard,
  * destructive-replace confirm, pipeline-queued branch) and
@@ -36,9 +38,36 @@
         return next === existing ? null : next;
     }
 
-    async function applyPathCaptions(jobId, mergeStrategy) {
+    // Everything a run wrote for pictures of a folder.
+    async function readRunTexts(jobId) {
+        const texts = [];
+        while (true) {
+            const page = await getJson(`/api/smart-tag/results?job_id=${encodeURIComponent(jobId)}&offset=${texts.length}&limit=1000`);
+            if (!Array.isArray(page.results)) {
+                throw new TypeError(`Smart Tag results for job "${jobId}" must contain a results array.`);
+            }
+            page.results.forEach((item, index) => {
+                if (
+                    !item
+                    || typeof item.path !== 'string'
+                    || typeof item.booru_text !== 'string'
+                    || typeof item.nl_text !== 'string'
+                ) {
+                    throw new TypeError(
+                        `Smart Tag result ${texts.length + index} for job "${jobId}" must contain path, booru_text, and nl_text strings.`
+                    );
+                }
+            });
+            texts.push(...page.results);
+            if (!page.has_more || !page.results.length) return texts;
+        }
+    }
+
+    // Puts them into the open training set in one go, so that nobody can open
+    // another set in between.
+    function applyPathCaptions(texts, mergeStrategy) {
         const dm = window.DatasetMaker;
-        if (!jobId || !dm?.localItemPaths || !dm?.captionEdits || !dm?.nlEdits) return 0;
+        if (!dm?.localItemPaths || !dm?.captionEdits || !dm?.nlEdits) return [];
         const mergeChannel = mergeStrategy === 'replace'
             ? replaceSmartTagChannel
             : mergeStrategy === 'append'
@@ -53,57 +82,47 @@
         for (const [id, path] of dm.localItemPaths.entries()) {
             idByPath.set(String(path), Number(id));
         }
-        let offset = 0;
+        // What is being typed at this moment is one of your texts too.
+        dm._flushPendingDatasetEdits?.();
         const appliedIds = new Set();
         const pendingBooruEdits = new Map();
         const pendingNlEdits = new Map();
-        while (true) {
-            const page = await getJson(`/api/smart-tag/results?job_id=${encodeURIComponent(jobId)}&offset=${offset}&limit=1000`);
-            if (!Array.isArray(page.results)) {
-                throw new TypeError(`Smart Tag results for job "${jobId}" must contain a results array.`);
-            }
-            for (let index = 0; index < page.results.length; index += 1) {
-                const item = page.results[index];
-                if (
-                    !item
-                    || typeof item.path !== 'string'
-                    || typeof item.booru_text !== 'string'
-                    || typeof item.nl_text !== 'string'
-                ) {
-                    throw new TypeError(
-                        `Smart Tag result ${offset + index} for job "${jobId}" must contain path, booru_text, and nl_text strings.`
-                    );
-                }
-                const id = idByPath.get(item.path);
-                if (id === undefined) continue;
-                // `caption` is the legacy combined field. Writing it into the
-                // Booru editor would duplicate NL prose when both modes run.
-                const nextBooru = nextSmartTagChannel(
-                    pendingBooruEdits,
-                    dm.captionEdits,
-                    dm.captions,
-                    id,
-                    item.booru_text,
-                    ', ',
-                    mergeChannel
-                );
-                const nextNl = nextSmartTagChannel(
-                    pendingNlEdits,
-                    dm.nlEdits,
-                    dm.nlCaptions,
-                    id,
-                    item.nl_text,
-                    ' ',
-                    mergeChannel
-                );
-                if (nextBooru !== null) pendingBooruEdits.set(id, nextBooru);
-                if (nextNl !== null) pendingNlEdits.set(id, nextNl);
-                if (nextBooru !== null || nextNl !== null) appliedIds.add(id);
-            }
-            offset += page.results.length;
-            if (!page.has_more || !page.results.length) break;
+        for (const item of texts) {
+            const id = idByPath.get(item.path);
+            if (id === undefined) continue;
+            // `caption` is the legacy combined field. Writing it into the
+            // Booru editor would duplicate NL prose when both modes run.
+            const nextBooru = nextSmartTagChannel(
+                pendingBooruEdits,
+                dm.captionEdits,
+                dm.captions,
+                id,
+                item.booru_text,
+                ', ',
+                mergeChannel
+            );
+            const nextNl = nextSmartTagChannel(
+                pendingNlEdits,
+                dm.nlEdits,
+                dm.nlCaptions,
+                id,
+                item.nl_text,
+                ' ',
+                mergeChannel
+            );
+            if (nextBooru !== null) pendingBooruEdits.set(id, nextBooru);
+            if (nextNl !== null) pendingNlEdits.set(id, nextNl);
+            if (nextBooru !== null || nextNl !== null) appliedIds.add(id);
         }
+        const replaced = [];
         if (appliedIds.size > 0) {
+            for (const id of mergeStrategy === 'replace' ? appliedIds : []) {
+                const hadText = (pendingBooruEdits.has(id)
+                    && currentSmartTagChannel(new Map(), dm.captionEdits, dm.captions, id))
+                    || (pendingNlEdits.has(id)
+                        && currentSmartTagChannel(new Map(), dm.nlEdits, dm.nlCaptions, id));
+                if (hadText) replaced.push({ id, key: smartTagPictureKey(dm, id), own: readSmartTagSide(dm, id) });
+            }
             for (const [id, value] of pendingBooruEdits.entries()) {
                 dm.captionEdits.set(id, value);
             }
@@ -116,7 +135,75 @@
             dm._refreshVocab?.();
             dm._refreshExportPreview?.();
         }
-        return appliedIds.size;
+        return replaced.map(({ id, key, own }) => ({ key, own, fresh: readSmartTagSide(dm, id) }));
+    }
+
+    // Puts what a run wrote into its training set, when that is the open one:
+    // 'done', 'waiting' (another set is open) or 'failed' (tried again when
+    // the set, or the window, is opened next).
+    async function putRunTexts(run) {
+        smartTagBeingPut.add(run.jobId);
+        let put = 'failed';
+        try {
+            const texts = run.hasFolderTexts && !run.isApplied ? await readRunTexts(run.jobId) : null;
+            put = await isRunAtHome(run) ? 'done' : 'waiting';
+            if (put === 'done' && texts) {
+                run.replaced = keepReplacedTexts(run, applyPathCaptions(texts, run.strategy));
+                run.isApplied = true;
+            }
+        } catch (err) {
+            if (err?.status === 404 && run.home) {
+                // The server keeps the last few runs, and none over a restart.
+                smartTagBeingPut.delete(run.jobId);
+                letGoOfSmartTagRun(run);
+                window.showToast?.(smartTagSetText('smartTag.waitingLost',
+                    'The texts written for the training set “{name}” are no longer kept. Run it once more.', run.home), 'warning');
+                return 'failed';
+            }
+            put = 'failed';
+            const errorMessage = I18n.format(
+                smartTagT('smartTag.applyFailed', 'Smart Tag captions were generated but could not be applied: {error}'),
+                { error: String(err.message || err) },
+            );
+            if (typeof window.showToast === 'function') {
+                window.showToast(errorMessage, 'error');
+            } else {
+                (window.Logger?.error || console.error)('[smart-tag]', errorMessage);
+            }
+        }
+        if (put !== 'done') {
+            smartTagBeingPut.delete(run.jobId);
+            holdSmartTagRun(run);
+        }
+        return put;
+    }
+
+    // Surface the new captions in Dataset Maker so they show up in the
+    // editor + queue without requiring a re-import (Bug: gallery-source
+    // images previously needed a manual re-import from the gallery before
+    // Smart Tag results appeared here), then say what became of your texts.
+    async function settleSmartTagRun(run) {
+        const dm = window.DatasetMaker;
+        try {
+            // When the run produced natural-language captions, seed them
+            // from the DB ai_caption into the editor — the booru-tags
+            // template the editor renders omits {nl_caption}, so VLM/API
+            // captions were only visible in the gallery before.
+            if (run.isDescribed && typeof dm?._seedAiCaptions === 'function' && Array.isArray(dm.imageIds)) {
+                const galleryIds = dm.imageIds.filter((id) => !(dm.isLocalId?.(id)));
+                if (galleryIds.length) await dm._seedAiCaptions(galleryIds);
+            }
+        } catch (_e) { /* non-fatal: gallery still shows ai_caption */ }
+        // Re-render queue tiles + export preview + active editor from the
+        // refreshed caption state (this is what a re-import used to force).
+        try { await dm?._refreshAllCaptions?.(); } catch (_e) { /* ignore */ }
+        smartTagBeingPut.delete(run.jobId);
+        if (await isRunAtHome(run)) {
+            letGoOfSmartTagRun(run);
+            settleOwnTexts(run);
+        } else {
+            holdSmartTagRun(run);
+        }
     }
 
     async function onJobFinished(snap) {
@@ -124,21 +211,9 @@
         const ok = (snap.succeeded || 0);
         const fail = (snap.failed || 0);
         const total = snap.total || 0;
+        const run = endSmartTagRun(snap);
         showProgress(false);
-        let captionApplyFailed = false;
-        if (['completed', 'warning', 'cancelled'].includes(status) && (snap.caption_result_count || 0) > 0) {
-            try {
-                await applyPathCaptions(snap.job_id, snap.settings?.merge_strategy || 'replace');
-            } catch (err) {
-                captionApplyFailed = true;
-                const errorMessage = `Smart Tag captions were generated but could not be applied: ${err.message || err}`;
-                if (typeof window.showToast === 'function') {
-                    window.showToast(errorMessage, 'error');
-                } else {
-                    (window.Logger?.error || console.error)('[smart-tag]', errorMessage);
-                }
-            }
-        }
+        const put = await putRunTexts(run);
 
         // Reuse the existing toast helper if available; fall back to alert.
         const noiseStripped = snap.noise_stripped_count || 0;
@@ -192,42 +267,20 @@
                     ? 'warning'
                     : 'success';
 
-        if (!captionApplyFailed && typeof window.showToast === 'function') {
+        if (put !== 'failed' && typeof window.showToast === 'function') {
             window.showToast(message, toastType);
-        } else if (!captionApplyFailed) {
+        } else if (put !== 'failed') {
             (window.Logger?.info || console.log)('[smart-tag]', message);
         }
-        showSmartTagDone(snap);
-
-        // Surface the new captions in Dataset Maker so they show up in the
-        // editor + queue without requiring a re-import (Bug: gallery-source
-        // images previously needed a manual re-import from the gallery before
-        // Smart Tag results appeared here).
-        const dm = window.DatasetMaker;
-        if (dm) {
-            try {
-                // When the run produced natural-language captions, seed them
-                // from the DB ai_caption into the editor — the booru-tags
-                // template the editor renders omits {nl_caption}, so VLM/API
-                // captions were only visible in the gallery before.
-                const usedVlm = snap.settings?.enable_vlm === true
-                    && (snap.settings?.natural_language_mode || 'vlm') !== 'off';
-                if (usedVlm && typeof dm._seedAiCaptions === 'function' && Array.isArray(dm.imageIds)) {
-                    const galleryIds = dm.imageIds.filter((id) => !(dm.isLocalId?.(id)));
-                    if (galleryIds.length) await dm._seedAiCaptions(galleryIds);
-                }
-            } catch (_e) { /* non-fatal: gallery still shows ai_caption */ }
-            // Re-render queue tiles + export preview + active editor from the
-            // refreshed caption state (this is what a re-import used to force).
-            if (typeof dm._refreshAllCaptions === 'function') {
-                try { await dm._refreshAllCaptions(); } catch (_e) { /* ignore */ }
-            }
+        if (put === 'waiting' && run.hasFolderTexts) {
+            window.showToast?.(smartTagSetText('smartTag.waitingForSet',
+                'The new texts belong to the training set “{name}”. They go in when you open it.', run.home), 'info', { duration: 12000 });
         }
+        // Another run may have been started meanwhile: the window shows that one.
+        if (!isSmartTagProgressShown()) showSmartTagDone(snap);
+        if (put === 'done') await settleSmartTagRun(run);
         // The Batch export preview may be showing these pictures' old tags.
         try { window.V321Integration?.onExportSourceChanged?.(); } catch (_e) { /* ignore */ }
-        activeJobId = null;
-        activeQueueId = null;
-        forgetOwnSmartTagRun();
     }
 
     let pendingExistingChoice = null;
@@ -315,10 +368,9 @@
         if (form.enable_vlm && form.natural_language_mode === 'vlm'
             && await readSmartTagCaptionerReady() === false) {
             syncNaturalLanguageHint();
-            refreshOllamaWarning();
             smartTag$('#smart-tag-natural-section')?.scrollIntoView({ block: 'nearest' });
             window.showToast(smartTagT('smartTag.nlNotConfiguredRun',
-                'Natural-language captioning is on, but no captioner is set up. Nothing was downloaded. Set one up in VLM Settings, or turn natural-language captioning off.'), 'error');
+                'Descriptions are on, but no cloud API or Ollama is set up. Nothing was downloaded. Pick ToriiGate or Florence-2, set one up in VLM Settings, or turn descriptions off.'), 'error');
             return;
         }
 
@@ -389,10 +441,12 @@
         }
 
         showProgress(true);
-        setProgressUI({ percent: 0, text: 'Starting...', preview: '' });
+        setProgressUI({ percent: 0, text: smartTagT('modal.scanStarting', 'Starting...'), preview: '' });
+        const run = planSmartTagRun(form);
         const fromDatasetMaker = ['dataset', 'dataset-dom'].includes(getDatasetSources().source);
         try {
             const snap = await postJson('/api/smart-tag/start', form);
+            rememberSmartTagCaptioner(form);
             if (fromDatasetMaker) carryTriggerToDatasetMaker(form.trigger_word);
             if (snap && snap.pipeline_queued === true) {
                 // v3.4.1 AI job queue: another AI job is running, so this
@@ -400,28 +454,18 @@
                 // poll loop renders the queued state until the dispatcher
                 // starts the job.
                 pipelineQueuedSince = Date.now();
-                activeJobId = null;
-                activeQueueId = snap.queue_id || null;
-                rememberOwnSmartTagRun({ queueId: activeQueueId });
+                followSmartTagRun({ ...run, queueId: snap.queue_id || null });
                 if (typeof window.showToast === 'function') {
                     window.showToast(snap.duplicate
                         ? smartTagT('aiQueue.duplicateToast', 'An identical job is already queued')
                         : smartTagT('aiQueue.queuedToast', 'Queued — starts automatically after the current AI job finishes'), 'info');
                 }
-                setProgressUI({
-                    percent: 0,
-                    text: I18n.format(smartTagT('aiQueue.queuedProgress', 'Queued #{position}, waiting for the current AI job to finish'), {
-                        position: String(snap.queue_position || 1),
-                    }),
-                    preview: '',
-                });
+                renderSmartTagQueued(snap.queue_position);
                 startProgressPolling();
                 return;
             }
             pipelineQueuedSince = 0;
-            activeJobId = snap.job_id || null;
-            activeQueueId = null;
-            rememberOwnSmartTagRun({ jobId: activeJobId });
+            followSmartTagRun({ ...run, jobId: snap.job_id || null });
             renderSnapshot(snap);
             startProgressPolling();
         } catch (err) {
@@ -453,8 +497,7 @@
                 // Our run never started: it is gone from the queue, nothing to wait for.
                 stopProgressPolling();
                 pipelineQueuedSince = 0;
-                activeQueueId = null;
-                forgetOwnSmartTagRun();
+                forgetSmartTagRun();
                 showProgress(false);
                 if (typeof window.showToast === 'function') {
                     window.showToast(smartTagT('smartTag.queuedRunRemoved', 'Removed this Smart Tag run from the queue'), 'info');
@@ -465,7 +508,7 @@
             // feedback instead of watching the progress bar keep moving
             // for ~1s until the worker checks the cancel flag.
             if (cancelBtn) cancelBtn.disabled = true;
-            setProgressUI({ text: smartTagT('smartTag.cancellingKept', 'Cancelling; results so far are kept') });
+            setProgressUI({ text: smartTagT('smartTag.cancellingKept', 'Stopping; finished pictures are kept') });
             if (typeof window.showToast === 'function') {
                 window.showToast(smartTagT('smartTag.cancelRequested', 'Smart Tag cancellation requested'), 'info');
             }

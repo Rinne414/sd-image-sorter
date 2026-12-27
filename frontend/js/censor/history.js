@@ -172,6 +172,7 @@ async function undo() {
 
     await restoreCanvasSnapshot(canvas, prev);
     saveCurrentCanvasToState(prev);
+    renderQueue();
     CensorState.lastHistorySource = 'canvas';
     updateUndoRedoButtons();
 }
@@ -203,6 +204,7 @@ async function redo() {
     await restoreCanvasSnapshot(canvas, next);
     CensorState.undoStack.push(next);
     saveCurrentCanvasToState(next);
+    renderQueue();
     CensorState.lastHistorySource = 'canvas';
     updateUndoRedoButtons();
 }

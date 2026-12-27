@@ -118,6 +118,7 @@ def _pinned_file_specs() -> List[_HfSpec]:
     import aesthetic
     import anime_aesthetic
     import anime_censor_models
+    import birefnet_matting
     import csd_weights
 
     specs = [
@@ -127,6 +128,13 @@ def _pinned_file_specs() -> List[_HfSpec]:
             csd_weights.CSD_FILE.repo,
             csd_weights.CSD_FILE.revision,
             (_pinned_file(csd_weights.CSD_FILE),),
+        ),
+        _HfSpec(
+            birefnet_matting.MODEL_ID,
+            None,
+            birefnet_matting.MODEL_FILE.repo,
+            birefnet_matting.MODEL_FILE.revision,
+            (_pinned_file(birefnet_matting.MODEL_FILE),),
         ),
         _HfSpec(
             "aesthetic-anime",

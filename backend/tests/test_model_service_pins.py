@@ -149,7 +149,7 @@ def test_recommended_model_ids_is_frozenset_with_exact_members():
             "aesthetic",
             "artist",
             "florence2",
-            "lucida",
+            "birefnet",
         }
     )
 
@@ -837,6 +837,7 @@ def test_get_status_wraps_inventory_and_health(monkeypatch):
         "aesthetic-anime",
         "artist",
         "csd",
+        "birefnet",
         "lucida",
         "rembg",
         "censor-legacy",

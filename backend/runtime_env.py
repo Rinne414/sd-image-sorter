@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 
 _prepare_lock = threading.Lock()
 _prepared = False
+_card_libraries_loaded = False
 
 # Libraries that report usage unless told not to, and their off switches. The
 # README promises that the program has no telemetry, so each one is off before
@@ -42,6 +43,30 @@ def _configure_onnxruntime() -> None:
         logger.debug("ONNX Runtime does not expose set_default_logger_severity")
         return
     configure(3)
+
+
+def load_card_libraries() -> None:
+    """Call this before ONNX Runtime opens a model on the graphics card.
+
+    It then shares the CUDA and cuDNN files of PyTorch. With its own loaded
+    first, every PyTorch model (SAM 3, ToriiGate, the artist finder) fails with
+    "WinError 127 ... cudnn_cnn64_9.dll" until the program is started again.
+    Loading them takes a second, so a run on the processor does not ask for it.
+    """
+    global _card_libraries_loaded
+    with _prepare_lock:
+        if _card_libraries_loaded:
+            return
+        _card_libraries_loaded = True
+        import onnxruntime as ort
+
+        preload = getattr(ort, "preload_dlls", None)
+        if not callable(preload) or "CUDAExecutionProvider" not in ort.get_available_providers():
+            return
+        try:
+            preload()
+        except Exception as exc:
+            logger.warning("The graphics card files of ONNX Runtime could not be loaded: %s", exc)
 
 
 def prepare_onnxruntime_environment() -> None:

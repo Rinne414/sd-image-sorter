@@ -77,8 +77,15 @@ def free_vram_mb() -> Optional[float]:
 
 
 def decide_gpu(label: str, need_mb: float) -> GpuDecision:
-    """Decide GPU or CPU for one load; a CPU answer is remembered for Settings."""
+    """Decide GPU or CPU for one load; a CPU answer is remembered for Settings.
+
+    Models of this program that nobody is using make room before the answer is CPU.
+    """
+    from ai_runtime_guard import let_go_of_idle_gpu_models
+
     free_mb = free_vram_mb()
+    if free_mb is not None and free_mb < float(need_mb) and let_go_of_idle_gpu_models():
+        free_mb = free_vram_mb()
     use_gpu = free_mb is None or free_mb >= float(need_mb)
     decision = GpuDecision(use_gpu=use_gpu, free_mb=free_mb, need_mb=float(need_mb))
     if not use_gpu:

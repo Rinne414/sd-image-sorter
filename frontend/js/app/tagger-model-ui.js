@@ -114,6 +114,8 @@ const TAGGER_MODEL_I18N_PREFIXES = {
     'pixai-tagger-v1.0': 'tagger.model.pixaiV10',
     'danbooru-tag-query-b16': 'tagger.model.dtqB16',
     'danbooru-tag-query-l16': 'tagger.model.dtqL16',
+    'oppai-oracle-v1.1': 'tagger.model.oppaiV11',
+    'cl-tagger-v2': 'tagger.model.clV2',
     'toriigate-0.5': 'tagger.model.toriigate05',
 };
 

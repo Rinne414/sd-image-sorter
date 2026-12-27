@@ -116,7 +116,11 @@ def find_closest_images(
     """Rank the pictures the filters allow by the typed words."""
     everywhere = _not_shown_yet(service, request, **_ANY_SOURCE)
     found = closest_search.rank(
-        request.words, everywhere, partly=len(everywhere), look=sight.look
+        request.words,
+        everywhere,
+        partly=len(everywhere),
+        look=sight.look,
+        nobody=sight.nobody,
     )
     complete, partly = found.ids[: found.complete], found.ids[found.complete :]
     every_source = complete

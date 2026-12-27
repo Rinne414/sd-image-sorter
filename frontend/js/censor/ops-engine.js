@@ -553,6 +553,8 @@ async function applyEditOperationToCanvas(canvas, item, operation, originalImage
         await applyMaskOperationToCanvas(canvas, originalImage || CensorState.originalImage, operation, scaleX, scaleY);
     } else if (kind === 'filter') {
         await applyFilterValuesToCanvas(canvas, operation.values || {});
+    } else if (kind === 'cutout') {
+        await applyCutOutOperationToCanvas(canvas, operation);
     }
 }
 

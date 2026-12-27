@@ -237,10 +237,9 @@ async def remove_background(
     service: CensorService = Depends(get_censor_service),
 ):
     """
-    Remove background using SAM3 foreground detection.
+    Cut the subject out of a picture (BiRefNet).
 
-    Detects the main subject in the image and removes the background,
-    allowing user choice of transparent, white, or black fill.
+    Leaves the subject and replaces the rest with the chosen fill.
 
     **Fill modes:**
     - `transparent`: PNG with alpha channel (recommended)
@@ -248,8 +247,8 @@ async def remove_background(
     - `black`: Black background fill
 
     **Edge threshold:**
-    Controls SAM3 detection sensitivity (0.0-1.0).
-    Higher = stricter detection, lower = more permissive.
+    Where the edge is drawn (0.0-1.0). 0.5 is the edge as the model sees it;
+    higher drops faint parts, lower makes them solid.
 
     Returns a base64-encoded preview image.
     """

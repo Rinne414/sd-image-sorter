@@ -124,6 +124,49 @@ CAPTION_PHRASE_TAGS = (
 )
 
 
+# ToriiGate was trained on texts that had lost their accented letters: it writes
+# "a Pokmon in a caf". None of these is a word without the letter ("Pok" is a
+# name, so it gets its letter only in front of "ball").
+WORDS_WITHOUT_THEIR_ACCENT = {
+    "pokmon": "pok\u00e9mon",
+    "pokdex": "pok\u00e9dex",
+    "pokball": "pok\u00e9ball",
+    "pokballs": "pok\u00e9balls",
+    "pok": "pok\u00e9",
+    "caf": "caf\u00e9",
+    "cafs": "caf\u00e9s",
+    "dcor": "d\u00e9cor",
+    "dcolletage": "d\u00e9colletage",
+    "nglige": "n\u00e9glig\u00e9e",
+    "risqu": "risqu\u00e9",
+    "appliqu": "appliqu\u00e9",
+    "appliqus": "appliqu\u00e9s",
+    "clich": "clich\u00e9",
+    "faade": "fa\u00e7ade",
+    "faades": "fa\u00e7ades",
+    "crme": "cr\u00e8me",
+}
+_LOST_ACCENT = re.compile(
+    r"\b(?:"
+    + "|".join(word for word in WORDS_WITHOUT_THEIR_ACCENT if word != "pok")
+    + r"|pok(?= balls?\b))\b",
+    re.IGNORECASE,
+)
+
+
+def _with_accent(match: re.Match) -> str:
+    word = match.group(0)
+    whole = WORDS_WITHOUT_THEIR_ACCENT[word.lower()]
+    if word == word.lower():
+        return whole
+    # "CAF" is an abbreviation, "Caf" begins a sentence or a name.
+    return whole[0].upper() + whole[1:] if word[1:] == word[1:].lower() else word
+
+
+def with_lost_letters(text: str) -> str:
+    return _LOST_ACCENT.sub(_with_accent, text)
+
+
 class _CaptionParsingMixin:
     """Pure caption/tag parsing half of ToriiGateTagger (no module-global state)."""
 
@@ -398,6 +441,7 @@ class _CaptionParsingMixin:
 
             nl_text = without_fragment(VLMResult(caption=nl_text, raw_text=text)).caption
             whole = text[: max(map(text.rfind, ",.!?\n")) + 1]
+        nl_text = with_lost_letters(nl_text)
         tags = cls._extract_tags(whole)
         rating = cls._derive_rating(tags)
         normalized_tags = [tag for tag in tags if tag not in RATING_TAGS]

@@ -32,6 +32,24 @@ _Vectors = Tuple[np.ndarray, np.ndarray]
 # on the pairs of 881 real pictures: half of them lie under 0.75 here and under
 # 0.71 there, 99 of 100 under 0.86 and 0.85; the same picture is 1 in both.
 _STEEPER = 1.15
+
+# Is somebody on the picture? The model does not understand "no": "no humans" fits
+# pictures of people better than empty ones. So what a picture looks like most among
+# things without people is held against what it looks like most among people.
+# Measured on 737 tagged pictures, 37 of them empty: _NOBODY lets 97 of 100 empty
+# ones through and 4 of 1,000 others.
+_PEOPLE = ("a person", "a girl", "a man standing", "anime character")
+_NO_PEOPLE = (
+    "scenery without people",
+    "a still life",
+    "an animal",
+    "an object",
+    "a building",
+    "a pattern",
+)
+_NOBODY = -0.015
+# So far above _NOBODY nobody doubts it: every tenth empty picture.
+_PLAINLY = 0.04
 _kept: Optional[Tuple[tuple, _Vectors]] = None
 _lock = threading.Lock()
 
@@ -64,6 +82,25 @@ def _fit(text: str) -> Optional[_Vectors]:
         logger.warning("Could not look at the pictures for a search", exc_info=True)
         return None
     return None if wanted is None else (ids, vectors @ wanted)
+
+
+def nobody() -> Optional[Dict[int, float]]:
+    """Picture -> how plainly nobody is on it, 0 to 1; below 0 somebody is. None as with ``look``."""
+    if not siglip2.is_installed():
+        return None
+    try:
+        ids, vectors = _library_vectors()
+        if not len(ids):
+            return None
+        people, empty = (
+            np.max([vectors @ siglip2.look_for(text) for text in texts], axis=0)
+            for texts in (_PEOPLE, _NO_PEOPLE)
+        )
+    except Exception:  # noqa: BLE001 - tags and prompts are an answer too
+        logger.warning("Could not look for pictures without people", exc_info=True)
+        return None
+    plainly = np.minimum((empty - people - _NOBODY) / _PLAINLY, 1.0)
+    return dict(zip(ids.tolist(), plainly.tolist()))
 
 
 def alike(image_id: int) -> Optional[_Vectors]:

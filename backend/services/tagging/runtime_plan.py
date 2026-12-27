@@ -43,15 +43,11 @@ def _format_runtime_adjustment_message(runtime_info: Dict[str, Any]) -> str:
 def _gpu_busy_notice(model_name: str) -> str:
     """Job-status sentence when the GPU lacks room for this model ("" = use it).
 
-    When this program's own model is on the card it is released before the
-    worker starts, so its memory is not counted here; the worker's loader
-    checks again with the card freed.
+    The worker is another process and cannot release a model that this one left
+    on the card, so ``decide_gpu`` makes that room here, before the worker starts.
     """
-    from ai_runtime_guard import gpu_resident_count
     from gpu_headroom import decide_gpu, tagger_gpu_need_mb
 
-    if gpu_resident_count():
-        return ""
     return decide_gpu(f"tagger:{model_name}", tagger_gpu_need_mb(model_name)).message()
 
 

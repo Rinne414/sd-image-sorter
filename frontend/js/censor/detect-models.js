@@ -246,7 +246,7 @@ function renderCensorCapabilityPanel(options = {}) {
 
     if (promptHelp) {
         promptHelp.textContent = sam3?.available
-            ? censorT('censor.promptHelpSam3Ready', null, 'Uses SAM3 text-prompt segmentation on the current image. This is the precise pro tool.')
+            ? censorT('censor.promptHelpSam3Ready', null, 'Finds these in the open picture and covers them. Separate several with commas.')
             : censorT('censor.promptHelpSam3Unavailable', null, 'You can type now, but SAM3 isn\'t set up on this computer yet. Prepare it in Model Center (needs an NVIDIA card).');
     }
 
@@ -403,7 +403,8 @@ function updateDetectionModelInputs() {
     renderCensorCapabilityPanel();
 }
 
-// What people look for most, for the list behind the button. SAM3 only understands English.
+// What people look for most, for the list behind the button. SAM3 is asked in
+// English; the server puts Chinese and Japanese words into it.
 const SAM3_COMMON_PROMPTS = [
     {
         key: 'censor.sam3WordsPrivate',

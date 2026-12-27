@@ -6,8 +6,7 @@ mutation routes validate the image id against the library first.
 """
 from typing import List
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from services.bulk_job_service import (
@@ -29,12 +28,12 @@ class MaskStatusRequest(BaseModel):
 
 
 class MaskAutoRequest(BaseModel):
-    method: str = Field(default="rembg", max_length=32)
+    method: str = Field(default="birefnet", max_length=32)
 
 
 class MaskAutoBatchRequest(BaseModel):
     image_ids: List[int] = Field(..., min_length=1, max_length=5000)
-    method: str = Field(default="lucida", max_length=32)
+    method: str = Field(default="birefnet", max_length=32)
     overwrite: bool = False
 
 
@@ -43,10 +42,10 @@ def get_mask(image_id: int):
     """Stored training mask as PNG; 404 = no mask (train the whole image)."""
     from services import mask_service
 
-    path = mask_service.get_mask_file(image_id)
-    if path is None:
+    mask = mask_service.mask_for_the_editor(image_id)
+    if mask is None:
         raise HTTPException(404, f"No mask stored for image {image_id}")
-    return FileResponse(str(path), media_type="image/png")
+    return Response(mask, media_type="image/png")
 
 
 @router.put("/masks/{image_id}")
@@ -91,7 +90,7 @@ def start_auto_mask_batch(
     """
     from services import mask_service
 
-    method = str(request.method or "lucida").strip().lower()
+    method = str(request.method or mask_service.DEFAULT_AUTO_METHOD).strip().lower()
     if method not in mask_service.VALID_AUTO_METHODS:
         raise HTTPException(
             400,

@@ -10,7 +10,11 @@ import numpy as np
 from PIL import Image
 
 import model_external
-from ai_runtime_guard import PRIORITY_INTERACTIVE, exclusive_ai_runtime
+from ai_runtime_guard import (
+    PRIORITY_INTERACTIVE,
+    cuda_has_headroom,
+    exclusive_ai_runtime,
+)
 from config import get_lucida_model_dir
 from model_download_sources import (
     endpoint_label,
@@ -79,6 +83,8 @@ class _TransformsModule(Protocol):
 
 _model_lock = threading.Lock()
 _model_by_device: dict[str, _LucidaModel] = {}
+# The same network as birefnet_matting.py, which was measured.
+_NEEDS_MB = 5600
 
 
 def _is_nonempty_file(path: Path) -> bool:
@@ -190,7 +196,11 @@ def _resolve_device(torch_module: object, use_gpu: bool) -> str:
     cuda_available = bool(cuda is not None and callable(getattr(cuda, "is_available", None)) and cuda.is_available())
     if use_gpu and not cuda_available:
         logger.warning("Lucida GPU was requested but CUDA is unavailable; using CPU")
-    return "cuda" if use_gpu and cuda_available else "cpu"
+    if not (use_gpu and cuda_available):
+        return "cpu"
+    if "cuda" not in _model_by_device and not cuda_has_headroom(torch_module, min_free_mb=_NEEDS_MB):
+        logger.warning("Less than %d MB free on the card for Lucida; trying it", _NEEDS_MB)
+    return "cuda"
 
 
 def _load_model(device: str) -> _LucidaModel:
@@ -257,6 +267,7 @@ def _generate_on_device(
     device: str,
     torch_module: _TorchModule,
     transforms_module: _TransformsModule,
+    priority: int = PRIORITY_INTERACTIVE,
 ) -> Image.Image:
     source_size = source.size
     rgb = source.convert("RGB")
@@ -274,9 +285,7 @@ def _generate_on_device(
 
     try:
         input_tensor = cast(_Tensor, preprocess(rgb)).unsqueeze(0)
-        # Only reached by generate_subject_mask <- mask_service.generate_auto_mask,
-        # a single-image preview the user is waiting on. No batch caller exists.
-        with exclusive_ai_runtime("lucida-inference", priority=PRIORITY_INTERACTIVE):
+        with exclusive_ai_runtime("lucida-inference", priority=priority):
             input_tensor = input_tensor.to(device)
             with torch_module.inference_mode():
                 outputs = model(input_tensor)
@@ -297,7 +306,9 @@ def _generate_on_device(
         ) from exc
 
 
-def generate_subject_mask(source: Image.Image, use_gpu: bool) -> Image.Image:
+def generate_subject_mask(
+    source: Image.Image, use_gpu: bool, *, priority: int = PRIORITY_INTERACTIVE
+) -> Image.Image:
     """Generate a source-sized soft Lucida alpha mask without saving it."""
     try:
         import torch
@@ -313,7 +324,7 @@ def generate_subject_mask(source: Image.Image, use_gpu: bool) -> Image.Image:
     transforms_module = cast(_TransformsModule, transforms)
     device = _resolve_device(torch, use_gpu)
     try:
-        return _generate_on_device(source, device, torch_module, transforms_module)
+        return _generate_on_device(source, device, torch_module, transforms_module, priority)
     except LucidaCudaError as exc:
         if device != "cuda":
             raise
@@ -321,12 +332,10 @@ def generate_subject_mask(source: Image.Image, use_gpu: bool) -> Image.Image:
             "Lucida CUDA execution failed; retrying explicitly on CPU",
             extra={"device": device, "error": str(exc)},
         )
-        # Tail of the same interactive operation: the CPU retry the user is
-        # still waiting on, so it keeps the lane rather than dropping to normal.
-        with exclusive_ai_runtime("lucida-cleanup", priority=PRIORITY_INTERACTIVE):
+        with exclusive_ai_runtime("lucida-cleanup", priority=priority):
             _model_by_device.pop("cuda", None)
             cuda = getattr(torch, "cuda", None)
             empty_cache = getattr(cuda, "empty_cache", None)
             if callable(empty_cache):
                 empty_cache()
-        return _generate_on_device(source, "cpu", torch_module, transforms_module)
+        return _generate_on_device(source, "cpu", torch_module, transforms_module, priority)

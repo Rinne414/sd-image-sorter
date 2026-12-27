@@ -18,6 +18,7 @@ import model_external
 _CARD_MODELS: Dict[str, Tuple[str, Optional[str]]] = {
     "florence2": ("florence2", "base"),
     "lucida": ("lucida", "pinned"),
+    "birefnet": ("birefnet", None),
     "artist": ("artist", "kaloscope2.0"),
     "tipo": ("tipo", "v2.1"),
     "censor-legacy": ("censor-legacy", None),
@@ -32,6 +33,7 @@ def _health_source(card_id: str, health: Dict[str, Any]) -> Optional[Dict[str, A
     sections = {
         "florence2": health.get("florence2"),
         "lucida": health.get("lucida"),
+        "birefnet": health.get("birefnet"),
         "artist": health.get("artist"),
         "tipo": health.get("tipo"),
         "censor-legacy": (health.get("censor") or {}).get("legacy"),

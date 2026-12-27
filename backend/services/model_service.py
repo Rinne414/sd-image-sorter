@@ -529,7 +529,7 @@ RECOMMENDED_MODEL_IDS = frozenset({
     "aesthetic",
     "artist",
     "florence2",
-    "lucida",
+    "birefnet",
 })
 
 

@@ -1584,7 +1584,7 @@ test('sam3 text segmentation should work through the real UI when the runtime is
   await expect.poll(async () => {
     return await page.locator('#censor-queue-list .queue-thumb-v2.processed').count()
   }, { timeout: 60000 }).toBe(1)
-  await expect(page.locator('#toast-container')).toContainText('Applied SAM3 mask', { timeout: 10000 })
+  await expect(page.locator('#toast-container')).toContainText('Covered: ', { timeout: 10000 })
 })
 
 test('artist identify selected should work on a real image', async ({ page, request }) => {

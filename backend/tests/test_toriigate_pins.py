@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import contextlib
 import sys
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, List, Optional
@@ -39,6 +40,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+import model_residency
 import toriigate_tagger as tg
 from toriigate_tagger import ToriiGateTagger
 
@@ -92,7 +94,6 @@ def _bare(**attrs: Any) -> ToriiGateTagger:
     tagger._loaded = False
     tagger._resolved_model_dir = None
     tagger._session_refresh_interval = 0
-    tagger._use_kv_cache = None
     for key, value in attrs.items():
         setattr(tagger, key, value)
     return tagger
@@ -213,8 +214,8 @@ def test_torch_is_read_as_a_defining_module_global(monkeypatch):
     global. A split moving the class to a submodule (while tests keep patching
     ``tg.torch``) would break this. Proven: patch only tg.torch, observe the
     method consume the fake."""
-    monkeypatch.setattr(tg, "torch", _fake_torch_gpu(free_mb=8000))
-    assert _bare(use_gpu=True)._decide_kv_cache() is True
+    monkeypatch.setattr(tg, "torch", _fake_torch_gpu(bf16=True))
+    assert _bare(use_gpu=True)._pick_torch_dtype() == "bfloat16"
 
 
 # ===========================================================================
@@ -297,15 +298,6 @@ def test_apply_cuda_memory_guard_is_noop_off_gpu_or_without_cuda(monkeypatch):
         tg, "torch", SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True))
     )
     _bare(use_gpu=True)._apply_cuda_memory_guard()
-
-
-def test_decide_kv_cache_returns_false_when_mem_probe_raises(monkeypatch):
-    cuda = SimpleNamespace(
-        is_available=lambda: True,
-        mem_get_info=lambda _i=0: (_ for _ in ()).throw(RuntimeError("driver")),
-    )
-    monkeypatch.setattr(tg, "torch", SimpleNamespace(cuda=cuda))
-    assert _bare(use_gpu=True)._decide_kv_cache() is False
 
 
 # ===========================================================================
@@ -431,7 +423,7 @@ def test_teardown_model_is_safe_when_torch_is_none(monkeypatch):
 
 
 def test_recreate_session_resets_flags_then_reloads(monkeypatch):
-    tagger = _bare(_loaded=True, _use_kv_cache=True, model=object(), processor=object())
+    tagger = _bare(_loaded=True, model=object(), processor=object())
     monkeypatch.setattr(tg, "torch", None)  # teardown skips cuda path
     reload_calls = {"n": 0}
     monkeypatch.setattr(tagger, "load", lambda: reload_calls.__setitem__("n", 1))
@@ -439,7 +431,6 @@ def test_recreate_session_resets_flags_then_reloads(monkeypatch):
     tagger._recreate_session()
 
     assert tagger._loaded is False  # reset before the (stubbed) reload
-    assert tagger._use_kv_cache is None
     assert tagger.model is None and tagger.processor is None
     assert reload_calls["n"] == 1
 
@@ -638,6 +629,139 @@ def test_an_answer_that_ended_by_itself_is_kept_as_it_is(monkeypatch, tmp_path, 
     assert (result["nl_text"], result["truncated"]) == ("A girl by the sea", False)
 
 
+class _Tokens(np.ndarray):
+    device = "cpu"
+
+
+class _Writer:
+    """A model that writes ``answer`` token by token and obeys the end marks and stop rules it is given."""
+
+    generation_config = SimpleNamespace(eos_token_id=99)
+
+    def __init__(self, answer):
+        self.answer, self.asked = answer, {}
+
+    def parameters(self):
+        return iter([SimpleNamespace(device="cpu")])
+
+    def generate(self, **asked):
+        self.asked = asked
+        written = [1, 2, 3]
+        for token in self.answer[: asked["max_new_tokens"]]:
+            written.append(token)
+            ids = np.array([written]).view(_Tokens)
+            if token in (asked.get("eos_token_id") or [99]):
+                break
+            if any(rule(ids, None).any() for rule in asked.get("stopping_criteria") or []):
+                break
+        return np.array([written])
+
+
+class _Chat:
+    """A processor whose chat template closes a turn with <|im_end|> = 42."""
+
+    tokenizer = SimpleNamespace(convert_tokens_to_ids=lambda mark: {"<|im_end|>": 42}[mark])
+
+    def apply_chat_template(self, messages, **_kwargs):
+        return "PROMPT"
+
+    def __call__(self, **_kwargs):
+        return {"input_ids": np.array([[1, 2, 3]])}
+
+    def batch_decode(self, tokens, skip_special_tokens):
+        return [" ".join(f"word{token}" for token in tokens[0] if token not in (42, 99))]
+
+
+def _writes(monkeypatch, tmp_path, answer, **attrs):
+    path = tmp_path / "picture.png"
+    Image.new("RGB", (32, 32), "white").save(path)
+    torch = _fake_torch_gpu(free_mb=300)
+    torch.bool = bool
+    torch.full = lambda shape, value, dtype=None, device=None: np.full(shape, value, dtype=dtype)
+    monkeypatch.setattr(tg, "torch", torch)
+    monkeypatch.setattr(tg, "exclusive_ai_runtime", lambda _n, **_k: contextlib.nullcontext())
+    ready = {"_loaded": True, "model": _Writer(answer), "processor": _Chat()}
+    tagger = _bare(use_gpu=True, **{**ready, **attrs})
+    return tagger, tagger.tag(str(path))
+
+
+def test_the_mark_that_closes_a_turn_ends_the_description(monkeypatch, tmp_path):
+    """The 0.5 files name only <|endoftext|>: the model used to talk on until its token limit."""
+    tagger, result = _writes(monkeypatch, tmp_path, [7, 8, 42, 9, 9, 9, 9, 9], max_new_tokens=8)
+
+    assert (result["raw_text"], result["truncated"]) == ("word7 word8", False)
+    assert sorted(tagger.model.asked["eos_token_id"]) == [42, 99]
+
+
+def test_a_nearly_full_card_does_not_slow_the_description_down(monkeypatch, tmp_path):
+    """Without the cache every word reads the whole picture again: 1 word a second, to save 36 MB."""
+    tagger, _result = _writes(monkeypatch, tmp_path, [7, 42])
+
+    assert tagger.model.asked["use_cache"] is True
+
+
+def test_another_model_never_takes_the_model_away_under_a_description(monkeypatch, tmp_path):
+    """A cut-out that needed the card released the model between "is it loaded" and
+    the writing: the picture got no description, only an error about a NoneType."""
+    residency = model_residency.ModelResidency(idle_seconds=lambda: 600)
+    residency.register(
+        model_residency.ModelSlot(
+            "toriigate",
+            ("toriigate",),
+            lambda: "gpu" if tagger.model else None,
+            lambda: setattr(tagger, "_loaded", False) or tagger._teardown_model(),
+        )
+    )
+    released = []
+
+    class _Interrupted(_Chat):
+        def __call__(self, **kwargs):
+            other = threading.Thread(target=lambda: released.extend(residency.release_from_card()))
+            other.start()
+            other.join()
+            return super().__call__(**kwargs)
+
+    path = tmp_path / "picture.png"
+    Image.new("RGB", (32, 32), "white").save(path)
+    torch = _fake_torch_gpu()
+    torch.bool = bool
+    torch.full = lambda shape, value, dtype=None, device=None: np.full(shape, value, dtype=dtype)
+    monkeypatch.setattr(tg, "torch", torch)
+    tagger = _bare(use_gpu=True, _loaded=True, model=_Writer([7, 42]), processor=_Interrupted())
+
+    result = tagger.tag(str(path))
+
+    assert result.get("error") is None and result["raw_text"] == "word7"
+    assert released == [], "a model that is writing is in use"
+
+
+def test_a_model_that_was_released_between_two_pictures_is_loaded_again(monkeypatch, tmp_path):
+    def load(tagger):
+        tagger.model, tagger.processor, tagger._loaded = _Writer([7, 42]), _Chat(), True
+
+    monkeypatch.setattr(ToriiGateTagger, "load", load)
+
+    _tagger, result = _writes(monkeypatch, tmp_path, [7, 42], _loaded=False)
+
+    assert result["raw_text"] == "word7"
+
+
+def test_a_description_stops_when_the_run_is_cancelled(monkeypatch, tmp_path):
+    asked = iter([False, False, True, True, True])
+    tagger, result = _writes(monkeypatch, tmp_path, [7] * 50 + [42], max_new_tokens=64, should_stop=lambda: next(asked))
+
+    assert result["stopped"] is True
+    assert not result.get("nl_text") and not result["all_tags"]
+
+
+def test_a_description_that_was_just_finished_is_kept_when_the_run_is_cancelled(monkeypatch, tmp_path):
+    _tagger, result = _writes(monkeypatch, tmp_path, [7, 42], should_stop=lambda: True)
+    _tagger, finished = _writes(monkeypatch, tmp_path, [42], should_stop=lambda: True)
+
+    assert result["stopped"] is True
+    assert "stopped" not in finished
+
+
 def test_quotes_inside_the_description_do_not_end_it():
     said = '{"description": "A girl holds a sign that says "HELLO", "WORLD" in red.", "tags": "1girl, sign"}'
 
@@ -761,7 +885,7 @@ def test_tag_batch_returns_per_image_results_and_runtime_info(monkeypatch):
 def test_generate_text_builds_messages_and_slices_new_tokens(monkeypatch, tmp_path):
     """Pins the generation seam a split would move: system+user message shape,
     _make_prompt as the user text, resized RGB image handed to the processor,
-    do_sample=False + derived max_new_tokens + use_cache=self._use_kv_cache, and
+    do_sample=False + derived max_new_tokens + use_cache, and
     the prompt-token slice + strip on the decoded output."""
     img_path = tmp_path / "pic.png"
     Image.new("RGB", (32, 32), "white").save(img_path)
@@ -827,7 +951,7 @@ def test_generate_text_builds_messages_and_slices_new_tokens(monkeypatch, tmp_pa
     assert isinstance(processor.captured["images"][0], Image.Image)
     assert model.gen_kwargs["do_sample"] is False
     assert model.gen_kwargs["max_new_tokens"] == 160  # brief budget
-    assert model.gen_kwargs["use_cache"] is True  # CPU KV cache always on
+    assert model.gen_kwargs["use_cache"] is True
 
 
 def test_generate_text_forwards_grounding_tags_into_prompt(monkeypatch, tmp_path):

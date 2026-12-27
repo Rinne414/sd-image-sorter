@@ -1051,7 +1051,12 @@
     const originalReplaceQueueWithUnsavedDraft = DM._replaceQueueWithUnsavedDraft;
     DM._replaceQueueWithUnsavedDraft = async function () {
         this._clearAnnotationHeads();
-        await originalReplaceQueueWithUnsavedDraft.call(this);
+        this._isDraftSwitching = true;
+        try {
+            await originalReplaceQueueWithUnsavedDraft.call(this);
+        } finally {
+            this._isDraftSwitching = false;
+        }
     };
 
     const originalReplaceProjectState = DM._replaceProjectState;

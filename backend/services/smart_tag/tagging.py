@@ -326,6 +326,10 @@ def _tag_batch_with_thresholds(
     return out
 
 
+class DescriptionStopped(Exception):
+    """The run was cancelled while the local model was writing."""
+
+
 def _toriigate_nl_text(
     nl_tagger,
     image_path: str,
@@ -335,6 +339,8 @@ def _toriigate_nl_text(
     # Only pass the kwarg when grounding tags exist so pre-v3.4.3 tagger
     # doubles (tests, custom backends) without the kwarg keep working.
     out = nl_tagger.tag(image_path, tags=tags) if tags else nl_tagger.tag(image_path)
+    if out.get("stopped"):
+        raise DescriptionStopped()
     # nl_text is the JSON-sanitized prose; raw_text may be a (truncated)
     # JSON blob the model emitted and must never reach the caption.
     nl_text = str(out.get("nl_text") or "").strip()
@@ -413,6 +419,8 @@ def _load_toriigate_for_phase2(job: SmartTagJobState, req: "SmartTagRequest"):
         max_new_tokens=req.toriigate_max_new_tokens,
         allow_cpu_fallback=False,
     )
+    # One description can take a minute on a busy card: Cancel ends it inside the picture.
+    nl_tagger.should_stop = lambda: job.cancel_requested
     if hasattr(nl_tagger, "load"):
         nl_tagger.load()
     return nl_tagger

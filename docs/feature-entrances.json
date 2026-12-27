@@ -824,6 +824,8 @@
         "#btn-smart-tag-run",
         "#btn-smart-tag-cancel-job",
         "#btn-smart-tag-nl-setup",
+        "#btn-smart-tag-nl-toriigate",
+        "#btn-smart-tag-nl-florence2",
         "#btn-smart-tag-existing-skip",
         "#btn-smart-tag-existing-include",
         "#btn-tag-modal-smart-tag-dismiss"
@@ -1734,6 +1736,9 @@
         "#mask-tool-invert",
         "#mask-tool-fill",
         "#mask-tool-auto",
+        "#mask-tool-undo",
+        "#mask-tool-redo",
+        "#mask-tool-view",
         "#mask-editor-save",
         "#mask-editor-delete"
       ]

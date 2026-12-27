@@ -444,6 +444,9 @@ class CLTaggerV2Tagger(_ScoringMixin):
                 provider in providers
                 for provider in ("CUDAExecutionProvider", "DmlExecutionProvider")
             ):
+                from runtime_env import load_card_libraries
+
+                load_card_libraries()
                 # One GPU tagger session at a time (D46).
                 claim_gpu_residency(self, self.release_session, label=self.model_name)
             self.session = runtime.InferenceSession(

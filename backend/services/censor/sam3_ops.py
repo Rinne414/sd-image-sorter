@@ -1,6 +1,6 @@
-"""SAM3 mask refinement, text segmentation, background removal, batch refine.
+"""SAM3 mask refinement, text segmentation, batch refine.
 
-Methods moved verbatim from services/censor_service.py (decomposition 2026-07) except the manifest lines: all four
+Methods moved verbatim from services/censor_service.py (decomposition 2026-07) except the manifest lines: all three
 methods resolve get_model_health through _svc() at call time. The seam is
 patched on the facade module object across the reader suites, so a bare
 re-import here would make those patches silently miss. The lazy
@@ -10,18 +10,19 @@ move freely; no real weights are ever loaded at import time.
 
 from __future__ import annotations
 
-import base64
 import logging
-from io import BytesIO
 from typing import TYPE_CHECKING, Any, Dict, List
 
+import numpy as np
 from fastapi import HTTPException
 from PIL import Image, ImageOps
 
 import database as db
+from ai_runtime_guard import AiRuntimeBusyError
+from services.censor import words_for_sam3
 
 if TYPE_CHECKING:  # annotation-only; never imported at runtime (no facade cycle)
-    from services.censor_service import BatchMaskRefineRequest, MaskRefineRequest, RemoveBackgroundRequest, TextSegmentRequest
+    from services.censor_service import BatchMaskRefineRequest, MaskRefineRequest, TextSegmentRequest
 
 logger = logging.getLogger("services.censor_service")
 
@@ -41,6 +42,15 @@ def _open_rgb(image_path: str, upright: bool) -> Image.Image:
     """The picture as RGB; `upright` applies its EXIF orientation first (the frame viewers and V4 use)."""
     with Image.open(image_path) as src:
         return (ImageOps.exif_transpose(src) if upright else src).convert("RGB")
+
+
+def _could_not_run(exc: Exception) -> str:
+    """What the user reads when SAM 3 failed. It must never look like "nothing found"."""
+    cause = (str(exc).strip() or type(exc).__name__).splitlines()[0][:240]
+    return (
+        f"SAM 3 没能处理这张图，所以什么都没有遮上：{cause}"
+        f" / SAM 3 could not work on this picture, so nothing was covered: {cause}"
+    )
 
 
 class _Sam3Mixin:
@@ -96,13 +106,14 @@ class _Sam3Mixin:
                 **self._build_mask_payload(Image.fromarray(mask * 255, mode="L")),
                 "box": request.box,
             }
-        except RuntimeError as exc:
-            raise HTTPException(status_code=503, detail=str(exc))
-        except Exception:
-            raise HTTPException(status_code=500, detail="Mask refinement failed")
+        except AiRuntimeBusyError:
+            raise
+        except Exception as exc:
+            logger.exception("SAM3 box refinement failed")
+            raise HTTPException(status_code=503, detail=_could_not_run(exc)) from exc
 
     def segment_text(self, request: TextSegmentRequest) -> Dict[str, Any]:
-        """Segment objects by text description using SAM3."""
+        """Everything the typed words name, as one mask. Commas part several things."""
         try:
             from sam3_refiner import get_sam3_refiner
         except Exception:
@@ -127,117 +138,47 @@ class _Sam3Mixin:
             image_id=request.image_id,
             action_label="Text segmentation",
         )
+        try:
+            words = words_for_sam3.read(request.text_prompt)
+        except words_for_sam3.UnknownWord as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         try:
             image = _open_rgb(image_path, request.upright)
             refiner = get_sam3_refiner()
-            mask = refiner.segment_by_text(
-                image,
-                request.text_prompt,
-                presence_threshold=request.presence_threshold,
-            )
-
-            if mask is None:
+            masks = [
+                refiner.segment_by_text(
+                    image,
+                    word.asked,
+                    presence_threshold=request.presence_threshold,
+                )
+                for word in words
+            ]
+            searched = [
+                {**word._asdict(), "is_found": mask is not None}
+                for word, mask in zip(words, masks)
+            ]
+            found = [mask for mask in masks if mask is not None]
+            if not found:
                 return {
                     "status": "no_match",
                     "message": f"No regions matched text prompt: '{request.text_prompt}'",
                     "mask": None,
+                    "searched": searched,
                 }
 
+            together = np.maximum.reduce(found)
             return {
                 "status": "ok",
-                **self._build_mask_payload(Image.fromarray(mask * 255, mode="L")),
+                **self._build_mask_payload(Image.fromarray(together * 255, mode="L")),
                 "text_prompt": request.text_prompt,
+                "searched": searched,
             }
-        except RuntimeError as exc:
-            raise HTTPException(status_code=503, detail=str(exc))
-        except Exception:
-            raise HTTPException(status_code=500, detail="Text segmentation failed")
-
-    def remove_background(self, request: RemoveBackgroundRequest) -> Dict[str, Any]:
-        """Remove background using SAM3 foreground detection."""
-        try:
-            from sam3_refiner import get_sam3_refiner
-        except Exception:
-            raise HTTPException(
-                status_code=503,
-                detail="SAM3 module unavailable"
-            )
-
-        sam3_status = _svc().get_model_health()["censor"]["sam3"]
-        if not sam3_status["available"]:
-            raise HTTPException(
-                status_code=503,
-                detail=sam3_status["message"]
-            )
-
-        image_data = db.get_image_by_id(request.image_id)
-        if not image_data:
-            raise HTTPException(status_code=404, detail="Image not found")
-
-        image_path = self._resolve_source_image_path(
-            image_data["path"],
-            image_id=request.image_id,
-            action_label="Background removal",
-        )
-
-        try:
-            image = _open_rgb(image_path, request.upright)
-
-            # Use SAM3 to detect foreground objects
-            # We use a generic "main subject" prompt to detect the foreground
-            refiner = get_sam3_refiner()
-            mask = refiner.segment_by_text(
-                image,
-                "foreground subject",
-                presence_threshold=request.edge_threshold,
-            )
-
-            if mask is None:
-                return {
-                    "status": "no_match",
-                    "message": "No foreground object detected",
-                    "preview": None,
-                }
-
-            # Create output image based on fill_mode
-            img_rgba = image.convert('RGBA')
-
-            # Convert mask to PIL Image and ensure it's the right size
-            mask_image = Image.fromarray((mask * 255).astype('uint8'), mode='L')
-            if mask_image.size != img_rgba.size:
-                mask_image = mask_image.resize(img_rgba.size, Image.LANCZOS)
-
-            if request.fill_mode == 'transparent':
-                # Apply alpha channel for transparency
-                img_rgba.putalpha(mask_image)
-                output = img_rgba
-            else:
-                # Create background color
-                bg_color = (255, 255, 255, 255) if request.fill_mode == 'white' else (0, 0, 0, 255)
-                background = Image.new('RGBA', img_rgba.size, bg_color)
-
-                # Composite: paste foreground onto colored background using mask
-                background.paste(img_rgba, (0, 0), mask_image)
-                output = background
-
-            # Encode as base64 preview
-            buffer = BytesIO()
-            output.save(buffer, format='PNG')
-            buffer.seek(0)
-            preview_base64 = f"data:image/png;base64,{base64.b64encode(buffer.getvalue()).decode('utf-8')}"
-
-            return {
-                "status": "ok",
-                "preview": preview_base64,
-                "fill_mode": request.fill_mode,
-                "edge_threshold": request.edge_threshold,
-            }
-        except RuntimeError as exc:
-            raise HTTPException(status_code=503, detail=str(exc))
+        except AiRuntimeBusyError:
+            raise
         except Exception as exc:
-            logger.error("Background removal failed: %s", exc, exc_info=True)
-            raise HTTPException(status_code=500, detail="Background removal failed")
+            logger.exception("SAM3 text segmentation failed")
+            raise HTTPException(status_code=503, detail=_could_not_run(exc)) from exc
 
     def batch_refine_mask(self, request: "BatchMaskRefineRequest") -> Dict[str, Any]:
         """Run SAM3 mask refinement on multiple images/boxes sequentially."""
@@ -311,7 +252,7 @@ class _Sam3Mixin:
                     })
             except Exception as exc:
                 logger.warning("Batch SAM3 refinement failed for item %d (image %d): %s", idx, item.image_id, exc)
-                errors.append({"index": idx, "image_id": item.image_id, "error": str(exc)})
+                errors.append({"index": idx, "image_id": item.image_id, "error": _could_not_run(exc)})
             finally:
                 if (idx + 1) % 4 == 0:
                     import gc as _gc

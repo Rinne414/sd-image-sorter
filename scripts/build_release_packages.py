@@ -132,6 +132,7 @@ MODEL_DOWNLOAD_IDS = (
     "artist",
     "sam3",
     "florence2",
+    "birefnet",
     "lucida",
     "cl-tagger-v2",
 )

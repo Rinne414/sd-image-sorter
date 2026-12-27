@@ -7,8 +7,8 @@
  * literal pinned by backend/tests/test_frontend_contract.py —
  * getModelDefaultMaxTags, toFiniteMaxTags, the touched-input guards,
  * getPayloadThresholdsForModel/getPayloadMaxTagsForModels,
- * applyMaxTagsDefault/applyThresholdDefaults, the tagger-help elements,
- * populateSmartTaggerSelects) and loadSmartTaggerModels
+ * applyMaxTagsDefault/applyThresholdDefaults, populateSmartTaggerSelects)
+ * and loadSmartTaggerModels
  * (GET /api/tagger/models -> catalog). Classic script; family renames
  * applied.
  */
@@ -143,36 +143,6 @@
         }
     }
 
-    function ensureTaggerHelpElement(selectId, helpId) {
-        let help = document.getElementById(helpId);
-        if (help) return help;
-        const select = document.getElementById(selectId);
-        if (!select || !select.parentNode) return null;
-        ensureSmartTagStyles();
-        help = document.createElement('small');
-        help.id = helpId;
-        help.className = 'smart-tag-tagger-help';
-        help.textContent = '';
-        // Insert right after the select element so it sits directly
-        // under the dropdown regardless of the surrounding wrapper.
-        select.parentNode.insertBefore(help, select.nextSibling);
-        return help;
-    }
-
-    function updateTaggerHelpFor(selectId, helpId) {
-        const help = ensureTaggerHelpElement(selectId, helpId);
-        if (!help) return;
-        const select = document.getElementById(selectId);
-        const value = (select?.value || '').trim();
-        const model = taggerModelCatalog.find((m) => m?.name === value);
-        help.textContent = model?.best_for ? String(model.best_for) : '';
-    }
-
-    function updateAllTaggerHelp() {
-        updateTaggerHelpFor('smart-tag-tagger-1', 'smart-tag-tagger-1-help');
-        updateTaggerHelpFor('smart-tag-tagger-2', 'smart-tag-tagger-2-help');
-    }
-
     function populateSmartTaggerSelects() {
         const select1 = smartTag$('#smart-tag-tagger-1');
         const select2 = smartTag$('#smart-tag-tagger-2');
@@ -211,7 +181,6 @@
         applyThresholdDefaults(selected1, { force: false });
         applyMaxTagsDefault([selected1, selected2].filter(Boolean), { force: false });
         syncSmartTagVoteUi();
-        updateAllTaggerHelp();
     }
 
     async function loadSmartTaggerModels() {

@@ -3065,7 +3065,7 @@
                                     <select id="censor-model-type" class="toolbar-select censor-detect-select">
                                         <option value="legacy" data-i18n="censor.legacyYolo">YOLO</option>
                                         <option value="nudenet" data-i18n="censor.nudenet">NudeNet</option>
-                                        <option value="sam3" data-i18n="censor.sam3">SAM3</option>
+                                        <option value="sam3" data-i18n="censor.sam3">Find what I type (SAM3)</option>
                                         <option value="both" data-i18n="censor.both">Both</option>
                                     </select>
                                     <button type="button" class="censor-help-toggle" aria-controls="censor-model-type-help" aria-expanded="false"
@@ -3356,7 +3356,7 @@
 
                         <details class="censor-detect-section censor-detect-section-pro" id="censor-pro-segmentation-group">
                             <summary class="fold-row">
-                                <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.proSegmentation">SAM3 Text Segmentation</span>
+                                <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.proSegmentation">Find parts by text (SAM3)</span>
                             </summary>
 
                             <div class="form-group" style="margin-top:6px;">
@@ -3365,15 +3365,15 @@
                             </div>
 
                             <div class="form-group">
-                                <label data-i18n="censor.advancedPrecision">Text segmentation prompt</label>
+                                <label data-i18n="censor.advancedPrecision">What to find</label>
                                 <input type="text" id="censor-text-prompt" class="input-field"
-                                    placeholder="e.g. exposed breasts, face, tattoo, hand" data-i18n-placeholder="censor.textPromptPlaceholder">
-                                <small class="helper-text" id="censor-text-prompt-help" data-i18n="censor.promptHelpSam3Ready">Uses SAM3 text segmentation on the current image.</small>
+                                    placeholder="e.g. face, hand, exposed breasts" data-i18n-placeholder="censor.textPromptPlaceholder">
+                                <small class="helper-text" id="censor-text-prompt-help" data-i18n="censor.promptHelpSam3Ready">Finds these in the open picture and covers them. Separate several with commas.</small>
                             </div>
 
                             <div class="modal-actions censor-detect-actions">
                                 <button class="btn btn-secondary" id="btn-segment-text-current">
-                                    <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.segmentText">Segment by Text</span>
+                                    <svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span data-i18n="censor.segmentText">Find and cover</span>
                                 </button>
                                 <button class="btn btn-secondary" id="btn-sam3-batch-refine">
                                     <svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> <span data-i18n="censor.sam3BatchRefine">SAM3 Refine All</span>
@@ -4678,7 +4678,7 @@
                                             title="Masked training: paint which regions the trainer learns from"
                                             data-i18n-title="dataset.maskEditButtonTip"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg> <span data-i18n="dataset.maskEditButton">Training mask</span></button>
                                     <button type="button" class="btn btn-ghost btn-small" id="btn-dataset-mask-auto-all"
-                                            title="Generate Lucida/rembg masks for every gallery image in this set. Existing masks are skipped."
+                                            title="Make a mask of the subject for every gallery image in this set, with the engine chosen in the mask window. Existing masks are skipped."
                                             data-i18n-title="dataset.maskAutoAllTip"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg> <span data-i18n="dataset.maskAutoAll">Auto-mask all</span></button>
                                     <span class="dataset-mask-state" id="dataset-mask-state"></span>
                                 </div>
@@ -5800,36 +5800,51 @@
                                 <span data-i18n="dataset.maskEditorTitle">Training mask</span>
                                 <small class="mask-editor-help" data-i18n="dataset.maskEditorHelp">Red areas are ignored in training; the rest is trained.</small>
                             </h3>
-                            <div class="mask-editor-toolbar">
-                                <button type="button" class="btn btn-secondary btn-small mask-tool is-active" id="mask-tool-include"
-                                        title="Paint regions the trainer SHOULD learn from"
-                                        data-i18n-title="dataset.maskToolIncludeTip"><svg class="icon" aria-hidden="true"><use href="#i-brush"/></svg> <span data-i18n="dataset.maskToolInclude">Include</span></button>
-                                <button type="button" class="btn btn-secondary btn-small mask-tool" id="mask-tool-exclude"
-                                        title="Paint regions the trainer should IGNORE"
-                                        data-i18n-title="dataset.maskToolExcludeTip"><svg class="icon" aria-hidden="true"><use href="#i-square"/></svg> <span data-i18n="dataset.maskToolExclude">Exclude</span></button>
-                                <label class="mask-brush-size">
-                                    <input type="range" id="mask-brush-size" min="4" max="160" step="2" value="40">
-                                    <span id="mask-brush-size-value">40</span>
-                                </label>
-                                <button type="button" class="btn btn-ghost btn-small" id="mask-tool-invert" data-i18n="dataset.maskToolInvert">⇄ Invert</button>
-                                <button type="button" class="btn btn-ghost btn-small" id="mask-tool-fill" data-i18n="dataset.maskToolFill">Reset (all trained)</button>
-                                <label class="mask-auto-engine" for="mask-auto-method">
-                                    <span data-i18n="dataset.maskAutoEngine">Engine</span>
-                                    <select id="mask-auto-method">
-                                        <option value="rembg" data-i18n="dataset.maskAutoRemBg">rembg (U2Net)</option>
-                                        <option value="lucida" data-i18n="dataset.maskAutoLucida">Lucida (soft alpha)</option>
-                                    </select>
-                                </label>
-                                <button type="button" class="btn btn-ghost btn-small" id="mask-tool-auto"
-                                        title="Generate a subject mask with the selected engine"
-                                        data-i18n-title="dataset.maskToolAutoTip"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg> <span data-i18n="dataset.maskToolAuto">Auto subject</span></button>
+                            <div class="mask-editor-body">
+                                <div class="mask-editor-tools">
+                                    <div class="mask-tool-pair">
+                                        <button type="button" class="btn btn-secondary btn-small mask-tool is-active" id="mask-tool-include"
+                                                title="Paint regions the trainer SHOULD learn from"
+                                                data-i18n-title="dataset.maskToolIncludeTip"><svg class="icon" aria-hidden="true"><use href="#i-brush"/></svg> <span data-i18n="dataset.maskToolInclude">Include</span></button>
+                                        <button type="button" class="btn btn-secondary btn-small mask-tool" id="mask-tool-exclude"
+                                                title="Paint regions the trainer should IGNORE"
+                                                data-i18n-title="dataset.maskToolExcludeTip"><svg class="icon" aria-hidden="true"><use href="#i-square"/></svg> <span data-i18n="dataset.maskToolExclude">Exclude</span></button>
+                                    </div>
+                                    <label class="mask-brush-size" title="Brush size ([ and ])" data-i18n-title="dataset.maskBrushSizeTip">
+                                        <span data-i18n="dataset.maskBrushSize">Brush</span>
+                                        <input type="range" id="mask-brush-size" min="4" max="160" step="2" value="40">
+                                        <span id="mask-brush-size-value">40</span>
+                                    </label>
+                                    <div class="mask-tool-pair">
+                                        <button type="button" class="btn btn-secondary btn-small" id="mask-tool-undo" title="Ctrl+Z" disabled data-i18n="dataset.maskUndo">Undo</button>
+                                        <button type="button" class="btn btn-secondary btn-small" id="mask-tool-redo" title="Ctrl+Y" disabled data-i18n="dataset.maskRedo">Redo</button>
+                                    </div>
+                                    <div class="mask-tool-pair">
+                                        <button type="button" class="btn btn-secondary btn-small" id="mask-tool-invert" data-i18n="dataset.maskToolInvert">Invert</button>
+                                        <button type="button" class="btn btn-secondary btn-small" id="mask-tool-view">Actual size</button>
+                                    </div>
+                                    <button type="button" class="btn btn-secondary btn-small" id="mask-tool-fill" data-i18n="dataset.maskToolFill">Reset (all trained)</button>
+                                    <div class="mask-auto">
+                                        <label class="mask-auto-engine" for="mask-auto-method">
+                                            <span data-i18n="dataset.maskAutoEngine">Engine</span>
+                                            <select id="mask-auto-method">
+                                                <option value="birefnet" data-i18n="dataset.maskAutoBirefnet">BiRefNet (most precise)</option>
+                                                <option value="rembg" data-i18n="dataset.maskAutoRemBg">rembg (U2Net)</option>
+                                                <option value="lucida" data-i18n="dataset.maskAutoLucida">Lucida (soft alpha)</option>
+                                            </select>
+                                        </label>
+                                        <button type="button" class="btn btn-secondary btn-small" id="mask-tool-auto"
+                                                title="Generate a subject mask with the selected engine"
+                                                data-i18n-title="dataset.maskToolAutoTip"><svg class="icon" aria-hidden="true"><use href="#i-cpu"/></svg> <span data-i18n="dataset.maskToolAuto">Auto subject</span></button>
+                                        <p class="mask-lucida-license helper-text" id="mask-lucida-license"
+                                           data-i18n="dataset.maskLucidaLicense" hidden>Lucida weights are MIT, but its training data includes research-only datasets. Commercial users should judge for themselves.</p>
+                                    </div>
+                                    <div class="mask-editor-status helper-text" id="mask-editor-status" role="status"></div>
+                                </div>
+                                <div class="mask-editor-canvas-wrap" id="mask-editor-canvas-wrap">
+                                    <canvas id="mask-editor-canvas"></canvas>
+                                </div>
                             </div>
-                            <p class="mask-lucida-license helper-text" id="mask-lucida-license"
-                               data-i18n="dataset.maskLucidaLicense" hidden>Lucida weights are MIT, but its training data includes research-only datasets. Commercial users should judge for themselves.</p>
-                            <div class="mask-editor-canvas-wrap" id="mask-editor-canvas-wrap">
-                                <canvas id="mask-editor-canvas"></canvas>
-                            </div>
-                            <div class="mask-editor-status helper-text" id="mask-editor-status"></div>
                             <div class="dataset-modal-actions mask-editor-actions">
                                 <button type="button" class="btn btn-ghost" id="mask-editor-delete"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg> <span data-i18n="dataset.maskDelete">Remove mask</span></button>
                                 <button type="button" class="btn btn-ghost" id="mask-editor-cancel" data-i18n="common.cancel">Cancel</button>
@@ -9253,11 +9268,13 @@
     <script src="/static/js/smart-tag/state.js"></script>
     <script src="/static/js/smart-tag/sources.js"></script>
     <script src="/static/js/smart-tag/progress-ui.js"></script>
-    <script src="/static/js/smart-tag/ollama-banner.js"></script>
+    <script src="/static/js/smart-tag/captioner-choice.js"></script>
     <script src="/static/js/smart-tag/modal.js"></script>
     <script src="/static/js/smart-tag/taggers.js"></script>
     <script src="/static/js/smart-tag/vote-ui.js"></script>
     <script src="/static/js/smart-tag/form.js"></script>
+    <script src="/static/js/smart-tag/own-texts.js"></script>
+    <script src="/static/js/smart-tag/runs.js"></script>
     <script src="/static/js/smart-tag/run.js"></script>
     <script src="/static/js/smart-tag/boot.js"></script>
     <script src="/static/js/smart-tag.js"></script>
@@ -9574,12 +9591,18 @@
                             <span data-i18n="smartTag.vlmSettings">VLM Settings</span>
                         </button>
                     </div>
-                    <!-- Shown while no captioner is set up: captioning then starts off. -->
-                    <p class="smart-tag-nl-unconfigured" id="smart-tag-nl-unconfigured" hidden>
-                        <span data-i18n="smartTag.nlUnconfiguredHint">No natural-language captioner is set up yet, so natural-language captioning is off. Set one up to use it.</span>
-                        <button type="button" class="btn btn-ghost btn-small" id="btn-smart-tag-nl-setup"
-                                data-i18n="smartTag.nlUnconfiguredSetup">Set up captioner</button>
-                    </p>
+                    <!-- Shown while the API / Ollama route is picked and not set up. -->
+                    <div class="smart-tag-nl-unconfigured" id="smart-tag-nl-unconfigured" hidden>
+                        <p data-i18n="smartTag.nlUnconfiguredHint">No cloud API or Ollama is set up yet. This computer can also write the descriptions itself, without any setup: ToriiGate writes in detail and needs a graphics card, Florence-2 is quick and plain. A missing model is downloaded only after you agree.</p>
+                        <div class="smart-tag-nl-ways">
+                            <button type="button" class="btn btn-secondary btn-small" id="btn-smart-tag-nl-toriigate"
+                                    data-i18n="smartTag.nlUseTorii">Use ToriiGate</button>
+                            <button type="button" class="btn btn-secondary btn-small" id="btn-smart-tag-nl-florence2"
+                                    data-i18n="smartTag.nlUseFlorence2">Use Florence-2</button>
+                            <button type="button" class="btn btn-ghost btn-small" id="btn-smart-tag-nl-setup"
+                                    data-i18n="smartTag.nlUnconfiguredSetup">Set up an API or Ollama</button>
+                        </div>
+                    </div>
                     <div class="smart-tag-natural-grid">
                         <label class="form-label">
                             <span data-i18n="smartTag.nlSource">Caption source</span>
@@ -9619,13 +9642,6 @@
                 <div class="smart-tag-safety-note" data-i18n="smartTag.executionNote">
                     Smart Tag runs the selected taggers one at a time, then the natural-language captioner. It never loads several heavy models at once.
                 </div>
-
-                <!-- Image count summary -->
-                <div class="smart-tag-summary" id="smart-tag-summary">
-                    <span data-i18n="smartTag.imageCountLabel">Will run on:</span>
-                    <strong id="smart-tag-image-count">0</strong>
-                    <span id="smart-tag-image-count-suffix" data-i18n="smartTag.imageCountSuffix">images currently in Dataset Maker.</span>
-                </div>
             </div>
 
             <!-- Actions -->
@@ -9641,8 +9657,9 @@
                     <p class="smart-tag-progress-preview" id="smart-tag-progress-preview"></p>
                 </div>
                 <div class="smart-tag-done" id="smart-tag-done" role="status" aria-live="polite" hidden>
-                    <p class="smart-tag-done-title" id="smart-tag-done-title"></p>
-                    <p class="smart-tag-done-counts" id="smart-tag-done-counts"></p>
+                    <p class="smart-tag-done-title" id="smart-tag-done-title" hidden></p>
+                    <p class="smart-tag-done-counts" id="smart-tag-done-counts" hidden></p>
+                    <div class="smart-tag-done-texts" id="smart-tag-done-texts" hidden></div>
                 </div>
                 <!-- Asked before a run when "re-tag" is off and some images already
                      have tags; it lives in the sticky action bar so it is never
@@ -9655,6 +9672,19 @@
                         <button class="btn btn-secondary" id="btn-smart-tag-existing-skip" type="button"></button>
                         <button class="btn btn-primary" id="btn-smart-tag-existing-include" type="button"></button>
                     </div>
+                </div>
+                <!-- Which pictures, beside the button that starts on them -->
+                <div class="smart-tag-summary" id="smart-tag-summary">
+                    <span data-i18n="smartTag.imageCountLabel">Will run on:</span>
+                    <strong id="smart-tag-image-count">0</strong>
+                    <span id="smart-tag-image-count-suffix" data-i18n="smartTag.imageCountSuffix">images currently in Dataset Maker.</span>
+                    <!-- With pictures selected in the training set: those, or all of them. -->
+                    <span class="smart-tag-scope" id="smart-tag-scope" hidden>
+                        <label><input type="radio" name="smart-tag-scope" id="smart-tag-scope-picked" checked>
+                            <span id="smart-tag-scope-picked-text"></span></label>
+                        <label><input type="radio" name="smart-tag-scope" id="smart-tag-scope-all">
+                            <span id="smart-tag-scope-all-text"></span></label>
+                    </span>
                 </div>
                 <button class="btn btn-ghost" id="btn-smart-tag-cancel-modal" data-i18n="smartTag.cancel">Cancel</button>
                 <button class="btn btn-danger" id="btn-smart-tag-cancel-job" hidden data-i18n="smartTag.cancelJob">Stop</button>

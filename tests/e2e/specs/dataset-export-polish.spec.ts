@@ -236,7 +236,7 @@ test('Smart Tag progress is visible without scrolling and the finish shows its c
   phase.value = 'done'
   const done = page.locator('#smart-tag-done')
   await expect(done).toBeVisible({ timeout: 10_000 })
-  await expect(done).toContainText('3 tagged')
+  await expect(done).toContainText('3 done')
   await expect(done).toContainText('2 skipped')
   await expect(done).toContainText('1 failed')
   const doneBox = await done.boundingBox()

@@ -193,13 +193,16 @@ class CensorSaveOperationsRequest(BaseModel):
 
 
 class RemoveBackgroundRequest(BaseModel):
-    """Request to remove background using SAM3."""
+    """Request to cut the subject out of a picture (BiRefNet)."""
     image_id: int = Field(..., ge=1)
     fill_mode: str = Field("transparent", pattern="^(transparent|white|black)$")
+    # 0.5 = the edge as the model sees it; higher drops faint parts, lower makes them solid.
     edge_threshold: float = Field(0.5, ge=0.0, le=1.0)
     # True: the preview (and the mask in its alpha) is in the upright frame
     # (EXIF orientation applied), as V4's canvas shows it. False: raw frame.
     upright: bool = False
+    # True: the answer is the mask of the subject for an edit step of kind "cutout".
+    mask_only: bool = False
 
 
 # ---------------------------------------------------------------------------
@@ -237,6 +240,7 @@ class RemoveBackgroundRequest(BaseModel):
 # longer calls them (seam + re-export surface). F401 is ignored for this file
 # in pyproject.toml, same as database.py / sorting_service.py /
 # image_service.py / tag_rules.py.
+from services.censor.background import _BackgroundMixin
 from services.censor.detection import _DetectionMixin
 from services.censor.edit_mask_geometry import _EditMaskGeometryMixin
 from services.censor.edit_ops import _EditApplyMixin
@@ -259,6 +263,7 @@ class CensorService(
     _EditApplyMixin,
     _EditMaskGeometryMixin,
     _Sam3Mixin,
+    _BackgroundMixin,
 ):
     """Service for NSFW detection and image censoring."""
 
@@ -313,7 +318,7 @@ class CensorService(
                     stroke_points += len(points)
             elif kind == "geometry_effect":
                 geometry_points += cls._count_polygon_points(operation.get("regions"))
-            elif kind == "mask_effect":
+            elif kind in ("mask_effect", "cutout"):
                 mask_ref = str(operation.get("mask_ref") or "").strip()
                 mask_data = str(operation.get("mask_data") or "").strip()
                 if mask_ref:

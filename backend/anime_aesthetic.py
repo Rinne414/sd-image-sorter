@@ -232,6 +232,10 @@ def _open_session(path: Path, *, use_gpu: bool):
     import onnxruntime as ort
 
     providers = ["CUDAExecutionProvider", "CPUExecutionProvider"] if use_gpu else ["CPUExecutionProvider"]
+    if use_gpu:
+        from runtime_env import load_card_libraries
+
+        load_card_libraries()
     options = ort.SessionOptions()
     # The CPU path must not saturate the machine next to the CLIP pass.
     options.intra_op_num_threads = 2 if use_gpu else 4

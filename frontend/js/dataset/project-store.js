@@ -974,6 +974,7 @@
                 if (!(await this._confirmProjectDraftScope())) return;
                 this._requireUnchangedProjectSettings(settingsSnapshot);
                 const items = this._projectItems();
+                const savedFrom = { fromProjectId: this._activeProject?.id ?? null, libraryId: this._draftOwnerLibraryId() };
                 const body = await requestProjectJson(
                     '/api/dataset/projects',
                     {
@@ -987,7 +988,11 @@
                     },
                     0,
                 );
-                this._replaceProjectStateFromQueueSave(parseDatasetProject(body));
+                const saved = parseDatasetProject(body);
+                this._replaceProjectStateFromQueueSave(saved);
+                window.dispatchEvent(new CustomEvent('dataset:saved-as', {
+                    detail: { ...savedFrom, projectId: saved.id, name: saved.name },
+                }));
                 this._setProjectStatus('saved', 'dataset.projectStatusSaved', 'Saved');
             } catch (error) {
                 this._handleProjectRequestError(error);

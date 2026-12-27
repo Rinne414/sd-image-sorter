@@ -15,33 +15,51 @@ function localizeErrorText(enText, zhText) {
     return isZhCn() ? zhText : enText;
 }
 
-// Backend sentences arrive as "<English> / <中文>" so either interface can
-// show them; the interface shows its own half. Anything else comes back
+// Backend sentences arrive as "<English> / <中文>", some the other way round, so
+// either interface can show them; it shows its own half. Anything else comes back
 // unchanged: an English line that only names a Chinese folder, or a Chinese
 // line that mentions "Linux / macOS", is not split. A quoted name (a file, a
 // folder) says nothing about the language of the sentence around it.
 const BILINGUAL_SEPARATOR = ' / ';
 const BILINGUAL_MIN_CJK = 3;
 const BILINGUAL_LETTERS_PER_CJK = 3;
+const BILINGUAL_MIN_WORDS = 3;
+const CJK = /[\u3400-\u9fff]/g;
 const QUOTED_NAME = /'[^']*'|"[^"]*"|“[^”]*”/g;
+
+const countOf = (text, what) => (text.match(what) || []).length;
+
+function halvesEnglishFirst(value, unnamed) {
+    const cut = unnamed.lastIndexOf(BILINGUAL_SEPARATOR, unnamed.search(CJK));
+    if (cut <= 0) return null;
+    const cjk = countOf(unnamed.slice(cut), CJK);
+    const isChinese = cjk >= BILINGUAL_MIN_CJK
+        && cjk * BILINGUAL_LETTERS_PER_CJK >= countOf(unnamed.slice(cut), /[A-Za-z]/g);
+    if (!/[A-Za-z]/.test(value.slice(0, cut)) || !isChinese) return null;
+    return { english: value.slice(0, cut), chinese: value.slice(cut + BILINGUAL_SEPARATOR.length) };
+}
+
+function halvesChineseFirst(value, unnamed) {
+    let cut = unnamed.indexOf(BILINGUAL_SEPARATOR);
+    for (; cut > 0; cut = unnamed.indexOf(BILINGUAL_SEPARATOR, cut + 1)) {
+        const words = countOf(unnamed.slice(cut), /[A-Za-z]{2,}/g);
+        const isEnglish = words >= BILINGUAL_MIN_WORDS && words >= countOf(unnamed.slice(cut), CJK);
+        if (isEnglish && countOf(unnamed.slice(0, cut), CJK) >= BILINGUAL_MIN_CJK) {
+            return { english: value.slice(cut + BILINGUAL_SEPARATOR.length), chinese: value.slice(0, cut) };
+        }
+    }
+    return null;
+}
 
 function pickUiLanguageHalf(text) {
     const value = String(text ?? '');
     const refusal = isZhCn() && window.refusalInChinese?.(value);
     if (refusal) return refusal;
     const unnamed = value.replace(QUOTED_NAME, (name) => '_'.repeat(name.length));
-    const firstCjk = unnamed.search(/[\u3400-\u9fff]/);
-    if (firstCjk <= 0) return value;
-    const cut = unnamed.lastIndexOf(BILINGUAL_SEPARATOR, firstCjk);
-    if (cut <= 0) return value;
-    const english = value.slice(0, cut).trim();
-    const chinese = value.slice(cut + BILINGUAL_SEPARATOR.length).trim();
-    const sentence = unnamed.slice(cut);
-    const cjk = (sentence.match(/[\u3400-\u9fff]/g) || []).length;
-    const letters = (sentence.match(/[A-Za-z]/g) || []).length;
-    const isChinese = cjk >= BILINGUAL_MIN_CJK && cjk * BILINGUAL_LETTERS_PER_CJK >= letters;
-    if (!/[A-Za-z]/.test(english) || !isChinese) return value;
-    return isZhCn() ? chinese : english;
+    if (unnamed.search(CJK) < 0) return value;
+    const halves = halvesEnglishFirst(value, unnamed) || halvesChineseFirst(value, unnamed);
+    if (!halves) return value;
+    return (isZhCn() ? halves.chinese : halves.english).trim();
 }
 
 // Why one file could not be moved, copied or read: Python and Windows word it in

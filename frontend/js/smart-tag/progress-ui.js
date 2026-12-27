@@ -31,9 +31,30 @@
         failed: ['smartTag.doneTitleFailed', 'Smart Tag failed'],
     });
 
+    // One "Cancel" beside "Stop" left open which of them ends the run.
+    const SMART_TAG_CLOSE_LABELS = Object.freeze({
+        idle: ['smartTag.cancel', 'Cancel'],
+        running: ['smartTag.closeKeepsRunning', 'Close (the run goes on)'],
+        done: ['common.close', 'Close'],
+    });
+
+    function labelSmartTagClose(state) {
+        const button = smartTag$('#btn-smart-tag-cancel-modal');
+        if (!button) return;
+        const [key, fallback] = SMART_TAG_CLOSE_LABELS[state];
+        button.setAttribute('data-i18n', key);
+        button.textContent = smartTagT(key, fallback);
+    }
+
+    const isSmartTagProgressShown = () => smartTag$('#smart-tag-progress')?.hidden === false;
+
+    // The notice has two parts: what the last run did, and the choice between
+    // your texts and the new ones (own-texts.js), which stays.
     function hideSmartTagDone() {
-        const done = smartTag$('#smart-tag-done');
-        if (done) done.hidden = true;
+        ['#smart-tag-done-title', '#smart-tag-done-counts'].forEach((part) => { smartTag$(part).hidden = true; });
+        delete smartTag$('#smart-tag-done').dataset.status;
+        renderSmartTagTexts();
+        labelSmartTagClose('idle');
     }
 
     function showSmartTagDone(snap) {
@@ -49,10 +70,13 @@
         done.dataset.status = tone;
         title.textContent = smartTagT(titleKey, titleFallback);
         counts.textContent = I18n.format(
-            smartTagT('smartTag.doneCounts', '{tagged} tagged · {skipped} skipped · {failed} failed'),
+            smartTagT('smartTag.doneCounts', '{tagged} done · {skipped} skipped · {failed} failed'),
             values,
         ) + smartTagDescriptionNote(snap);
+        title.hidden = false;
+        counts.hidden = false;
         done.hidden = false;
+        labelSmartTagClose('done');
     }
 
     // Descriptions the run was asked for and did not write, or not in full.
@@ -66,16 +90,21 @@
         const shortened = args.shortened > 0
             ? I18n.format(smartTagT('smartTag.msg.shortened', '{count} descriptions stop at the last whole sentence (token limit reached)'), { count: args.shortened })
             : '';
-        return [missing && window.I18n.joinLabel(missing, args.undescribed_reason || ''), shortened]
+        return [missing && window.I18n.joinLabel(missing, window.pickUiLanguageHalf(args.undescribed_reason || '')), shortened]
             .filter(Boolean)
             .map((note) => ` · ${note}`)
             .join('');
     }
 
     function showProgress(show) {
-        if (show) hideSmartTagDone();
         const wrap = smartTag$('#smart-tag-progress');
         if (wrap) wrap.hidden = !show;
+        if (show) hideSmartTagDone();
+        else renderSmartTagTexts();
+        labelSmartTagClose(show ? 'running' : 'idle');
+        if (!show) smartTagPace = null;
+        // The run has its pictures: another choice would change nothing now.
+        smartTag$('#smart-tag-summary').hidden = show;
         const runBtn = smartTag$('#btn-smart-tag-run');
         const cancelBtn = smartTag$('#btn-smart-tag-cancel-job');
         if (runBtn) runBtn.disabled = show;
@@ -87,7 +116,13 @@
         }
     }
 
+    // Counts the times the page began or ended listening to a run: an answer
+    // to a question from before that is nobody's any more.
+    let smartTagWatch = 0;
+    let smartTagAskedIn = null;
+
     function stopProgressPolling() {
+        smartTagWatch += 1;
         if (progressTimer) {
             clearInterval(progressTimer);
             progressTimer = null;
@@ -103,36 +138,69 @@
     async function resumeActiveSmartTagJob() {
         if (progressTimer) return; // already attached to a live poll loop
         try {
-            const snap = await getJson('/api/smart-tag/progress');
-            const queuedEntries = snap?.pipeline_queue?.queued || [];
-            const isLive = snap?.active === true
-                || snap?.status === 'queued'
-                || snap?.status === 'running';
-            // v3.4.1 AI job queue: also resume when our start is still
-            // waiting in the unified pipeline queue (e.g. after an F5).
-            if (!isLive && queuedEntries.length === 0) return;
-            // Only this tab's own run is cancelled later (kept across a
-            // reload); a running job on screen may be stopped as shown.
             const own = readOwnSmartTagRun();
-            activeJobId = own.jobId || activeJobId || (isLive ? snap.job_id || null : null);
-            activeQueueId = own.queueId || activeQueueId;
-            showProgress(true);
-            if (!isLive && queuedEntries.length > 0) {
-                pipelineQueuedSince = Date.now();
-                setProgressUI({
-                    percent: 0,
-                    text: I18n.format(smartTagT('aiQueue.queuedProgress', 'Queued #{position}, waiting for the current AI job to finish'), {
-                        position: String(queuedEntries[0].position || 1),
-                    }),
-                    preview: '',
-                });
-            } else {
-                renderSnapshot(snap);
+            if (own.jobId || own.queueId) {
+                const snap = await getJson(smartTagProgressUrl(own));
+                if (progressTimer) return;
+                followSmartTagRun(own);
+                if (watchSmartTagRun(snap)) return;
+                // Our run ended while the page was reloading: its texts are
+                // still to be taken over.
+                if (snap?.job_id && (!own.jobId || own.jobId === snap.job_id)) {
+                    await onJobFinished(snap);
+                    return;
+                }
+                forgetSmartTagRun();
             }
-            startProgressPolling();
+            // Another page's run: shown here, and stopped only while it runs.
+            const snap = await getJson('/api/smart-tag/progress');
+            if (progressTimer) return;
+            if (isSmartTagLive(snap)) activeJobId = snap.job_id || null;
+            watchSmartTagRun(snap);
         } catch (_err) {
             // idle / 404 / unreachable backend — nothing to resume.
         }
+    }
+
+    const isSmartTagLive = (snap) => snap?.active === true || snap?.status === 'queued' || snap?.status === 'running';
+
+    const smartTagProgressUrl = ({ jobId, queueId }) => (jobId
+        ? `/api/smart-tag/progress?job_id=${encodeURIComponent(jobId)}`
+        : queueId
+            ? `/api/smart-tag/progress?queue_id=${encodeURIComponent(queueId)}`
+            : '/api/smart-tag/progress');
+
+    // Our place in the AI queue while the run still waits there. Without a
+    // place of our own the first one is shown.
+    function smartTagQueuePlace(snap) {
+        if (snap?.active === true || activeJobId) return null;
+        const queued = snap?.pipeline_queue?.queued || [];
+        return (activeQueueId ? queued.find((entry) => entry.queue_id === activeQueueId) : queued[0]) || null;
+    }
+
+    function renderSmartTagQueued(position) {
+        setProgressUI({
+            percent: 0,
+            text: I18n.format(smartTagT('aiQueue.queuedProgress', 'Queued #{position}, waiting for the current AI job to finish'), {
+                position: String(position || 1),
+            }),
+            preview: '',
+        });
+    }
+
+    // Show a run that waits or works and go on listening to it.
+    function watchSmartTagRun(snap) {
+        const place = smartTagQueuePlace(snap);
+        if (!place && !isSmartTagLive(snap)) return false;
+        showProgress(true);
+        if (place) {
+            pipelineQueuedSince = Date.now();
+            renderSmartTagQueued(place.position);
+        } else {
+            renderSnapshot(snap);
+        }
+        startProgressPolling();
+        return true;
     }
 
     function startProgressPolling() {
@@ -141,31 +209,30 @@
         progressTimer = setInterval(pollProgressOnce, 1000);
     }
 
+    // An answer can take longer than the second between two questions: one
+    // question at a time, so a run is never finished twice.
     async function pollProgressOnce() {
+        const watch = smartTagWatch;
+        if (smartTagAskedIn === watch) return;
+        smartTagAskedIn = watch;
         try {
-            const url = activeJobId
-                ? `/api/smart-tag/progress?job_id=${encodeURIComponent(activeJobId)}`
-                : '/api/smart-tag/progress';
-            const snap = await getJson(url);
+            const snap = await getJson(smartTagProgressUrl({ jobId: activeJobId, queueId: activeQueueId }));
+            if (watch !== smartTagWatch) return;
             pollFailureCount = 0;
-            const isLive = snap.active === true || snap.status === 'queued' || snap.status === 'running';
-            const queuedEntries = snap?.pipeline_queue?.queued || [];
             // v3.4.1 AI job queue: no live Smart Tag job yet, but ours is
             // still waiting in the unified pipeline queue — render the
             // queued state and keep polling.
-            if (!isLive && queuedEntries.length > 0) {
-                setProgressUI({
-                    percent: 0,
-                    text: I18n.format(smartTagT('aiQueue.queuedProgress', 'Queued #{position}, waiting for the current AI job to finish'), {
-                        position: String(queuedEntries[0].position || 1),
-                    }),
-                    preview: '',
-                });
+            const place = smartTagQueuePlace(snap);
+            if (place) {
+                renderSmartTagQueued(place.position);
                 return;
             }
+            // The queued run has begun: from now on it has a job id.
+            if (smartTagRun && !smartTagRun.jobId && snap.job_id) followSmartTagRun({ ...smartTagRun, jobId: snap.job_id });
+            const isLive = isSmartTagLive(snap);
             if (isLive) pipelineQueuedSince = 0;
             renderSnapshot(snap);
-            if (!snap.active && snap.status !== 'queued' && snap.status !== 'running') {
+            if (!isLive) {
                 // Queued entry left the queue without going live: surface a
                 // failed queued start (recorded per kind by the backend).
                 const startError = snap?.pipeline_queue?.last_start_error;
@@ -174,6 +241,7 @@
                     && startErrorAt >= (pipelineQueuedSince - 2000)) {
                     pipelineQueuedSince = 0;
                     stopProgressPolling();
+                    forgetSmartTagRun();
                     showProgress(false);
                     if (typeof window.showToast === 'function') {
                         window.showToast(
@@ -193,7 +261,9 @@
             // A transient fetch failure (server busy, network blip) must not
             // kill the poll loop — the backend job keeps running either way.
             // Mirror the scan poller: retry, and only stop + surface an error
-            // after 3 consecutive failures.
+            // after 3 consecutive failures. The run stays ours: opening the
+            // window again finds it.
+            if (watch !== smartTagWatch) return;
             pollFailureCount += 1;
             if (pollFailureCount < 3) return;
             pollFailureCount = 0;
@@ -206,6 +276,8 @@
                     'error'
                 );
             }
+        } finally {
+            if (smartTagAskedIn === watch) smartTagAskedIn = null;
         }
     }
 
@@ -224,7 +296,7 @@
         if (!key) return '';
         const args = snap.message_args || {};
         const fill = (i18nKey, fallback, values = {}) => I18n.format(smartTagT(i18nKey, fallback), values);
-        const withDetail = (text, detail) => (detail ? window.I18n.joinLabel(text, detail) : text);
+        const withDetail = (text, detail) => (detail ? window.I18n.joinLabel(text, window.pickUiLanguageHalf(detail)) : text);
         const ok = snap.succeeded || 0;
         const failed = snap.failed || 0;
         const skipped = snap.skipped || 0;
@@ -243,6 +315,8 @@
             case 'phase1': return fill('smartTag.msg.phase1', 'Phase 1 of 2: booru tags ({total} images)...', { total: snap.total || 0 });
             case 'phase1_progress': return fill('smartTag.msg.phase1Progress', 'Phase 1 of 2: tagged {done}/{total}', { done: args.done || 0, total: args.total || 0 });
             case 'phase2': return fill('smartTag.msg.phase2', 'Phase 2 of 2: captioning {count} images with {captioner}...', { count: args.count || 0, captioner: args.captioner || '' });
+            case 'describing': return fill('smartTag.msg.describing', 'Describing {count} images with {captioner}...', { count: args.count || 0, captioner: args.captioner || '' });
+            case 'captioner_not_started': return withDetail(fill('smartTag.msg.captionerNotStarted', '{captioner} could not start, so no description was written', { captioner: args.captioner || '' }), args.detail);
             case 'cancelled': return smartTagT('smartTag.msg.cancelled', 'Cancelled.');
             case 'booru_saved_caption_failed': return withDetail(fill('smartTag.msg.booruSavedCaptionFailed', 'Booru tags were saved, but the {captioner} caption phase could not start', { captioner: args.captioner || '' }), args.detail);
             case 'resolving': return smartTagT('smartTag.msg.resolving', 'Resolving images...');
@@ -255,7 +329,7 @@
             case 'tagging_model': return fill('smartTag.msg.taggingModel', 'Tagging ({model}) {done}/{total}', { model: args.model || '', done: args.done || 0, total: args.total || 0 });
             case 'consensus_vlm': return smartTagT('smartTag.msg.consensusVlm', 'Running consensus and VLM...');
             case 'consensus': return smartTagT('smartTag.msg.consensus', 'Running consensus...');
-            case 'captioning_progress': return smartTagT('smartTag.stageVlm', 'VLM captioning');
+            case 'captioning_progress': return smartTagT('smartTag.stageVlm', 'Writing descriptions');
             case 'processing_progress': return smartTagT('smartTag.msg.processing', 'Processing');
             case 'vram_refresh': return smartTagT('smartTag.msg.vramRefresh', 'Video memory was nearly full. It was cleared, and the work goes on.');
             case 'memory_critical': return fill('smartTag.msg.memoryCritical', 'Memory pressure is high. Pausing briefly and reducing the batch to {chunk}.', { chunk: args.chunk || 1 });
@@ -275,6 +349,58 @@
         }
     }
 
+    // What the run does now says more than "0 of 3": loading a model takes a
+    // minute in which no picture is finished.
+    const SMART_TAG_DOING_KEYS = Object.freeze(new Set([
+        'resolving', 'loading_tagger', 'loading_tagger_n', 'loading_captioner', 'loading_vlm',
+        'phase2', 'describing', 'vram_refresh', 'memory_critical', 'ram_high', 'cancel_requested',
+    ]));
+
+    // Since when this page counts the pictures of the present stage. It starts
+    // with the first finished one: before that a model is being loaded.
+    let smartTagPace = null;
+
+    function smartTagClock(seconds) {
+        const whole = Math.max(0, Math.round(seconds));
+        const pad = (value) => String(value).padStart(2, '0');
+        const hours = Math.floor(whole / 3600);
+        const minutes = Math.floor(whole / 60) % 60;
+        return hours ? `${hours}:${pad(minutes)}:${pad(whole % 60)}` : `${minutes}:${pad(whole % 60)}`;
+    }
+
+    const smartTagDescribes = (snap) => snap.settings?.enable_vlm === true && snap.settings.natural_language_mode !== 'off';
+
+    // How much longer, from the pictures finished so far; '' while that would
+    // be a guess. Pictures left out because they have tags took no time.
+    function smartTagTimeLeft(snap, now) {
+        const pictures = smartTagPace.last - smartTagPace.first;
+        const measured = smartTagPace.until - smartTagPace.since;
+        const left = (snap.total || 0) - (snap.processed || 0);
+        // Less than two seconds of work says nothing about the rest, and the
+        // descriptions that follow the tags take much longer than these.
+        if (measured < 2 || left <= 0 || (snap.stage === 'tagging' && smartTagDescribes(snap))) return '';
+        const perPicture = measured / pictures;
+        // A picture that takes longer than the others does not shorten them.
+        const seconds = perPicture * (left - Math.min(1, (now - smartTagPace.until) / perPicture));
+        return seconds < 1 ? '' : I18n.format(smartTagT('smartTag.remaining', 'about {time} to go'), { time: smartTagClock(seconds) });
+    }
+
+    function smartTagTimeText(snap, now = Date.now() / 1000) {
+        if (!Number.isFinite(snap.started_at)) return '';
+        const done = Math.max(0, (snap.processed || 0) - (snap.skipped || 0));
+        if (!done) smartTagPace = null;
+        else if (smartTagPace?.stage !== snap.stage || done < smartTagPace.last) {
+            smartTagPace = { stage: snap.stage, first: done, last: done, since: now, until: now };
+        } else if (done > smartTagPace.last) {
+            smartTagPace = { ...smartTagPace, last: done, until: now };
+        }
+        const elapsed = I18n.format(smartTagT('smartTag.elapsed', '{time} so far'), {
+            time: smartTagClock(now - snap.started_at),
+        });
+        const remaining = smartTagPace ? smartTagTimeLeft(snap, now) : '';
+        return ` · ${elapsed}${remaining && ` · ${remaining}`}`;
+    }
+
     function renderSnapshot(snap) {
         if (!snap) return;
         const total = snap.total || 0;
@@ -289,7 +415,7 @@
         let percent;
         if (phaseCompletion != null) {
             const settings = snap.settings || {};
-            const hasVlm = settings.enable_vlm === true && settings.natural_language_mode !== 'off';
+            const hasVlm = smartTagDescribes(snap);
             const hasTagging = (settings.taggers && settings.taggers.length > 0)
                 || settings.enable_wd14 === true;
             const bothPhases = hasTagging && hasVlm;
@@ -312,12 +438,12 @@
             failed: String(snap.failed || 0),
         });
         let text = keyedText || snap.message || status;
-        if (total > 0) {
+        if (total > 0 && !(keyedText && SMART_TAG_DOING_KEYS.has(snap.message_key))) {
             let stagePrefix = '';
             if (stage === 'tagging') {
                 stagePrefix = smartTagT('smartTag.stageTagging', 'Tagging');
             } else if (stage === 'vlm') {
-                stagePrefix = smartTagT('smartTag.stageVlm', 'VLM captioning');
+                stagePrefix = smartTagT('smartTag.stageVlm', 'Writing descriptions');
             }
             if (stagePrefix) {
                 text = `${stagePrefix} ${processed}/${total} — ${counts}`;
@@ -327,7 +453,7 @@
         }
         setProgressUI({
             percent,
-            text,
+            text: text + smartTagTimeText(snap),
             preview: snap.last_caption_preview || '',
         });
     }

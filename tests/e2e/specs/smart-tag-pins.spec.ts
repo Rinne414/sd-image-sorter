@@ -122,7 +122,7 @@ async function installBaseMocks(page: Page): Promise<void> {
   // Idle progress: resumeActiveSmartTagJob() finds nothing to re-attach.
   await page.route('**/api/smart-tag/progress**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'idle' }) }))
-  // A configured cloud endpoint -> the "Ollama required" banner stays hidden.
+  // A configured cloud endpoint -> the box offering other ways stays hidden.
   await page.route('**/api/vlm/settings', (route) =>
     route.fulfill({
       status: 200,
@@ -683,7 +683,8 @@ test('the finish notice says how many pictures got no description, and why', asy
     job_id: 'pin-undescribed', status: 'warning', active: false, total: 3, processed: 3, succeeded: 3, failed: 0,
     caption_result_count: 1, errors: [], message_key: 'done_warning',
     message_args: {
-      degraded: false, undescribed: 2, undescribed_reason: 'The model refused to describe this picture (SAFETY)',
+      degraded: false, undescribed: 2,
+      undescribed_reason: '模型拒绝描述这张图（SAFETY） / The model refused to describe this picture (SAFETY)',
       caption_unavailable: false, shortened: 1,
     },
     settings: { merge_strategy: 'replace', enable_vlm: true, natural_language_mode: 'vlm' },
@@ -1306,31 +1307,23 @@ test('a queued run this tab did not start is not cancelled from here', async ({ 
 })
 
 // ---------------------------------------------------------------------------
-// 14. Ollama warning banner — a cloud endpoint hides it; unconfigured + no Ollama shows it.
+// 14. The box about the API / Ollama route — a set-up one hides it; without one it shows.
 // ---------------------------------------------------------------------------
 
-test('the Ollama-required banner stays hidden with a configured cloud endpoint and appears when unconfigured with no Ollama', async ({ page }) => {
-  // Base mocks: endpoint present -> banner hidden after open.
+test('the box about the API stays hidden while one is set up, appears without one, and goes when a local model is picked', async ({ page }) => {
   await openScopedAndReady(page, [10])
-  await expect
-    .poll(async () =>
-      page.evaluate(() => {
-        const b = document.getElementById('smart-tag-ollama-warning') as HTMLElement | null
-        return b ? b.hidden : 'absent-or-hidden'
-      }))
-    .not.toBe(false) // hidden===true OR the banner was never created (both mean "not shown")
+  const box = page.locator('#smart-tag-nl-unconfigured')
+  await expect(box).toBeHidden()
 
-  // Now remove the endpoint AND report Ollama unavailable, then re-trigger the probe.
+  // The settings changed while the window is open: read again on every change.
   await page.route('**/api/vlm/settings', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ endpoint: '', use_vertex: false }) }))
-  await page.route('**/api/vlm/local-models/recommended', (route) =>
-    route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ollama_installed: false, ollama_running: false }) }))
-
-  // Toggling the NL enable checkbox re-runs refreshOllamaWarning.
+    route.fulfill({ json: { endpoint: '', use_vertex: false, captioner_ready: false } }))
   await page.locator('#smart-tag-enable-vlm').uncheck()
   await page.locator('#smart-tag-enable-vlm').check()
+  await expect(box).toBeVisible()
 
-  await expect(page.locator('#smart-tag-ollama-warning')).toBeVisible()
+  await page.locator('#smart-tag-nl-mode').selectOption('toriigate')
+  await expect(box).toBeHidden()
 })
 
 // ---------------------------------------------------------------------------

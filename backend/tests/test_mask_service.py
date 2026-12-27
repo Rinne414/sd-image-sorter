@@ -19,7 +19,9 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import database as db
+from ai_runtime_guard import PRIORITY_BATCH, PRIORITY_INTERACTIVE
 from services import mask_service
+from services.dataset_image_geometry import normalize_mask_orientation, normalized_exif_size
 
 
 pytestmark = pytest.mark.usefixtures("authorize_legacy_dataset_exports")
@@ -123,7 +125,7 @@ class TestAutoMask:
         image_id, _ = staged_image
         calls = []
 
-        def generate_subject_mask(image, use_gpu):
+        def generate_subject_mask(image, use_gpu, **_more):
             calls.append({"size": image.size, "use_gpu": use_gpu})
             return Image.new("L", image.size, color=96)
 
@@ -158,7 +160,7 @@ class TestAutoMask:
         class _LucidaUnavailable(RuntimeError):
             pass
 
-        def generate_subject_mask(_image, use_gpu):
+        def generate_subject_mask(_image, use_gpu, **_more):
             del use_gpu
             raise _LucidaUnavailable(
                 "Lucida model files are missing. Run Prepare / Download."
@@ -354,17 +356,124 @@ class TestMaskExport:
         assert response.status_code == 400
 
 
+class TestTurnedPhotos:
+    """A camera writes beside the pixels how to turn the picture. The editor shows it
+    turned; an export needs the mask the way the file itself is stored."""
+
+    @pytest.fixture(params=[3, 5, 6, 8])
+    def photo(self, request, test_db, tmp_path):
+        exif = Image.Exif()
+        exif[0x0112] = request.param
+        path = tmp_path / "photo.jpg"
+        Image.new("RGB", (40, 20), "white").save(path, exif=exif)
+        return db.add_image(path=str(path), filename="photo.jpg"), request.param
+
+    @staticmethod
+    def _shown(orientation):
+        """The mask as painted over the picture on the screen: its top left corner is left out."""
+        mask = Image.new("L", normalized_exif_size((40, 20), orientation), 255)
+        mask.paste(0, (0, 0, 8, 8))
+        return mask
+
+    @staticmethod
+    def _url(mask):
+        buffer = _io.BytesIO()
+        mask.save(buffer, format="PNG")
+        return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    def test_a_painted_mask_fits_the_file_and_comes_back_as_it_was(self, test_client, photo, masks_dir):
+        image_id, orientation = photo
+        shown = self._shown(orientation)
+
+        saved = test_client.put(f"/api/masks/{image_id}", json={"data_url": self._url(shown)})
+
+        assert saved.status_code == 200, saved.text
+        stored = Image.open(mask_service.get_mask_file(image_id))
+        assert stored.size == (40, 20)
+        assert normalize_mask_orientation(stored, orientation).tobytes() == shown.tobytes()
+        again = Image.open(_io.BytesIO(test_client.get(f"/api/masks/{image_id}").content))
+        assert (again.size, again.tobytes()) == (shown.size, shown.tobytes())
+
+    def test_the_model_sees_the_picture_upright(self, test_client, photo, masks_dir, monkeypatch):
+        image_id, orientation = photo
+        shown, seen = self._shown(orientation), []
+
+        def subject_alpha(picture, **_more):
+            seen.append(picture.size)
+            return shown
+
+        monkeypatch.setattr("birefnet_matting.subject_alpha", subject_alpha)
+
+        body = test_client.post(f"/api/masks/{image_id}/auto", json={"method": "birefnet"}).json()
+        mask_service.run_auto_mask_batch([image_id])
+
+        assert seen == [shown.size, shown.size]
+        preview = Image.open(_io.BytesIO(base64.b64decode(body["data_url"].split(",", 1)[1])))
+        assert preview.tobytes() == shown.tobytes()
+        stored = Image.open(mask_service.get_mask_file(image_id))
+        assert stored.size == (40, 20)
+        assert normalize_mask_orientation(stored, orientation).tobytes() == shown.tobytes()
+
+    def test_a_mask_that_an_older_version_stored_turned_is_shown_as_it_was(self, test_client, photo, masks_dir):
+        image_id, orientation = photo
+        if orientation not in (5, 6, 8):
+            pytest.skip("only a mask that lies crosswise can be told from its size")
+        shown = self._shown(orientation)
+        masks_dir.mkdir()
+        shown.save(masks_dir / f"{image_id}.png")
+
+        again = Image.open(_io.BytesIO(test_client.get(f"/api/masks/{image_id}").content))
+
+        assert (again.size, again.tobytes()) == (shown.size, shown.tobytes())
+
+
 class TestMaskAutoBatch:
+    @pytest.mark.parametrize("method", ["birefnet", "lucida"])
+    def test_only_the_picture_somebody_waits_for_goes_first(
+        self, staged_image, masks_dir, monkeypatch, method
+    ):
+        """5,000 masks in the lane of a waiting user kept every other job off the card."""
+        image_id, _ = staged_image
+        asked = []
+
+        def subject(picture, *_args, priority=PRIORITY_INTERACTIVE, **_more):
+            asked.append(priority)
+            return Image.new("L", picture.size, 200)
+
+        monkeypatch.setattr("birefnet_matting.subject_alpha", subject)
+        monkeypatch.setattr("lucida_matting.generate_subject_mask", subject)
+
+        mask_service.generate_auto_mask(image_id, method)
+        mask_service.run_auto_mask_batch([image_id], method)
+
+        assert asked == [PRIORITY_INTERACTIVE, PRIORITY_BATCH]
+
+    def test_a_picture_without_a_subject_keeps_no_black_mask(
+        self, staged_image, masks_dir, monkeypatch
+    ):
+        """A black mask takes the whole picture out of the training, and "saved 1" hid it."""
+        image_id, _ = staged_image
+        monkeypatch.setattr(
+            "birefnet_matting.subject_alpha", lambda rgb, **_more: Image.new("L", rgb.size, 0)
+        )
+
+        result = mask_service.run_auto_mask_batch([image_id])
+
+        assert (result["saved"], result["error_count"]) == (0, 0)
+        assert result["without_subject"] == [image_id]
+        assert not mask_service.has_mask(image_id)
+        assert mask_service.generate_auto_mask(image_id)["subject"] == "none"
+
     def test_lucida_batch_saves_and_skips_existing(
         self, test_client, staged_image, masks_dir, monkeypatch
     ):
         image_id, _ = staged_image
         calls = []
 
-        def generate_subject_mask(image, use_gpu):
+        def generate_subject_mask(image, use_gpu, **_more):
             del use_gpu
             calls.append(image.size)
-            return Image.new("L", image.size, color=77)
+            return Image.new("L", image.size, color=200)
 
         monkeypatch.setattr(mask_service.config, "LUCIDA_USE_GPU", False, raising=False)
         monkeypatch.setitem(

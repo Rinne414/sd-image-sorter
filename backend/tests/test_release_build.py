@@ -706,7 +706,7 @@ def test_write_package_manifest_declares_model_artifact_policy(tmp_path):
     assert policy["optional_release_assets"] == []
     assert policy["forbidden_model_prefixes"] == ["models/", "data/models/"]
     assert "florence2" in policy["download_model_ids"]
-    assert "lucida" in policy["download_model_ids"]
+    assert {"birefnet", "lucida"} <= set(policy["download_model_ids"])
     assert "cl-tagger-v2" in policy["download_model_ids"]
 
 

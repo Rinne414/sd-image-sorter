@@ -61,6 +61,7 @@
         ['nudenet-', 'aiBusy.jobCover', 'Finding what to cover'],
         ['sam3-', 'aiBusy.jobCover', 'Finding what to cover'],
         ['lucida-', 'aiBusy.jobCutout', 'Removing a background'],
+        ['birefnet', 'aiBusy.jobCutout', 'Removing a background'],
         ['clip-text', 'aiBusy.jobSearch', 'Searching by words'],
         ['clip-similarity', 'aiBusy.jobLook', 'Looking at pictures for the search'],
         // Reading the words takes a moment in the middle of looking at the pictures: one name for both, or the sign flickers.

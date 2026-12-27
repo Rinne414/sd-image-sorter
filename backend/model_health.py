@@ -55,6 +55,7 @@ from ai_runtime_guard import exclusive_ai_runtime
 from model_download_sources import is_nonempty_model_file, missing_model_artifacts
 from florence2_captioner import FLORENCE2_REQUIRED_FILES
 from lucida_matting import LUCIDA_REQUIRED_FILES
+import birefnet_matting
 import rembg_model
 import anime_censor_models
 import aesthetic
@@ -725,6 +726,7 @@ def get_model_health() -> Dict[str, Any]:
             "runtime_compatibility_error": runtime_compatibility_error,
             "message": lucida_message,
         },
+        "birefnet": birefnet_matting.health(),
         "rembg": rembg_model.health(),
         "censor_anime": anime_censor_models.health(),
         "aesthetic_waifu": aesthetic.waifu_health(),

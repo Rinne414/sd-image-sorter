@@ -21,6 +21,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `app_security.py`: Security and request middleware wiring for the FastAPI app.
 - `app_static.py`: Frontend serving: the UI at / and /static. The retired second interfaces' addresses lead to /.
 - `artist_identifier.py`: Kaloscope 2.0 artist/style classifier for SD Image Sorter. (tests: `test_artist_identifier_pins.py`, `test_artist_identifier_runtime.py`, `test_artist_identifier_style_vector.py`)
+- `birefnet_matting.py`: BiRefNet: cuts the subject out of a picture (ONNX), for "Remove background" and training masks. (tests: `test_birefnet_matting.py`)
 - `caption_format.py`: One place that answers "is this caption text tags, prose, or both?". (tests: `test_caption_format_detection.py`, `test_caption_format_detector_boundaries.py`)
 - `ccip.py`: CCIP anime-character embedding + comparator (deepghs/ccip_onnx).
 - `censor.py`: SD Image Sorter - Censor Module (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 10 more)
@@ -357,6 +358,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `metadata_reread_service.py`: Re-read the files of images whose generation details failed to read.
 - `model_external_cards.py`: Model Center cards: where a ready model comes from, and why a trusted one is missing (MS1b).
 - `model_service.py`: Service layer for model inventory and first-run model preparation. (tests: `test_model_service.py`, `test_model_service_pins.py`)
+- `model_service_birefnet.py`: The Model Center card of the model that cuts subjects out of pictures.
 - `model_service_clip_multilingual.py`: The Model Center card of the optional multilingual text search model.
 - `model_service_csd.py`: The Model Center card of the optional CSD style model (S5).
 - `model_service_helpers.py`: Pure helpers for the model service (split from services/model_service.py, 2026-07).
@@ -427,13 +429,15 @@ Business logic between the routers and the database. Several top-level modules a
 
 ### `backend/services/censor/`: Decomposed CensorService method mixins (split from services/censor_service.py).
 
+- `background.py`: Background removal: the subject of a picture on nothing, on white or on black.
 - `detection.py`: Detection dispatch, target-family filtering, model listing, and error mapping.
 - `edit_mask_geometry.py`: Mask/geometry rendering primitives for the censor edit-operation engine.
 - `edit_ops.py`: Non-destructive edit-operation appliers and save_operations.
 - `mask_cache.py`: Mask cache/encode, mask-bounds coercion, and combined-mask builders.
 - `output_io.py`: Output-path safety, preview/save endpoints, base64 decode, metadata copy.
 - `region_shapes.py`: Shape detected regions before they are censored: ellipse, fitted outline, grown edges.
-- `sam3_ops.py`: SAM3 mask refinement, text segmentation, background removal, batch refine.
+- `sam3_ops.py`: SAM3 mask refinement, text segmentation, batch refine.
+- `words_for_sam3.py`: What people type for SAM 3, in the English it understands. (tests: `test_words_for_sam3.py`)
 
 ### `backend/services/dataset_export/`: Decomposed dataset-export service modules (split from services/dataset_export_service.py).
 
@@ -957,14 +961,16 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `to-gallery.js`: Find Similar results as a Gallery view.
 - `wander.js`: Wander: look around the library batch by batch.
 
-### `frontend/js/smart-tag/` (tests: `smart-tag-pins.spec.ts`)
+### `frontend/js/smart-tag/` (tests: `smart-tag-own-texts.spec.ts`, `smart-tag-pins.spec.ts`)
 
 - `boot.js`: smart-tag/boot.js — smart-tag.js decomposition (LOADS LAST).
+- `captioner-choice.js`: smart-tag/captioner-choice.js — which model writes the descriptions, and
 - `form.js`: smart-tag/form.js — smart-tag.js decomposition.
 - `modal.js`: smart-tag/modal.js — smart-tag.js decomposition.
-- `ollama-banner.js`: smart-tag/ollama-banner.js — smart-tag.js decomposition.
+- `own-texts.js`: smart-tag/own-texts.js — texts that were in the training set before a run.
 - `progress-ui.js`: smart-tag/progress-ui.js — smart-tag.js decomposition.
 - `run.js`: smart-tag/run.js — smart-tag.js decomposition.
+- `runs.js`: smart-tag/runs.js — which training set a run writes for.
 - `sources.js`: smart-tag/sources.js — smart-tag.js decomposition.
 - `state.js`: smart-tag/state.js — smart-tag.js decomposition (the base; loads FIRST).
 - `taggers.js`: smart-tag/taggers.js — smart-tag.js decomposition.
@@ -1067,9 +1073,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 584 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 588 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 268 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 269 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

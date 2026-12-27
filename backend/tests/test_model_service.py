@@ -85,7 +85,7 @@ def test_model_inventory_flags_recommended_essentials(monkeypatch):
         "aesthetic",
         "artist",
         "florence2",
-        "lucida",
+        "birefnet",
     } == recommended_ids
     # Optional/advanced models must NOT be flagged as essentials.
     assert not any(item["recommended"] for item in inventory if item["id"] in {"toriigate", "oppai-oracle", "censor-legacy", "sam3"})

@@ -315,6 +315,29 @@ def _persist_booru_only(
         )
 
 
+def _local_captioner_did_not_start(
+    job: SmartTagJobState,
+    req: "SmartTagRequest",
+    pending_items: List[Tuple[str, int, str, Dict[str, Any]]],
+    exc: Exception,
+) -> None:
+    """End a run whose local captioner did not load; tags that were made are kept."""
+    captioner_label = _local_captioner_label(req)
+    logger.error("%s did not load: %s", captioner_label, exc)
+    if req.enable_wd14:
+        _persist_booru_only(job, req, pending_items)
+        key, text = "booru_saved_caption_failed", (
+            f"Booru tags were saved, but the {captioner_label} caption phase could not "
+            f"start: {exc}"
+        )
+    else:
+        key, text = "captioner_not_started", (
+            f"{captioner_label} could not start, so no description was written: {exc}"
+        )
+    job.status = "failed"
+    job.set_message(key, text, captioner=captioner_label, detail=str(exc))
+
+
 def _local_captioner_label(req: "SmartTagRequest") -> str:
     if req.natural_language_mode == "toriigate":
         return "ToriiGate"
@@ -363,10 +386,11 @@ def _run_two_phase_local_captioner_pipeline(
     )
     job.stage = "tagging" if req.enable_wd14 else "vlm"
     job.phase_completion = 0.0
-    job.set_message(
-        "phase1",
-        f"Smart-tagging {count_text(job.total, 'image')} (phase 1/2: booru tags)...",
-    )
+    if req.enable_wd14:
+        job.set_message(
+            "phase1",
+            f"Smart-tagging {count_text(job.total, 'image')} (phase 1/2: booru tags)...",
+        )
 
     pending_items: List[Tuple[str, int, str, Dict[str, Any]]] = []
     total = max(1, int(job.total or 0))
@@ -403,6 +427,8 @@ def _run_two_phase_local_captioner_pipeline(
             (valid[i][0], valid[i][1], valid[i][2], partials[i])
             for i in range(len(valid))
         )
+        if not req.enable_wd14:
+            continue
         job.phase_completion = min(1.0, len(pending_items) / total)
         job.set_message(
             "phase1_progress",
@@ -426,24 +452,15 @@ def _run_two_phase_local_captioner_pipeline(
     try:
         nl_tagger = _load_local_captioner_for_phase2(job, req)
     except Exception as exc:  # noqa: BLE001
-        logger.error("%s load failed after the booru phase: %s", captioner_label, exc)
-        _persist_booru_only(job, req, pending_items)
-        job.status = "failed"
-        job.set_message(
-            "booru_saved_caption_failed",
-            f"Booru tags were saved, but the {captioner_label} caption phase could not "
-            f"start: {exc}",
-            captioner=captioner_label,
-            detail=str(exc),
-        )
+        _local_captioner_did_not_start(job, req, pending_items, exc)
         return
 
     ctx = _build_caption_phase(req, None, nl_tagger)
     device_note = f" {job.caption_device_note}" if job.caption_device_note else ""
     job.set_message(
-        "phase2",
-        f"Phase 2/2: captioning {count_text(len(pending_items), 'image')} "
-        f"with {captioner_label}...{device_note}",
+        "phase2" if req.enable_wd14 else "describing",
+        f"{'Phase 2/2: captioning' if req.enable_wd14 else 'Describing'} "
+        f"{count_text(len(pending_items), 'image')} with {captioner_label}...{device_note}",
         count=len(pending_items),
         captioner=captioner_label,
     )
@@ -511,12 +528,13 @@ def _run_pipeline(job: SmartTagJobState, req: SmartTagRequest) -> None:
                 # AFTER the booru phase finishes and its session is released —
                 # never alongside WD14. See _run_two_phase_toriigate_pipeline /
                 # _load_toriigate_for_phase2. nl_tagger stays None here.
-                captioner_label = _local_captioner_label(req)
-                job.set_message(
-                    "captioner_after_booru",
-                    f"{captioner_label} will load after the booru tagging phase...",
-                    captioner=captioner_label,
-                )
+                if req.enable_wd14:
+                    captioner_label = _local_captioner_label(req)
+                    job.set_message(
+                        "captioner_after_booru",
+                        f"{captioner_label} will load after the booru tagging phase...",
+                        captioner=captioner_label,
+                    )
             else:
                 job.set_message("loading_vlm", "Loading VLM provider...")
                 try:
@@ -712,21 +730,7 @@ def _run_pipeline(job: SmartTagJobState, req: SmartTagRequest) -> None:
                     try:
                         nl_tagger = _load_local_captioner_for_phase2(job, req)
                     except Exception as exc:  # noqa: BLE001
-                        captioner_label = _local_captioner_label(req)
-                        logger.error(
-                            "%s load failed after the booru phase: %s",
-                            captioner_label,
-                            exc,
-                        )
-                        _persist_booru_only(job, req, pending_items)
-                        job.status = "failed"
-                        job.set_message(
-                            "booru_saved_caption_failed",
-                            f"Booru tags were saved, but the {captioner_label} caption "
-                            f"phase could not start: {exc}",
-                            captioner=captioner_label,
-                            detail=str(exc),
-                        )
+                        _local_captioner_did_not_start(job, req, pending_items, exc)
                         return
 
                 ctx = _build_caption_phase(req, vlm_provider, nl_tagger)

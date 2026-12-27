@@ -265,9 +265,26 @@ def decode_preview(data_url: str) -> Image.Image:
     return Image.open(BytesIO(base64.b64decode(data_url.split(",", 1)[1])))
 
 
+@pytest.fixture()
+def cut_out_sizes(monkeypatch) -> list[tuple[int, int]]:
+    """The model that cuts out finds the bright box; the sizes of the pictures it was given."""
+    import birefnet_matting
+    from services.censor import background
+
+    monkeypatch.setattr(background, "_last", (None, None))
+    sizes: list[tuple[int, int]] = []
+
+    def subject_alpha(picture):
+        sizes.append(picture.size)
+        return Image.fromarray((bright_mask(picture) * 255).astype("uint8"), mode="L")
+
+    monkeypatch.setattr(birefnet_matting, "subject_alpha", subject_alpha)
+    return sizes
+
+
 class TestRemoveBackground:
     def test_upright_preview_is_the_upright_picture_with_the_mask_as_alpha(
-        self, rotated_jpeg, sam3
+        self, rotated_jpeg, cut_out_sizes
     ):
         request = RemoveBackgroundRequest(
             image_id=1, fill_mode="transparent", upright=True
@@ -275,9 +292,11 @@ class TestRemoveBackground:
         preview = decode_preview(CensorService().remove_background(request)["preview"])
         assert preview.size == (40, 80)
         assert close(list(preview.getchannel("A").getbbox()), UPRIGHT_BOX)
-        assert sam3.sizes[-1] == (40, 80)
+        assert cut_out_sizes == [(40, 80)]
 
-    def test_without_the_flag_the_raw_frame_as_before(self, rotated_jpeg, sam3):
+    def test_without_the_flag_the_raw_frame_as_before(
+        self, rotated_jpeg, cut_out_sizes
+    ):
         request = RemoveBackgroundRequest(image_id=1, fill_mode="transparent")
         preview = decode_preview(CensorService().remove_background(request)["preview"])
         assert preview.size == (80, 40)

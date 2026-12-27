@@ -39,6 +39,40 @@ def _request(ids, **overrides):
     return SmartTagRequest(**values)
 
 
+def _describe_with(monkeypatch, load_describer, **request):
+    """Every message of a run whose descriptions come from a local model."""
+    said = []
+    job = SmartTagJobState(job_id="describe")
+    tell = job.set_message
+    monkeypatch.setattr(
+        job, "set_message", lambda key, text, **args: (said.append((key, text)), tell(key, text, **args))
+    )
+    monkeypatch.setattr(smart_tag_service, "_load_toriigate_for_phase2", load_describer)
+    _run_pipeline(job, _request([1, 2], enable_vlm=True, natural_language_mode="toriigate", **request))
+    return job, said
+
+
+def test_a_run_that_only_describes_never_speaks_of_booru_tags(stubbed_sources, monkeypatch) -> None:
+    describer = type("Describer", (), {"tag": lambda *_a, **_k: {"nl_text": "A girl.", "general_tags": []}})()
+    job, said = _describe_with(monkeypatch, lambda _job, _req: describer)
+
+    assert job.status == "completed" and stubbed_sources == [1, 2]
+    assert "describing" in [key for key, _text in said]
+    assert not [text for _key, text in said if "booru" in text.lower() or "phase" in text.lower()]
+
+
+def test_a_describer_that_cannot_start_does_not_claim_that_tags_were_saved(stubbed_sources, monkeypatch) -> None:
+    def cannot(_job, _req):
+        raise RuntimeError("The card is full")
+
+    job, said = _describe_with(monkeypatch, cannot)
+
+    assert (job.status, job.message_key) == ("failed", "captioner_not_started")
+    assert job.message_args == {"captioner": "ToriiGate", "detail": "The card is full"}
+    assert "booru" not in job.message.lower() and "The card is full" in job.message
+    assert stubbed_sources == [] and job.succeeded == 0
+
+
 def test_default_snapshot_has_empty_key_and_args() -> None:
     snapshot = SmartTagJobState(job_id="idle").snapshot()
 

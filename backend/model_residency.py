@@ -23,6 +23,8 @@ import time
 from dataclasses import dataclass
 from typing import Any, Callable, ContextManager, Dict, List, Optional, Sequence, Tuple
 
+from ai_runtime_guard import AiRuntimeBusyError
+
 logger = logging.getLogger(__name__)
 
 SWEEP_INTERVAL_SECONDS = 30.0
@@ -180,13 +182,33 @@ class ModelResidency:
         result["busy"] = busy + result["busy"]
         return result
 
+    def release_from_card(self) -> List[str]:
+        """Another model needs the card: release every model on it that no running job uses."""
+        active = list(self._active_labels())
+        idle = [
+            (slot, device)
+            for slot, device in self._loaded_slots()
+            if device == "gpu" and not self._busy(slot, active)
+        ]
+        return self._release_many(idle, reason="another model needs the card")[
+            "released"
+        ]
+
     def _release_many(
         self, slots: Sequence[Tuple[ModelSlot, str]], *, reason: str
     ) -> Dict[str, List[str]]:
         released: List[str] = []
         busy: List[str] = []
-        for slot, device in slots:
-            if self._release(slot):
+        for index, (slot, device) in enumerate(slots):
+            try:
+                is_released = self._release(slot)
+            except AiRuntimeBusyError:
+                # One lease for all models: while a job holds it, asking for
+                # the next one only waits as long again.
+                busy.extend(other.key for other, _device in slots[index:])
+                logger.info("No model released (%s): an AI job is running", reason)
+                break
+            if is_released:
                 released.append(slot.key)
                 logger.info("Released %s model (%s, %s)", slot.key, device, reason)
             else:
@@ -206,6 +228,8 @@ class ModelResidency:
         try:
             with self._release_guard(slot.key):
                 slot.release()
+        except AiRuntimeBusyError:
+            raise
         except Exception as exc:  # noqa: BLE001 - one model must not stop the others
             logger.warning("Could not release the %s model: %s", slot.key, exc)
             return False

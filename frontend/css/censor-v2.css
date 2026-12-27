@@ -2869,13 +2869,34 @@ button.censor-batch-outcome-badge:focus-visible {
     gap: 12px;
 }
 
-/* A checkerboard behind what has become transparent. */
-#remove-bg-preview-img {
+.remove-bg-row .slider {
+    width: 100%;
+    max-width: none;
+}
+
+#remove-bg-picture {
     align-self: center;
     max-width: 100%;
-    max-height: calc(48 * var(--ui-vh));
+    /* What is left beside the rest of the window, so that Apply never slips out of sight. */
+    max-height: max(180px, calc(100 * var(--ui-vh) - 452px));
     border-radius: 8px;
+}
+
+#remove-bg-picture.is-old {
+    opacity: 0.45;
+}
+
+/* A checkerboard behind what is transparent; without it a cut-out looks like one on black. */
+#remove-bg-picture,
+.censor-has-image :is(#censor-canvas, #censor-canvas-buffer),
+#view-censor #censor-queue-list .queue-thumb-v2,
+.queue-manager-grid-thumb {
     background: repeating-conic-gradient(#3a3a3d 0% 25%, #242427 0% 50%) 50% / 20px 20px;
+}
+
+#view-censor #censor-queue-list .queue-thumb-v2,
+.queue-manager-grid-thumb {
+    background-size: 12px 12px;
 }
 
 #remove-bg-status[data-tone="warning"] { color: var(--warning); }

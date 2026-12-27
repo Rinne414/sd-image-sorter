@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -163,42 +164,6 @@ def test_apply_cuda_memory_guard_caps_toriigate_gpu_fraction(monkeypatch):
     fraction, device = calls[0]
     assert 0.3 <= fraction <= 0.95
     assert device == 0
-
-
-def test_decide_kv_cache_is_on_for_cpu():
-    """On CPU the KV cache is free speed (no VRAM cost), so always enable it."""
-    tagger = ToriiGateTagger.__new__(ToriiGateTagger)
-    tagger.use_gpu = False
-    assert tagger._decide_kv_cache() is True
-
-
-def test_decide_kv_cache_gpu_gated_on_free_vram(monkeypatch):
-    """On GPU the KV cache (≈2-4x faster) is only enabled when free VRAM is
-    comfortable; a tight card stays cache-off to avoid an OOM mid-generation."""
-    tagger = ToriiGateTagger.__new__(ToriiGateTagger)
-    tagger.use_gpu = True
-
-    class _FakeCuda:
-        def __init__(self, free_mb):
-            self._free = int(free_mb * 1024 * 1024)
-
-        def is_available(self):
-            return True
-
-        def mem_get_info(self, _index=0):
-            return (self._free, 24 * 1024 * 1024 * 1024)
-
-    # Comfortable free VRAM -> KV cache ON.
-    monkeypatch.setattr(toriigate_module, "torch", SimpleNamespace(cuda=_FakeCuda(8000)))
-    assert tagger._decide_kv_cache() is True
-
-    # Tight free VRAM (below threshold) -> KV cache OFF.
-    monkeypatch.setattr(toriigate_module, "torch", SimpleNamespace(cuda=_FakeCuda(1000)))
-    assert tagger._decide_kv_cache() is False
-
-    # torch unavailable on a GPU request -> conservative OFF.
-    monkeypatch.setattr(toriigate_module, "torch", None)
-    assert tagger._decide_kv_cache() is False
 
 
 # ---------------------------------------------------------------------------
@@ -463,7 +428,6 @@ def test_load_preflight_routes_to_cpu_when_fallback_explicitly_allowed(monkeypat
     tagger._loaded = False
     tagger._resolved_model_dir = None
     tagger._session_refresh_interval = 0
-    tagger._use_kv_cache = None
     monkeypatch.setattr(tagger, "_download_model", lambda: "/fake/model/dir")
 
     tagger.load()
@@ -509,7 +473,6 @@ def test_load_preflight_rejects_cpu_fallback_by_default(monkeypatch):
     tagger._loaded = False
     tagger._resolved_model_dir = None
     tagger._session_refresh_interval = 0
-    tagger._use_kv_cache = None
     monkeypatch.setattr(tagger, "_download_model", lambda: "/fake/model/dir")
     monkeypatch.setattr(
         tagger,
@@ -517,7 +480,7 @@ def test_load_preflight_rejects_cpu_fallback_by_default(monkeypatch):
         lambda: (_ for _ in ()).throw(AssertionError("CPU dtype must not run")),
     )
 
-    with pytest.raises(RuntimeError, match="Refusing automatic CPU fallback"):
+    with pytest.raises(RuntimeError, match="Close other programs that use the card"):
         tagger.load()
 
     assert tagger.use_gpu is True
@@ -570,7 +533,6 @@ def test_load_gpu_failure_does_not_retry_cpu_by_default(monkeypatch):
     tagger._loaded = False
     tagger._resolved_model_dir = None
     tagger._session_refresh_interval = 0
-    tagger._use_kv_cache = None
     monkeypatch.setattr(tagger, "_download_model", lambda: "/fake/model/dir")
 
     def _no_cpu_dtype():
@@ -608,3 +570,19 @@ def test_tag_gpu_failure_does_not_recreate_cpu_session_by_default(monkeypatch):
 
     assert result["error"] == "cuda oom"
     assert tagger.use_gpu is True
+
+
+# The model itself writes "Pokmon" and "caf": its training texts had lost the letters.
+@pytest.mark.parametrize(
+    ("written", "expected"),
+    [
+        ("She holds a Pok Ball, from the Pokmon games.", "She holds a Pok\u00e9 Ball, from the Pok\u00e9mon games."),
+        ("Caf tables stand in front of the caf.", "Caf\u00e9 tables stand in front of the caf\u00e9."),
+        ("A risqu dress with a deep dcolletage.", "A risqu\u00e9 dress with a deep d\u00e9colletage."),
+        ("The CAF logo, a cafe and a spoke.", "The CAF logo, a cafe and a spoke."),
+        ("The harbour of Pok Fu Lam.", "The harbour of Pok Fu Lam."),
+        ("A Pok\u00e9mon in a caf\u00e9.", "A Pok\u00e9mon in a caf\u00e9."),
+    ],
+)
+def test_a_description_gets_back_the_letters_the_model_loses(written, expected):
+    assert ToriiGateTagger._build_result(written)["nl_text"] == expected

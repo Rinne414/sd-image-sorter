@@ -14,7 +14,7 @@ import os
 import re
 import threading
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from PIL import Image
 
@@ -60,6 +60,10 @@ class ToriiGateImageGeometryError(ValueError):
     """Raised when an image exceeds ToriiGate's supported geometry."""
 
 
+class ToriiGateStopped(Exception):
+    """The run was cancelled while a description was being written."""
+
+
 TORIIGATE_SYSTEM_PROMPT = (
     "You are image captioning expert. Describe user's picture according to "
     "requested format and instructions."
@@ -97,17 +101,19 @@ TORIIGATE_CUDA_MEMORY_FRACTION = max(
     0.30,
     min(0.95, read_float_env("SD_TORIIGATE_CUDA_MEMORY_FRACTION", 0.80)),
 )
-# Free VRAM (MB) required to turn the generation KV cache on. The cache makes
-# ToriiGate generation ~2-4x faster but costs a few hundred MB; below this we
-# keep it off so a tight GPU does not OOM mid-generation. CPU always uses it.
-TORIIGATE_KV_CACHE_MIN_FREE_MB = read_float_env("SD_TORIIGATE_KV_CACHE_MIN_FREE_MB", 3000.0)
+# The mark the chat template closes a turn with. The 0.5 files name only
+# <|endoftext|> as the end, so without this one the model finished its
+# description and then wrote on until the token limit: 2 to 4 times the time,
+# and every description was taken for one that had been cut off.
+TORIIGATE_END_OF_TURN = "<|im_end|>"
 # Pre-flight guards (v3.4.3). ToriiGate-0.5 is a ~9.6 GB BF16 Qwen3.5-VL:
 # attempting a GPU load without that much free VRAM ends in a driver-level
 # reset (the reported "black screen"), and the old unconditional fp32 CPU
 # fallback (~19.3 GB weights + 3-5 GB working set) could exhaust system RAM
 # and take the whole machine down. All thresholds are env-overridable so an
 # unusual setup is degraded, never hard-blocked.
-TORIIGATE_GPU_MIN_FREE_MB = read_float_env("SD_TORIIGATE_GPU_MIN_FREE_MB", 11_000.0)
+# The floor is what a run holds: 9.1 GB (weights 8.8) plus the CUDA context (RTX 3090, 2026-12-27).
+TORIIGATE_GPU_MIN_FREE_MB = read_float_env("SD_TORIIGATE_GPU_MIN_FREE_MB", 10_000.0)
 TORIIGATE_CPU_FP32_MIN_AVAILABLE_GB = read_float_env(
     "SD_TORIIGATE_CPU_FP32_MIN_AVAILABLE_GB", 24.0
 )
@@ -175,6 +181,9 @@ from toriigate_caption_parsing import (
 class ToriiGateTagger(_CaptionParsingMixin):
     """Caption-to-tags adapter for ToriiGate 0.5."""
 
+    # Asked after every token: True ends the description that is being written.
+    should_stop: Optional[Callable[[], bool]] = None
+
     def __init__(
         self,
         model_name: str = "toriigate-0.5",
@@ -198,8 +207,6 @@ class ToriiGateTagger(_CaptionParsingMixin):
         self._loaded = False
         self._resolved_model_dir: Optional[str] = None
         self._session_refresh_interval = 0
-        # Decided lazily on first generation (needs the live device + free VRAM).
-        self._use_kv_cache: Optional[bool] = None
 
     def set_generation_params(
         self,
@@ -368,23 +375,6 @@ class ToriiGateTagger(_CaptionParsingMixin):
                 )
         return query
 
-    def _decide_kv_cache(self) -> bool:
-        """Enable the generation KV cache (~2-4x faster) when it is safe.
-
-        On CPU it is free speed (no VRAM cost). On GPU the 160-token cache costs
-        a few hundred MB, so only enable it when there is comfortable free VRAM;
-        a tight card stays cache-off to avoid an OOM mid-generation (which would
-        otherwise drop the whole run to CPU via the per-image fallback)."""
-        if not self.use_gpu:
-            return True
-        if torch is None or not getattr(torch, "cuda", None) or not torch.cuda.is_available():
-            return False
-        try:
-            free_bytes, _total = torch.cuda.mem_get_info(0)
-            return (free_bytes / (1024 ** 2)) >= TORIIGATE_KV_CACHE_MIN_FREE_MB
-        except Exception:
-            return False
-
     def load(self) -> None:
         if self._loaded:
             return
@@ -403,13 +393,13 @@ class ToriiGateTagger(_CaptionParsingMixin):
             torch, min_free_mb=int(TORIIGATE_GPU_MIN_FREE_MB)
         ):
             if not self.allow_cpu_fallback:
+                needed = f"{TORIIGATE_GPU_MIN_FREE_MB / 1000:.0f} GB"
                 raise RuntimeError(
-                    "ToriiGate GPU mode needs "
-                    f"~{TORIIGATE_GPU_MIN_FREE_MB:.0f} MB of free VRAM, but the "
-                    "pre-flight check found less. Refusing automatic CPU fallback "
-                    "for this GPU run; close other GPU applications, lower "
-                    "SD_TORIIGATE_GPU_MIN_FREE_MB only if you know the run fits, "
-                    "or explicitly run ToriiGate in CPU mode."
+                    f"显卡的空闲显存不到 {needed}，放不下 ToriiGate。请关闭其他占用显卡的程序"
+                    "（例如 ComfyUI），或改用 Florence-2。 / "
+                    f"ToriiGate needs about {needed} of free video memory and the card has "
+                    "less. Close other programs that use the card (such as ComfyUI), or "
+                    "choose Florence-2."
                 )
             logger.warning(
                 "ToriiGate GPU pre-flight: less than %.0f MB free VRAM — "
@@ -494,21 +484,16 @@ class ToriiGateTagger(_CaptionParsingMixin):
 
     def _recreate_session(self) -> None:
         self._loaded = False
-        self._use_kv_cache = None
         self._teardown_model()
         self.load()
 
     def set_session_refresh_interval(self, interval: int) -> None:
         self._session_refresh_interval = max(0, interval)
 
-    def _generate_text(self, image_path: str, tags: Optional[List[str]] = None) -> str:
-        if not self._loaded:
-            self.load()
-
+    def _inputs_for(self, image_path: str, tags: Optional[List[str]]) -> Dict[str, Any]:
+        """The picture and the question, on the device of the model."""
         assert self.model is not None
         assert self.processor is not None
-        assert torch is not None
-
         with Image.open(image_path) as image:
             image = self._resize_for_inference(image.convert("RGB"))
             messages = [
@@ -536,47 +521,87 @@ class ToriiGateTagger(_CaptionParsingMixin):
             )
 
         model_device = next(self.model.parameters()).device
-        inputs = {
+        return {
             key: value.to(model_device) if hasattr(value, "to") else value
             for key, value in inputs.items()
         }
 
-        if self._use_kv_cache is None:
-            self._use_kv_cache = self._decide_kv_cache()
+    def _generate_text(self, image_path: str, tags: Optional[List[str]] = None) -> str:
+        # The lease spans the whole picture. Between two pictures another model may
+        # take the card, and this one is loaded again; it never goes in the middle.
         # Batch lane: reached only from the gallery tag worker and Smart Tag's
         # caption phase (tag_batch just loops this method), never from a
         # synchronous single-image request.
-        with torch.inference_mode(), exclusive_ai_runtime(
-            "toriigate-inference", priority=PRIORITY_BATCH
-        ):
-            generated = self.model.generate(
-                **inputs,
-                do_sample=False,
-                max_new_tokens=self.max_new_tokens,
-                use_cache=self._use_kv_cache,
-            )
+        with exclusive_ai_runtime("toriigate-inference", priority=PRIORITY_BATCH):
+            if not self._loaded:
+                self.load()
+            assert self.model is not None
+            assert self.processor is not None
+            assert torch is not None
 
-        prompt_tokens = inputs["input_ids"].shape[1]
-        new_tokens = generated[:, prompt_tokens:]
-        self._cut_off = self._stopped_at_limit(new_tokens[0])
-        text = self.processor.batch_decode(new_tokens, skip_special_tokens=True)[0]
+            inputs = self._inputs_for(image_path, tags)
+            end_marks = self._end_marks()
+            with torch.inference_mode():
+                generated = self.model.generate(
+                    **inputs,
+                    do_sample=False,
+                    max_new_tokens=self.max_new_tokens,
+                    # Without it every token reads the whole picture again: 1 token a
+                    # second instead of 13, to save 36 MB (RTX 3090, 2026-12-27).
+                    use_cache=True,
+                    eos_token_id=end_marks or None,
+                    stopping_criteria=[self._stop_rule],
+                )
+            new_tokens = generated[:, inputs["input_ids"].shape[1] :]
+            text = self.processor.batch_decode(new_tokens, skip_special_tokens=True)[0]
+
+        ended = int(new_tokens[0][-1]) in end_marks
+        if not ended and self._asked_to_stop():
+            raise ToriiGateStopped()
+        self._cut_off = not ended and len(new_tokens[0]) >= self.max_new_tokens
         return text.strip()
 
-    def _stopped_at_limit(self, written: Any) -> bool:
-        """Whether the answer used every token it may write and still had not ended."""
-        if len(written) < self.max_new_tokens:
-            return False
-        ends = getattr(getattr(self.model, "generation_config", None), "eos_token_id", None)
-        return int(written[-1]) not in (ends if isinstance(ends, (list, tuple)) else (ends,))
+    def _end_marks(self) -> List[int]:
+        """The tokens that end an answer: the model's own and the chat template's."""
+        own = getattr(getattr(self.model, "generation_config", None), "eos_token_id", None)
+        marks = list(own) if isinstance(own, (list, tuple)) else [own]
+        tokenizer = getattr(self.processor, "tokenizer", None)
+        if tokenizer is not None:
+            marks.append(tokenizer.convert_tokens_to_ids(TORIIGATE_END_OF_TURN))
+        return [mark for mark in marks if mark is not None]
+
+    def _asked_to_stop(self) -> bool:
+        return self.should_stop is not None and bool(self.should_stop())
+
+    def _stop_rule(self, input_ids: Any, _scores: Any, **_kwargs: Any) -> Any:
+        """The stop hook of ``generate``: one answer per row of the batch."""
+        assert torch is not None
+        return torch.full(
+            (input_ids.shape[0],), self._asked_to_stop(), dtype=torch.bool, device=input_ids.device
+        )
 
     def _describe(self, image_path: str, tags: Optional[List[str]]) -> Dict[str, Any]:
         self._cut_off = False
         text = self._generate_text(image_path, tags)
         return self._build_result(text, self._cut_off)
 
+    @staticmethod
+    def _nothing(**why: Any) -> Dict[str, Any]:
+        """The result of a picture that got no description."""
+        return {
+            "general_tags": [],
+            "character_tags": [],
+            "rating": "unknown",
+            "rating_confidences": {},
+            "all_tags": [],
+            **why,
+        }
+
     def tag(self, image_path: str, tags: Optional[List[str]] = None) -> Dict[str, Any]:
         try:
             return self._describe(image_path, tags)
+        except ToriiGateStopped:
+            return self._nothing(stopped=True)
         except Exception as exc:
             logger.error("ToriiGate failed on %s: %s", image_path, exc)
             if (
@@ -590,17 +615,12 @@ class ToriiGateTagger(_CaptionParsingMixin):
                 self._recreate_session()
                 try:
                     return self._describe(image_path, tags)
+                except ToriiGateStopped:
+                    return self._nothing(stopped=True)
                 except Exception as retry_exc:
                     logger.error("ToriiGate CPU retry failed on %s: %s", image_path, retry_exc)
                     exc = retry_exc
-            return {
-                "general_tags": [],
-                "character_tags": [],
-                "rating": "unknown",
-                "rating_confidences": {},
-                "all_tags": [],
-                "error": str(exc),
-            }
+            return self._nothing(error=str(exc))
 
     def tag_batch(
         self,

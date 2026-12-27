@@ -249,7 +249,7 @@ test('turning captioning back on without a captioner stops the run before any do
   await page.locator('#smart-tag-enable-vlm').check()
   await page.locator('#btn-smart-tag-run').click()
 
-  await expect(page.locator('.toast').filter({ hasText: 'no captioner is set up' })).toBeVisible()
+  await expect(page.locator('.toast').filter({ hasText: 'no cloud API or Ollama is set up' })).toBeVisible()
   expect(await page.evaluate(() => (window as any).__ensureCalls)).toEqual([])
   expect(starts).toEqual([])
   await expect(page.locator('#smart-tag-modal')).toHaveClass(/visible/)

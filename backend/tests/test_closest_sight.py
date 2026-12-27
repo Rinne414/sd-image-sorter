@@ -202,3 +202,66 @@ def test_a_model_that_fails_leaves_the_answer_to_the_words(
 
     found = closest_search.rank("umbrella", ids, look=sight.look)
     assert found == closest_search.rank("umbrella", ids)
+
+
+# ------------------------------------------------------- is somebody there?
+def test_no_people_asks_the_model_about_what_no_tagger_looked_at(test_db):
+    def add(name: str, *tags: str, prompt: str = "") -> int:
+        image_id = test_db.add_image(
+            path=f"/p/{name}.png", filename=f"{name}.png", prompt=prompt
+        )
+        test_db.add_tags(image_id, [{"tag": tag, "confidence": 0.9} for tag in tags])
+        return image_id
+
+    tagged_empty = add("a", "no_humans")
+    tagged_girl = add("b", "1girl", "solo")
+    plainly = add("c", prompt="1girl, night train")
+    just_about = add("d")
+    somebody = add("e", prompt="mountains, lake")
+    unseen = add("f", prompt="lake")
+    there = {
+        tagged_empty: -2.0,
+        tagged_girl: 1.0,
+        plainly: 1.0,
+        just_about: 0.0,
+        somebody: -0.1,
+    }
+    ids = [unseen, somebody, just_about, plainly, tagged_girl, tagged_empty]
+
+    found = closest_search.rank("no humans", ids, nobody=lambda: there)
+
+    # The tagger's word stands; the prompt's does not against what the picture shows.
+    assert set(found.ids[:2]) == {tagged_empty, plainly}
+    assert found.ids[2:] == [just_about, unseen]
+    assert found.looked is True
+
+
+def test_the_model_is_not_asked_who_is_there_when_the_search_does_not_say_so(library):
+    def nobody():
+        raise AssertionError("asked")
+
+    ids = list(library.values())
+    closest_search.rank("girl without umbrella", ids, nobody=nobody)
+    closest_search.rank("people", ids, nobody=nobody)
+
+
+def test_who_is_there_comes_from_things_held_against_people(test_db, monkeypatch):
+    axes = np.eye(siglip2.DIM, dtype=np.float32)
+    monkeypatch.setattr(siglip2, "is_installed", lambda: True)
+    monkeypatch.setattr(
+        siglip2,
+        "look_for",
+        lambda text: axes[0 if text in sight._PEOPLE else 1],
+    )
+    girl, lake = (
+        test_db.add_image(path=f"/p/{name}.png", filename=f"{name}.png", prompt="")
+        for name in ("girl", "lake")
+    )
+    show(test_db, girl, 0.9)
+    show(test_db, lake, 0.1)
+
+    there = sight.nobody()
+
+    assert there[girl] < 0 and there[lake] == 1.0
+    monkeypatch.setattr(siglip2, "is_installed", lambda: False)
+    assert sight.nobody() is None

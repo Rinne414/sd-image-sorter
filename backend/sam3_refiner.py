@@ -37,6 +37,7 @@ from config import get_sam3_model_dir
 from ai_runtime_guard import (
     PRIORITY_INTERACTIVE,
     PRIORITY_NORMAL,
+    cuda_has_headroom,
     exclusive_ai_runtime,
 )
 
@@ -47,7 +48,10 @@ logger = logging.getLogger(__name__)
 _sam3_model = None
 _sam3_processor = None
 _sam3_device: Optional[str] = None
-_sam3_lock = threading.Lock()
+_sam3_lock = threading.Lock()  # one download of the files at a time
+# What an answer needs on the card: weights 3.3 GB, 4.4 GB at the peak for a
+# picture of 2048 x 2048 (RTX 3090, 2026-12-27).
+_SAM3_NEEDS_MB = 4500
 _sam3_available: Optional[bool] = None
 
 
@@ -191,55 +195,62 @@ def _build_sam3_model(checkpoint_dir: str, device: str):
     return model, processor
 
 
+def _find_or_download_checkpoint(checkpoint_path: Optional[str]) -> str:
+    checkpoint_dir = _resolve_checkpoint_dir(checkpoint_path)
+    if not checkpoint_dir:
+        # ``source`` historically defaulted to "huggingface" but transformers
+        # auto-download from HF requires reachable hub access (often blocked
+        # for China users). Try ModelScope as a graceful fallback.
+        try:
+            checkpoint_dir = _load_from_modelscope()
+        except Exception as exc:
+            raise RuntimeError(
+                "No SAM3 checkpoint found and ModelScope download failed: "
+                f"{exc}. Place a transformers SAM3 checkpoint directory under models/sam3."
+            ) from exc
+
+    missing = _missing_checkpoint_files(checkpoint_dir)
+    if missing:
+        raise RuntimeError(
+            f"SAM3 checkpoint dir {checkpoint_dir} is missing required files: {missing}. "
+            "Re-run the SAM3 prepare step to fetch the full transformers checkpoint."
+        )
+    return checkpoint_dir
+
+
 def _load_sam3(checkpoint_path: Optional[str] = None, source: str = "huggingface"):
     """Load the SAM3 model + processor singleton."""
     global _sam3_model, _sam3_processor, _sam3_device
 
-    if _sam3_model is not None:
+    if not _check_sam3_available():
+        raise RuntimeError(
+            "SAM3 runtime is not installed correctly. Install transformers (>=5.6) and ensure CUDA is available."
+        )
+    with _sam3_lock:
+        checkpoint_dir = _find_or_download_checkpoint(checkpoint_path)
+
+    import torch
+
+    # No other lock is held while waiting for the card: a run that has the card
+    # may be loading this model too.
+    with exclusive_ai_runtime("sam3-load"):
+        if _sam3_model is None:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            if device == "cuda" and not cuda_has_headroom(torch, min_free_mb=_SAM3_NEEDS_MB):
+                logger.warning("Less than %d MB free on the card for SAM3; trying it", _SAM3_NEEDS_MB)
+            logger.info("Loading SAM3 (transformers) on %s from %s", device, checkpoint_dir)
+            _sam3_model, _sam3_processor = _build_sam3_model(checkpoint_dir, device)
+            _sam3_device = device
         return _sam3_model, _sam3_processor
 
-    with _sam3_lock:
-        if _sam3_model is not None:
-            return _sam3_model, _sam3_processor
 
-        if not _check_sam3_available():
-            raise RuntimeError(
-                "SAM3 runtime is not installed correctly. Install transformers (>=5.6) and ensure CUDA is available."
-            )
+def release() -> None:
+    """Give the memory back; the next request loads the model again."""
+    global _sam3_model, _sam3_processor, _sam3_device
 
-        import torch
-
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        checkpoint_dir = _resolve_checkpoint_dir(checkpoint_path)
-
-        if not checkpoint_dir:
-            # ``source`` historically defaulted to "huggingface" but transformers
-            # auto-download from HF requires reachable hub access (often blocked
-            # for China users). Try ModelScope as a graceful fallback.
-            try:
-                checkpoint_dir = _load_from_modelscope()
-            except Exception as exc:
-                raise RuntimeError(
-                    "No SAM3 checkpoint found and ModelScope download failed: "
-                    f"{exc}. Place a transformers SAM3 checkpoint directory under models/sam3."
-                ) from exc
-
-        missing = _missing_checkpoint_files(checkpoint_dir)
-        if missing:
-            raise RuntimeError(
-                f"SAM3 checkpoint dir {checkpoint_dir} is missing required files: {missing}. "
-                "Re-run the SAM3 prepare step to fetch the full transformers checkpoint."
-            )
-
-        logger.info("Loading SAM3 (transformers) on %s from %s", device, checkpoint_dir)
-        with exclusive_ai_runtime("sam3-load"):
-            model, processor = _build_sam3_model(checkpoint_dir, device)
-
-        _sam3_model = model
-        _sam3_processor = processor
-        _sam3_device = device
-
-    return _sam3_model, _sam3_processor
+    _sam3_model = _sam3_processor = _sam3_device = None
+    if _sam3_refiner is not None:
+        _sam3_refiner._model = _sam3_refiner._processor = None
 
 
 SAM3_PRIVACY_PROMPTS = [
@@ -272,9 +283,19 @@ _DEFAULT_MAX_AREA_RATIO = 0.30
 _DEFAULT_TEXT_PRESENCE_THRESHOLD = 0.15
 
 
-def _best_mask(processed_results, score_threshold: float = 0.0) -> Optional[np.ndarray]:
+# Words the user typed mean every match in the picture: all hands, both people.
+# Real matches score close to the best one, leftovers far below it.
+_TEXT_INSTANCE_SHARE = 0.5
+
+
+def _best_mask(
+    processed_results, score_threshold: float = 0.0, instance_share: Optional[float] = None
+) -> Optional[np.ndarray]:
     """Pick the highest-scoring mask above ``score_threshold`` from
-    ``Sam3Processor.post_process_instance_segmentation`` output."""
+    ``Sam3Processor.post_process_instance_segmentation`` output.
+
+    With ``instance_share`` every mask that scores at least that share of the
+    best one is part of the answer."""
     if not processed_results:
         return None
     result = processed_results[0]
@@ -285,7 +306,11 @@ def _best_mask(processed_results, score_threshold: float = 0.0) -> Optional[np.n
     best_idx = int(scores.argmax().item())
     if float(scores[best_idx].item()) < score_threshold:
         return None
-    mask_t = masks[best_idx]
+    if instance_share is None:
+        mask_t = masks[best_idx]
+    else:
+        needed = max(score_threshold, float(scores[best_idx].item()) * instance_share)
+        mask_t = (masks[scores >= needed] > 0.5).any(dim=0)
     if mask_t.dtype.is_floating_point:
         mask_t = mask_t > 0.5
     return mask_t.detach().cpu().numpy().astype(np.uint8)
@@ -360,6 +385,7 @@ class SAM3Refiner:
         score_threshold: float = _DEFAULT_SCORE_FLOOR,
         presence_threshold: float = _DEFAULT_PRESENCE_THRESHOLD,
         max_area_ratio: float = _DEFAULT_MAX_AREA_RATIO,
+        instance_share: Optional[float] = None,
         priority: int = PRIORITY_NORMAL,
     ) -> Optional[np.ndarray]:
         """Shared segmentation core for every SAM3 entry point.
@@ -395,10 +421,14 @@ class SAM3Refiner:
                 if pres is not None and pres < presence_threshold:
                     return None
 
+            # Only what can be the answer is drawn in full size. All 200 candidates
+            # took 13.9 GB for 2048 x 2048 and did not fit 24 GB for 4096 x 4096.
             results = self.processor.post_process_instance_segmentation(
-                out, target_sizes=[(rgb.height, rgb.width)], threshold=0.0
+                out, target_sizes=[(rgb.height, rgb.width)], threshold=score_threshold
             )
-        mask = _best_mask(results, score_threshold=score_threshold)
+        mask = _best_mask(
+            results, score_threshold=score_threshold, instance_share=instance_share
+        )
         if mask is None:
             return None
 
@@ -442,13 +472,13 @@ class SAM3Refiner:
             gate = max(0.0, min(1.0, float(confidence_threshold)))
             gate_kwargs["score_threshold"] = max(gate, _DEFAULT_SCORE_FLOOR)
             gate_kwargs["presence_threshold"] = gate
-        try:
-            return self._run_segmentation(
-                image, text=text_prompt, box=box, priority=priority, **gate_kwargs
-            )
-        except Exception as exc:
-            logger.error("SAM3 box refinement failed: %s", exc)
-            return None
+        # A box the user drew around something big may be filled by it.
+        x1, y1, x2, y2 = (float(value) for value in box) if len(box) == 4 else (0.0,) * 4
+        box_share = max(0.0, x2 - x1) * max(0.0, y2 - y1) / max(1, image.width * image.height)
+        gate_kwargs["max_area_ratio"] = min(1.0, max(_DEFAULT_MAX_AREA_RATIO, box_share * 1.05))
+        return self._run_segmentation(
+            image, text=text_prompt, box=box, priority=priority, **gate_kwargs
+        )
 
     def refine_boxes(self, image: Image.Image, detections: List[Dict]) -> List[Dict]:
         refined: List[Dict] = []
@@ -477,22 +507,30 @@ class SAM3Refiner:
         explicit user request, so it defaults to the looser
         ``_DEFAULT_TEXT_PRESENCE_THRESHOLD``. Callers may override per request.
 
+        The words may name something big (a person, the sky), so the size limit
+        of the automatic search does not apply, and every match counts.
+
         Being explicitly user-driven is also why the interactive lane is the
-        default here: both callers (Segment Text and Remove Background) serve one
-        image with the user waiting, and no batch loop reaches this method.
+        default here: the caller (Segment Text) serves one image with the user
+        waiting, and no batch loop reaches this method.
+
+        ``None`` means that nothing in the picture matches. A run that failed
+        raises: "nothing found" about a picture nobody looked at would leave
+        something uncovered.
         """
         gate = (
             _DEFAULT_TEXT_PRESENCE_THRESHOLD
             if presence_threshold is None
             else max(0.0, min(1.0, presence_threshold))
         )
-        try:
-            return self._run_segmentation(
-                image, text=text_prompt, presence_threshold=gate, priority=priority
-            )
-        except Exception as exc:
-            logger.error("SAM3 text segmentation failed: %s", exc)
-            return None
+        return self._run_segmentation(
+            image,
+            text=text_prompt,
+            presence_threshold=gate,
+            max_area_ratio=1.0,
+            instance_share=_TEXT_INSTANCE_SHARE,
+            priority=priority,
+        )
 
     def detect_privacy_regions(
         self,

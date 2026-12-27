@@ -908,16 +908,37 @@ def _unlock_file(handle: BinaryIO) -> None:
         logger.debug("AI runtime POSIX file unlock failed", exc_info=True)
 
 
+def let_go_of_idle_gpu_models() -> bool:
+    """Make room on the card; True when a model of this program that nobody uses was released."""
+    from model_residency import get_model_residency
+
+    return bool(get_model_residency().release_from_card())
+
+
 def cuda_has_headroom(torch_module, *, min_free_mb: int) -> bool:
-    """Return True when CUDA exists and has enough free VRAM for another model."""
+    """Return True when CUDA exists and has enough free VRAM for another model.
+
+    Models of this program that nobody is using make room before the answer is no.
+    They also make room when the driver says that the card is full: on Windows torch
+    answers with what this process may ask for, not with what is there (14 GB with
+    0.6 GB left), and what does not fit is moved to system memory, at half the speed.
+    """
     try:
         if not torch_module.cuda.is_available():
             return False
+        from gpu_headroom import free_vram_mb
+
+        really_free_mb = free_vram_mb()
+        if really_free_mb is not None and really_free_mb < min_free_mb:
+            let_go_of_idle_gpu_models()
         mem_get_info = getattr(torch_module.cuda, "mem_get_info", None)
         if not callable(mem_get_info):
             return True
-        free_bytes, _total_bytes = mem_get_info(0)
-        return (free_bytes / (1024 ** 2)) >= min_free_mb
+
+        def enough() -> bool:
+            return (mem_get_info(0)[0] / (1024 ** 2)) >= min_free_mb
+
+        return enough() or (let_go_of_idle_gpu_models() and enough())
     except Exception as exc:
         logger.debug("CUDA headroom check failed; allowing runtime to decide: %s", exc)
         return True

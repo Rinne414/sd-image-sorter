@@ -9,6 +9,8 @@ requiring CUDA.
 from __future__ import annotations
 
 import contextlib
+import threading
+import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -73,6 +75,74 @@ def test_best_mask_thresholds_floating_masks_at_half():
     assert mask is not None
     assert mask.shape == (4, 4)
     assert int(mask.sum()) == 16
+
+
+# ---------- the model and its memory ------------------------------------------
+
+
+@pytest.fixture
+def loads(monkeypatch):
+    """How often the model was built; nothing real is loaded."""
+    built = []
+
+    def build(folder, device):
+        built.append(folder)
+        return SimpleNamespace(number=len(built)), SimpleNamespace(number=len(built))
+
+    monkeypatch.setattr(sam3_refiner, "_check_sam3_available", lambda: True)
+    monkeypatch.setattr(sam3_refiner, "_resolve_checkpoint_dir", lambda _path: "folder")
+    monkeypatch.setattr(sam3_refiner, "_missing_checkpoint_files", lambda _folder: [])
+    monkeypatch.setattr(sam3_refiner, "_build_sam3_model", build)
+    monkeypatch.setattr(sam3_refiner, "cuda_has_headroom", lambda *_a, **_k: True)
+    monkeypatch.setattr(sam3_refiner, "_sam3_refiner", None)
+    for name in ("_sam3_model", "_sam3_processor", "_sam3_device"):
+        monkeypatch.setattr(sam3_refiner, name, None)
+    return built
+
+
+def test_a_released_model_is_loaded_again_when_it_is_needed(loads):
+    refiner = sam3_refiner.get_sam3_refiner()
+    assert refiner.model.number == refiner.processor.number == 1
+
+    sam3_refiner.release()
+
+    assert sam3_refiner._sam3_model is None and refiner._model is None
+    assert refiner.model.number == refiner.processor.number == 2
+
+
+def test_two_requests_never_wait_for_each_other(loads):
+    """One held the card and waited for the loading lock, the other the lock and waited for the card."""
+    from ai_runtime_guard import exclusive_ai_runtime
+
+    done = []
+    with exclusive_ai_runtime("sam3-inference"):
+        other = threading.Thread(
+            target=lambda: done.append(sam3_refiner.SAM3Refiner().model), daemon=True
+        )
+        other.start()
+        time.sleep(0.3)
+        # Checked first: without it a broken order would hang this test for ever.
+        assert sam3_refiner._sam3_lock.acquire(timeout=2), "the loading lock is held while waiting"
+        sam3_refiner._sam3_lock.release()
+        assert sam3_refiner.SAM3Refiner().model.number == 1
+    other.join(timeout=5)
+
+    assert len(done) == 1 and len(loads) == 1
+
+
+def test_only_masks_that_can_be_the_answer_are_drawn_in_full_size(monkeypatch):
+    """All 200 were: 13.9 GB for a picture of 2048 x 2048 instead of 4.4, and 4096 x 4096 did not fit a card of 24 GB."""
+    refiner = SAM3Refiner()
+    refiner._model, refiner._processor = MagicMock(), MagicMock()
+    refiner._model.return_value = SimpleNamespace(presence_logits=torch.tensor([[4.0]]))
+    refiner._processor.return_value.to.return_value = {}
+    refiner._processor.post_process_instance_segmentation.return_value = []
+    monkeypatch.setattr(sam3_refiner, "_sam3_device", "cpu")
+
+    refiner._run_segmentation(Image.new("RGB", (8, 8)), text="hand", score_threshold=0.3)
+
+    asked = refiner._processor.post_process_instance_segmentation.call_args.kwargs
+    assert asked["threshold"] == 0.3
 
 
 # ---------- _run_segmentation gates ------------------------------------------
@@ -372,3 +442,40 @@ def test_segment_by_text_respects_explicit_threshold_override(fake_refiner, monk
 
     fake_refiner.segment_by_text(Image.new("RGB", (8, 8)), "x", presence_threshold=5.0)
     assert captured["presence_threshold"] == 1.0
+
+
+def _two_people(fake_refiner, scores, presence=2.0):
+    """Two big things side by side (44 % of the picture each) and one scrap in the corner."""
+    fake_refiner._model.return_value = SimpleNamespace(presence_logits=torch.tensor([[presence]]))
+    masks = torch.zeros((3, 8, 8), dtype=torch.bool)
+    masks[0, 1:, :4] = True
+    masks[1, 1:, 4:] = True
+    masks[2, 0, 0] = True
+    fake_refiner._processor.post_process_instance_segmentation.return_value = _processed_results(
+        torch.tensor(scores), masks
+    )
+
+
+def test_words_find_something_big_and_every_one_of_it(fake_refiner):
+    """"person" over a third of the picture was thrown away, and of two people only one was covered."""
+    _two_people(fake_refiner, [0.9, 0.8, 0.02])
+
+    mask = fake_refiner.segment_by_text(Image.new("RGB", (8, 8)), "person")
+
+    assert mask is not None
+    assert mask[1:].all(), "both people"
+    assert mask[0].sum() == 0, "a leftover with next to no score is not one of them"
+
+
+def test_the_automatic_search_keeps_its_size_limit(fake_refiner):
+    _two_people(fake_refiner, [0.9, 0.8, 0.02])
+
+    assert fake_refiner.detect_privacy_regions(Image.new("RGB", (8, 8))) == []
+
+
+def test_a_big_box_may_be_filled_by_what_is_in_it(fake_refiner):
+    _two_people(fake_refiner, [0.9, 0.8, 0.02])
+    image = Image.new("RGB", (8, 8))
+
+    assert fake_refiner.refine_box(image, [0, 0, 5, 8]) is not None
+    assert fake_refiner.refine_box(image, [0, 0, 2, 2]) is None, "a small box is not the whole person"

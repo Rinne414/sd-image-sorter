@@ -21,7 +21,11 @@ from services.smart_tag.results import (
     _assemble_result_dict,
     _persist_result,
 )
-from services.smart_tag.tagging import _florence2_nl_text, _toriigate_nl_text
+from services.smart_tag.tagging import (
+    DescriptionStopped,
+    _florence2_nl_text,
+    _toriigate_nl_text,
+)
 from services.tag_training_filters import (
     format_trait_suppression_block,
     normalize_training_purpose,
@@ -304,6 +308,8 @@ def _run_caption_phase(
                             req.trigger_word,
                         ),
                     )
+                except DescriptionStopped:
+                    break
                 except Exception as exc:  # noqa: BLE001
                     if not _goes_on_without_description(job, req, source_key, exc):
                         continue

@@ -8,8 +8,10 @@ model is ever loaded on the GPU here.
 from __future__ import annotations
 
 import contextlib
+import re
 import sys
 import types
+from pathlib import Path
 from typing import List, Optional
 from unittest.mock import patch
 
@@ -17,6 +19,7 @@ import pytest
 
 import ai_runtime_guard
 import gpu_headroom
+import model_residency
 import model_residency_slots
 import process_priority
 from model_residency import ModelResidency, ModelSlot
@@ -113,6 +116,42 @@ def test_running_job_keeps_its_model_however_long_it_runs():
     assert snapshot == [
         {"key": "tagger", "device": "gpu", "in_use": True, "idle_seconds": 3600.0}
     ]
+
+
+def test_another_model_gets_the_card_from_the_models_nobody_is_using():
+    residency, freed = _residency(FakeClock(), minutes=0, active=["wd14-tagger"])
+    tagger, cutter, words = FakeModel("gpu"), FakeModel("gpu"), FakeModel("cpu")
+    residency.register(_slot("tagger", tagger, "wd14-tagger"))
+    residency.register(_slot("birefnet", cutter))
+    residency.register(_slot("clip", words))
+
+    assert residency.release_from_card() == ["birefnet"]
+    assert (tagger.releases, cutter.releases, words.releases) == (0, 1, 0)
+    assert freed == [1]
+
+
+def test_while_a_job_holds_the_card_the_release_is_asked_for_once():
+    """Every model needs the same lease: asking for each of them waited five seconds each."""
+    asked = []
+
+    def guard(key):
+        asked.append(key)
+        raise ai_runtime_guard.AiRuntimeBusyError("another job is running")
+
+    residency = ModelResidency(
+        idle_seconds=lambda: 0,
+        active_labels=lambda: [],
+        release_guard=guard,
+        free_cache=lambda: None,
+    )
+    models = [FakeModel("gpu") for _ in range(3)]
+    for index, model in enumerate(models):
+        residency.register(_slot(f"model-{index}", model))
+
+    assert residency.release_from_card() == []
+    assert asked == ["model-0"]
+    assert residency.release_now()["busy"] == ["model-0", "model-1", "model-2"]
+    assert [model.releases for model in models] == [0, 0, 0]
 
 
 def test_never_setting_keeps_models():
@@ -221,14 +260,45 @@ def test_clip_slot_drops_both_towers(monkeypatch):
     assert model_residency_slots._clip_probe() is None
 
 
+def _loaded_module(monkeypatch, name, **state):
+    module = types.ModuleType(name)
+    for key, value in state.items():
+        setattr(module, key, value)
+    monkeypatch.setitem(sys.modules, name, module)
+    return module
+
+
+def test_every_model_on_the_card_can_be_let_go(monkeypatch):
+    """SAM 3 and Lucida stayed for ever: the next model was told that another program fills the card."""
+    sam3 = _loaded_module(monkeypatch, "sam3_refiner", _sam3_model=object(), _sam3_device="cuda")
+    sam3.release = lambda: setattr(sam3, "_sam3_model", None)
+    lucida = _loaded_module(monkeypatch, "lucida_matting", _model_by_device={"cuda": object()})
+    residency, _ = _residency(FakeClock())
+    model_residency_slots.register_default_slots(residency)
+
+    assert set(residency.release_from_card()) >= {"sam3", "lucida"}
+    assert sam3._sam3_model is None and not lucida._model_by_device
+
+
+@pytest.mark.parametrize("label", ["sam3-load", "sam3-inference", "lucida-load", "lucida-inference"])
+def test_the_new_slots_know_when_their_model_is_working(label):
+    residency, _ = _residency(FakeClock())
+    model_residency_slots.register_default_slots(residency)
+
+    assert [key for key, slot in residency._slots.items() if slot.matches(label)] == [label.split("-")[0]]
+
+
 def test_slots_never_import_a_model_module(monkeypatch):
-    for name in ("tagger", "similarity", "censor", "toriigate_tagger"):
+    # Every module a slot looks at: another test may have left a model in one.
+    source = Path(model_residency_slots.__file__).read_text(encoding="utf-8")
+    names = {"tagger", *re.findall(r'_module\("([\w.]+)"\)', source)}
+    assert {"similarity", "censor", "toriigate_tagger", "sam3_refiner"} <= names
+    for name in names:
         monkeypatch.delitem(sys.modules, name, raising=False)
     residency, _ = _residency(FakeClock())
     model_residency_slots.register_default_slots(residency)
     assert residency.snapshot()["models"] == []
-    for name in ("tagger", "similarity", "censor", "toriigate_tagger"):
-        assert name not in sys.modules
+    assert not names & set(sys.modules)
 
 
 # GPU busy -> CPU --------------------------------------------------------------------
@@ -241,6 +311,57 @@ def test_gpu_busy_decision_falls_back_to_cpu_and_says_why(monkeypatch):
     assert decision.message().startswith("GPU busy, used CPU")
     assert "600 MB" in decision.message() and "1500 MB" in decision.message()
     assert gpu_headroom.recent_fallbacks()[0]["label"] == "tagger:wd-swinv2-tagger-v3"
+
+
+@pytest.fixture
+def own_model(monkeypatch):
+    """A model of this program that holds 9 GB of the card until it is let go."""
+    model = FakeModel("gpu")
+    residency, _freed = _residency(FakeClock())
+    residency.register(_slot("toriigate", model))
+    monkeypatch.setattr(model_residency, "get_model_residency", lambda: residency)
+    monkeypatch.setattr(gpu_headroom, "_probe_free_vram_mb", lambda: 600.0 if model.device else 9600.0)
+    return model
+
+
+def test_a_card_that_is_full_of_our_own_idle_models_is_not_called_busy(own_model):
+    assert gpu_headroom.decide_gpu("tagger:wd-swinv2-tagger-v3", 1500).use_gpu is True
+    assert own_model.releases == 1
+    assert gpu_headroom.recent_fallbacks() == []
+
+
+def test_own_models_stay_while_there_is_room(own_model):
+    assert gpu_headroom.decide_gpu("x", 500).use_gpu is True
+    assert own_model.releases == 0
+
+
+def test_the_torch_models_ask_our_own_idle_models_for_room_too(own_model):
+    cuda = types.SimpleNamespace(
+        is_available=lambda: True,
+        mem_get_info=lambda _i=0: (int((600 if own_model.device else 9600) * 1024**2), 12 * 1024**3),
+    )
+    torch = types.SimpleNamespace(cuda=cuda)
+
+    assert ai_runtime_guard.cuda_has_headroom(torch, min_free_mb=500) is True
+    assert own_model.releases == 0
+    assert ai_runtime_guard.cuda_has_headroom(torch, min_free_mb=9000) is True
+    assert own_model.releases == 1
+    assert ai_runtime_guard.cuda_has_headroom(torch, min_free_mb=11000) is False
+
+
+def test_the_torch_models_do_not_believe_torch_about_a_full_card(own_model):
+    # Windows: 14 GB "free" to torch, 600 MB to the driver.
+    cuda = types.SimpleNamespace(
+        is_available=lambda: True, mem_get_info=lambda _i=0: (14 * 1024**3, 24 * 1024**3)
+    )
+    torch = types.SimpleNamespace(cuda=cuda)
+
+    assert ai_runtime_guard.cuda_has_headroom(torch, min_free_mb=500) is True
+    assert own_model.releases == 0
+    assert ai_runtime_guard.cuda_has_headroom(torch, min_free_mb=9000) is True
+    assert own_model.releases == 1
+    # A card another program fills is still tried, as before.
+    assert ai_runtime_guard.cuda_has_headroom(torch, min_free_mb=11000) is True
 
 
 @pytest.mark.parametrize("free_mb", [None, 1500.0, 20000.0])

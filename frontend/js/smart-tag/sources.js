@@ -31,10 +31,12 @@
         let datasetScanToken = null;
         let datasetScanTotal = 0;
         if (window.DatasetMaker && Array.isArray(window.DatasetMaker.imageIds)) {
+            const part = isSmartTagOnlyPart ? smartTagPart : null;
             let localCount = 0;
             for (const rawId of window.DatasetMaker.imageIds) {
                 const id = Number(rawId);
                 if (!Number.isFinite(id)) continue;
+                if (part && !part.has(id)) continue;
                 if (window.DatasetMaker.isLocalId?.(id)) {
                     localCount += 1;
                     const path = window.DatasetMaker.localItemPaths?.get?.(id);
@@ -56,6 +58,7 @@
             const activeSelectionTotal = Number(window.AppFilterAccess?.getSelectionTotal?.() || 0);
             if (
                 activeSelectionToken
+                && !part
                 && activeSelectionTotal === imageIds.length
                 && imageIds.length > LARGE_EXPLICIT_SOURCE_LIMIT
                 && imagePaths.length === 0

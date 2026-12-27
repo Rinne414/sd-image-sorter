@@ -29,6 +29,9 @@
         nudenet: ['settings.bgModelNudenet', 'NudeNet'],
         toriigate: ['settings.bgModelToriigate', 'ToriiGate captions'],
         florence2: ['settings.bgModelFlorence', 'Florence-2 captions'],
+        birefnet: ['settings.bgModelBirefnet', 'BiRefNet (cuts out subjects)'],
+        sam3: ['settings.bgModelSam3', 'SAM 3 (finds what you type)'],
+        lucida: ['settings.bgModelLucida', 'Lucida (training masks)'],
         // One model in two halves: the words of the search, and the pictures.
         'sight-words': ['settings.bgModelSight', 'Search by what pictures show'],
         'sight-pictures': ['settings.bgModelSight', 'Search by what pictures show'],

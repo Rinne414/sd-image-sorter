@@ -59,3 +59,9 @@ def normalize_mask_orientation(mask: Image.Image, orientation: int) -> Image.Ima
     """Apply a source image's EXIF geometry to its raw-pixel training mask."""
     transpose = _ORIENTATION_TRANSPOSE.get(orientation)
     return mask.copy() if transpose is None else mask.transpose(transpose)
+
+
+def mask_as_stored(mask: Image.Image, orientation: int) -> Image.Image:
+    """The way back: a mask painted over the upright picture, as the file's own pixels lie."""
+    # Only the two quarter turns undo each other; every other step undoes itself.
+    return normalize_mask_orientation(mask, {6: 8, 8: 6}.get(orientation, orientation))

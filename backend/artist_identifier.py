@@ -590,6 +590,10 @@ class ArtistIdentifier:
             ext = Path(path).suffix.lower()
             if ext == ".onnx":
                 import onnxruntime as ort  # type: ignore
+                if self.use_gpu:
+                    from runtime_env import load_card_libraries
+
+                    load_card_libraries()
                 options = ort.SessionOptions()
                 options.intra_op_num_threads = 4  # without a number it takes every core of the computer
                 with exclusive_ai_runtime("artist-onnx-load"):

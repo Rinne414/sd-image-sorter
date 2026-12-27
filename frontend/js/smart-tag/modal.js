@@ -2,20 +2,48 @@
  * smart-tag/modal.js — smart-tag.js decomposition.
  * Extracted VERBATIM from frontend/js/smart-tag.js pre-split lines
  * 307-360 + 625-640: openModal (count/suffix summary, run-disable,
- * loadSmartTaggerModels + syncSmartTagVoteUi + refreshOllamaWarning +
- * resumeActiveSmartTagJob, showModal) and closeSmartTagModal (renamed
+ * loadSmartTaggerModels + syncSmartTagVoteUi + resumeActiveSmartTagJob,
+ * showModal) and closeSmartTagModal (renamed
  * from closeModal for global uniqueness — gallery modules read
  * window.closeModal as an App fallback and must not resolve to this
  * function). Classic script; family renames applied.
  */
 'use strict';
+    const smartTagCountText = (key, fallback, count) => I18n.format(smartTagT(key, fallback), { count: String(count) });
+
+    // Pictures picked in the training set are most likely the ones meant, so a
+    // run takes those; the whole set stays one click away.
+    function syncSmartTagScope() {
+        const dm = window.DatasetMaker;
+        const all = Array.isArray(dm?.imageIds) ? dm.imageIds : [];
+        const wanted = askedDatasetIds || dm?._queueSelection;
+        smartTagPart = new Set(pendingExplicitScope ? [] : all.map(Number).filter((id) => wanted?.has?.(id)));
+        const isChoice = smartTagPart.size > 0 && smartTagPart.size < all.length;
+        isSmartTagOnlyPart = isChoice;
+        const scope = smartTag$('#smart-tag-scope');
+        if (!scope) return;
+        scope.hidden = !isChoice;
+        smartTag$('#smart-tag-image-count').hidden = isChoice;
+        smartTag$('#smart-tag-image-count-suffix').hidden = isChoice;
+        if (!isChoice) return;
+        smartTag$('#smart-tag-scope-picked').checked = true;
+        smartTag$('#smart-tag-scope-picked-text').textContent = askedDatasetIds
+            ? smartTagCountText('smartTag.scopeThese', 'these {count}', smartTagPart.size)
+            : smartTagCountText('smartTag.scopePicked', 'the {count} you selected', smartTagPart.size);
+        smartTag$('#smart-tag-scope-all-text').textContent = smartTagCountText('smartTag.scopeAll', 'all {count} in Dataset Maker', all.length);
+    }
+
     async function openModal() {
         const modal = smartTag$('#smart-tag-modal');
         if (!modal) return;
         // A question left open when the modal was closed (Esc) is void.
         answerExistingChoice('cancel');
-        // The last run's finish notice belongs to that visit only.
-        hideSmartTagDone();
+        // The last run's finish notice belongs to that visit only; the choice
+        // between your texts and the new ones stays.
+        if (!progressTimer) hideSmartTagDone();
+        void takeOverWaitingRuns();
+        recallSmartTagCaptioner();
+        syncSmartTagScope();
 
         // Refresh image-count summary every time we open.
         const sources = getDatasetSources();
@@ -35,16 +63,15 @@
 
         // Disable run button if there are no images to process.
         const runBtn = smartTag$('#btn-smart-tag-run');
-        if (runBtn) runBtn.disabled = total === 0 && !sources.selectionToken && !sources.datasetScanToken;
+        if (runBtn) {
+            runBtn.disabled = Boolean(progressTimer)
+                || (total === 0 && !sources.selectionToken && !sources.datasetScanToken);
+        }
 
         loadSmartTaggerModels();
         syncSmartTagVoteUi();
-        // Fire-and-forget; banner appears/disappears on its own once
-        // /api/vlm/local-models/recommended responds. Re-checking on
-        // every openModal lets a user who fixes Ollama mid-session
-        // see the cleared state without reloading the app.
-        refreshOllamaWarning();
-        // No captioner set up -> natural-language captioning starts off.
+        // No captioner set up -> natural-language captioning starts off, and
+        // the section offers the local models. Asked again on every open.
         syncNaturalLanguageDefault();
 
         // Reload-resume: after an F5 (or close/reopen of this modal) a job
@@ -79,10 +106,15 @@
             modal.setAttribute('aria-hidden', 'true');
         }
         answerExistingChoice('cancel');
-        stopProgressPolling();
-        showProgress(false);
-        setProgressUI({ percent: 0, text: '', preview: '' });
-        // One-shot: the Gallery-armed scope does not survive a close.
+        // A run goes on without its window, and so does listening to it: its
+        // texts are written into the training set when it is done, not only
+        // when somebody opens the window again in time.
+        if (!progressTimer) {
+            showProgress(false);
+            setProgressUI({ percent: 0, text: '', preview: '' });
+        }
+        // One-shot: the scope asked for does not survive a close.
         pendingExplicitScope = null;
+        askedDatasetIds = null;
     }
 

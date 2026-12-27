@@ -294,7 +294,7 @@ def test_cuda_failure_retries_generation_on_cpu(monkeypatch):
     )
     fake_torchvision = SimpleNamespace(transforms=SimpleNamespace())
 
-    def generate_on_device(source, device, torch_module, transforms_module):
+    def generate_on_device(source, device, torch_module, transforms_module, _priority):
         attempts.append(device)
         if device == "cuda":
             raise lucida_matting.LucidaCudaError("CUDA out of memory")

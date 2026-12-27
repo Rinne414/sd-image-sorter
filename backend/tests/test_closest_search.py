@@ -658,3 +658,24 @@ def test_the_plain_tag_is_named_before_its_special_kinds(library, monkeypatch):
     monkeypatch.setattr(everyday_names, "rows", lambda: both)
 
     assert search(library, "parasol").words[0].tags == ["umbrella", "red_umbrella"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "masterpiece, solo, long hair",
+        "2girls, holding hands",
+        "She looks out of the window, her hair is wet",
+        "an old lady with a cat",
+    ],
+)
+def test_a_prompt_that_speaks_of_somebody_is_no_answer_to_no_humans(picture, prompt):
+    somebody = picture("somebody", prompt=prompt)
+    scenery = picture("scenery", prompt="mountains, lake, sunrise")
+    said = picture("said", prompt="lake, (no_humans:1.2), sunrise")
+    talks = picture("talks", prompt="no humans, a dragon, she smiles")
+
+    result = closest_search.rank("no humans", [somebody, scenery, said, talks])
+
+    assert set(result.ids[:2]) == {said, talks}
+    assert result.ids[2:] == [scenery]

@@ -29,7 +29,8 @@ in `models/aesthetic/` at the project root.
 | Modern optional tagger | `cella110n/cl_tagger_v2` (`v2_00`) | Explicit opt-in Model Manager download | Gated Hugging Face repository; the user must accept the terms and configure access. |
 | Natural-language captioning | `florence-community/Florence-2-base` | Model Manager | Commit-pinned native Transformers checkpoint; all processor/tokenizer files are required. |
 | Censor detection | NudeNet, legacy YOLO, SAM3 | Model Manager / existing source paths | Detector semantics stay separate from matting. |
-| Training masks | `egeorcun/lucida` | Model Manager | Commit-pinned BiRefNet matte; opt-in, MIT weights, remote code loaded only from the local verified snapshot. |
+| Removing backgrounds, training masks | `onnx-community/BiRefNet-ONNX` (`onnx/model_fp16.onnx`, ONNX export of `ZhengPeng7/BiRefNet`) | Model Manager, or on first use | MIT; 467 MB; commit-pinned and SHA-256 verified; ONNX Runtime only, no remote code. |
+| Other training masks | `egeorcun/lucida` | Model Manager | Commit-pinned BiRefNet matte; opt-in, MIT weights, remote code loaded only from the local verified snapshot. |
 | Similarity search | `Qdrant/clip-ViT-B-32-vision` + text tower | Model Manager | Both vision and text FastEmbed directories must be complete. |
 | Everyday-word search that looks at the pictures | `onnx-community/siglip2-base-patch16-224-ONNX` (ONNX export of `google/siglip2-base-patch16-224`) | Model Manager, or the line under a search | Optional, Apache-2.0, 658 MB in three files; commit-pinned and SHA-256 verified. Only the full-precision picture file is used: the half-precision one gives wrong vectors on the graphics card. |
 | Exact caption token counts | `openai/clip-vit-large-patch14`, `Qwen/Qwen3-0.6B` and `google/flan-t5-xxl` (`tokenizer.json` only) | Dataset Check step, on request, per base model (SDXL 2 MB, FLUX 2 MB, Krea 2 11 MB, Anima 14 MB) | Tokenizer data files, no weights (CLIP: MIT, from OpenAI CLIP; Qwen3 and T5: Apache-2.0); commit-pinned and SHA-256 verified. Krea 2's Qwen3-VL tokenizer is Qwen3-0.6B's (same vocabulary, merges and token ids), so the same file counts it. The T5 v1.1 XXL tokenizer is read from `google/flan-t5-xxl`, whose `spiece.model` is byte-identical to `google/t5-v1_1-xxl` (which publishes no fast tokenizer). Counting uses the `tokenizers` package. |
@@ -82,10 +83,11 @@ selection until the user has authorized access.
 
 ## Model Roles
 
-Lucida produces a full-image soft alpha matte. It is not a semantic detector
-and must not be offered as a YOLO/NudeNet/SAM3 censor detector. NudeNet, YOLO,
-or SAM3 decides *where* a censor region is; Lucida is used for persistent
-training masks and subject-aware dataset geometry.
+BiRefNet and Lucida produce a full-image soft alpha matte. They are not semantic
+detectors and must not be offered as a YOLO/NudeNet/SAM3 censor detector. NudeNet, YOLO,
+or SAM3 decides *where* a censor region is; BiRefNet removes backgrounds and
+makes training masks, and Lucida is used for persistent training masks and
+subject-aware dataset geometry.
 
 ## Verification Boundary
 

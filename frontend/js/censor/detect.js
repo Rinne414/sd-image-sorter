@@ -708,6 +708,15 @@ async function detectImage(item, silent, executionPlan) {
     }
 }
 
+/** The words SAM3 found or did not find: a word it was asked for in English shows both. */
+function nameSearchedWords(searched, isFound) {
+    const isZh = window.I18n.getLang() === 'zh-CN';
+    return (searched || [])
+        .filter((word) => word.is_found === isFound)
+        .map(({ typed, asked }) => (typed === asked ? typed : isZh ? `${typed}（${asked}）` : `${typed} (${asked})`))
+        .join(isZh ? '、' : ', ');
+}
+
 async function segmentCurrentImageByText() {
     if (!CensorState.activeId) {
         window.App.showToast(censorT('censor.noImageSelected', null, 'No image selected'), 'error');
@@ -734,20 +743,17 @@ async function segmentCurrentImageByText() {
             upright: censorDetectionUpright(activeItem),
         });
 
+        const missing = nameSearchedWords(result?.searched, false);
         if (!result?.mask && !result?.mask_ref) {
-            window.App.showToast(
-                result?.message || censorT('censor.sam3NoMatch', null, 'No matching regions were found'),
-                'info'
-            );
+            window.App.showToast(window.I18n.t('censor.sam3NoMatch', { prompt: missing || textPrompt }), 'info');
             return;
         }
 
         await applyRasterMaskToActiveCanvas(result);
+        const covered = window.I18n.t('censor.sam3Applied', { prompt: nameSearchedWords(result.searched, true) || textPrompt });
         window.App.showToast(
-            censorT('censor.sam3Applied', {
-                prompt: textPrompt,
-            }, 'Applied SAM3 mask for "{prompt}"'),
-            'success'
+            missing ? `${covered} ${window.I18n.t('censor.sam3NoMatch', { prompt: missing })}` : covered,
+            missing ? 'warning' : 'success'
         );
     } catch (error) {
         window.App.showToast(
@@ -904,6 +910,11 @@ async function runSam3BatchRefine() {
                     refined.error || censorT('censor.maskRefineNoResult', null, 'Mask refine returned no result')
                 );
             }
+        }
+
+        for (const failure of result.errors || []) {
+            const reason = String(failure.error || '');
+            failedErrorById.set(failure.image_id, window.pickUiLanguageHalf?.(reason) ?? reason);
         }
 
         if (result.completed > 0) {

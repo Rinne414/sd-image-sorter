@@ -11760,9 +11760,11 @@ html.lang-zh #view-censor .queue-action-btn span {
 .dataset-mask-state.has-mask {
     color: var(--success, var(--success));
 }
-.mask-editor-card {
-    max-width: min(1100px, calc(92 * var(--ui-vw)));
-    width: min(1100px, calc(92 * var(--ui-vw)));
+/* The picture gets the room; the tools stand beside it. */
+#view-dataset .dataset-modal-card.mask-editor-card {
+    width: min(1500px, calc(94 * var(--ui-vw)));
+    max-width: none;
+    padding: 18px 20px;
 }
 .mask-editor-help {
     font-weight: 400;
@@ -11770,38 +11772,58 @@ html.lang-zh #view-censor .queue-action-btn span {
     color: var(--text-secondary, #BDBDBD);
     margin-left: 8px;
 }
-.mask-editor-toolbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 8px 0;
+.mask-editor-body {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    gap: 16px;
+    margin: 10px 0 12px;
+    height: max(400px, calc(100 * var(--ui-vh) - 190px));
 }
-.mask-editor-toolbar .mask-tool.is-active {
+.mask-editor-tools {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px;
+}
+.mask-editor-tools .btn {
+    justify-content: center;
+}
+.mask-tool-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.mask-editor-tools .mask-tool.is-active {
     outline: 2px solid rgba(var(--accent-primary-rgb, 124, 139, 255), 0.7);
 }
-.mask-brush-size {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    color: var(--text-secondary, #BDBDBD);
-}
-.mask-brush-size input[type="range"] {
-    width: 110px;
-}
+.mask-brush-size,
 .mask-auto-engine {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-size: 12px;
     color: var(--text-secondary, #BDBDBD);
 }
+.mask-brush-size input[type="range"],
 .mask-auto-engine select {
-    min-width: 156px;
+    flex: 1 1 0;
+    min-width: 0;
+}
+#mask-brush-size-value {
+    min-width: 3ch;
+    text-align: right;
+}
+.mask-auto {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
 }
 .mask-lucida-license {
-    margin: 0 0 8px;
+    margin: 0;
     color: var(--text-secondary, #BDBDBD);
 }
 .mask-lucida-license[hidden] {
@@ -11809,22 +11831,27 @@ html.lang-zh #view-censor .queue-action-btn span {
 }
 .mask-editor-canvas-wrap {
     overflow: auto;
-    max-height: min(calc(64 * var(--ui-vh)), 900px);
+    min-height: 0;
     border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
     border-radius: 8px;
     background: rgba(0, 0, 0, 0.35);
     display: flex;
-    justify-content: center;
 }
 #mask-editor-canvas {
+    /* Automatic margins, not centring: a picture larger than the window can be scrolled to its first corner. */
+    margin: auto;
+    flex: none;
     max-width: 100%;
-    height: auto;
+    max-height: 100%;
     cursor: crosshair;
     touch-action: none;
 }
+.mask-editor-canvas-wrap.is-actual-size #mask-editor-canvas {
+    max-width: none;
+    max-height: none;
+}
 .mask-editor-status {
-    min-height: 18px;
-    margin: 6px 0;
+    line-height: 1.5;
 }
 .mask-editor-actions #mask-editor-delete {
     margin-right: auto;

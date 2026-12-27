@@ -113,16 +113,11 @@ hf_hub = None
 def _ensure_imports() -> None:
     global ort, hf_hub
     if ort is None:
-        from runtime_env import prepare_onnxruntime_environment
+        from runtime_env import load_card_libraries, prepare_onnxruntime_environment
         prepare_onnxruntime_environment()
         import onnxruntime as ort_module  # type: ignore
         ort = ort_module
-        preload = getattr(ort, "preload_dlls", None)
-        if callable(preload):
-            try:
-                preload()
-            except Exception as exc:  # pragma: no cover - depends on system
-                logger.debug("onnxruntime.preload_dlls() was not usable: %s", exc)
+        load_card_libraries()
     if hf_hub is None:
         import huggingface_hub as hf_module
         hf_hub = hf_module

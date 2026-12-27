@@ -28,8 +28,9 @@
         csd: t('models.pick.csd', 'Another way to arrange the style map'),
         sam3: t('models.pick.sam3', 'Outlines whatever you name, for censoring'),
         florence2: t('models.pick.florence2', 'Describes pictures in sentences'),
-        lucida: t('models.pick.lucida', 'For training: cuts out the character'),
-        rembg: t('models.pick.rembg', 'For training: cuts out the character (smaller model)'),
+        birefnet: t('models.pick.birefnet', 'Removes backgrounds and makes training masks'),
+        lucida: t('models.pick.lucida', 'Another model for training masks'),
+        rembg: t('models.pick.rembg', 'A small, quick model for training masks'),
         'cl-tagger-v2': t('models.pick.clTagger', 'Another model that tags pictures'),
     });
 

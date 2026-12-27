@@ -171,11 +171,13 @@ def prepare(download_file: Callable[..., Path]) -> Dict[str, str]:
 
 
 def _open_session(name: str, *, on_card: bool) -> Any:
-    from runtime_env import prepare_onnxruntime_environment
+    from runtime_env import load_card_libraries, prepare_onnxruntime_environment
 
     prepare_onnxruntime_environment()
     import onnxruntime as ort
 
+    if on_card:
+        load_card_libraries()
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2 if on_card else _THREADS
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")

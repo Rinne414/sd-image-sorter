@@ -251,6 +251,18 @@ def _prepare_model(service: Any, model_id: str, *, source: Optional[str] = None,
             "paths": {"checkpoint_path": checkpoint_path},
         }, dependency_result)
 
+    if normalized_model_id == "birefnet":
+        # ONNX Runtime is there already: one pinned file and no restart.
+        import birefnet_matting
+
+        model_path = birefnet_matting.prepare(_svc()._direct_download_file)
+        return {
+            "status": "ok",
+            "model_id": normalized_model_id,
+            "message": "BiRefNet is ready to cut out subjects.",
+            "paths": {"model_path": model_path},
+        }
+
     if normalized_model_id == "rembg":
         dependency_result = _svc().ensure_group("rembg")
         restart_result = _svc()._dependency_restart_result(normalized_model_id, dependency_result)

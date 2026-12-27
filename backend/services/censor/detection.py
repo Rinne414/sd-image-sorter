@@ -24,6 +24,7 @@ from PIL import Image, ImageOps
 
 import database as db
 from ai_runtime_guard import PRIORITY_INTERACTIVE
+from services.censor import words_for_sam3
 
 if TYPE_CHECKING:  # annotation-only; never imported at runtime (no facade cycle)
     from services.censor_service import CensorDetectRequest
@@ -356,13 +357,14 @@ class _DetectionMixin:
                 sam3_health = _svc().get_model_health()["censor"]["sam3"]
                 if not sam3_health["available"]:
                     raise HTTPException(status_code=503, detail=sam3_health.get("message", "SAM3 is not available"))
-                refiner = get_sam3_refiner()
                 custom_prompts = None
                 if request.text_prompts:
-                    custom_prompts = [
-                        {"prompt": p.strip(), "class": p.strip()}
-                        for p in request.text_prompts if p.strip()
-                    ]
+                    try:
+                        words = words_for_sam3.read(",".join(request.text_prompts))
+                    except words_for_sam3.UnknownWord as exc:
+                        raise HTTPException(status_code=400, detail=str(exc)) from exc
+                    custom_prompts = [{"prompt": word.asked, "class": word.typed} for word in words]
+                refiner = get_sam3_refiner()
                 try:
                     with self._source_image(image_path, upright_image) as img:
                         detections = refiner.detect_privacy_regions(

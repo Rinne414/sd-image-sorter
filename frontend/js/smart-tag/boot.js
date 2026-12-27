@@ -1,10 +1,9 @@
 /**
  * smart-tag/boot.js — smart-tag.js decomposition (LOADS LAST).
  * Extracted VERBATIM from frontend/js/smart-tag.js pre-split lines
- * 1099-1245: bindHandlers kept as ONE block (modal controls, the
- * open-VLM-settings button — intentionally duplicated with
- * smart-tag/ollama-banner.js, do NOT DRY — and the Tag-modal hint +
- * MutationObserver), the document.readyState DOM-ready gate that fires
+ * 1099-1245: bindHandlers kept as ONE block (modal controls and the
+ * Tag-modal hint + MutationObserver), the document.readyState DOM-ready
+ * gate that fires
  * bindHandlers exactly once, openUnscoped/openScoped and the single
  * window.SmartTag = {open, openScoped, close, run, cancel} publish.
  * Classic script: the ONLY family file with top-level execution, so its
@@ -14,6 +13,7 @@
  */
 'use strict';
     function bindHandlers() {
+        bindSmartTagSets();
         const closeBtn = smartTag$('#btn-smart-tag-close');
         if (closeBtn) closeBtn.addEventListener('click', closeSmartTagModal);
         const cancelModalBtn = smartTag$('#btn-smart-tag-cancel-modal');
@@ -35,7 +35,6 @@
                 smartTag$('#smart-tag-tagger-2')?.value || '',
             ].filter(Boolean), { force: false });
             syncSmartTagVoteUi();
-            updateAllTaggerHelp();
         });
         smartTag$('#smart-tag-tagger-2')?.addEventListener('change', () => {
             applyMaxTagsDefault([
@@ -43,7 +42,6 @@
                 smartTag$('#smart-tag-tagger-2')?.value || '',
             ].filter(Boolean), { force: false });
             syncSmartTagVoteUi();
-            updateAllTaggerHelp();
         });
         smartTag$('#smart-tag-consensus-mode')?.addEventListener('change', syncSmartTagVoteUi);
         smartTag$('#smart-tag-enable-wd14')?.addEventListener('change', syncSmartTagVoteUi);
@@ -51,20 +49,24 @@
             // A made choice: syncNaturalLanguageDefault no longer changes it.
             event.currentTarget.dataset.userTouched = 'true';
             syncSmartTagVoteUi();
-            refreshOllamaWarning();
-            syncNaturalLanguageHint();
+            refreshNaturalLanguageHint();
         });
         smartTag$('#smart-tag-nl-mode')?.addEventListener('change', () => {
             syncSmartTagVoteUi();
-            refreshOllamaWarning();
-            syncNaturalLanguageHint();
+            refreshNaturalLanguageHint();
         });
-        smartTag$('#btn-smart-tag-nl-setup')?.addEventListener('click', () => {
-            if (typeof window.App?.openVlmSettings === 'function') {
-                window.App.openVlmSettings();
-            } else {
-                document.getElementById('btn-vlm-settings')?.click();
-            }
+        ['toriigate', 'florence2'].forEach((source) => {
+            smartTag$(`#btn-smart-tag-nl-${source}`)?.addEventListener('click', () => {
+                chooseSmartTagCaptioner(source, true);
+                smartTag$('#smart-tag-nl-mode')?.focus();
+            });
+        });
+        smartTag$('#btn-smart-tag-nl-setup')?.addEventListener('click', openSmartTagVlmSettings);
+        smartTag$$('input[name="smart-tag-scope"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+                isSmartTagOnlyPart = Boolean(smartTag$('#smart-tag-scope-picked')?.checked);
+                smartTag$('#smart-tag-image-count').textContent = String(getDatasetSources().total || 0);
+            });
         });
         ['#smart-tag-general-threshold', '#smart-tag-character-threshold', '#smart-tag-copyright-threshold'].forEach((selector) => {
             const input = smartTag$(selector);
@@ -73,13 +75,7 @@
         smartTag$('#smart-tag-max-tags')?.addEventListener('input', (event) => {
             event.currentTarget.dataset.userTouched = 'true';
         });
-        smartTag$('#btn-smart-tag-vlm-settings')?.addEventListener('click', () => {
-            if (typeof window.App?.openVlmSettings === 'function') {
-                window.App.openVlmSettings();
-            } else {
-                document.getElementById('btn-vlm-settings')?.click();
-            }
-        });
+        smartTag$('#btn-smart-tag-vlm-settings')?.addEventListener('click', openSmartTagVlmSettings);
 
         // Click-outside on the backdrop closes the modal too.
         const modal = smartTag$('#smart-tag-modal');
@@ -154,15 +150,18 @@
     // previous Gallery-armed open.
     function openUnscoped() {
         pendingExplicitScope = null;
+        askedDatasetIds = null;
         return openModal();
     }
 
-    // Aurora Phase 3 (#25b): open with an explicit Gallery selection scope.
+    // Aurora Phase 3 (#25b): open with an explicit Gallery selection scope, or
+    // with some pictures of the training set (datasetIds, folder pictures too).
     function openScoped(scope) {
         const ids = scope && Array.isArray(scope.imageIds)
             ? scope.imageIds.map((n) => Number(n)).filter((n) => Number.isFinite(n) && n > 0)
             : [];
         pendingExplicitScope = ids.length ? { imageIds: ids } : null;
+        askedDatasetIds = scope?.datasetIds?.length ? new Set(scope.datasetIds.map(Number)) : null;
         return openModal();
     }
 

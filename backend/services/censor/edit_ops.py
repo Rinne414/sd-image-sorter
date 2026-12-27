@@ -44,6 +44,21 @@ def _svc():
     return censor_service
 
 
+def _tinted(image: Image.Image, overlay: Image.Image) -> Image.Image:
+    """Colour over the picture only: what a cut-out left empty stays empty, as in the editor."""
+    base = image.convert("RGBA")
+    result = Image.alpha_composite(base, overlay)
+    result.putalpha(base.getchannel("A"))
+    return result
+
+
+def _filtered(image: Image.Image, effect: Any) -> Image.Image:
+    """An effect that mixes neighbours: empty pixels have no colour to give."""
+    if image.getchannel("A").getextrema() == (255, 255):
+        return image.filter(effect)
+    return image.convert("RGBa").filter(effect).convert("RGBA")
+
+
 class _EditApplyMixin:
     """Edit-operation appliers + save_operations slice of CensorService (assembled in services/censor_service.py)."""
 
@@ -444,7 +459,7 @@ class _EditApplyMixin:
         normalized = max(-100.0, min(100.0, float(temperature))) / 100.0
         overlay_color = (255, 176, 64, int(90 * abs(normalized))) if normalized > 0 else (64, 128, 255, int(90 * abs(normalized)))
         overlay = Image.new("RGBA", image.size, overlay_color)
-        return Image.alpha_composite(image.convert("RGBA"), overlay)
+        return _tinted(image, overlay)
 
     @classmethod
     def _apply_vignette_filter(cls, image: Image.Image, amount: float) -> Image.Image:
@@ -465,7 +480,7 @@ class _EditApplyMixin:
         )
         overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         overlay.putalpha(vignette_alpha)
-        return Image.alpha_composite(image.convert("RGBA"), overlay)
+        return _tinted(image, overlay)
 
     @classmethod
     def _apply_filter_operation(
@@ -496,11 +511,11 @@ class _EditApplyMixin:
         if hue:
             result = cls._apply_hue_rotation(result, hue)
         if blur > 0:
-            result = result.filter(ImageFilter.GaussianBlur(radius=blur))
+            result = _filtered(result, ImageFilter.GaussianBlur(radius=blur))
         if temperature:
             result = cls._apply_temperature_shift(result, temperature)
         if sharpen > 0:
-            result = result.filter(ImageFilter.UnsharpMask(radius=1, percent=max(1, int(sharpen * 3)), threshold=0))
+            result = _filtered(result, ImageFilter.UnsharpMask(radius=1, percent=max(1, int(sharpen * 3)), threshold=0))
         if vignette > 0:
             result = cls._apply_vignette_filter(result, vignette / 100.0)
 
@@ -524,6 +539,8 @@ class _EditApplyMixin:
                 cls._apply_geometry_effect_operation(image, original_image, operation)
             elif kind == "mask_effect":
                 cls._apply_mask_effect_operation(image, original_image, operation)
+            elif kind == "cutout":
+                cls._apply_cutout_operation(image, operation)
             elif kind == "filter":
                 next_image = cls._apply_filter_operation(image, operation)
                 image.paste(next_image)

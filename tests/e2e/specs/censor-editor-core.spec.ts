@@ -695,30 +695,49 @@ test('ArrowRight / ArrowLeft navigate the queue', async ({ page }) => {
   await expect.poll(activeId).toBe(IMAGES[0].id)
   await expect(page.locator('#censor-filename')).toHaveText(IMAGES[0].filename)
 })
-test('remove-background Apply lands the preview on the canvas with undo support', async ({ page }) => {
-  // FIXED behavior pin: Apply used to call two functions that never existed
-  // (saveUndoState / updateQueueItemThumbnail) and threw ReferenceError on
-  // every click. It now pushes the canvas undo stack and routes through the
-  // canonical post-draw sync + queue re-render.
-  await stubCensorBackend(page)
-  await markModelsReady(page, ['sam3'])
-  await seedCensorQueue(page)
-
-  // A solid green preview so the applied result is pixel-verifiable.
-  const greenPng = await page.evaluate(() => {
-    const c = document.createElement('canvas')
-    c.width = 8; c.height = 8
-    const ctx = c.getContext('2d')!
-    ctx.fillStyle = '#00ff00'
-    ctx.fillRect(0, 0, 8, 8)
-    return c.toDataURL('image/png')
+/** The answer of the model: the right half stands out, the left half is background. */
+async function stubCutOut(page: Page) {
+  const asked: any[] = []
+  const half = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 64; canvas.height = 64
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#d9e2f2'
+    context.fillRect(32, 0, 32, 64)
+    return canvas.toDataURL('image/png')
   })
   await page.route('**/api/censor/remove-background', async (route) => {
-    await route.fulfill({ json: { status: 'ok', preview: greenPng } })
+    const body = route.request().postDataJSON()
+    asked.push(body)
+    await route.fulfill({ json: { status: 'ok', ...(body.mask_only ? { mask: half, preview: null } : { preview: half }) } })
   })
+  return { asked, half }
+}
 
-  const consoleErrors: string[] = []
-  page.on('pageerror', (err) => consoleErrors.push(String(err)))
+/** A black cover over the middle, made before the background goes. */
+async function coverTheMiddle(page: Page) {
+  await page.evaluate(() => {
+    const state = (window as any).__CENSOR_STATE__
+    const canvas = document.getElementById(state.activeCanvasId || 'censor-canvas') as HTMLCanvasElement
+    const context = canvas.getContext('2d')!
+    context.fillStyle = '#000'
+    context.fillRect(24, 24, 16, 16)
+    ;(window as any).saveCurrentCanvasToState((window as any).pushUndoState())
+  })
+}
+
+const EMPTY = [0, 0, 0, 0]
+const COVER = [0, 0, 0, 255]
+const PLAIN = [217, 226, 242, 255]
+
+test('taking the background away keeps the covers made before, and is one step of undo and redo', async ({ page }) => {
+  await stubCensorBackend(page)
+  await markModelsReady(page, ['birefnet'])
+  await seedCensorQueue(page)
+  const { asked } = await stubCutOut(page)
+  const pageErrors: string[] = []
+  page.on('pageerror', (err) => pageErrors.push(String(err)))
+  await coverTheMiddle(page)
 
   // The key and the tool open the same window. For long it was made and never
   // shown, and this test pressed its buttons by script and did not notice.
@@ -729,32 +748,111 @@ test('remove-background Apply lands the preview on the canvas with undo support'
   await page.keyboard.press('Escape')
   await expect(modal).toHaveCount(0)
 
-  await page.locator('.tool-btn-v2[data-tool="remove-bg"]').click()
-  await page.locator('#remove-bg-preview').click()
-  await expect(page.locator('#remove-bg-preview-img')).toBeVisible()
+  await openRemoveBackground(page)
+  const shown = (x: number, y: number) => page.locator('#remove-bg-picture').evaluate((node, [px, py]) => (
+    [...(node as HTMLCanvasElement).getContext('2d')!.getImageData(px, py, 1, 1).data]), [x, y])
+  await expect(page.locator('#remove-bg-picture')).toBeVisible()
   const apply = page.locator('#remove-bg-apply')
   await expect(apply).toBeInViewport({ ratio: 1 })
-  // Another fill needs another preview.
+  await expect(page.locator('#remove-bg-preview')).toBeHidden()
+  expect(await shown(4, 4)).toEqual(EMPTY)
+  expect(await shown(36, 32)).toEqual(COVER)
+
+  // Another background needs no new answer of the model, another edge does.
   await page.locator('#remove-bg-fill-mode').selectOption('white')
-  await expect(apply).toBeHidden()
-  await page.locator('#remove-bg-preview').click()
+  expect(await shown(4, 4)).toEqual([255, 255, 255, 255])
+  expect(asked).toHaveLength(1)
+  await page.locator('#remove-bg-fill-mode').selectOption('transparent')
+  await page.locator('#remove-bg-threshold').fill('0.8')
+  await expect(apply).toBeDisabled()
+  await expect.poll(() => asked.at(-1)).toEqual({
+    image_id: IMAGES[0].id, fill_mode: 'transparent', edge_threshold: 0.8, upright: true, mask_only: false,
+  })
+  await expect(apply).toBeEnabled()
   await apply.click()
 
-  // Apply removes the modal on success (it used to throw before reaching this).
   await expect(modal).toHaveCount(0)
-  expect(consoleErrors).toEqual([])
-  const [r, g] = await activePixel(page, 4, 4)
-  expect(g).toBeGreaterThan(200)
-  expect(r).toBeLessThan(60)
-  await expect.poll(() => page.evaluate(() => {
-    const state = (window as any).__CENSOR_STATE__
-    return state.queue.find((i: any) => i.id === state.activeId)?.isModified
-  })).toBe(true)
+  // The message lies over the tabs on the right for three seconds and does not swallow a click.
+  const said = page.locator('.toast.success').last()
+  await expect(said).toBeVisible()
+  const box = (await said.boundingBox())!
+  expect(await page.evaluate(([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('.toast')), [
+    box.x + box.width / 2, box.y + box.height / 2])).toBe(false)
+  await expect.poll(() => activePixel(page, 4, 4)).toEqual(EMPTY)
+  expect(await activePixel(page, 28, 32)).toEqual(EMPTY)
+  expect(await activePixel(page, 36, 32)).toEqual(COVER)
+  expect(await activePixel(page, 60, 60)).toEqual(PLAIN)
 
-  // The pre-apply snapshot is undoable back to the original image — the
-  // background #d9e2f2 has r=217 while the applied green fill has r=0.
+  // The small picture in the queue goes along with undo and redo.
+  const small = page.locator(`.queue-thumb-v2[data-id="${IMAGES[0].id}"]`)
+  const cutOutSmall = await small.getAttribute('src')
   await page.locator('#btn-undo').click()
-  await expect.poll(async () => (await activePixel(page, 4, 4))[0]).toBeGreaterThan(180)
+  await expect.poll(() => activePixel(page, 4, 4)).toEqual(PLAIN)
+  expect(await activePixel(page, 28, 32)).toEqual(COVER)
+  await expect(small).not.toHaveAttribute('src', cutOutSmall!)
+  await page.locator('#btn-redo').click()
+  await expect(small).toHaveAttribute('src', cutOutSmall!)
+  await expect.poll(() => activePixel(page, 4, 4)).toEqual(EMPTY)
+  expect(await activePixel(page, 36, 32)).toEqual(COVER)
+  expect(pageErrors).toEqual([])
+})
+
+test('an edge chosen while the program is still cutting counts', async ({ page }) => {
+  // The answer for the old edge was shown beside the new number, ready to apply.
+  await stubCensorBackend(page)
+  await markModelsReady(page, ['birefnet'])
+  await seedCensorQueue(page)
+  const { asked, half } = await stubCutOut(page)
+  let answer = () => {}
+  const isAnswered = new Promise<void>((resolve) => { answer = resolve })
+  await page.route('**/api/censor/remove-background', async (route) => {
+    asked.push(route.request().postDataJSON())
+    if (asked.length === 1) await isAnswered
+    await route.fulfill({ json: { status: 'ok', preview: half } })
+  })
+
+  await openRemoveBackground(page)
+  await expect.poll(() => asked.length).toBe(1)
+  await page.locator('#remove-bg-threshold').fill('0.8')
+  answer()
+
+  await expect.poll(() => asked.map((body) => body.edge_threshold)).toEqual([0.5, 0.8])
+  await expect(page.locator('#remove-bg-apply')).toBeEnabled()
+})
+
+test('the background of a large picture is gone in the saved file too', async ({ page }) => {
+  // A large picture is saved by repeating its steps on the file. The cut-out was
+  // only drawn on the screen: the saved file still had its background.
+  await page.addInitScript(() => { (window as any).__SD_SORTER_TEST_FLAGS__ = { censorLowMemoryPixelThreshold: 100 } })
+  await stubCensorBackend(page)
+  await markModelsReady(page, ['birefnet'])
+  await seedCensorQueue(page)
+  const { asked, half } = await stubCutOut(page)
+  const saved: any[] = []
+  await page.route('**/api/censor/save-operations', async (route) => {
+    saved.push(route.request().postDataJSON())
+    await route.fulfill({ json: { status: 'ok', warnings: [] } })
+  })
+
+  await openRemoveBackground(page)
+  await page.locator('#remove-bg-fill-mode').selectOption('black')
+  await page.locator('#remove-bg-apply').click()
+
+  await expect.poll(() => activePixel(page, 4, 4)).toEqual(COVER)
+  expect(await activePixel(page, 60, 60)).toEqual(PLAIN)
+  expect(asked).toEqual([expect.objectContaining({ upright: false, mask_only: true })])
+  await page.locator('#btn-undo').click()
+  await expect.poll(() => activePixel(page, 4, 4)).toEqual(PLAIN)
+  await page.locator('#btn-redo').click()
+  await expect.poll(() => activePixel(page, 4, 4)).toEqual(COVER)
+
+  await page.evaluate((folder) => {
+    const state = (window as any).__CENSOR_STATE__
+    state.outputFolder = folder
+    return (window as any).saveCensorQueueItem(state.queue[0])
+  }, OUTPUT_FOLDER)
+  expect(saved).toHaveLength(1)
+  expect(saved[0].operations).toEqual([{ kind: 'cutout', mask_data: half, fill: 'black' }])
 })
 
 async function openRemoveBackground(page: Page) {
@@ -762,7 +860,7 @@ async function openRemoveBackground(page: Page) {
   await page.locator('#remove-bg-preview').click()
 }
 
-test('background removal on a machine without SAM 3 offers to download it first', async ({ page }) => {
+test('background removal on a machine without the model offers to download it first', async ({ page }) => {
   await stubCensorBackend(page)
   let removeCalls = 0
   await page.route('**/api/censor/remove-background', async (route) => {
@@ -773,39 +871,75 @@ test('background removal on a machine without SAM 3 offers to download it first'
   await page.route('**/api/models/status', (route) => route.fulfill({
     json: {
       status: 'ok',
-      models: [{ id: 'sam3', name: 'SAM 3', status: 'missing', available: false, download_supported: true }],
+      models: [{ id: 'birefnet', name: 'BiRefNet', status: 'missing', available: false, download_supported: true }],
       health: {},
     },
   }))
   await page.route('**/api/models/plan**', (route) => route.fulfill({
-    json: { model_id: 'sam3', packages: [], restart_likely: false },
+    json: { model_id: 'birefnet', packages: [], restart_likely: false },
   }))
 
   await openRemoveBackground(page)
   const message = page.locator('#confirm-message')
   await expect(message).toBeVisible()
-  await expect(message).toContainText('3.3 GB')
-  await expect(message).toContainText('NVIDIA')
+  await expect(message).toContainText('467 MB')
 
   await page.locator('#btn-confirm-cancel').click()
   await expect(message).toBeHidden()
   expect(removeCalls).toBe(0)
 })
 
-test('background removal shows the server\'s reason when it cannot run', async ({ page }) => {
+for (const [status, words] of [
+  ['no_match', 'Nothing in this picture stands out from its background.'],
+  ['all_subject', 'The model takes this whole picture for the subject, so nothing would be removed.'],
+]) {
+  test(`background removal says why there is nothing to apply (${status})`, async ({ page }) => {
+    await stubCensorBackend(page)
+    await markModelsReady(page, ['birefnet'])
+    await page.route('**/api/censor/remove-background', (route) => route.fulfill({ json: { status, message: 'x', preview: null } }))
+    await seedCensorQueue(page)
+
+    await openRemoveBackground(page)
+    await expect(page.locator('#remove-bg-status')).toHaveText(words)
+    await expect(page.locator('#remove-bg-apply')).toBeHidden()
+    await expect(page.locator('#remove-bg-picture')).toBeHidden()
+  })
+}
+
+test('text that SAM 3 could not look for is an error, never "nothing found"', async ({ page }) => {
   await stubCensorBackend(page)
   await markModelsReady(page, ['sam3'])
+  await seedCensorQueue(page)
+  let isBroken = true
+  await page.route('**/api/censor/segment-text', (route) => route.fulfill(isBroken
+    ? { status: 503, json: { error: 'SAM 3 没能处理这张图，所以什么都没有遮上：x / SAM 3 could not work on this picture, so nothing was covered: x', type: 'HTTPException', status_code: 503 } }
+    : { json: { status: 'no_match', message: 'x', mask: null } }))
+  const ask = () => page.evaluate(() => {
+    (document.getElementById('censor-text-prompt') as HTMLInputElement).value = 'hand'
+    return (window as any).segmentCurrentImageByText()
+  })
+
+  await ask()
+  await expect(page.locator('#toast-container .toast').last()).toContainText('nothing was covered')
+  isBroken = false
+  await ask()
+  await expect(page.locator('#toast-container .toast').last()).toContainText('Nothing in this picture matches "hand".')
+})
+
+test('background removal shows the server\'s reason when it cannot run', async ({ page }) => {
+  await stubCensorBackend(page)
+  await markModelsReady(page, ['birefnet'])
   await page.route('**/api/censor/remove-background', async (route) => {
     await route.fulfill({
       status: 503,
-      json: { error: 'SAM3 needs an NVIDIA GPU with CUDA.', type: 'HTTPException', status_code: 503 },
+      json: { error: 'The background could not be removed.', type: 'HTTPException', status_code: 503 },
     })
   })
   await seedCensorQueue(page)
 
   await openRemoveBackground(page)
   await expect(page.locator('#remove-bg-status')).toBeVisible()
-  await expect(page.locator('#remove-bg-status')).toContainText('SAM3 needs an NVIDIA GPU with CUDA.')
+  await expect(page.locator('#remove-bg-status')).toContainText('The background could not be removed.')
 })
 
 test('NudeNet setup that needs a restart or was declined is not reported as a failed install', async ({ page }) => {

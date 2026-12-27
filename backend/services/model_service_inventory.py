@@ -18,6 +18,7 @@ from typing import Any, Dict, List
 
 from text_counts import count_text
 
+from services.model_service_birefnet import birefnet_card
 from services.model_service_clip_multilingual import clip_multilingual_card
 from services.model_service_siglip2 import siglip2_card
 from services.model_service_csd import csd_card
@@ -627,6 +628,7 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
             ],
         },
         csd_card(health.get("csd", {})),
+        birefnet_card(health.get("birefnet", {})),
         {
             "id": "lucida",
             "name": "Lucida",
@@ -646,7 +648,7 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
             "download_supported": True,
             "default_variant": "pinned",
             "default_model": "egeorcun/lucida",
-            "recommended": True,
+            "recommended": False,
             "note": (
                 "MIT-licensed weights. Training data includes research-only datasets; "
                 "commercial users should make their own assessment."

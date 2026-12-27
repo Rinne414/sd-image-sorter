@@ -55,29 +55,36 @@
     // a queued run the tab did not start is never taken for its own.
     const SMART_TAG_OWN_RUN_KEY = 'smart-tag-own-run';
 
-    function rememberOwnSmartTagRun(run) {
-        try {
-            sessionStorage.setItem(SMART_TAG_OWN_RUN_KEY, JSON.stringify({
-                queueId: run.queueId || null,
-                jobId: run.jobId || null,
-            }));
-        } catch (_e) { /* storage blocked: this page still knows its ids until a reload */ }
+    // What the tab keeps over a reload; without storage, or when it is full,
+    // the page still knows everything until the reload.
+    function readSmartTagStore(key) {
+        try { return JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (_e) { return null; }
     }
 
-    function readOwnSmartTagRun() {
+    function writeSmartTagStore(key, value) {
         try {
-            const run = JSON.parse(sessionStorage.getItem(SMART_TAG_OWN_RUN_KEY) || 'null');
-            return run && typeof run === 'object'
-                ? { queueId: run.queueId || null, jobId: run.jobId || null }
-                : { queueId: null, jobId: null };
+            if (value === null) sessionStorage.removeItem(key);
+            else sessionStorage.setItem(key, JSON.stringify(value));
+            return true;
         } catch (_e) {
-            return { queueId: null, jobId: null };
+            return false;
         }
     }
 
-    function forgetOwnSmartTagRun() {
-        try { sessionStorage.removeItem(SMART_TAG_OWN_RUN_KEY); } catch (_e) { /* ignore */ }
+    // With the training set the run writes for and what its pictures had
+    // before (runs.js). The ids matter most: they are kept in any case.
+    function rememberOwnSmartTagRun({ queueId = null, jobId = null, home = null, marks = [] }) {
+        const isKept = writeSmartTagStore(SMART_TAG_OWN_RUN_KEY, { queueId, jobId, home, marks });
+        if (!isKept) writeSmartTagStore(SMART_TAG_OWN_RUN_KEY, { queueId, jobId, home, marks: [] });
     }
+
+    function readOwnSmartTagRun() {
+        const run = readSmartTagStore(SMART_TAG_OWN_RUN_KEY) || {};
+        return { queueId: run.queueId || null, jobId: run.jobId || null, home: run.home || null, marks: run.marks || [] };
+    }
+
+    const forgetOwnSmartTagRun = () => writeSmartTagStore(SMART_TAG_OWN_RUN_KEY, null);
+
     // v3.4.1 AI job queue: timestamp of our queued (not-yet-started) start.
     // 0 when we are not waiting in the unified pipeline queue. Guards the
     // pipeline_queue.last_start_error check against stale errors from
@@ -93,6 +100,13 @@
     // "the images I selected in Gallery", not a stale Dataset Maker queue. Cleared
     // on close and on a plain (unscoped) open.
     let pendingExplicitScope = null;
+    // Pictures of the training set the opener asked for (openScoped with
+    // datasetIds, folder pictures too); null = those picked there.
+    let askedDatasetIds = null;
+    // The part of the training set that can be chosen beside "Will run on", and
+    // whether a run takes only that part; both are set on every open.
+    let smartTagPart = new Set();
+    let isSmartTagOnlyPart = false;
 
     const smartTagT = (key, fallback) => {
         const value = window.I18n?.t?.(key);

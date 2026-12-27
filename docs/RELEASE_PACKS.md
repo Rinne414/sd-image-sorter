@@ -148,7 +148,7 @@ The app itself will tell you what is ready:
 - `Similar` tab banner: local CLIP readiness
 - `Censor Edit` banner: recommended detection mode and default privacy model
 - `Artist ID` banner: Kaloscope runtime readiness
-- `Smart Tag` / `Dataset Maker`: Florence-2 and Lucida readiness, with their
+- `Smart Tag` / `Dataset Maker`: Florence-2, BiRefNet and Lucida readiness, with their
   exact missing-file guidance
 - `CL Tagger v2`: gated authorization guidance until the official terms/token
   requirement is satisfied
