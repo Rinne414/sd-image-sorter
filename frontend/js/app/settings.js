@@ -309,16 +309,22 @@ function resetAiDefaultPreferences() {
 
 // Where blank-folder saves go (censor, publish set, video censor). The
 // field holds the custom root; empty = the program's own output folder.
+let settingsOutputRootTurn = 0;
+
 async function syncSettingsOutputRoot() {
     const input = document.getElementById('settings-output-root');
     const current = document.getElementById('settings-output-root-current');
     if (!input || !current) return;
+    const turn = ++settingsOutputRootTurn;
     try {
         const data = await API.get('/api/output-folders');
+        // Saved meanwhile: that answer names the folder of before.
+        if (turn !== settingsOutputRootTurn) return;
         if (document.activeElement !== input) input.value = data.custom_root || '';
         window.fitPathPlaceholder(input, (path) => appT('settings.outputRootPlaceholder', 'Empty = {path}', { path }), data.builtin_root);
         current.textContent = appT('settings.outputRootCurrent', 'Saves with an empty folder field go to {path}', { path: data.root });
     } catch (error) {
+        if (turn !== settingsOutputRootTurn) return;
         current.textContent = appT('settings.outputRootLoadFailed', 'Could not read the save folder.');
     }
 }

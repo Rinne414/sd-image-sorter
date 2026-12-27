@@ -46,7 +46,9 @@ Object.assign(window.PromptLab, {
                 }
             }
 
+            const question = window.LibraryWorkspace.ask('prompt-generate');
             const result = await window.App.API.post('/api/prompts/generate', config);
+            if (!question.isLast()) return;
             this._readAffixInputs();
             this.generatedPromptCore = result.positive_prompt || result.prompt || '';
             this.generatedPrompt = this._applyPrependAppend(this.generatedPromptCore);
@@ -76,6 +78,7 @@ Object.assign(window.PromptLab, {
         const isDrawn = (cat) => kinds.includes(cat) && Math.random() * 100 < (this.weights[cat] ?? 50);
         const wanted = Object.fromEntries(['character', 'outfit', 'pose', 'expression', 'body', 'action', 'angle', 'background', 'style', 'artist']
             .map((cat) => [cat, isDrawn(cat) ? 'random' : 'none']));
+        const question = window.LibraryWorkspace.ask('prompt-random');
         try {
             const drawn = await window.App.API.post('/api/prompts/generate', {
                 ...wanted,
@@ -85,6 +88,7 @@ Object.assign(window.PromptLab, {
                 kept_tags: Object.entries(this.slots).flatMap(([cat, tags]) => (kinds.includes(cat) ? [] : tags)),
                 include_negative: false,
             });
+            if (!question.isLast()) return;
             const kindOf = (tag) => (tag.category === 'meta' ? 'character' : tag.category);
             kinds.forEach((cat) => {
                 this.slots[cat] = (drawn.tags_used || []).filter((tag) => kindOf(tag) === cat).map((tag) => tag.tag);

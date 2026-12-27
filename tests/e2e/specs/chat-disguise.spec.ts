@@ -308,7 +308,7 @@ test('a drawn cover is seen before it is made, on the first picture and while it
   await expect(preview).toBeHidden()
   await addPictures(page, [{ name: 'red.png', buffer: await pngBytes(page, '#c02020') }])
   await expect(picture).toBeVisible()
-  await expect(page.locator('#disguise-cover-preview-note')).toHaveText('What the chat shows for red.png')
+  await expect(page.locator('#disguise-cover-preview-note')).toHaveText('What the chat shows for red')
   const pixel = () => picture.evaluate((node: HTMLImageElement) => {
     const canvas = document.createElement('canvas')
     canvas.width = node.naturalWidth

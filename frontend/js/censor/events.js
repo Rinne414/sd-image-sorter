@@ -117,6 +117,8 @@ function resetToEmptyCensorQueue() {
     CensorState.lastSelectedIndex = -1;
     CensorState.undoStack = [];
     CensorState.redoStack = [];
+    censorKeptSteps = [];
+    censorStepsItem = null;
     CensorState.baseCanvasState = null;
     CensorState.baseItemState = null;
     CensorState.filterActionUndoStack = [];

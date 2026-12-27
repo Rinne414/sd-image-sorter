@@ -98,18 +98,18 @@ Object.assign(window.PromptLab, {
             return `
                 <div class="slot-row ${hasConflict ? 'has-conflict' : ''}" data-slot="${encodedCategory}">
                     <div class="slot-header">
-                        <button class="slot-lock ${isLocked ? 'locked' : ''}" data-cat="${encodedCategory}" title="${isLocked ? 'Unlock' : 'Lock'} (survives randomize)">
+                        <button class="slot-lock ${isLocked ? 'locked' : ''}" data-cat="${encodedCategory}" title="${this._escapeValue(isLocked ? this._t('promptlab.unlockSlot', 'Unlock (survives randomize)') : this._t('promptlab.lockSlot', 'Lock (survives randomize)'))}">
                             ${isLocked ? '<svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>' : '<svg class="icon" aria-hidden="true"><use href="#i-unlock"/></svg>'}
                         </button>
                         <span class="slot-name">${safeCategory}</span>
-                        ${hasConflict ? '<span class="conflict-icon" title="Exclusion rule conflict"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span>' : ''}
+                        ${hasConflict ? `<span class="conflict-icon" title="${this._escapeValue(this._t('promptlab.slotConflict', 'Exclusion rule conflict'))}"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span>` : ''}
                     </div>
                     <div class="slot-tags">
                         ${selected.length > 0 ? selected.map((tag) => this._buildSlotTag(tag, cat)).join('') : `<span class="slot-empty" data-i18n="promptlab.slotEmpty">${this._escapeValue(this._t('promptlab.slotEmpty', 'Click tags in the browser to add'))}</span>`}
                     </div>
                     <div class="slot-weight">
                         <input type="range" min="0" max="100" value="${weight}"
-                               class="slot-weight-slider" data-cat="${encodedCategory}" title="Weight: ${weight}%">
+                               class="slot-weight-slider" data-cat="${encodedCategory}" title="${this._escapeValue(this._t('promptlab.slotWeight', 'Chance of being used when you randomize'))}">
                         <span class="slot-weight-value">${weight}%</span>
                     </div>
                 </div>
@@ -142,9 +142,11 @@ Object.assign(window.PromptLab, {
                 this.weights[cat] = parseInt(slider.value, 10) || 0;
                 slider.nextElementSibling.textContent = `${slider.value}%`;
             });
+            slider.addEventListener('change', () => this._keepDraft());
         });
 
         this.updateActionState();
+        this._keepDraft();
     },
 
     renderPresetList() {
@@ -162,8 +164,8 @@ Object.assign(window.PromptLab, {
             <div class="preset-item" data-id="${preset.id}">
                 <span class="preset-name">${this._escapeValue(preset.name)}</span>
                 <div class="preset-actions">
-                    <button class="btn-preset-load" data-id="${preset.id}" title="Load preset"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></button>
-                    <button class="btn-preset-delete" data-id="${preset.id}" title="Delete preset"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
+                    <button class="btn-preset-load" data-id="${preset.id}" title="${this._escapeValue(this._t('promptlab.presetLoad', 'Load this preset'))}"><svg class="icon" aria-hidden="true"><use href="#i-folder"/></svg></button>
+                    <button class="btn-preset-delete" data-id="${preset.id}" title="${this._escapeValue(this._t('promptlab.presetDelete', 'Delete this preset'))}"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg></button>
                 </div>
             </div>
         `).join('');

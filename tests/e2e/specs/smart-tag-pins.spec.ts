@@ -1381,7 +1381,7 @@ test('with re-tag off, Run first says how many images already have tags and "pro
   await openScopedAndReady(page, [10, 11, 12])
   await expect(page.locator('#smart-tag-retag-existing')).not.toBeChecked()
   // Said on opening already, not only when the run is started.
-  await expect(page.locator('#smart-tag-tagged-note')).toHaveText('Already tagged: 2.')
+  await expect(page.locator('#smart-tag-tagged-note')).toHaveText('Already tagged: 2. You are asked about these first.')
 
   await page.locator('#btn-smart-tag-run').click()
   const check = page.locator('#smart-tag-existing-check')

@@ -101,13 +101,19 @@
                 const key = String(value || '').trim().toLowerCase().replace(/\s+/g, '_');
                 if (!key || seen.has(key)) return;
                 seen.add(key);
-                tags.push(key);
+                // Written like the rest of the caption: with "underscores to
+                // spaces" on, "blue_eyes" stood among tags with spaces.
+                const isSpaced = document.getElementById('dataset-underscore-to-space')?.checked
+                    && !key.startsWith('score_') && !/^._.$/.test(key);
+                tags.push(isSpaced ? key.replace(/([a-z0-9)])_(?=[a-z0-9(])/g, '$1 ') : key);
             };
             words.forEach(add);
             String(copyright || '').split(',').forEach((part) => add(part));
             ta.value = tags.join(', ');
-            DM.captionEdits.set(DM.activeId, ta.value);
-            DM._refreshQueueItem(DM.activeId);
+            // The way typing goes, so Undo takes an added tag back, too.
+            DM._pendingCaptionEdit = { id: Number(DM.activeId), value: ta.value };
+            DM._flushPendingCaptionEdit();
+            DM._updateCaptionDiff?.(Number(DM.activeId));
             DM._renderTagPills();
             DM._saveSession?.();
             input.value = '';

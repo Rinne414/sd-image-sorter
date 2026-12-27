@@ -21,7 +21,7 @@ from itertools import chain
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -449,7 +449,7 @@ def post_dataset_folder_scan(payload: DatasetFolderScanRequest) -> Dict[str, Any
 async def get_dataset_local_thumbnail(
     path: str = Query(..., min_length=1, max_length=4096),
     size: int = Query(default=256, ge=1, le=4096),
-) -> StreamingResponse:
+) -> Response:
     # Security gate: the thumbnail endpoint must only serve paths the
     # backend itself surfaced via folder-scan, upload-files, or a
     # scan-token manifest. Without this check ``?path=<anywhere>`` would
@@ -483,8 +483,8 @@ async def get_dataset_local_thumbnail(
 
             thumbnail_bytes = await asyncio.to_thread(_render_large_thumbnail, source_path, int(size))
             stat = os.stat(source_path)
-            return StreamingResponse(
-                io.BytesIO(thumbnail_bytes),
+            return Response(
+                thumbnail_bytes,
                 media_type="image/webp",
                 headers={
                     "Cache-Control": "public, max-age=3600",
@@ -496,8 +496,8 @@ async def get_dataset_local_thumbnail(
                 },
             )
         thumbnail_bytes, last_modified, cache_hit = await get_thumbnail_async(source_path, size)
-        return StreamingResponse(
-            io.BytesIO(thumbnail_bytes),
+        return Response(
+            thumbnail_bytes,
             media_type="image/webp",
             headers={
                 "Cache-Control": f"public, max-age={86400 if cache_hit else 3600}",
@@ -507,8 +507,8 @@ async def get_dataset_local_thumbnail(
         )
     except (UnidentifiedImageError, OSError):
         placeholder_bytes = generate_placeholder_thumbnail(size)
-        return StreamingResponse(
-            io.BytesIO(placeholder_bytes),
+        return Response(
+            placeholder_bytes,
             media_type="image/webp",
             headers={
                 "Cache-Control": "no-cache",

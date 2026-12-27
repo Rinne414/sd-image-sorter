@@ -134,6 +134,23 @@ class TestTopTagPercentages:
         assert stats["top_tags_denominator_basis"] == "usable_images"
         assert stats["tagged_images"] == 1
 
+    def test_ratings_are_not_counted_as_tags(self, test_client, test_db):
+        """How explicit a picture is does not belong into a prompt."""
+        _seed_row(test_db, name="old.png", tags=("solo", "general"), aesthetic_score=8.0)
+        rated = _seed_row(test_db, name="new.png", tags=("solo",), aesthetic_score=8.0)
+        with test_db.get_db() as conn:
+            conn.cursor().execute(
+                "INSERT INTO tags (image_id, tag, confidence, category) VALUES (?, 'rating_safe', 0.9, 'rating')",
+                (rated,),
+            )
+
+        stats = _stats(test_client)
+
+        assert [entry["tag"] for entry in stats["top_tags"]] == ["solo"]
+        assert stats["top_tags_total"] == 1
+        assert [entry["tag"] for entry in stats["high_aesthetic_tags"]] == ["solo"]
+        assert stats["high_aesthetic_tags_total"] == 1
+
     def test_distinct_tag_total_excludes_tags_only_on_missing_files(self, test_client, test_db):
         """The show-more affordance must not promise tags the chart cannot show."""
         _seed_row(test_db, name="live.png", tags=("solo",))

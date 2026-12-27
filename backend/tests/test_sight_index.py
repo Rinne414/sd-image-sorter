@@ -181,11 +181,10 @@ def test_a_pause_holds_it_until_it_is_told_to_go_on(test_db, tmp_path):
 
     assert index.request_pause() is True
     go.set()
-    until(lambda: len(encoder.seen) == 8)
+    # The batch at hand is written down first; then nothing more is looked at.
+    until(lambda: (index.status()["state"], index.status()["waiting"]) == ("paused", 12))
     time.sleep(0.2)
     assert len(encoder.seen) == 8
-    status = index.status()
-    assert (status["state"], status["waiting"]) == ("paused", 12)
     index.start()  # a search does not undo the pause
     assert index.status()["state"] == "paused"
 

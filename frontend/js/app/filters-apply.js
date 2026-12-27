@@ -382,7 +382,7 @@ function renderModalActiveTags() {
     filterState.tags.forEach(tag => {
         const tagEl = document.createElement('span');
         tagEl.className = 'active-tag';
-        tagEl.title = 'Click to exclude; click again to remove';
+        tagEl.title = appT('filter.tagWantedTip', 'Click to exclude this tag instead');
         tagEl.appendChild(document.createTextNode(`${tag} `));
 
         const removeEl = document.createElement('span');
@@ -411,7 +411,7 @@ function renderModalActiveTags() {
     (filterState.excludeTags || []).forEach(tag => {
         const tagEl = document.createElement('span');
         tagEl.className = 'active-tag active-tag-exclude';
-        tagEl.title = 'Click to remove exclusion';
+        tagEl.title = appT('filter.tagExcludedTip', 'Click to drop this tag');
         tagEl.appendChild(document.createTextNode(`${tag} `));
 
         const removeEl = document.createElement('span');

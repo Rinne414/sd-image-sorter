@@ -234,6 +234,8 @@ function _buildAutoSepImageQuery(filters, cursor = null, limit = 500) {
 }
 
 function _resetAutoSepOverflowState(signature = null) {
+    // The rows on their way belong to the list of before.
+    _autosepOverflowRun += 1;
     AutoSepState.overflowImages = [];
     AutoSepState.overflowSignature = signature;
     AutoSepState.overflowNextCursor = null;
@@ -251,8 +253,10 @@ async function loadMoreAutoSepOverflow() {
     }
 
     AutoSepState.overflowLoading = true;
+    const run = _autosepOverflowRun;
     const list = document.getElementById('autosep-overflow-list');
     if (list && !AutoSepState.overflowImages.length) {
+        document.getElementById('autosep-overflow-description').textContent = '';
         list.innerHTML = `<div class="autosep-preview-empty">${escapeHtml(_formatAutoSepI18n('autosep.overflowLoading', 'Loading matching images...'))}</div>`;
     }
 
@@ -260,6 +264,7 @@ async function loadMoreAutoSepOverflow() {
         const result = await window.App.API.getImages(
             _buildAutoSepImageQuery(filters, AutoSepState.overflowNextCursor, AUTOSEP_OVERFLOW_PAGE_SIZE)
         );
+        if (run !== _autosepOverflowRun) return;
         const rows = Array.isArray(result?.images) ? result.images : [];
         AutoSepState.overflowImages.push(...rows);
         AutoSepState.matchCount = Number.isFinite(result?.total) && result.total >= 0
@@ -270,12 +275,13 @@ async function loadMoreAutoSepOverflow() {
         AutoSepState.overflowLoading = false;
         _renderAutoSepOverflowModal(AutoSepState.overflowImages);
     } catch (error) {
+        if (run !== _autosepOverflowRun) return;
         Logger.error('Failed to load Auto-Separate overflow preview:', error);
         if (list) {
             list.innerHTML = `<div class="autosep-preview-empty">${escapeHtml(_formatAutoSepI18n('autosep.overflowLoadFailed', 'Failed to load more matching images.'))}</div>`;
         }
     } finally {
-        AutoSepState.overflowLoading = false;
+        if (run === _autosepOverflowRun) AutoSepState.overflowLoading = false;
     }
 }
 
@@ -490,6 +496,13 @@ function invalidateAutoSepPreview() {
             }
         }, 250);
     }
+}
+
+/** Another library is open: neither the count that stands there nor the one on its way is about its pictures. */
+function forgetAutoSepPreview() {
+    _previewRequestId += 1;
+    window.App?.hideModal?.('autosep-overflow-modal');
+    invalidateAutoSepPreview();
 }
 
 window.invalidateAutoSepPreview = invalidateAutoSepPreview;

@@ -43,7 +43,7 @@
             kept = null;
         }
         if (!kept) return;
-        await app().API.patch('/api/new-pictures/marker', { marker: kept });
+        await setMarker(kept, library);
         try {
             const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
             delete all[library];
@@ -51,7 +51,17 @@
         } catch (_error) { /* the hand-over is done; the old copy is only tidied away */ }
     }
 
-    const setMarker = (time) => app().API.patch('/api/new-pictures/marker', { marker: time || null });
+    /** The marker of the library the pictures were of, also when another one is open by now. */
+    async function setMarker(time, library) {
+        const answer = await (global.__sdNativeFetch || global.fetch)('/api/new-pictures/marker', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-SD-Library-Id': library },
+            body: JSON.stringify({ marker: time || null }),
+        });
+        if (answer.ok) return;
+        const body = await answer.json().catch(() => ({}));
+        throw new Error(global.apiErrorText(body, `HTTP ${answer.status}`));
+    }
 
     /** "2026-11-09 14:30": exact, and the same in both languages. */
     const minute = (time) => String(time || '').slice(0, 16);
@@ -77,14 +87,16 @@
     async function refreshTile() {
         const line = document.getElementById('entry-mission-new-count');
         if (!line || !app()?.API) return;
+        const question = global.LibraryWorkspace.ask('new-pictures-tile');
         try {
             const found = await look();
+            if (!question.isLast()) return;
             line.textContent = found.count
                 ? tr('newPictures.tileCount', '{n} to go through, {since}', { n: found.count, since: sinceText(found) })
                 : tr('newPictures.tileNone', 'Nothing new {since}', { since: sinceText(found) });
         } catch (_error) {
             // The tile still works without its number; the action reports a failure itself.
-            line.textContent = '';
+            if (question.isLast()) line.textContent = '';
         }
     }
 
@@ -93,7 +105,7 @@
         const done = pending;
         pending = null;
         try {
-            await setMarker(done.time);
+            await setMarker(done.time, done.library);
         } catch (error) {
             pending = done;
             app()?.showToast?.(error?.message || String(error), 'error');
@@ -107,7 +119,7 @@
                 {
                     actionLabel: tr('common.undo', 'Undo'),
                     onAction: async () => {
-                        await setMarker(done.previous);
+                        await setMarker(done.previous, done.library);
                         pending = done;
                         refreshTile();
                     },
@@ -142,6 +154,11 @@
     async function open() {
         const api = app();
         if (!api) return false;
+        const question = global.LibraryWorkspace.ask('new-pictures');
+        const page = () => `${api.AppState.currentView} ${document.documentElement.dataset.shellPage || ''}`;
+        const asked = page();
+        // Whoever went to another page or library meanwhile is not fetched back.
+        const isWanted = () => question.isLast() && page() === asked;
         let found;
         try {
             found = await look();
@@ -149,6 +166,7 @@
             api.showToast?.(error?.message || String(error), 'error');
             return false;
         }
+        if (!isWanted()) return false;
         if (!found.count) {
             // Pictures made since may simply not have been read in yet: a folder
             // that is not watched is only looked at from time to time.

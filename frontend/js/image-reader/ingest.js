@@ -128,6 +128,11 @@ Object.assign(window.ImageReader, {
             }
         },
 
+        _startReading() {
+            this._readingTurn = (this._readingTurn || 0) + 1;
+            return this._readingTurn;
+        },
+
         async _handleFile(file, options = {}) {
             // A blank MIME type counts when the name is a picture's (Windows can leave it empty).
             if (!window.LocalPicture.isPictureFile(file)) {
@@ -135,6 +140,8 @@ Object.assign(window.ImageReader, {
                 return;
             }
 
+            // A picture opened after this one wins, even when this one is read last.
+            const turn = this._startReading();
             const sourceKind = options.sourceKind || 'file';
             this._currentSourceKind = sourceKind;
             this._currentOriginalSourcePath = options.originalSourcePath || '';
@@ -183,6 +190,7 @@ Object.assign(window.ImageReader, {
                 }
 
                 const result = await window.ExactJson.read(response);
+                if (turn !== this._readingTurn) return;
                 this._currentResult = result;
                 this._currentImage = file;
                 this._currentLibraryImageId = null;
@@ -204,6 +212,7 @@ Object.assign(window.ImageReader, {
                 if (resultPanel) resultPanel.style.display = 'block';
                 this._restoreReaderScrollState(options.preserveScrollState);
             } catch (error) {
+                if (turn !== this._readingTurn) return;
                 if (statusEl) {
                     statusEl.textContent = this._t('reader.parseFailed', `Could not read this image: ${error.message}`, {
                         message: error.message,
@@ -219,6 +228,7 @@ Object.assign(window.ImageReader, {
                 return false;
             }
 
+            const opening = this._startReading();
             try {
                 this._switchWorkspaceTool('reader');
                 const scrollState = this._currentResult ? this._captureReaderScrollState() : null;
@@ -232,7 +242,8 @@ Object.assign(window.ImageReader, {
 
                 const blob = await response.blob();
                 const detailPayload = detailResponse.ok ? await detailResponse.json().catch(() => null) : null;
-                const safeFilename = filename || `image-${id}.${(blob.type || 'image/png').split('/').pop() || 'png'}`;
+                if (opening !== this._readingTurn) return false;
+                const safeFilename = filename || detailPayload?.image?.filename || `image-${id}.${(blob.type || 'image/png').split('/').pop() || 'png'}`;
                 const file = new File([blob], safeFilename, {
                     type: blob.type || 'image/png',
                     lastModified: Date.now(),
@@ -242,12 +253,14 @@ Object.assign(window.ImageReader, {
                     originalSourcePath: detailPayload?.image?.path || '',
                     preserveScrollState: scrollState,
                 });
+                if (this._readingTurn !== opening + 1) return false;
                 this._currentLibraryImageId = id;
                 this._currentReaderTags = Array.isArray(detailPayload?.tags) ? detailPayload.tags : [];
                 this._renderReaderCategoryTags(this._currentResult);
                 this._restoreReaderScrollState(scrollState);
                 return true;
             } catch (error) {
+                if (this._readingTurn > opening + 1) return false;
                 window.App?.showToast?.(
                     this._t('reader.loadLibraryFailed', 'Could not open this image in Reader'),
                     'error'

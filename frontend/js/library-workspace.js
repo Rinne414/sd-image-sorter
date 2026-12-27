@@ -25,6 +25,9 @@
     // does, or this tab's requests would name a library it does not show.
     let _currentId = _readLocal().currentId;
     let _cache = null; // { libraries }
+    // For ask(): the last question under each name, and the last one whose answer was shown.
+    const _asked = new Map();
+    const _shown = new Map();
 
     function _t(key, fallback, params) {
         if (typeof window.appT === 'function') return window.appT(key, fallback, params);
@@ -69,6 +72,26 @@
         }
         headers[HEADER] = getCurrentLibraryId();
         return headers;
+    }
+
+    /**
+     * A page is about to ask the program for something it can ask for again: `name` is the same every time.
+     * The answer says whether what comes back is still to be shown; what was asked in another library never is.
+     *   isLast(): nothing was asked under this name since. For what follows a choice of the person.
+     *   isNews(): no newer answer was shown yet. For a list that others wait for.
+     */
+    function ask(name) {
+        const library = _currentId;
+        const turn = (_asked.get(name) || 0) + 1;
+        _asked.set(name, turn);
+        return {
+            isLast: () => library === _currentId && _asked.get(name) === turn,
+            isNews: () => {
+                if (library !== _currentId || turn < (_shown.get(name) || 0)) return false;
+                _shown.set(name, turn);
+                return true;
+            },
+        };
     }
 
     /** Fetch with X-SD-Library-Id for image-scoped / library-scoped APIs. */
@@ -938,6 +961,7 @@
         getCurrentLibrary,
         getLibraryNameById,
         libraryHeaders,
+        ask,
         apiFetch,
         setCurrentLibraryId,
         refreshFromServer,

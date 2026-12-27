@@ -422,7 +422,9 @@ Object.assign(window.SimilarImages, {
                 throw new Error('App API is not ready yet');
             }
 
+            const question = window.LibraryWorkspace.ask('similar-stats');
             const result = await app.API.get('/api/similarity/stats');
+            if (!question.isNews()) return;
             this.stats = result;
             statsEl.innerHTML = `
                 <div class="stat-card">

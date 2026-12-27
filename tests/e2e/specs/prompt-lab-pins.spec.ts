@@ -429,6 +429,31 @@ test('slot readers reflect slots and clearAll wipes builder state', async ({ pag
   expect(cleared.outputValue).toBe('')
 })
 
+test('the random page is there again after a restart: its tab, its tags, chances, locks and fixed texts', async ({ page }) => {
+  await openPromptLab(page)
+  await page.locator('.promptlab-tab[data-mode="random"]').click()
+  await page.evaluate(() => {
+    const P = window.PromptLab
+    P.weights = { ...P.weights, style: 80 }
+    P.locked = { ...P.locked, style: true }
+    P.toggleTagInSlot('style', 'cinematic_lighting')
+  })
+  await page.locator('#promptlab-prepend').fill('masterpiece')
+
+  await openPromptLab(page)
+
+  await expect(page.locator('.promptlab-tab.active')).toHaveAttribute('data-mode', 'random')
+  await expect(page.locator('#promptlab-prepend')).toHaveValue('masterpiece')
+  expect(await page.evaluate(() => {
+    const { slots, weights, locked } = window.PromptLab
+    return [slots.style, weights.style, locked.style]
+  })).toEqual([['cinematic_lighting'], 80, true])
+
+  await page.evaluate(() => window.PromptLab.clearAll())
+  await openPromptLab(page)
+  expect(await page.evaluate(() => window.PromptLab.hasBuilderSelection())).toBe(false)
+})
+
 // (7) ensureBuildSourceOption — the gallery/similar/modal → Build handoff seam
 // (app/handoffs.js:67 calls window.PromptLab.ensureBuildSourceOption). The Build
 // <select> only lists the newest-200 catalog, so an out-of-catalog image id gets

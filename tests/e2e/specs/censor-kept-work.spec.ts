@@ -119,6 +119,74 @@ test('a drawn cover is there again after the window was closed, and closing does
   expect(await page.evaluate(`itemHasCensorContent(${item(IMAGES[1]!.id)})`)).toBe(false)
 })
 
+test('a stroke can still be undone, and done again, after a look at another picture', async ({ page }) => {
+  const open = async (index: number) => {
+    await page.evaluate(`void loadCanvasImage(${IMAGES[index]!.id})`)
+    await waitForActive(page, IMAGES[index]!.id)
+  }
+  const undo = page.locator('#btn-undo')
+  const redo = page.locator('#btn-redo')
+  await draw(page)
+  await expect(undo).toBeEnabled()
+
+  await open(1)
+  await expect(undo).toBeDisabled()
+  await open(0)
+  await expect(undo).toBeEnabled()
+  await undo.click()
+  await expect.poll(() => isDrawn(page)).toBe(false)
+  // The picture is as it was at the very beginning, not a changed one.
+  expect(await page.evaluate(`[${item(IMAGES[0]!.id)}.currentDataUrl, itemHasCensorContent(${item(IMAGES[0]!.id)})]`)).toEqual([null, false])
+
+  await open(1)
+  await open(0)
+  await expect(redo).toBeEnabled()
+  await redo.click()
+  await expect.poll(() => isDrawn(page)).toBe(true)
+})
+
+test('a filter of the whole queue is undone from another picture without what was drawn since', async ({ page }) => {
+  const [first, second] = [IMAGES[0]!.id, IMAGES[1]!.id]
+  const urls = () => page.evaluate(`[${item(first)}.currentDataUrl, ${item(second)}.currentDataUrl]`) as Promise<Array<string | null>>
+  await page.evaluate(`(() => {
+    const snapshots = [${first}, ${second}].map((id) => {
+      const one = CensorState.queue.find((entry) => entry.id === id)
+      const canvas = createWorkingCanvas(640, 640)
+      canvas.getContext('2d').fillRect(0, 0, 640, 640)
+      one.currentDataUrl = canvas.toDataURL('image/png')
+      one.isModified = true
+      return { id, beforeDataUrl: null, beforeModified: false, afterDataUrl: one.currentDataUrl, afterModified: true }
+    })
+    pushFilterActionHistory({ type: 'filter-batch', targetIds: [${first}, ${second}], snapshots })
+    void loadCanvasImage(${first})
+  })()`)
+  await waitForActive(page, first)
+  await draw(page)
+  const [drawn] = await urls()
+  await page.evaluate(`void loadCanvasImage(${second})`)
+  await waitForActive(page, second)
+
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('.toast').filter({ hasText: 'Changed since, so left as they are: 1' })).toBeVisible()
+  await expect.poll(urls).toEqual([drawn, null])
+  await page.keyboard.press('Control+y')
+  await expect.poll(async () => Boolean((await urls())[1])).toBe(true)
+  expect((await urls())[0]).toBe(drawn)
+})
+
+test('steps never move to another picture when pictures are opened faster than they show', async ({ page }) => {
+  await draw(page)
+  await page.evaluate(`Promise.all([loadCanvasImage(${IMAGES[1]!.id}), loadCanvasImage(${IMAGES[2]!.id}), loadCanvasImage(${IMAGES[1]!.id})])`)
+  await waitForActive(page, IMAGES[1]!.id)
+
+  await expect(page.locator('#btn-undo')).toBeDisabled()
+  await expect(page.locator('#btn-redo')).toBeDisabled()
+  await page.evaluate(`void loadCanvasImage(${IMAGES[0]!.id})`)
+  await waitForActive(page, IMAGES[0]!.id)
+  await expect(page.locator('#btn-undo')).toBeEnabled()
+  expect(await isDrawn(page)).toBe(true)
+})
+
 test('a power cut that lost the list of pictures does not lose the covers', async ({ page }) => {
   await draw(page)
   await kept(page, IMAGES[0]!.id)

@@ -249,7 +249,7 @@ const OnboardingTour = (function() {
         tooltip.innerHTML = `
             <div class="onboarding-header">
                 <h3 id="onboarding-title" class="onboarding-title"></h3>
-                <button class="onboarding-lang" aria-label="Switch language" title="${isZh ? 'Switch to English' : '切换到中文'}"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></button>
+                <button class="onboarding-lang" aria-label="${escapeHtml(window.I18n.t('onboarding.language'))}" title="${isZh ? 'Switch to English' : '切换到中文'}"><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></button>
                 <button class="onboarding-skip" aria-label="${isZh ? '跳过引导' : 'Skip tour'}">
                     <span>${isZh ? '跳过' : 'Skip'}</span>
                 </button>

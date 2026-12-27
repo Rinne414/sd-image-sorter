@@ -24,6 +24,20 @@ Object.assign(window.PromptLab, {
         }
     },
 
+    /** Another library is open: the two compared pictures, the lists to choose from and the numbers were the old one's. */
+    forgetLibrary() {
+        Object.assign(this, { imageCatalog: [], imageCatalogLoaded: false, imageCatalogPromise: null });
+        ['pl-compare-a', 'pl-compare-b'].forEach((id) => {
+            const list = document.getElementById(id);
+            if (list) list.value = '';
+        });
+        document.getElementById('pl-compare-result')?.replaceChildren();
+        const isOn = (mode) => document.getElementById(`promptlab-mode-${mode}`)?.classList.contains('active');
+        if (isOn('stats')) this.loadStats();
+        if (isOn('compare')) this.populateImageSelectors();
+        if (isOn('build')) this.populateBuildSelector();
+    },
+
     async runCompare() {
         const idA = document.getElementById('pl-compare-a')?.value;
         const idB = document.getElementById('pl-compare-b')?.value;
@@ -31,8 +45,10 @@ Object.assign(window.PromptLab, {
             window.App?.showToast?.(this._t('promptlab.selectTwoImages', 'Select two images to compare'), 'warning');
             return;
         }
+        const question = window.LibraryWorkspace.ask('prompt-compare');
         try {
             const result = await window.App.API.get(`/api/prompts/compare?id_a=${idA}&id_b=${idB}`);
+            if (!question.isLast()) return;
             const container = document.getElementById('pl-compare-result');
             if (!container) return;
             const renderTags = (tags, cls) => tags.map(t => `<span class="promptlab-diff-tag ${cls}">${escapeHtml(t)}</span>`).join('');
@@ -60,6 +76,7 @@ Object.assign(window.PromptLab, {
                     </div>
                 </div>`;
         } catch (e) {
+            if (!question.isLast()) return;
             window.App?.showToast?.(window.I18n.joinLabel(this._t('promptlab.compareFailed', 'Compare failed'), e.message || e), 'error');
         }
     },

@@ -122,6 +122,7 @@ Object.assign(window.PromptLab, {
             return;
         }
 
+        const turn = this._buildTurn;
         const sourceTags = await copy.getTagsFromSource({
             imageId,
             image,
@@ -129,6 +130,7 @@ Object.assign(window.PromptLab, {
             prompt: image?.prompt || '',
         });
         const classified = await copy.classifyTags(sourceTags);
+        if (turn !== this._buildTurn) return;
         const checked = new Set(this._defaultBuildGroupIds());
         this.buildCategoryState = { imageId: Number(imageId), classified, checked };
         this._renderBuildCategoryWorkbench();
@@ -357,6 +359,8 @@ Object.assign(window.PromptLab, {
     },
 
     async loadBuildSource(imageId) {
+        this._buildTurn = (this._buildTurn || 0) + 1;
+        const turn = this._buildTurn;
         const editor = document.getElementById('pl-build-editor');
         this._renderImagePreviewCard('pl-build-preview', imageId, 'promptlab.buildPreviewEmpty', 'Choose a template image to see it here before loading the prompt.');
         if (!imageId) {
@@ -367,6 +371,8 @@ Object.assign(window.PromptLab, {
         }
         try {
             const result = await window.App.API.get(`/api/images/${imageId}`);
+            // Another picture was chosen while this one was being read.
+            if (turn !== this._buildTurn) return;
             const img = result.image;
             if (editor) editor.style.display = '';
             document.getElementById('pl-build-prompt').value = img.prompt || '';

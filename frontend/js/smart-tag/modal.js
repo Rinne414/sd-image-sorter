@@ -42,7 +42,8 @@
         const mine = ++taggedNoteAsked;
         note.hidden = true;
         const { imageIds, selectionToken } = getDatasetSources();
-        if (!imageIds.length && !selectionToken) return;
+        // All of them are tagged again then: nothing to tell.
+        if ((!imageIds.length && !selectionToken) || smartTag$('#smart-tag-retag-existing')?.checked) return;
         try {
             const counts = await postJson('/api/smart-tag/tagged-count', { image_ids: imageIds, selection_token: selectionToken || undefined });
             const count = Number(counts?.already_tagged) || 0;

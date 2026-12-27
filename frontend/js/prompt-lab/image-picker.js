@@ -39,6 +39,7 @@ Object.assign(window.PromptLab, {
             return this.imageCatalogPromise;
         }
 
+        const question = window.LibraryWorkspace.ask('prompt-pictures');
         this.imageCatalogPromise = (async () => {
             const api = window.App?.API;
             if (!api?.getImages) {
@@ -51,12 +52,14 @@ Object.assign(window.PromptLab, {
                 sortBy: 'newest',
                 limit: 200,
             });
+            // Another library is open by now: its own pictures.
+            if (!question.isLast()) return this._ensureImageCatalog();
             this.imageCatalog = Array.isArray(result?.images) ? result.images : [];
             this.imageCatalogLoaded = true;
             this.imageCatalogPromise = null;
             return this.imageCatalog;
         })().catch((error) => {
-            this.imageCatalogPromise = null;
+            if (question.isLast()) this.imageCatalogPromise = null;
             throw error;
         });
 

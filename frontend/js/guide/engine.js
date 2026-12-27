@@ -303,11 +303,11 @@
                             <h3 class="guide-modal-title" id="guide-modal-title"></h3>
                             <span class="guide-modal-subtitle"></span>
                         </div>
-                        <button type="button" class="guide-modal-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+                        <button type="button" class="guide-modal-close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
                     </div>
                     <div class="guide-modal-body"></div>
                     <div class="guide-modal-footer">
-                        <button type="button" class="guide-modal-tour" title="Restart onboarding tour"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg> Tour</button>
+                        <button type="button" class="guide-modal-tour"></button>
                         <button type="button" class="guide-modal-action"></button>
                     </div>
                 </div>

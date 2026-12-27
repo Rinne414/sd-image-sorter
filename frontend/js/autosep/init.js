@@ -157,6 +157,7 @@ function initAutoSeparate() {
     document.addEventListener('gallery-filters-changed', () => {
         updateAutoSepScopeStatus();
     });
+    window.addEventListener('library-workspace-changed', forgetAutoSepPreview);
     document.addEventListener('languageChanged', () => {
         updateAutoSepSummary();
         updateAutoSepSettingsSummary();

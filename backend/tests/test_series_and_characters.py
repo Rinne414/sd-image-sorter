@@ -115,6 +115,8 @@ def test_a_character_named_like_a_thing_does_not_take_its_place(library, test_db
 def test_an_ordinary_word_is_somebody_only_when_nothing_stands_beside_it(library):
     assert complete(library, "花火") == {"fireworks", "sparkle"}
     assert complete(library, "看花火的女孩") == {"fireworks"}
+    # 看花 (looking at flowers) and 点烟 (lighting a cigarette) are not in there.
+    assert read_as(library, "点烟花的女孩")["烟花"] == ["fireworks"]
     # Beside others that are somebody it is meant again.
     assert read_as(library, "花火和流萤")["花火"] == ["fireworks", SPARKLE]
 

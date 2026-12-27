@@ -15,6 +15,7 @@
  */
 
 let _previewRequestId = 0;
+let _autosepOverflowRun = 0;
 let _autosepPreviewTimer = null;
 const AUTOSEP_SETTINGS_KEY = 'autosep_settings_v1';
 const AUTOSEP_DESTINATION_KEY = 'autosep_destination_v1';

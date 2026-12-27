@@ -528,7 +528,7 @@ test('openLibraryImage fetches the file + detail, switches to the reader tool, a
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ image: { id: 321, path: 'C:/library/hero.png' }, tags: ['tag_alpha', 'tag_beta'] }),
+      body: JSON.stringify({ image: { id: 321, path: 'C:/library/hero.png', filename: 'hero.png' }, tags: ['tag_alpha', 'tag_beta'] }),
     })
   })
   await page.route('**/api/parse-image', async (route) => {
@@ -572,6 +572,10 @@ test('openLibraryImage fetches the file + detail, switches to the reader tool, a
   expect(state.libraryId).toBe(321)
   expect(state.tags).toEqual(['tag_alpha', 'tag_beta'])
   expect(fileRequests.length).toBe(1)
+
+  // Opened by its number alone it still goes by the file's own name.
+  await page.evaluate(async () => (window as any).ImageReader.openLibraryImage(321))
+  await expect(page.locator('#reader-file-info')).toContainText('hero.png')
 })
 
 // ---------------------------------------------------------------------------

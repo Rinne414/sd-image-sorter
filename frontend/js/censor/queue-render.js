@@ -385,7 +385,7 @@ function renderQueueManager() {
                 <img class="queue-manager-grid-thumb" src="${escapeHtml(getQueueManagerThumbnailSrc(item))}" alt="${escapeHtml(displayName)}" loading="lazy" decoding="async">
                 <span class="queue-manager-grid-index">${index + 1}</span>
                 ${badgeClass ? `<span class="queue-manager-grid-badge ${badgeClass}"></span>` : ''}
-                <div class="queue-manager-grid-label" title="Double-click to rename">${escapeHtml(displayName)}</div>
+                <div class="queue-manager-grid-label" title="${escapeHtml(censorT('censor.queueRenameTip', null, 'Double-click to rename'))}">${escapeHtml(displayName)}</div>
             </div>
         `;
     }).join('');

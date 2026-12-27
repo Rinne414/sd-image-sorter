@@ -16,6 +16,10 @@ Object.assign(window.PromptLab, {
         }
 
         this.setReadyState(false);
+        this._recallDraft();
+        const left = localStorage.getItem(this.MODE_KEY);
+        // Somebody who came for another page of it is there already.
+        if (left && document.querySelector('.promptlab-tab.active')?.dataset.mode === 'stats') this.activateMode(left);
 
         try {
             await this.loadCategories();
@@ -70,6 +74,7 @@ Object.assign(window.PromptLab, {
         document.querySelectorAll('.promptlab-mode').forEach((panel) => {
             panel.classList.toggle('active', panel.id === `promptlab-mode-${safeMode}`);
         });
+        try { localStorage.setItem(this.MODE_KEY, safeMode); } catch (err) { /* a full browser store: only not remembered */ }
         if (safeMode === 'stats') this.loadStats();
         if (safeMode === 'compare') this.populateImageSelectors();
         if (safeMode === 'build') this.populateBuildSelector();

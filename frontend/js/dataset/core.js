@@ -273,6 +273,49 @@
             installMapPersistence(this.captionEdits);
             installMapPersistence(this.nlEdits);
             installMapPersistence(this.captionType);
+            window.addEventListener('storage', (event) => this._mergeOtherWindowDraft(event));
+        },
+
+        /**
+         * The same dataset is open in a second window and was edited there. Every
+         * window writes its whole draft, so without this the next save here would
+         * drop the captions typed there. Only what the other window changed comes
+         * over; a caption being typed here stays.
+         */
+        _mergeOtherWindowDraft(event) {
+            if (event.storageArea !== localStorage || !event.newValue
+                || event.key !== this._currentDatasetSessionKey()) return;
+            const read = (text) => {
+                try {
+                    return JSON.parse(text) || {};
+                } catch {
+                    return {};
+                }
+            };
+            const before = read(event.oldValue);
+            const after = read(event.newValue);
+            const typing = this._pendingCaptionEdit?.id;
+            const touched = new Set();
+            this._restoringSession = true;
+            try {
+                for (const name of ['captionEdits', 'nlEdits', 'captionType']) {
+                    const old = before[name] || {};
+                    const now = after[name] || {};
+                    for (const key of new Set([...Object.keys(old), ...Object.keys(now)])) {
+                        const id = Number(key);
+                        if (old[key] === now[key] || id === typing || !this.imageIds.includes(id)) continue;
+                        if (now[key] === undefined) this[name].delete(id);
+                        else this[name].set(id, now[key]);
+                        touched.add(id);
+                    }
+                }
+            } finally {
+                this._restoringSession = false;
+            }
+            if (!touched.size) return;
+            this._markReadinessStale?.();
+            touched.forEach((id) => this._refreshQueueItem?.(id));
+            if (touched.has(this.activeId)) this._setActive?.(this.activeId);
         },
 
         _scheduleSaveSession(delayMs = 250) {
@@ -533,20 +576,18 @@
             // the primary target browsers — users would F5 and lose all
             // caption edits with no prompt.
             //
-            // Additionally, only prompt when there are UNSAVED caption edits.
-            // Booru, NL, and caption-type maps are all browser-owned drafts.
-            // Just having images queued is
-            // not a strong enough signal to nag every refresh; queue
-            // contents are persisted to localStorage (DUR-1) and survive
-            // reload, but in-progress caption edits beyond what is
-            // already saved would still be jarring to lose mid-typing.
+            // Additionally, only prompt when caption edits would really be lost.
+            // The draft (queue, Booru, NL and caption-type maps) was just
+            // written to localStorage and comes back on the next visit; the
+            // browser's "changes may not be saved" is true only when that
+            // write failed.
             window.addEventListener('beforeunload', (e) => {
                 this._flushPendingDatasetEdits();
-                this._saveSession();
+                const isKept = this._saveSession() === 'browser';
                 const hasQueue = this.imageIds && this.imageIds.length > 0;
                 const hasUnsavedEdits = [this.captionEdits, this.nlEdits, this.captionType]
                     .some((draftMap) => draftMap && draftMap.size > 0);
-                if (hasQueue && hasUnsavedEdits) {
+                if (hasQueue && hasUnsavedEdits && !isKept) {
                     e.preventDefault();
                     e.returnValue = '';
                 }

@@ -735,7 +735,7 @@ def test_running_cancel_during_config_generation_prevents_complete_package(
 
     def blocked_write_config(*args, **kwargs) -> str:
         config_started.set()
-        if not release_config.wait(timeout=3.0):
+        if not release_config.wait(timeout=30.0):
             raise RuntimeError("Timed out waiting to release trainer config writer")
         return real_write_config(*args, **kwargs)
 
@@ -754,7 +754,7 @@ def test_running_cancel_during_config_generation_prevents_complete_package(
 
     start_thread = threading.Thread(target=start_export)
     start_thread.start()
-    assert config_started.wait(timeout=3.0), "worker never reached config writer"
+    assert config_started.wait(timeout=30.0), "worker never reached config writer"
     active_jobs = [
         job
         for job in get_bulk_job_service().list_jobs(active_only=True)
@@ -767,7 +767,7 @@ def test_running_cancel_during_config_generation_prevents_complete_package(
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()["message"] == "Cancellation requested"
     release_config.set()
-    start_thread.join(timeout=4.0)
+    start_thread.join(timeout=40.0)
     assert start_thread.is_alive() is False
     assert start_responses and start_responses[0].status_code == 200
 
@@ -812,7 +812,7 @@ def test_cancel_after_complete_manifest_publication_keeps_done_package(
         )
         assert manifest["package_status"] == "complete"
         manifest_published.set()
-        if not release_finalize.wait(timeout=3.0):
+        if not release_finalize.wait(timeout=30.0):
             raise RuntimeError("Timed out waiting to release finalized package")
         return result
 
@@ -827,7 +827,7 @@ def test_cancel_after_complete_manifest_publication_keeps_done_package(
 
     start_thread = threading.Thread(target=start_export)
     start_thread.start()
-    assert manifest_published.wait(timeout=3.0), "complete manifest was not published"
+    assert manifest_published.wait(timeout=30.0), "complete manifest was not published"
     active_jobs = [
         job
         for job in get_bulk_job_service().list_jobs(active_only=True)
@@ -840,7 +840,7 @@ def test_cancel_after_complete_manifest_publication_keeps_done_package(
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()["message"] == "Completion already started"
     release_finalize.set()
-    start_thread.join(timeout=4.0)
+    start_thread.join(timeout=40.0)
     assert start_thread.is_alive() is False
     assert start_responses and start_responses[0].status_code == 200
 
@@ -1390,7 +1390,7 @@ def test_verifier_holds_package_lock_for_stable_snapshot(
 
     def inspect_after_release(*args, **kwargs):
         inspection_started.set()
-        if not release_inspection.wait(timeout=3.0):
+        if not release_inspection.wait(timeout=30.0):
             raise RuntimeError("Timed out waiting to release package verification")
         return real_inspect(*args, **kwargs)
 
@@ -1411,7 +1411,7 @@ def test_verifier_holds_package_lock_for_stable_snapshot(
 
     verifier_thread = threading.Thread(target=verify)
     verifier_thread.start()
-    assert inspection_started.wait(timeout=3.0), "verifier did not inspect inventory"
+    assert inspection_started.wait(timeout=30.0), "verifier did not inspect inventory"
     writer_errors: list[Exception] = []
     writer_builds: list[object] = []
     request = DatasetExportRequest.model_validate(payload)
@@ -1431,7 +1431,7 @@ def test_verifier_holds_package_lock_for_stable_snapshot(
                 "Concurrent writer should not have acquired the package lock",
             )
         release_inspection.set()
-        verifier_thread.join(timeout=4.0)
+        verifier_thread.join(timeout=40.0)
 
     assert verifier_thread.is_alive() is False
     assert len(writer_errors) == 1

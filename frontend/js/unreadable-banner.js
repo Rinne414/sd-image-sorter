@@ -39,6 +39,8 @@
         refreshSeq: 0,
         // A look asked for while the gallery was loading waits for that load.
         deferred: false,
+        // The library the kept count belongs to.
+        libraryId: null,
         detailsOpen: false,
         clearing: false
     };
@@ -485,9 +487,24 @@
     function init() {
         if (!$('#gallery-unreadable-banner')) return;
         bind();
+        state.libraryId = (window.LibraryWorkspace && window.LibraryWorkspace.getCurrentLibraryId()) || null;
+        window.addEventListener('library-workspace-changed', onLibraryChanged);
         // Initial check after first paint, with a small delay so we do not
         // contend with the first /api/images load.
         setTimeout(function () { refresh(false); }, 1500);
+    }
+
+    /** Another library: the old one's count says nothing here, and the load that follows asks again. */
+    function onLibraryChanged(event) {
+        var id = event && event.detail && event.detail.id;
+        if (id === state.libraryId) return;
+        state.libraryId = id;
+        invalidate();
+        state.inFlight = null;
+        state.requestSeq += 1;
+        state.refreshSeq += 1;
+        state.deferred = true;
+        hideBanner();
     }
 
     function invalidate() {

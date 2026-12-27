@@ -589,7 +589,8 @@
         el.hidden = true;
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-modal', 'false');
-        el.setAttribute('aria-label', 'Quick preview');
+        el.setAttribute('data-i18n-aria', 'gallery.comfort.peekName');
+        el.setAttribute('aria-label', window.I18n.t('gallery.comfort.peekName'));
         el.innerHTML = [
             '<div class="gallery-comfort-peek-scrim" data-peek-dismiss="1"></div>',
             '<div class="gallery-comfort-peek-stage">',

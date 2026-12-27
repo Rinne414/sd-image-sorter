@@ -208,15 +208,12 @@ async function loadCanvasImage(id) {
 
         // Initialize undo stack from the image that is actually shown on screen
         const initialState = proxyMode ? CENSOR_ORIGINAL_STATE_TOKEN : (item.currentDataUrl || CENSOR_ORIGINAL_STATE_TOKEN);
-        CensorState.baseCanvasState = initialState;
-        CensorState.baseItemState = {
+        beginCensorSteps(item, initialState, {
             currentDataUrl: item.currentDataUrl || null,
             previewDataUrl: item.previewDataUrl || null,
             editOperations: cloneEditOperations(item.editOperations || []),
             isModified: Boolean(item.isModified)
-        };
-        CensorState.undoStack = proxyMode ? [CENSOR_ORIGINAL_STATE_TOKEN] : [initialState];
-        CensorState.redoStack = [];
+        });
         updateUndoRedoButtons();
         maybeNotifyLowMemoryMode(item, CensorState.activeImagePixels);
 

@@ -63,6 +63,37 @@ const PromptLab = {
     weights: {},     // { category: weight 0-100 }
     locked: {},      // { category: bool } - locked slots survive randomize
 
+    // What was set up last, and the page it was on: there again after a restart.
+    DRAFT_KEY: 'sd-image-sorter-promptlab-draft',
+    MODE_KEY: 'sd-image-sorter-promptlab-mode',
+    isDraftRead: false,
+
+    _keepDraft() {
+        if (!this.isDraftRead) return;
+        const { slots, weights, locked, prependTags, appendTags } = this;
+        try {
+            localStorage.setItem(this.DRAFT_KEY, JSON.stringify({ slots, weights, locked, prependTags, appendTags }));
+        } catch (err) { /* a full browser store: it is only not remembered */ }
+    },
+
+    /** Once, before the first drawing. */
+    _recallDraft() {
+        if (this.isDraftRead) return;
+        this.isDraftRead = true;
+        let kept = null;
+        try {
+            kept = JSON.parse(localStorage.getItem(this.DRAFT_KEY));
+        } catch (err) { /* not ours any more: begin empty */ }
+        if (!kept || typeof kept !== 'object') return;
+        const isMap = (value) => value && typeof value === 'object' && !Array.isArray(value);
+        if (isMap(kept.slots)) this.slots = Object.fromEntries(Object.entries(kept.slots).filter(([, tags]) => Array.isArray(tags)).map(([name, tags]) => [name, tags.map(String)]));
+        if (isMap(kept.weights)) this.weights = Object.fromEntries(Object.entries(kept.weights).filter(([, weight]) => Number.isFinite(weight)));
+        if (isMap(kept.locked)) this.locked = Object.fromEntries(Object.entries(kept.locked).map(([name, isLocked]) => [name, isLocked === true]));
+        this.prependTags = typeof kept.prependTags === 'string' ? kept.prependTags : '';
+        this.appendTags = typeof kept.appendTags === 'string' ? kept.appendTags : '';
+        this._syncAffixInputs();
+    },
+
     _escapeValue(value) {
         return escapeHtml(value);
     },

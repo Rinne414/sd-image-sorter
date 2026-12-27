@@ -443,6 +443,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **水印的数字写明范围**：不透明度、大小和边距都标出能填多少，超出范围会有红框。
 - **The tag list of a training set is found in Chinese**: typing 女孩 finds "1girl", and when nothing fits the list says so.
   - **训练集的标签清单可以用中文找**：输入“女孩”能找到 1girl；没有符合的标签时会直接说明。
+- **Small pictures arrive 4 to 10 times faster**: each thumbnail was sent line by line; now it is sent in one piece. In a gallery of 45 pictures all of them were there after 0.5 instead of 2.9 seconds.
+  - **缩略图快 4 到 10 倍**：以前每张缩略图是一行一行送出的，现在一次送完。45 张图从 2.9 秒缩短到 0.5 秒。
+- **Censor Edit: Undo still works after another picture**: going to the next picture and back greyed Undo out. The steps of each picture now wait for it.
+  - **打码页换一张再回来还能撤销**：以前切到下一张再切回来，撤销就变灰。现在每张图的步骤都会留着。
+- **The random page keeps what was set up**: a reload went to another tab and emptied the two texts that are always added. The page, the chosen tags, the locks and both texts are there again.
+  - **随机页记得上次的设置**：以前重新打开会跳到别的标签页，“每次都加上”的两段文字也会清空。现在停在哪一页、选了哪些标签、锁定和两段文字都会恢复。
+- **Reader: a picture from the library keeps its file name** instead of "image-1140.png".
+  - **读图页沿用图库里的文件名**，不再写成 “image-1140.png”。
+- **Export for posting says that the caption file was written**, and turning the watermark on brings its fields into view.
+  - **导出去发布会说明文字文件也写好了**；打开水印时，它的设置会直接滚到看得见的地方。
+- **Tooltips and spoken names in the chosen language**: about twenty small buttons still spoke English in the Chinese interface.
+  - **按钮提示都跟着界面语言**：中文界面里还有约二十个小按钮的提示是英文，已经补齐。
+- **An answer that comes late no longer replaces what you look at now**: with a slow disk or a busy card, the numbers, collections, duplicates, comparisons or previews of another library or of an earlier choice could still appear, and Auto-Separate could ask about 611 pictures when 2 were meant. About twenty places now drop such an answer.
+  - **晚到的结果不再盖掉现在看的内容**：硬盘慢或显卡忙的时候，另一个图库或上一次选择的数字、收藏夹、重复图、比较和预览可能还会冒出来，自动分类甚至会把 2 张说成 611 张。现在约二十处都会丢掉这种过期的结果。
+- **The sorting keys move files only on the sorting page**: when a sort was still starting while you went on to the Gallery, W, A, S and D could move pictures from there.
+  - **整理用的按键只在整理页有效**：整理还在启动时就切到图库，按 W、A、S、D 可能会在图库里把图片搬走。
+- **New pictures waits for nobody who went elsewhere**: it could pull you back from another page and mark the pictures of the wrong library as seen.
+  - **“新图片”不再把你拉回来**：以前读取完成时可能把你从别的页面拉走，还会把另一个图库记成“看过了”。
+- **Censor Edit: undoing a filter for the whole queue keeps what was done since**: pictures you drew on after the filter stay as they are, and the message says how many.
+  - **撤销整个队列的滤镜，不会带走后来的修改**：加了滤镜之后又画过的图保持原样，并会写出有几张。
+- **Export for posting: the numbers follow the order in the window** when a numbered set is exported from there, and the set's own choice about prompts is used.
+  - **导出去发布的编号跟着窗口里的顺序**：从一套编了号的图打开时，拖动顺序后编号会重排，并沿用那一套自己选的“是否保留提示词”。
+- **Training set: "sentence only" and back shows the tag buttons again**, and a tag added from the suggestions can be undone and is written like the others.
+  - **训练集切到“只看句子”再切回来，标签按钮会回来**；从建议里加的标签可以撤销，写法也和其他标签一致。
+- **Videos: the next one opened never shows the message or preview of the one before.**
+  - **视频：打开下一个时，不会再显示上一个的提示或预览。**
+- **Training set open in two windows**: the window that saved last threw away what had been written in the other one. Both keep it now. Leaving the page asks only when something would really be lost.
+  - **训练集开两个窗口**：以前后保存的窗口会盖掉另一个窗口写的描述，现在两边都留得住。离开页面时，只有真的会丢东西才会问。
+- **Prompt statistics and comparison**: ratings such as "general" no longer count as tags, and a line break ends a tag as a comma does.
+  - **提示词的统计和比较**：general 这类分级不再当成标签来数；换行和逗号一样会分开标签。
 
 ## [3.11.0] - 2026-11-16
 

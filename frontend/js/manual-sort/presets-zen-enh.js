@@ -17,6 +17,12 @@
 // --- Live scoped image count ---------------------------------------------
 // Only fetch when the manual-sort setup is actually on screen; the summary hook
 // fires on init/languageChange even while the view is hidden.
+/** The sorting page is the one on the screen: a sort that starts while another page is open waits there without keys. */
+function isManualSortPageOpen() {
+    const page = document.getElementById('view-sorting');
+    return !page || page.classList.contains('active');
+}
+
 function isManualSortSetupVisible() {
     const sortingView = document.getElementById('view-sorting');
     if (sortingView && !sortingView.classList.contains('active')) return false;

@@ -20,6 +20,7 @@ Object.assign(window.SimilarImages, {
         const select = document.getElementById('similar-search-scope');
         if (!select) return;
 
+        const question = window.LibraryWorkspace.ask('similar-scope');
         let collections = [];
         try {
             const result = await window.App?.API?.listCollections?.();
@@ -28,6 +29,7 @@ Object.assign(window.SimilarImages, {
             Logger.warn('Failed to load collections for similarity scope:', e);
             collections = [];
         }
+        if (!question.isLast()) return;
         this.scopeCollections = collections;
 
         const favoritesLabel = this._t('collections.favorites', 'Favorites');

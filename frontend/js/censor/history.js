@@ -74,12 +74,26 @@ function pushFilterActionHistory(entry) {
     updateUndoRedoButtons();
 }
 
+/** Whether the filter, or its undo, was the last thing done to the picture. side: 'after' or 'before' the filter. */
+function isAsFilterLeftIt(item, snapshot, side) {
+    if (snapshot.beforeOperations?.length || snapshot.afterOperations?.length) {
+        return JSON.stringify(item.editOperations || []) === JSON.stringify(snapshot[`${side}Operations`] || []);
+    }
+    return (item.currentDataUrl || null) === (snapshot[`${side}DataUrl`] || null);
+}
+
 async function restoreFilterActionEntry(entry, direction = 'undo') {
     if (!entry?.snapshots?.length) return;
 
+    let changedSince = 0;
     for (const snapshot of entry.snapshots) {
         const item = CensorState.queue.find((queueItem) => queueItem.id === snapshot.id);
         if (!item) continue;
+        // What was drawn on it since would go with the filter, and could not be had again.
+        if (!isAsFilterLeftIt(item, snapshot, direction === 'undo' ? 'after' : 'before')) {
+            changedSince += 1;
+            continue;
+        }
         const proxySnapshot = Boolean(snapshot.beforeOperations || snapshot.afterOperations);
         if (direction === 'undo') {
             item.currentDataUrl = proxySnapshot ? null : (snapshot.beforeDataUrl || null);
@@ -100,6 +114,9 @@ async function restoreFilterActionEntry(entry, direction = 'undo') {
         await loadCanvasImage(CensorState.activeId);
     }
     updateUndoRedoButtons();
+    if (changedSince) {
+        window.App?.showToast?.(censorT('censor.filterChangedSince', { count: changedSince }, 'Changed since, so left as they are: {count}'), 'info');
+    }
 }
 
 function pushUndo() {
@@ -149,8 +166,17 @@ function waitAgainWithoutCovers(item) {
     if (CensorReviewState.approvedId === item.id) CensorReviewState.approvedId = null;
 }
 
+/** The button is on for either of them: when the open picture has no step of its own, the last one of the whole queue is meant. */
+function isFilterStepMeant(filterSteps, hasOwnStep) {
+    return filterSteps.length > 0 && (CensorState.lastHistorySource === 'filter' || !hasOwnStep);
+}
+
+/** The steps in CensorState are those of the picture on the canvas; for a moment while the next one opens they are not. */
+const areStepsOfOpenPicture = () => !censorStepsItem || censorStepsItem === getActiveCensorItem();
+
 async function undo() {
-    if (CensorState.lastHistorySource === 'filter' && CensorState.filterActionUndoStack.length > 0) {
+    const hasOwnStep = isProxyEditActive() ? Boolean(getActiveCensorItem()?.editOperations?.length) : CensorState.undoStack.length > 1;
+    if (isFilterStepMeant(CensorState.filterActionUndoStack, hasOwnStep)) {
         const entry = CensorState.filterActionUndoStack.pop();
         CensorState.filterActionRedoStack.push(entry);
         await restoreFilterActionEntry(entry, 'undo');
@@ -172,7 +198,7 @@ async function undo() {
     }
 
     // Keep at least 1 item in the stack (the initial/base state)
-    if (CensorState.undoStack.length <= 1) return;
+    if (CensorState.undoStack.length <= 1 || !areStepsOfOpenPicture()) return;
     const current = CensorState.undoStack.pop(); // Discard current state
     CensorState.redoStack.push(current);
     const prev = CensorState.undoStack[CensorState.undoStack.length - 1]; // Peek at previous
@@ -188,7 +214,8 @@ async function undo() {
 }
 
 async function redo() {
-    if (CensorState.lastHistorySource === 'filter' && CensorState.filterActionRedoStack.length > 0) {
+    const hasOwnStep = (isProxyEditActive() ? CensorState.operationRedoStack : CensorState.redoStack).length > 0;
+    if (isFilterStepMeant(CensorState.filterActionRedoStack, hasOwnStep)) {
         const entry = CensorState.filterActionRedoStack.pop();
         CensorState.filterActionUndoStack.push(entry);
         await restoreFilterActionEntry(entry, 'redo');
@@ -206,7 +233,7 @@ async function redo() {
         return;
     }
 
-    if (!CensorState.redoStack.length) return;
+    if (!CensorState.redoStack.length || !areStepsOfOpenPicture()) return;
     const next = CensorState.redoStack.pop();
     const canvas = document.getElementById(CensorState.activeCanvasId || 'censor-canvas');
     if (!canvas) return;

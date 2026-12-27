@@ -155,13 +155,15 @@
         },
 
         async _loadInfo(imageId) {
+            let info;
             try {
-                this.info = await window.App.API.get(`/api/videos/${imageId}/playback`);
+                info = await window.App.API.get(`/api/videos/${imageId}/playback`);
             } catch (_error) {
                 return;
             }
             if (this.imageId !== imageId) return;
-            if (!this.info.plays_in_browser) this._useConvertedPreview();
+            this.info = info;
+            if (!this.info.plays_in_browser && !this._triedConversion) this._useConvertedPreview();
         },
 
         _onPlaybackFailed() {
@@ -183,7 +185,7 @@
             try {
                 status = await window.App.API.post(`/api/videos/${imageId}/converted`, {});
             } catch (error) {
-                this._setNote(error?.message || '');
+                if (this.imageId === imageId) this._setNote(error?.message || '');
                 return;
             }
             this._followConversion(imageId, status);
@@ -209,7 +211,7 @@
                     const info = await window.App.API.get(`/api/videos/${imageId}/playback`);
                     this._followConversion(imageId, info.converted);
                 } catch (_error) {
-                    this._setNote(t('video.conversionLost', 'Lost contact while making the preview. Open the video again to retry.'));
+                    if (this.imageId === imageId) this._setNote(t('video.conversionLost', 'Lost contact while making the preview. Open the video again to retry.'));
                 }
             }, CONVERT_POLL_MS);
         },

@@ -202,3 +202,30 @@ test('a double click on the answer of a question does not go through to the pict
   await card.dblclick()
   await expect(page.locator('#image-modal')).toHaveClass(/visible/)
 })
+
+test('a sort whose start is answered after its page was left takes no key pressed on another page', async ({ page }) => {
+  await goOnWithASort(page)
+  await page.evaluate(() => {
+    const w = window as any
+    w.App.switchView('gallery')
+    // The late answer: it puts the sort and its keys up although nobody is there any more.
+    w.activateSortingUi('slot')
+  })
+  await page.keyboard.press('w')
+  await page.waitForTimeout(400)
+  expect(filesIn(home)).toHaveLength(4)
+  expect(filesIn(path.join(sorted, 'keep'))).toEqual([])
+
+  await page.evaluate(() => {
+    const w = window as any
+    w.App.switchView('sorting')
+    w._switchSortingSub('manual')
+  })
+  const goOn = page.locator('#btn-resume-sorting')
+  const isRunning = page.locator('#sort-interface')
+  await expect.poll(async () => (await goOn.isVisible()) || isRunning.isVisible()).toBe(true)
+  if (await goOn.isVisible()) await goOn.click()
+  await expect(isRunning).toBeVisible()
+  await page.keyboard.press('w')
+  await expect.poll(() => filesIn(path.join(sorted, 'keep')).length).toBe(1)
+})

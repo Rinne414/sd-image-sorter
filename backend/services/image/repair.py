@@ -7,7 +7,6 @@ Methods moved verbatim from services/image_service.py (decomposition
 """
 
 import functools
-import io
 import logging
 import os
 from datetime import datetime
@@ -15,7 +14,7 @@ from email.utils import format_datetime
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response
 from PIL import UnidentifiedImageError
 
 import database as db
@@ -279,7 +278,7 @@ class RepairReviewMixin:
                 "deleted_ids": deleted_ids,
             }
 
-    async def get_image_preview_by_path(self, path: str, size: int = 256) -> StreamingResponse:
+    async def get_image_preview_by_path(self, path: str, size: int = 256) -> Response:
         """Serve a thumbnail for a found-but-unlinked file by absolute path.
 
         Used by the repair-review UI to preview a candidate file that is not yet
@@ -295,8 +294,8 @@ class RepairReviewMixin:
         source_path = normalize_user_path(path)
         try:
             thumbnail_bytes, last_modified, cache_hit = await get_thumbnail_async(source_path, normalized_size)
-            return StreamingResponse(
-                io.BytesIO(thumbnail_bytes),
+            return Response(
+                thumbnail_bytes,
                 media_type="image/webp",
                 headers={
                     "Cache-Control": f"public, max-age={86400 if cache_hit else 3600}",
@@ -306,8 +305,8 @@ class RepairReviewMixin:
             )
         except (UnidentifiedImageError, OSError):
             placeholder_bytes = generate_placeholder_thumbnail(normalized_size)
-            return StreamingResponse(
-                io.BytesIO(placeholder_bytes),
+            return Response(
+                placeholder_bytes,
                 media_type="image/webp",
                 headers={
                     "Cache-Control": "no-cache",

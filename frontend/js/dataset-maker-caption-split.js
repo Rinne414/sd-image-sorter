@@ -72,9 +72,9 @@
         if (typeWrap) typeWrap.hidden = false;
         if (booruLabel) booruLabel.hidden = !showBooru;
         if (ta) ta.hidden = !showBooru;
-        // The tag pills follow the booru box; _renderTagPills un-hides itself
-        // when there is an active image, so only force-hide it here.
-        if (pills && !showBooru) pills.hidden = true;
+        // The tag pills follow the booru box, both ways: back from "sentence
+        // only" nothing draws them again.
+        if (pills) pills.hidden = !showBooru;
         if (nlLabel) nlLabel.hidden = !showNl;
         if (nlBox) nlBox.hidden = !showNl;
 

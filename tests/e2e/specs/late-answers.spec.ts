@@ -329,3 +329,104 @@ test.describe('Reverse Prompt', () => {
     await expect(page.locator('#reverse-tipo-results')).not.toContainText('suggested')
   })
 })
+
+/* ---- Another library, choice or page meanwhile ---- */
+
+/** The page of today's layout with a second, empty library whose answers are made here. */
+async function withSecondLibrary(page: Page) {
+  await page.route('**/api/**', (route) => (
+    route.request().headers()['x-sd-library-id'] === 'second'
+      ? route.fulfill({ json: { images: [], collections: [], total: 0, total_images: 0, generators: [], roots: [], folders: [], count: 0, ids: [] } })
+      : route.fallback()))
+  await page.goto('/')
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
+}
+const toSecondLibrary = (page: Page) => page.evaluate(() => (window as any).LibraryWorkspace.setCurrentLibraryId('second'))
+const settled = (page: Page) => page.evaluate(() => new Promise((go) => { setTimeout(go, 150) }))
+
+test('numbers and collections of the library that was left do not come back', async ({ page }) => {
+  await withSecondLibrary(page)
+  const own = (url: string) => (address: URL) => address.pathname === url
+  const waiting: Route[] = []
+  for (const url of ['/api/stats', '/api/collections']) {
+    await page.route(own(url), (route) => (route.request().headers()['x-sd-library-id'] === 'second' ? route.fallback() : void waiting.push(route)))
+  }
+  await page.evaluate(() => { void (window as any).loadStats(); void (window as any).CollectionsUI.refresh() })
+  await expect.poll(() => waiting.length).toBeGreaterThanOrEqual(2)
+
+  await toSecondLibrary(page)
+  await Promise.all(waiting.map((route) => route.fulfill({ json: { generators: [{ generator: 'nai', count: 77 }], total_images: 77, collections: [{ id: 5, slug: 'old', name: 'OLD ONE', count: 1 }] } })))
+  await settled(page)
+
+  expect(await page.evaluate(() => (window as any).App.AppState.analytics.totalImages)).toBe(0)
+  expect(await page.evaluate(() => (window as any).CollectionsUI._collections)).toEqual([])
+})
+
+test('a preview of Auto-Separate does not outlive its library, and more rows never join another filter', async ({ page }) => {
+  await withSecondLibrary(page)
+  await page.evaluate(() => { (window as any).App.switchView('sorting'); (window as any)._switchSortingSub('autosep') })
+  const rows = (count: number) => ids.slice(0, count).map((id) => ({ id, filename: `${id}.png`, width: 64, height: 96 }))
+  const waiting: Route[] = []
+  await page.route(/\/api\/images\?/, (route) => (route.request().headers()['x-sd-library-id'] === 'second' ? route.fallback() : void waiting.push(route)))
+  const answer = async (page: Page, run: string, json: unknown) => {
+    await page.evaluate(run)
+    await expect.poll(() => waiting.length).toBeGreaterThan(0)
+    return { let: () => Promise.all(waiting.splice(0).map((route) => route.fulfill({ json: json as any }))) }
+  }
+  const count = page.locator('#autosep-preview .stat-number')
+
+  const more = await answer(page, "AutoSepState.matchCount = 500; void openAutoSepOverflowModal()", { images: rows(3), total: 500, has_more: false })
+  await expect(page.locator('#autosep-overflow-description')).toHaveText('')
+  await page.evaluate("App.hideModal('autosep-overflow-modal'); _resetAutoSepOverflowState('another filter'); AutoSepState.matchCount = 2")
+  await more.let()
+  await settled(page)
+  expect(await page.evaluate('[AutoSepState.overflowImages.length, AutoSepState.matchCount]')).toEqual([0, 2])
+
+  const preview = await answer(page, 'void updateAutoSepPreview()', { images: rows(2), total: 611, has_more: false })
+  await toSecondLibrary(page)
+  await preview.let()
+  await settled(page)
+  await expect(count).toHaveText('0')
+  expect(await page.evaluate('AutoSepState.matchCount')).toBe(0)
+})
+
+test('New pictures: whoever went on to another library stays there, and its marker is not touched', async ({ page }) => {
+  await withSecondLibrary(page)
+  const written: string[] = []
+  page.on('request', (request) => { if (['POST', 'PATCH'].includes(request.method())) written.push(`${request.method()} ${new URL(request.url()).pathname}`) })
+  const news = await heldBack(page, '**/api/new-pictures?**', 'GET', { remembered: true, after: '2026-12-01 10:00:00', newest_time: '2026-12-02 10:00:00', count: 2, ids: ids.slice(0, 2) })
+  await page.evaluate(() => { (window as any).__opened = (window as any).NewPictures.open() })
+  await news.asked()
+  await toSecondLibrary(page)
+  await page.evaluate(() => (window as any).App.switchView('promptlab'))
+  await news.let()
+
+  expect(await page.evaluate(() => (window as any).__opened)).toBe(false)
+  await expect(page.locator('#view-promptlab')).toHaveClass(/active/)
+  expect(written.filter((one) => /pinned|marker/.test(one))).toEqual([])
+})
+
+test('the comparison shown is the one of the two pictures chosen last', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
+  await page.evaluate(() => { (window as any).App.switchView('promptlab'); (window as any).PromptLab.activateMode('compare') })
+  await expect(page.locator(`#pl-compare-b option[value="${ids[2]}"]`)).toBeAttached()
+  const waiting: Route[] = []
+  await page.route('**/api/prompts/compare?**', (route) => void waiting.push(route))
+  const choose = (id: number) => page.evaluate(([a, b]) => {
+    for (const [name, value] of [['pl-compare-a', a], ['pl-compare-b', b]] as const) (document.getElementById(name) as HTMLSelectElement).value = String(value)
+    void (window as any).PromptLab.runCompare()
+  }, [ids[0]!, id] as const)
+  await choose(ids[1]!)
+  await choose(ids[2]!)
+  await expect.poll(() => waiting.length).toBeGreaterThanOrEqual(2)
+  const answerOf = (route: Route) => {
+    const b = Number(new URL(route.request().url()).searchParams.get('id_b'))
+    return { prompt_common: [], prompt_only_a: [], prompt_only_b: [`only-${b}`], image_a: { id: ids[0], filename: 'a.png' }, image_b: { id: b, filename: 'b.png' } }
+  }
+  for (const route of waiting.reverse()) await route.fulfill({ json: answerOf(route) as any })
+  await settled(page)
+
+  await expect(page.locator('#pl-compare-result')).toContainText(`only-${ids[2]}`)
+  await expect(page.locator('#pl-compare-result')).not.toContainText(`only-${ids[1]}`)
+})

@@ -39,42 +39,44 @@ function createTouchControls() {
     // Check if already created
     if (document.getElementById('touch-sort-controls')) return;
     
+    const say = (key, params) => escapeHtml(window.I18n.t(key, params));
+    const moveTo = (key) => say('manual.touchMove', { key });
     const touchControls = document.createElement('div');
     touchControls.id = 'touch-sort-controls';
     touchControls.className = 'touch-sort-controls';
     
     touchControls.innerHTML = `
-        <button class="touch-sort-btn" data-key="w" aria-label="Move to W folder">
+        <button class="touch-sort-btn" data-key="w" aria-label="${moveTo('W')}">
             <span class="key-label">W</span>
             <span>↑</span>
         </button>
-        <button class="touch-sort-btn" data-key="a" aria-label="Move to A folder">
+        <button class="touch-sort-btn" data-key="a" aria-label="${moveTo('A')}">
             <span class="key-label">A</span>
             <span>←</span>
         </button>
-        <button class="touch-sort-btn btn-undo" data-action="undo" aria-label="Undo last action">
+        <button class="touch-sort-btn btn-undo" data-action="undo" data-i18n-aria="manual.undoLabel" aria-label="${say('manual.undoLabel')}">
             <span class="key-label">Z</span>
-            <span>Undo</span>
+            <span data-i18n="manual.undoLabel">${say('manual.undoLabel')}</span>
         </button>
-        <button class="touch-sort-btn btn-redo" data-action="redo" aria-label="Redo last undone action">
+        <button class="touch-sort-btn btn-redo" data-action="redo" data-i18n-aria="manual.redoLabel" aria-label="${say('manual.redoLabel')}">
             <span class="key-label">Y</span>
-            <span>Redo</span>
+            <span data-i18n="manual.redoLabel">${say('manual.redoLabel')}</span>
         </button>
-        <button class="touch-sort-btn" data-key="s" aria-label="Move to S folder">
+        <button class="touch-sort-btn" data-key="s" aria-label="${moveTo('S')}">
             <span class="key-label">S</span>
             <span>↓</span>
         </button>
-        <button class="touch-sort-btn" data-key="d" aria-label="Move to D folder">
+        <button class="touch-sort-btn" data-key="d" aria-label="${moveTo('D')}">
             <span class="key-label">D</span>
             <span>→</span>
         </button>
-        <button class="touch-sort-btn btn-skip" data-action="skip" aria-label="Skip current image">
+        <button class="touch-sort-btn btn-skip" data-action="skip" data-i18n-aria="manual.keySpace" aria-label="${say('manual.keySpace')}">
             <span class="key-label">Space</span>
-            <span>Skip</span>
+            <span data-i18n="manual.keySpace">${say('manual.keySpace')}</span>
         </button>
-        <button class="touch-sort-btn btn-undo" data-action="exit" aria-label="Exit sorting">
+        <button class="touch-sort-btn btn-undo" data-action="exit" data-i18n-aria="manual.exit" aria-label="${say('manual.exit')}">
             <span class="key-label">Esc</span>
-            <span>Exit</span>
+            <span data-i18n="manual.exit">${say('manual.exit')}</span>
         </button>
     `;
     

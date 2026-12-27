@@ -15,6 +15,8 @@ function initPromptLab() {
     PromptLab.init();
     // Cards, hints and empty states are written by script: write them again in the new language.
     document.addEventListener('languageChanged', () => PromptLab.loadStats());
+    // Statistics and the pictures to choose from belong to one library.
+    window.addEventListener('library-workspace-changed', () => PromptLab.forgetLibrary());
 }
 
 window.initPromptLab = initPromptLab;

@@ -44,9 +44,10 @@ Object.assign(window.ReversePrompt, {
                 throw new Error(`HTTP ${response.status}`);
             }
             const blob = await response.blob();
-            if (opening !== this._readingTurn) return false;
             const ext = (blob.type || 'image/png').split('/').pop() || 'png';
-            const safeFilename = filename || `image-${id}.${ext}`;
+            const ownName = async () => (await window.App.API.get(`/api/images/${id}`).catch(() => null))?.image?.filename;
+            const safeFilename = filename || await ownName() || `image-${id}.${ext}`;
+            if (opening !== this._readingTurn) return false;
             const file = new File([blob], safeFilename, {
                 type: blob.type || 'image/png',
                 lastModified: Date.now(),

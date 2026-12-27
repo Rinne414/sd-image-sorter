@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response
 from PIL import Image, ImageDraw
 
 logger = logging.getLogger("services.censor_service")
@@ -357,8 +357,8 @@ class _MaskCacheMixin:
                     Image.Resampling.LANCZOS,
                 )
 
-        return StreamingResponse(
-            BytesIO(self._mask_image_to_png_bytes(resized)),
+        return Response(
+            self._mask_image_to_png_bytes(resized),
             media_type="image/png",
             headers={"Cache-Control": "public, max-age=3600"},
         )

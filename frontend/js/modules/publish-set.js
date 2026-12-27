@@ -21,10 +21,17 @@
 
     const SETTINGS_KEY = 'sd-sorter-publish-settings';
     const METADATA_OPTIONS = ['strip', 'keep', 'minimal'];
+    const SET_DIGITS = 3; // as make_set_service.NUMBER_WIDTH
+    const PAIR_WORDS = {
+        '': ['pub.pairFromCensor', 'Censored in Censor Edit'], set: ['pub.pairFromSet', 'Covered in its set'], bare: ['pub.pairBare', 'From its set, nothing covered'],
+    };
 
     const STATE = {
         items: [],        // {id, filename, path, width, height, fileSize, pair, useCensored, outputName, censorFailed}
-        handoff: new Map(), // id -> {censoredPath, censoredName, outputName, censorFailed} from Censor Edit
+        exported: null,
+        numberedAs: '',     // the names of a numbered set begin like this; their numbers follow the order here
+        usualMetadata: '',  // what the person had chosen last, while a set brought its own choice
+        handoff: new Map(), // id -> {censoredPath, censoredName, outputName, censorFailed, from} from Censor Edit or a set
         loading: false,
         exporting: false,
         dragIndex: -1,
@@ -92,7 +99,7 @@
                 watermarkSize: Number($('pub-watermark-size').value),
                 watermarkMargin: Number($('pub-watermark-margin').value),
                 watermarkColor: $('pub-watermark-color').value,
-                metadataOption: currentMetadataOption(),
+                metadataOption: STATE.usualMetadata || currentMetadataOption(),
             }));
         } catch (err) { /* storage full/blocked is non-fatal */ }
     }
@@ -193,6 +200,7 @@
                 path: handoff.censoredPath,
                 filename: handoff.censoredName || entry.filename,
                 source: 'censor',
+                from: handoff.from, // '' (Censor Edit), 'set', or 'bare' (its set has nothing to cover on it)
             };
         }
         if (!entry.found) return null;
@@ -301,8 +309,15 @@
         return dot > 0 ? { stem: text.slice(0, dot), ext: text.slice(dot).toLowerCase() } : { stem: text, ext: '' };
     }
 
+    const hasGivenNames = () => STATE.items.some((item) => STATE.numberedAs || item.outputName);
+
     function useCensorNames() {
-        return $('pub-use-censor-names').checked && STATE.items.some((item) => item.outputName);
+        return $('pub-use-censor-names').checked && hasGivenNames();
+    }
+
+    /** The name a picture goes out with, without its ending; '' when it has none of its own. */
+    function givenStem(item, position) {
+        return STATE.numberedAs ? STATE.numberedAs + String(position + 1).padStart(SET_DIGITS, '0') : splitName(item.outputName).stem;
     }
 
     // Mirrors the server: a Censor Edit name when one is used, else the
@@ -310,7 +325,8 @@
     function exportNameFor(item, position) {
         const source = item.useCensored && item.pair ? item.pair.filename : item.filename;
         const ext = splitName(source).ext || '.png';
-        if (useCensorNames() && item.outputName) return splitName(item.outputName).stem + ext;
+        const given = useCensorNames() && givenStem(item, position);
+        if (given) return given + ext;
         return ($('pub-prefix').value || '').trim() + numberingFor(position) + ext;
     }
 
@@ -350,7 +366,7 @@
     }
 
     function renderStatus() {
-        const paired = STATE.items.filter((item) => item.pair).length;
+        const paired = STATE.items.filter((item) => item.pair && item.pair.from !== 'bare').length;
         const count = $('pub-count');
         if (STATE.loading) {
             count.textContent = t('pub.loading', 'Loading…');
@@ -362,7 +378,7 @@
             count.textContent = '';
         }
         $('pub-empty').hidden = STATE.items.length > 0 || STATE.loading;
-        $('pub-censor-names-label').hidden = !STATE.items.some((item) => item.outputName);
+        $('pub-censor-names-label').hidden = !hasGivenNames();
         $('btn-pub-export').disabled = STATE.exporting || STATE.loading || !STATE.items.length;
         $('btn-pub-repair').disabled = STATE.loading || !STATE.items.length;
         $('btn-pub-add-selection').disabled = STATE.loading;
@@ -459,9 +475,11 @@
         meta.appendChild(name);
         const dims = (item.width && item.height) ? (item.width + '×' + item.height + ' · ') : '';
         meta.appendChild(makeEl('div', 'pub-item-facts', dims + fmtBytes(item.fileSize)));
-        const pairLine = makeEl('div', 'pub-item-pair ' + (item.pair ? 'is-paired' : 'is-unpaired'));
+        const pairLook = item.pair ? 'is-paired' : 'is-unpaired';
+        const pairLine = makeEl('div', 'pub-item-pair ' + (item.pair?.from === 'bare' ? '' : pairLook));
         if (item.pair && item.pair.source === 'censor') {
-            pairLine.textContent = t('pub.pairFromCensor', 'Censored in Censor Edit');
+            const [key, words] = PAIR_WORDS[item.pair.from] || PAIR_WORDS[''];
+            pairLine.textContent = t(key, words);
             pairLine.title = item.pair.path;
         } else if (item.pair) {
             pairLine.textContent = item.pair.filename;
@@ -550,8 +568,8 @@
         box.hidden = false;
         const isOut = result.exported.length > 0;
         const summary = makeEl('div', 'pub-result-line pub-result-summary ' + (isOut ? 'pub-result-ok' : 'pub-result-warn'),
-            t('pub.exportedSummary', 'Exported {count} files to {folder}', {
-                count: result.exported.length, folder: result.output_folder,
+            t(...(isOut && result.caption_file ? ['pub.exportedWithCaption', 'Exported {count} files and {caption} to {folder}'] : ['pub.exportedSummary', 'Exported {count} files to {folder}']), {
+                count: result.exported.length, folder: result.output_folder, caption: result.caption_file,
             }) + (isOut ? ' · ' + metadataSummary(result.metadata_option) : ''));
         box.appendChild(summary);
         if (result.reveal_path) {
@@ -561,8 +579,9 @@
             summary.appendChild(reveal);
         }
         result.exported.forEach((entry) => {
+            const isBare = STATE.items.find((item) => item.id === entry.image_id)?.pair?.from === 'bare';
             const variant = entry.used_censored
-                ? t('pub.resultCensored', 'censored')
+                ? (isBare ? t(...PAIR_WORDS.bare) : t('pub.resultCensored', 'censored'))
                 : t('pub.resultOriginal', 'original, not censored');
             box.appendChild(makeEl('div',
                 'pub-result-line pub-result-file' + (entry.used_censored ? '' : ' pub-result-warn'),
@@ -573,7 +592,7 @@
                     '⚠ ' + entry.output_name + ' — ' + entry.warnings.join(' ')));
             }
         });
-        if (result.caption_file) {
+        if (result.caption_file && !isOut) {
             box.appendChild(makeEl('div', 'pub-result-line',
                 t('pub.captionWritten', 'Caption saved as {name}', { name: result.caption_file })));
         }
@@ -632,10 +651,10 @@
         return new Promise((resolve) => { STATE.pendingCheck = resolve; });
     }
 
-    function exportItemPayload(item) {
+    function exportItemPayload(item, position) {
         const payload = { image_id: item.id, use_censored: item.useCensored };
         if (item.useCensored && item.pair && item.pair.source === 'censor') payload.censored_path = item.pair.path;
-        if (useCensorNames() && item.outputName) payload.output_name = item.outputName;
+        if (useCensorNames() && givenStem(item, position)) payload.output_name = exportNameFor(item, position);
         return payload;
     }
 
@@ -698,15 +717,18 @@
             }
             const result = await response.json();
             renderExportResult(result, { leftOut });
+            if (result.exported.length) STATE.exported?.(result);
             if (result.success && result.exported.length) {
-                const censoredCount = result.exported.filter((entry) => entry.used_censored).length;
+                const bare = new Set(STATE.items.filter((item) => item.pair?.from === 'bare').map((item) => item.id));
+                const isAsWanted = result.exported.every((entry) => entry.used_censored);
+                const censoredCount = result.exported.filter((entry) => entry.used_censored && !bare.has(entry.image_id)).length;
                 const hasFileWarnings = result.exported.some((entry) => Array.isArray(entry.warnings) && entry.warnings.length);
                 showToast(t('pub.exportDoneDetail',
                     'Publish set exported: {censored} censored, {original} original · {metadata}', {
                         censored: censoredCount,
                         original: result.exported.length - censoredCount,
                         metadata: metadataSummary(result.metadata_option),
-                    }), censoredCount === result.exported.length && !hasFileWarnings ? 'success' : 'warning');
+                    }), isAsWanted && !hasFileWarnings ? 'success' : 'warning');
             } else if (result.errors.length) {
                 showToast(t('pub.exportPartial', 'Export finished with {count} errors; see details', {
                     count: result.errors.length,
@@ -731,11 +753,21 @@
     }
 
     // Entries are image ids (Gallery) or, from Censor Edit, objects carrying
-    // the handed-over result: {id, censoredPath, censoredName, outputName, censorFailed}.
-    function open(entries) {
+    // the handed-over result: {id, censoredPath, censoredName, outputName, censorFailed, from}.
+    // `exported` hears of every export that wrote something. A set says how its files are numbered (`numberedAs`)
+    // and what stays of the generation info (`metadata`): both hold for this set only.
+    function open(entries, { exported = null, numberedAs = '', metadata = '' } = {}) {
         const modal = $('publish-set-modal');
         if (!modal) return;
+        const metadataField = $('pub-metadata-option');
+        if (STATE.usualMetadata) metadataField.value = STATE.usualMetadata;
+        STATE.usualMetadata = '';
+        STATE.numberedAs = numberedAs;
         loadSettings();
+        if (metadata) {
+            STATE.usualMetadata = currentMetadataOption();
+            metadataField.value = metadata;
+        }
         refreshDefaultFolderPlaceholder();
         if (typeof window.App?.showModal === 'function') {
             window.App.showModal('publish-set-modal', { onEscape: escapeWorkbench });
@@ -745,6 +777,7 @@
         $('pub-result').hidden = true;
         $('pub-result').replaceChildren();
         STATE.handoff = new Map();
+        STATE.exported = exported;
         const ids = [];
         (Array.isArray(entries) ? entries : []).forEach((entry) => {
             const isObject = entry !== null && typeof entry === 'object';
@@ -757,9 +790,11 @@
                     censoredName: entry.censoredName || '',
                     outputName: entry.outputName || '',
                     censorFailed: !!entry.censorFailed,
+                    from: entry.from || '',
                 });
             }
         });
+        modal.toggleAttribute('data-from-set', [...STATE.handoff.values()].some((entry) => entry.from));
         if (ids.length) {
             loadItems(ids);
         } else {
@@ -814,7 +849,7 @@
         $('btn-pub-uncensored-cancel')?.addEventListener('click', () => answerUncensoredCheck('cancel'));
         $('btn-pub-uncensored-skip')?.addEventListener('click', () => answerUncensoredCheck('skip'));
         $('btn-pub-uncensored-include')?.addEventListener('click', () => answerUncensoredCheck('include'));
-        $('pub-metadata-option')?.addEventListener('change', saveSettings);
+        $('pub-metadata-option')?.addEventListener('change', () => { STATE.usualMetadata = ''; saveSettings(); });
         $('pub-use-censor-names')?.addEventListener('change', render);
         $('pub-prefix')?.addEventListener('change', render);
         $('btn-pub-repair')?.addEventListener('click', rePair);
@@ -830,6 +865,8 @@
         $('pub-watermark-enabled')?.addEventListener('change', () => {
             syncWatermarkControls();
             saveSettings();
+            // Its fields open under the edge of the window.
+            if ($('pub-watermark-enabled').checked) $('pub-watermark-panel').scrollIntoView({ block: 'nearest' });
         });
         [
             'pub-watermark-text', 'pub-watermark-position', 'pub-watermark-opacity',

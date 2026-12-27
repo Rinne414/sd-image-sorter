@@ -271,7 +271,7 @@ Object.assign(window.ImageReader, {
                         const searchUrl = `https://civitai.com/search/models?sortBy=models_v9&query=${encodeURIComponent(hash)}`;
                         return `<div class="reader-hash-entry">
                             <span class="reader-hash-name">${this._escapeHtml(name)}</span>
-                            <a href="${searchUrl}" target="_blank" rel="noopener" class="reader-hash-value" title="Search on Civitai">${this._escapeHtml(hash)}</a>
+                            <a href="${searchUrl}" target="_blank" rel="noopener" class="reader-hash-value" title="${this._escapeHtml(this._t('reader.searchCivitai', 'Search on Civitai'))}">${this._escapeHtml(hash)}</a>
                         </div>`;
                     }).join('');
                     if (hashSection) hashSection.style.display = '';

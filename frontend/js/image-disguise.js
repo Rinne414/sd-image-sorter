@@ -372,7 +372,7 @@
             if (!response.ok) throw new Error(await this._errorText(response, this._t('tools.processingFailed', 'Processing failed')));
             const body = await response.json();
             if (body.status !== 'ok') throw new Error(this.reasonLabel(body.reason, body.characters));
-            return { src: body.cover_preview, note: this._t('disguise.coverPreview', 'What the chat shows for {name}', { name: item.name }) };
+            return { src: body.cover_preview, note: this._t('disguise.coverPreview', 'What the chat shows for {name}', { name: item.name.replace(/\.[^.]+$/, '') }) };
         },
 
         async _make(settings, items) {

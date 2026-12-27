@@ -426,6 +426,21 @@ test('Censor Edit hands its censored result to the set: censored pixels, its nam
   expect(report.infoKeys).not.toContain('Software')
 })
 
+test('pictures of a set say truthfully whether anything on them is covered', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  await expect(page.locator('#view-gallery')).toBeVisible()
+  // What a set hands over: a finished file per picture, one of them without a single cover.
+  const made = path.join(fixtureRoot, 'src', 'v350-pub-1_censored.png')
+  await page.evaluate(({ id, other, file }) => {
+    const one = { censoredPath: file, censoredName: 'made.png', outputName: 'made.png', censorFailed: false }
+    ;(window as any).PublishSet.open([{ id, ...one, from: 'set' }, { id: other, ...one, from: 'bare' }])
+  }, { id: metaId, other: fixtureIds[0], file: made })
+  await expect(page.locator('#publish-set-modal.visible')).toBeVisible()
+
+  await expect(page.locator(`.pub-item[data-image-id="${metaId}"] .pub-item-pair`)).toHaveText('Covered in its set')
+  await expect(page.locator(`.pub-item[data-image-id="${fixtureIds[0]}"] .pub-item-pair`)).toHaveText('From its set, nothing covered')
+})
+
 test('Escape closes the workbench and it reopens; the More-menu item is gone', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('#view-gallery')).toBeVisible()

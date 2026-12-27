@@ -13,7 +13,6 @@ parse_image, get_thumbnail_async) resolve through the facade so module-object
 monkeypatches on services.image_service keep landing.
 """
 
-import io
 import logging
 import os
 import subprocess
@@ -24,7 +23,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from fastapi import HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, Response
 from PIL import Image, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
@@ -161,7 +160,7 @@ def _still_tells(old_prompt: str, path: str, edited_prompt: Any) -> bool:
     return bool(old_prompt) and old_prompt != wanted and _prompt_in(path) == old_prompt
 
 
-def _placeholder_response(size: int, label: str, reason: str) -> StreamingResponse:
+def _placeholder_response(size: int, label: str, reason: str) -> Response:
     """A no-cache placeholder thumbnail; ``reason`` tells the client why."""
     if label == "Video":
         from services.video_preview import video_placeholder_thumbnail
@@ -169,8 +168,8 @@ def _placeholder_response(size: int, label: str, reason: str) -> StreamingRespon
         body = video_placeholder_thumbnail(size)
     else:
         body = generate_placeholder_thumbnail(size, label=label)
-    return StreamingResponse(
-        io.BytesIO(body),
+    return Response(
+        body,
         media_type="image/webp",
         headers={
             "Cache-Control": "no-cache",
@@ -592,7 +591,7 @@ class ServingMixin:
         self,
         image_id: int,
         size: int = 256
-    ) -> StreamingResponse:
+    ) -> Response:
         """
         Get a thumbnail of the image with persistent disk caching.
 
@@ -601,7 +600,7 @@ class ServingMixin:
             size: Maximum thumbnail dimension
 
         Returns:
-            StreamingResponse with WebP image data
+            Response with WebP image data
 
         Raises:
             HTTPException 404: Image not found
@@ -620,8 +619,8 @@ class ServingMixin:
             media_type = "image/webp"
             max_age = 86400 if cache_hit else 3600
 
-            return StreamingResponse(
-                io.BytesIO(thumbnail_bytes),
+            return Response(
+                thumbnail_bytes,
                 media_type=media_type,
                 headers={
                     "Cache-Control": f"public, max-age={max_age}",

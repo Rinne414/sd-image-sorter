@@ -63,6 +63,7 @@
             });
         });
         smartTag$('#btn-smart-tag-nl-setup')?.addEventListener('click', openSmartTagVlmSettings);
+        smartTag$('#smart-tag-retag-existing')?.addEventListener('change', () => void sayAlreadyTagged());
         smartTag$$('input[name="smart-tag-scope"]').forEach((radio) => {
             radio.addEventListener('change', () => {
                 isSmartTagOnlyPart = Boolean(smartTag$('#smart-tag-scope-picked')?.checked);

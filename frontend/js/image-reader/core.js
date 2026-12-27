@@ -252,6 +252,8 @@
         },
 
         _clear() {
+            // A picture still being read must not come back.
+            this._startReading();
             this._currentImage = null;
             this._currentResult = null;
             this._currentSourcePath = '';

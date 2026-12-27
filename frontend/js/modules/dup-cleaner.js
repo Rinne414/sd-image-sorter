@@ -198,11 +198,12 @@
             if (container) container.replaceChildren();
         }
         const kind = STATE.kind;
+        const question = window.LibraryWorkspace.ask('duplicate-groups');
         try {
             const r = await fetch(`/api/duplicates/groups?offset=${STATE.offset}&limit=${PAGE_SIZE}&kind=${kind}`);
             if (!r.ok) throw new Error(`groups ${r.status}`);
             const data = await r.json();
-            if (kind !== STATE.kind) return;
+            if (!question.isLast()) return;
             renderSummary(data);
             if (data.available) renderGroups(data.groups || []);
             STATE.totalGroups = data.total_groups || 0;

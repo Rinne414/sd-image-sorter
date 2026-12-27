@@ -9,6 +9,7 @@
  */
 Object.assign(window.PromptLab, {
     async loadStats() {
+        const question = window.LibraryWorkspace.ask('prompt-stats');
         try {
             const statsQuery = new URLSearchParams({
                 tag_limit: String(Math.max(this.statsVisibleCounts.topTags, 100)),
@@ -19,6 +20,7 @@ Object.assign(window.PromptLab, {
                 scored_limit: String(Math.max(this.statsVisibleCounts.scoredImages, 24)),
             });
             const stats = await window.App.API.get(`/api/prompts/stats?${statsQuery.toString()}`);
+            if (!question.isLast()) return;
             this.lastStats = stats;
             document.getElementById('pl-total-images').textContent = stats.total_images || 0;
             document.getElementById('pl-scored-images').textContent = stats.scored_images || 0;

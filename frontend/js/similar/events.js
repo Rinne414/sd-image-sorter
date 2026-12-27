@@ -24,6 +24,9 @@ Object.assign(window.SimilarImages, {
             this.duplicateResults = [];
             this.currentSearchId = null;
             this.currentSearchMode = null;
+            // Collections belong to their library.
+            this.collectionId = null;
+            this.loadScopeOptions();
             this.loadStats();
             // What was found belongs to the other library: an answer on its way is dropped too.
             this.beginSearchRequest();

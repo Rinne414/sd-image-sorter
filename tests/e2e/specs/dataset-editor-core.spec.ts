@@ -3528,7 +3528,7 @@ test('_buildQueueItem DOM contract: statuses, badges, order, caption-type chips'
   expect(snap.untagged.badgeClass).toContain('dataset-queue-badge-untagged')
 })
 
-test('local items: queue decoration + local _setActive branch (no flush, no diff)', async ({ page }) => {
+test('local items: queue decoration + local _setActive branch (what was typed is kept)', async ({ page }) => {
   await seedDatasetQueue(page)
   await seedLocalItem(page)
   await page.locator('#dataset-tab-workbench').click()
@@ -3559,8 +3559,7 @@ test('local items: queue decoration + local _setActive branch (no flush, no diff
     dm._setActive(id)
     return {
       activeId: dm.activeId,
-      // The local branch never flushed pending gallery edits synchronously
-      // (the debounce timer still commits later on its own).
+      // Going on to another picture keeps the last words at once, also when that one is a local file.
       captionEditNow: dm.captionEdits.get(703),
       taValue: ta.value,
       filename: document.getElementById('dataset-editor-filename')?.textContent ?? null,
@@ -3569,11 +3568,11 @@ test('local items: queue decoration + local _setActive branch (no flush, no diff
   }, LOCAL_ID)
 
   expect(res.activeId).toBe(LOCAL_ID)
-  expect(res.captionEditNow).toBe('1girl, frown, hat')
+  expect(res.captionEditNow).toBe('1girl, frown, hat, bow')
   expect(res.taValue).toBe('local caption, tree')
   expect(res.filename).toBe('img_001.png')
-  // Gallery-only hook: the diff indicator is untouched by a local switch.
-  expect(res.diffHidden).toBe(false)
+  // "+1 tag" spoke of the picture before.
+  expect(res.diffHidden).toBe(true)
 })
 
 test('_buildExportPayload splits gallery ids, local paths, and manifest tokens', async ({ page }) => {

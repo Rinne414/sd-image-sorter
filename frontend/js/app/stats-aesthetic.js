@@ -9,8 +9,10 @@
 // ============== Stats ==============
 
 async function loadStats() {
+    const question = window.LibraryWorkspace.ask('library-stats');
     try {
         const stats = await API.getStats();
+        if (!question.isNews()) return;
 
         // Update generator counts in tabs
         let totalCount = 0;

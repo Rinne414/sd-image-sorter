@@ -4,6 +4,7 @@ Prompt Lab service for category/tag-set/exclusion/preset/prompt workflows.
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
@@ -54,6 +55,15 @@ ACTION_SCAN_GENERATED_IMAGES = "scan_generated_images_folder"
 # answer "did Stable Diffusion make this", and a second spelling is how two
 # layers drift into reporting different things.
 _ATTRIBUTED_GENERATOR_CLAUSE = db.SD_ATTRIBUTED_GENERATOR_SQL
+
+# Taggers store how explicit a picture is ("general", "sensitive", ...) as a row
+# of `tags` too. It is a rating, not something to write into a prompt, so the
+# tag charts leave it out.
+# Rows written before tags had a category are known by their name.
+_NOT_A_RATING_CLAUSE = (
+    "COALESCE(t.category, '') != 'rating' AND t.tag NOT LIKE 'rating:%' "
+    "AND t.tag NOT IN ('general', 'sensitive', 'questionable', 'explicit')"
+)
 
 
 def _is_useful_recipe_token(token: str) -> bool:
@@ -468,7 +478,7 @@ class PromptService:
             top_tags_total = cursor.execute(
                 "SELECT COUNT(*) FROM ("
                 "SELECT t.tag FROM tags t INNER JOIN images i ON i.id = t.image_id "
-                f"WHERE {usable_i} GROUP BY t.tag"
+                f"WHERE {usable_i} AND {_NOT_A_RATING_CLAUSE} GROUP BY t.tag"
                 ")",
                 usable_params,
             ).fetchone()[0]
@@ -476,7 +486,7 @@ class PromptService:
             for row in cursor.execute(
                 "SELECT t.tag, COUNT(*) as cnt FROM tags t "
                 "INNER JOIN images i ON i.id = t.image_id "
-                f"WHERE {usable_i} "
+                f"WHERE {usable_i} AND {_NOT_A_RATING_CLAUSE} "
                 "GROUP BY t.tag ORDER BY cnt DESC LIMIT ?",
                 (*usable_params, tag_limit),
             ).fetchall():
@@ -577,7 +587,7 @@ class PromptService:
                     "FROM tags t "
                     "INNER JOIN images i ON t.image_id = i.id "
                     "WHERE i.checkpoint_normalized = ? COLLATE NOCASE "
-                    f"AND {usable_i} "
+                    f"AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
                 )
                 if leader.get("avg_score") is not None:
                     tag_query += "AND i.aesthetic_score IS NOT NULL "
@@ -669,7 +679,7 @@ class PromptService:
                 "SELECT COUNT(*) FROM ("
                 "SELECT t.tag FROM tags t "
                 "INNER JOIN images i ON t.image_id = i.id "
-                f"WHERE i.aesthetic_score >= 7 AND {usable_i} "
+                f"WHERE i.aesthetic_score >= 7 AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
                 "GROUP BY t.tag"
                 ")",
                 usable_params,
@@ -678,7 +688,7 @@ class PromptService:
             for row in cursor.execute(
                 "SELECT t.tag, COUNT(*) as cnt FROM tags t "
                 "INNER JOIN images i ON t.image_id = i.id "
-                f"WHERE i.aesthetic_score >= 7 AND {usable_i} "
+                f"WHERE i.aesthetic_score >= 7 AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
                 "GROUP BY t.tag ORDER BY cnt DESC LIMIT ?",
                 (*usable_params, high_tag_limit),
             ).fetchall():
@@ -689,7 +699,7 @@ class PromptService:
                 "SELECT t.tag, COUNT(*) as cnt FROM tags t "
                 "INNER JOIN images i ON t.image_id = i.id "
                 "WHERE i.aesthetic_score IS NOT NULL AND i.aesthetic_score < 4 "
-                f"AND {usable_i} "
+                f"AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
                 "GROUP BY t.tag ORDER BY cnt DESC LIMIT ?",
                 (*usable_params, high_tag_limit),
             ).fetchall():
@@ -810,8 +820,9 @@ class PromptService:
         prompt_a = img_a.get("prompt") or ""
         prompt_b = img_b.get("prompt") or ""
 
-        tokens_a = set(token.strip() for token in prompt_a.split(",") if token.strip())
-        tokens_b = set(token.strip() for token in prompt_b.split(",") if token.strip())
+        # A line break ends a tag as a comma does: "clothing\nhappy smile" are two.
+        tokens_a = set(token.strip() for token in re.split(r"[,\r\n]", prompt_a) if token.strip())
+        tokens_b = set(token.strip() for token in re.split(r"[,\r\n]", prompt_b) if token.strip())
 
         return {
             "image_a": {

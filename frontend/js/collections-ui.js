@@ -88,9 +88,11 @@
         },
 
         async refresh() {
+            const question = window.LibraryWorkspace.ask('collections');
             try {
                 const api = appRef().API;
                 const [result, deleted] = await Promise.all([api?.listCollections?.(), this._readDeleted()]);
+                if (!question.isNews()) return;
                 const collections = Array.isArray(result?.collections) ? result.collections : [];
                 this._collections = collections;
                 this._deleted = deleted;

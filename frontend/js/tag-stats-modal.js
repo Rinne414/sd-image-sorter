@@ -38,7 +38,7 @@
         modal.innerHTML = `
             <div class="modal-backdrop"></div>
             <div class="modal-content tag-stats-content">
-                <button class="modal-close" id="${MODAL_ID}-close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+                <button class="modal-close" id="${MODAL_ID}-close" aria-label="Close" data-i18n-aria="common.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
                 <h3 id="${MODAL_ID}-title" data-i18n="modal.tagStatsTitle">Tagging complete</h3>
                 <p class="tag-stats-model" id="${MODAL_ID}-model"></p>
                 <div class="tag-stats-grid">

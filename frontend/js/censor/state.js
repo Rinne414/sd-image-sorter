@@ -168,6 +168,36 @@ function isOriginalCanvasState(state) {
     return state === CENSOR_ORIGINAL_STATE_TOKEN;
 }
 
+// The steps of pictures that are not open now, the last one left at the end. Each step is a whole picture as text:
+// the oldest go first when they take too much.
+const CENSOR_KEPT_STEPS_BYTES = 200 * 1024 * 1024;
+let censorKeptSteps = [];
+// The picture the steps in CensorState were made on; `activeId` follows a frame later.
+let censorStepsItem = null;
+
+/** The picture before is left: its steps wait for it, with the state they began from. */
+function keepCensorSteps() {
+    const { undoStack, redoStack, baseCanvasState, baseItemState } = CensorState;
+    const others = censorKeptSteps.filter((one) => one.item !== censorStepsItem && CensorState.queue.includes(one.item));
+    censorKeptSteps = others;
+    if (!censorStepsItem || undoStack.length + redoStack.length < 2) return;
+    const size = [...undoStack, ...redoStack].reduce((sum, step) => sum + step.length, 0);
+    censorKeptSteps = [...others, { item: censorStepsItem, undoStack, redoStack, baseCanvasState, baseItemState, size }];
+    let total = censorKeptSteps.reduce((sum, one) => sum + one.size, 0);
+    while (total > CENSOR_KEPT_STEPS_BYTES) total -= censorKeptSteps.shift().size;
+}
+
+/** A picture is opened with `state` on the canvas: its own steps when nothing else changed it since, or a new beginning. */
+function beginCensorSteps(item, state, baseItemState) {
+    const isOpened = censorStepsItem !== item;
+    if (isOpened) keepCensorSteps();
+    const kept = isOpened && censorKeptSteps.find((one) => one.item === item);
+    const isSame = kept && kept.undoStack[kept.undoStack.length - 1] === state;
+    const { undoStack, redoStack, baseCanvasState } = isSame ? kept : { undoStack: [state], redoStack: [], baseCanvasState: state };
+    Object.assign(CensorState, { undoStack, redoStack, baseCanvasState, baseItemState: isSame ? kept.baseItemState : baseItemState });
+    censorStepsItem = item;
+}
+
 function getEffectiveCensorUndoDepth() {
     const configured = getCensorUndoDepth();
     return CensorState.lowMemoryMode ? Math.min(configured, CENSOR_LOW_MEMORY_UNDO_CAP) : configured;

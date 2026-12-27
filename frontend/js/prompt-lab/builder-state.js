@@ -154,6 +154,7 @@ Object.assign(window.PromptLab, {
         if (currentOutput.trim() || this.generatedPromptCore.trim()) {
             this._refreshOutputFromAffixes(previousPrepend, previousAppend);
         }
+        this._keepDraft();
     },
 
     getSelectedTags() {
@@ -166,14 +167,13 @@ Object.assign(window.PromptLab, {
 
     _buildTagChip(tag, category, selectedTags) {
         const safeTag = this._escapeValue(tag);
-        const safeCategory = this._escapeValue(category);
         const encodedTag = this._safeDataValue(tag);
         const encodedCategory = this._safeDataValue(category);
         const selectedClass = selectedTags.includes(tag) ? 'selected' : '';
         return `
             <span class="cat-tag ${selectedClass}"
                   data-tag="${encodedTag}" data-cat="${encodedCategory}"
-                  title="Click to add to ${safeCategory} slot">
+                  title="${this._escapeValue(this._t('promptlab.tagToSlot', 'Put it in, or take it out again'))}">
                 ${safeTag}
             </span>
         `;
