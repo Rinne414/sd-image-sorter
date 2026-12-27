@@ -287,6 +287,12 @@ def post_dataset_output_folder_status(
         ) from exc
 
 
+class DatasetEarlierExportTrashRequest(DatasetOutputFolderStatusRequest):
+    include_changed: bool = Field(
+        default=False, description="Also the files of that export that were changed since"
+    )
+
+
 @router.post(
     "/dataset/earlier-export/trash",
     summary="Move the earlier export in a folder to the Recycle Bin",
@@ -297,14 +303,16 @@ def post_dataset_output_folder_status(
     },
 )
 def post_dataset_earlier_export_trash(
-    payload: DatasetOutputFolderStatusRequest,
+    payload: DatasetEarlierExportTrashRequest,
 ) -> Dict[str, Any]:
     try:
         with FOLDER_TURN.clearing():
             active = get_bulk_job_service().list_jobs(active_only=True)
             if any(job.get("kind") == JOB_KIND_DATASET_EXPORT for job in active):
                 raise FolderBusyError
-            outcome = move_earlier_export_to_trash(payload.output_folder)
+            outcome = move_earlier_export_to_trash(
+                payload.output_folder, include_changed=payload.include_changed
+            )
     except FolderBusyError as exc:
         raise HTTPException(
             status_code=409,

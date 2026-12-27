@@ -576,8 +576,12 @@ class DatasetReadinessSummary(BaseModel):
     skippable_items: int = 0
     # Items whose rendered caption is empty, whether or not that is allowed.
     empty_caption_items: int = 0
-    # Items to be moved that already lie where this export puts them.
+    # Items that already lie where this export puts them: an export moved them there.
     already_there_items: int = 0
+    # Files in the folder that are written over and are not what an export left
+    # there: the user's work, perhaps. They go to the Recycle Bin; the first few by name.
+    replaced_files: int = 0
+    replaced_names: List[str] = Field(default_factory=list)
 
 
 class DatasetReadinessReport(BaseModel):

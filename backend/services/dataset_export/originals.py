@@ -1,8 +1,9 @@
 """Which files in the export folder are the user's own and no exported copy.
 
 After an export with "move" the folder holds the only file of every picture.
-Exporting there again must leave them where they lie, and "replace same names"
-must not write over them. Whatever else would be written over and is no
+Exporting there again must leave them where they lie, also with "copy": a copy
+beside each would put every picture there twice. "Replace same names" must not
+write over them. Whatever else would be written over and is no
 unchanged copy of an export (a text somebody edited, a picture put there by
 hand, files of a version that kept no list) goes to the Recycle Bin first.
 """
@@ -23,12 +24,26 @@ from services.dataset_naming import name_keys
 
 @dataclass(frozen=True)
 class FolderOriginals:
-    """``pictures`` and the texts beside them (``captions``) as ``name_keys``, ``copies`` as paths."""
+    """``pictures`` and the texts beside them (``captions``) as ``name_keys``, ``copies`` as paths.
+
+    ``moved``: names of the pictures that an earlier export moved there.
+    """
 
     moves: bool = False
+    moved: FrozenSet[str] = frozenset()
     pictures: FrozenSet[str] = frozenset()
     captions: FrozenSet[str] = frozenset()
     copies: FrozenSet[str] = frozenset()
+
+    def leaves(self, place: Path) -> bool:
+        """A picture of this export that lies there already: is it only its text that is written?"""
+        return self.moves or os.path.normcase(place.name) in self.moved
+
+
+def _changes_pictures(request: Any) -> bool:
+    """A cropped or resized picture is another one than the file that lies there."""
+    steps = (getattr(request, name, None) for name in ("subject_crop", "bucket_resize", "watermark_removal"))
+    return any(step is not None and step.enabled for step in steps)
 
 
 def _keys(paths: Iterable[Path]) -> FrozenSet[str]:
@@ -53,22 +68,25 @@ def originals_in(folder: Optional[Path], request: Any, caption_extension: str) -
     moves = request.image_op == "move"
     if folder is None or _output_mode(request) != "folder" or not folder.is_dir():
         return FolderOriginals(moves=moves)
+    here = frozenset(os.path.normcase(name) for name in moved_names(folder))
+    moved = frozenset() if _changes_pictures(request) else here
+    copies = frozenset(os.path.normcase(folder / name) for name in copies_still_there(folder))
     # Without "replace" a name that is on the disk is never used again anyway.
     if request.overwrite_policy != "overwrite":
-        return FolderOriginals(moves=moves)
-    copies = frozenset(os.path.normcase(folder / name) for name in copies_still_there(folder))
+        return FolderOriginals(moves=moves, moved=moved, copies=copies)
     with os.scandir(folder) as entries:
         pictures = [
             Path(entry.path)
             for entry in entries
             if Path(entry.name).suffix.lower() in ALLOWED_IMAGE_EXTENSIONS and os.path.normcase(entry.path) not in copies
         ]
-    own = names_in_a_library(folder, pictures) | {os.path.normcase(name) for name in moved_names(folder)}
+    own = names_in_a_library(folder, pictures) | here
     kept = [path for path in pictures if os.path.normcase(path.name) in own]
     kept.extend(_own_sources(folder, request))
     captions = [path.with_suffix(caption_extension) for path in kept]
     return FolderOriginals(
         moves=moves,
+        moved=moved,
         pictures=_keys(kept),
         captions=_keys([*captions, *map(nl_twin_path, captions)]),
         copies=copies,

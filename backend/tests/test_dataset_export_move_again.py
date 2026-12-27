@@ -59,6 +59,29 @@ def _export(client, ids, folder: Path, **more):
     return response.json()
 
 
+def _check(client, ids, folder: Path, **more) -> dict:
+    """What the check before an export says about it."""
+    from services.dataset_export.models import DatasetExportRequest
+    from services.dataset_export.readiness import run_dataset_readiness
+
+    report = run_dataset_readiness(
+        DatasetExportRequest(
+            **{
+                "image_ids": ids,
+                "output_folder": str(folder),
+                "naming_pattern": "{filename}",
+                "image_op": "move",
+                "overwrite_policy": "unique",
+                **more,
+            }
+        ),
+        readiness_report_id="check",
+        progress_callback=lambda *_: None,
+        cancellation_requested=lambda: False,
+    )
+    return report.summary.model_dump()
+
+
 def _files(folder: Path) -> list[str]:
     return sorted(path.name for path in folder.iterdir() if path.suffix != ".json")
 
@@ -92,6 +115,81 @@ def test_the_text_it_replaces_goes_to_the_recycle_bin(test_client, pictures, tra
     _export(test_client, ids, out)
 
     assert trashed == [("one (replaced).txt", "written by hand")], "the texts that did not change stay"
+
+
+def test_a_text_the_export_wrote_itself_is_written_anew_and_leaves_nothing_behind(
+    test_client, pictures, trashed, tmp_path
+):
+    ids = [image_id for image_id, _ in pictures]
+    out = tmp_path / "out"
+    _export(test_client, ids, out)
+
+    _export(test_client, ids, out, trigger="new_word")
+
+    assert trashed == []
+    assert _files(out) == PAIRS
+
+
+def test_the_check_names_the_edited_text_that_would_be_replaced(test_client, pictures, trashed, tmp_path):
+    ids = [image_id for image_id, _ in pictures]
+    out = tmp_path / "out"
+    _export(test_client, ids, out)
+    assert _check(test_client, ids, out, trigger="new_word")["replaced_files"] == 0
+    (out / "one.txt").write_text("written by hand", encoding="utf-8")
+
+    summary = _check(test_client, ids, out)
+    assert (summary["replaced_files"], summary["replaced_names"]) == (1, ["one.txt"])
+
+    # An export of another picture between the two does not make it forget.
+    _export(test_client, ids[1:], out)
+    assert _check(test_client, ids, out)["replaced_names"] == ["one.txt"]
+
+
+@pytest.mark.parametrize("policy", ["unique", "overwrite"])
+def test_copying_after_a_move_does_not_put_every_picture_there_twice(test_client, pictures, trashed, tmp_path, policy):
+    ids = [image_id for image_id, _ in pictures]
+    out = tmp_path / "out"
+    _export(test_client, ids, out)
+
+    summary = _check(test_client, ids, out, image_op="copy", overwrite_policy=policy)
+    assert (summary["status"], summary["already_there_items"]) == ("ready", 3)
+    again = _export(test_client, ids, out, image_op="copy", overwrite_policy=policy, trigger="new_word")
+
+    assert (again["exported"], again["error_count"]) == (3, 0), again
+    assert _files(out) == PAIRS
+    assert all("new_word" in path.read_text(encoding="utf-8") for path in out.glob("*.txt"))
+    status = test_client.post("/api/dataset/output-folder-status", json={"output_folder": str(out)}).json()
+    assert (status["earlier_export_files"], status["earlier_export_changed"]) == (0, 0), "pictures of the user"
+
+
+def test_a_cropped_copy_of_a_moved_picture_is_a_new_picture(test_client, pictures, trashed, tmp_path):
+    ids = [image_id for image_id, _ in pictures]
+    out = tmp_path / "out"
+    _export(test_client, ids, out)
+    before = (out / "one.png").read_bytes()
+
+    resized = {"enabled": True, "subject_aware": False, "alpha_threshold": 128}
+    _export(test_client, ids[:1], out, image_op="copy", bucket_resize=resized)
+
+    assert (out / "one.png").read_bytes() == before
+    assert (out / "one_2.png").is_file()
+
+
+def test_a_mask_can_be_added_beside_moved_pictures(test_client, pictures, trashed, tmp_path, monkeypatch):
+    from services import mask_service
+
+    ids = [image_id for image_id, _ in pictures]
+    out = tmp_path / "out"
+    _export(test_client, ids, out)
+    monkeypatch.setattr(mask_service, "MASKS_DIR", tmp_path / "masks")
+    mask = mask_service.mask_path(ids[0])
+    mask.parent.mkdir(parents=True, exist_ok=True)
+    Image.new("L", (16, 16), color=255).save(mask)
+
+    again = _export(test_client, ids[:1], out, image_op="copy", mask_export="kohya")
+
+    assert (again["exported"], again["masks_written"], again["error_count"]) == (1, 1, 0), again
+    assert _files(out) == ["mask", *PAIRS]
 
 
 def test_a_text_that_cannot_go_to_the_recycle_bin_is_not_lost(test_client, pictures, tmp_path, monkeypatch):

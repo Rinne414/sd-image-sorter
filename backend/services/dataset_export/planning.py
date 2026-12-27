@@ -254,9 +254,11 @@ def _place_it_has(record: Dict[str, Any], folder: Path, stem: str, ext: str) -> 
     return place if named and _is_same_place(source, place) and place.is_file() else None
 
 
-def _stays_in_place(request: Any, source: str, target: Optional[Path]) -> bool:
-    """A picture to be moved that already lies there: only the text beside it is written."""
-    return request.image_op == "move" and target is not None and _is_same_place(Path(source), target)
+def _stays_in_place(originals: Any, source: str, target: Optional[Path]) -> bool:
+    """A picture that already lies there, moved by an earlier export or by this one: only its text is written."""
+    if originals is None or target is None or not _is_same_place(Path(source), target):
+        return False
+    return originals.leaves(target)
 
 
 def _plan_single_pair(
@@ -281,7 +283,7 @@ def _plan_single_pair(
     an existing ``_nl`` twin stays in place, so only the caption counts there.
 
     ``originals`` (``FolderOriginals``): the user's own pictures there keep
-    their names, and one that is to be moved there again stays where it is.
+    their names, and one that was moved there stays where it is.
     """
     image_filename = record.get("filename") or os.path.basename(record.get("path") or "")
     ext = os.path.splitext(image_filename)[1] or ".png"
@@ -299,10 +301,11 @@ def _plan_single_pair(
     place = _place_it_has(record, output_folder, stem, ext) if originals and overwrite_policy != "skip" else None
     if place is not None:
         beside = place.with_suffix(caption_extension)
-        if not originals.moves and overwrite_policy == "overwrite":
+        leaves = originals.leaves(place)
+        if not leaves and overwrite_policy == "overwrite":
             return place, beside, None  # a copy onto itself: the caller refuses it
         captions = _row_captions(beside, with_nl_twin)
-        if originals.moves and not any(is_name_taken(path, used_caption_paths) for path in captions):
+        if leaves and not any(is_name_taken(path, used_caption_paths) for path in captions):
             used_image_paths.update(name_keys(place))
             for path in captions:
                 used_caption_paths.update(name_keys(path))

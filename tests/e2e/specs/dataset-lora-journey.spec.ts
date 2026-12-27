@@ -380,7 +380,8 @@ test('the confirm says the folder already holds a dataset and what "add a number
 
 test('the earlier export can go to the Recycle Bin from the question, and the pictures are checked again', async ({ page }) => {
   await stubExportSide(page, {
-    exists: true, file_count: 51, image_count: 25, caption_count: 25, has_export_manifest: true, earlier_export_files: 51,
+    exists: true, file_count: 51, image_count: 25, caption_count: 25, has_export_manifest: true,
+    earlier_export_files: 47, earlier_export_changed: 4, earlier_export_changed_names: ['a.txt', 'b.txt', 'c.txt'],
   })
   let checks = 0
   page.on('request', (request) => { if (request.url().endsWith('/api/dataset/readiness/start')) checks += 1 })
@@ -394,7 +395,7 @@ test('the earlier export can go to the Recycle Bin from the question, and the pi
     await page.route('**/api/dataset/output-folder-status', (next) => next.fulfill({
       json: { exists: true, file_count: 0, image_count: 0, caption_count: 0, has_export_manifest: false, earlier_export_files: 0 },
     }))
-    await route.fulfill({ json: { moved: 49, total: 49, kept: 2, stopped_at: null } })
+    await route.fulfill({ json: { moved: 51, total: 51, kept: 0, stopped_at: null } })
   })
   await openDatasetMaker(page, [971])
   await openConfirm(page)
@@ -402,6 +403,8 @@ test('the earlier export can go to the Recycle Bin from the question, and the pi
   const clear = page.locator('#btn-dataset-confirm-clear-earlier')
   await expect(clear).toBeVisible()
   await expect(clear).toContainText('51')
+  // What somebody changed goes as well: said before, not after.
+  await expect(page.locator('#dataset-confirm-folder-note')).toContainText('Changed since that export: a.txt, b.txt, c.txt…. If you move')
   await expect.poll(() => checks).toBe(1)
   const go = page.locator('#btn-dataset-confirm-go')
   await expect(go).toBeEnabled()
@@ -414,12 +417,12 @@ test('the earlier export can go to the Recycle Bin from the question, and the pi
   letGo()
 
   await expect(clear).toBeHidden()
-  await expect(page.locator('#toast-container')).toContainText('Left alone because you changed them since: 2.')
+  await expect(page.locator('#toast-container')).toContainText('Also there: a.txt, b.txt, c.txt…, changed since.')
   await expect(page.locator('#dataset-confirm-folder-note')).toBeHidden()
   await expect(page.locator('#dataset-confirm-modal')).toBeVisible()
   await expect.poll(() => checks).toBe(2)
   await expect(go).toBeEnabled()
-  expect(asked).toEqual({ output_folder: 'C:/training/out1/10_dataset' })
+  expect(asked).toEqual({ output_folder: 'C:/training/out1/10_dataset', include_changed: true })
 })
 
 test('the confirm says same-name files are replaced when the setting is Replace', async ({ page }) => {

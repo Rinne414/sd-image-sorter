@@ -41,8 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **只撤销了一部分的移动会写出来**：有些文件不能放回去时，“最近的移动”以前仍像没撤销过。现在那一行会写明其中几个已经放回原处。
 - **A/B Showdown compares the prompts too**: it named different settings but not a different prompt. It now names the words only A or only B has; when there are many it says how many, and the tip lists them. A long line of differences no longer pushes the two pictures apart.
   - **A/B 擂台也比较提示词**：以前只列出参数的不同，提示词完全不一样也不说。现在会写出 A、B 各多了哪些词；多的时候写几个，鼠标停上去能看到全部。差异很多时，两张图也不会再被撑开。
-- **Export again into the same folder without two sets in it**: the question before a dataset export only said that an earlier export lies there. It now has a button that moves that one to the Recycle Bin: only files the export wrote itself, never what you added or changed since.
-  - **再次导出到同一个文件夹，不再混成两套**：导出前的确认窗口以前只提醒里面有一次之前的导出。现在可以在那里把它移到回收站：只移走导出时自己写的文件，你后来放进去或改过的都会留着。
+- **Export again into the same folder without two sets in it**: the question before a dataset export only said that an earlier export lies there. It now has a button that moves that one to the Recycle Bin: only files the export wrote itself, never what you added. Texts you changed there since are named in the question and go as well, so the next export is whole and has the same names.
+  - **再次导出到同一个文件夹，不再混成两套**：导出前的确认窗口以前只提醒里面有一次之前的导出。现在可以在那里把它移到回收站：只移走导出时自己写的文件，你后来放进去的都会留着。在那里改过的标注会先写出名字，也一起移走，这样下一次导出是完整的一套，名字也不变。
 - **A double click on Save paints nothing**: when the first click closed the window, the second one drew a dot on the picture behind it in the Censor Editor.
   - **连按两下“保存”不会再多涂一点**：第一下关掉窗口后，第二下以前会落在打码编辑器里后面的图上。
 - **The question before a dataset export says what is wrong in plain words**: it showed the check's own English sentence with a quoted path. It now shows the picture's name and the same words as the page.
@@ -112,8 +112,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **覆盖文件不会再丢原图**：训练集导出和套图导出选了“覆盖”时，会把文件夹里同名的图直接盖掉，连图库的原图也一样，找不回来。现在训练集导出会给新图加编号，原图不动；套图导出不会覆盖这一组自己的原图。其他被换掉的文件（比如你改过的描述）会先放进回收站。没有选“覆盖”时，你自己写的 `caption.txt` 不会再被换掉。
 - **Training masks go beside the originals too**: with "beside the originals" and a mask layout chosen, every picture was reported as failed and no mask was written.
   - **训练遮罩也能放到原图旁边**：选“放到原图旁边”又选了遮罩格式时，以前每张图都报失败，遮罩一张也没写出来。
-- **Exporting a moved training set again leaves the pictures where they are**: with "move" a second export into the same folder renamed every picture (`name_2`, then `name_2_2`), and with "overwrite" it was refused. The pictures now stay and only their texts are written anew; a text that changes goes to the Recycle Bin first.
-  - **移走过的训练集再导出一次，图片留在原处**：选“移动”时，第二次导出到同一个文件夹会把每张图都改名（`name_2`、`name_2_2`），选“覆盖”则根本不能导出。现在图片不动，只更新文字；有改动的旧文字先进回收站。
+- **Exporting a moved training set again leaves the pictures where they are**: with "move" a second export into the same folder renamed every picture (`name_2`, then `name_2_2`), and with "overwrite" it was refused. The pictures now stay and only their texts are written anew. That also holds when you switch back to "copy": it put every picture there twice. A text you edited in the folder is named before the export and goes to the Recycle Bin. The gallery's folders and their numbers follow a move without a reload.
+  - **移走过的训练集再导出一次，图片留在原处**：选“移动”时，第二次导出到同一个文件夹会把每张图都改名（`name_2`、`name_2_2`），选“覆盖”则根本不能导出。现在图片不动，只更新文字；之后改回“复制”也一样，以前会让每张图在那里变成两份。你在那个文件夹里改过的标注，导出前会写出名字，旧的放进回收站。移动之后，图库的文件夹和张数会马上更新，不用刷新页面。
 - **A filter that finds nothing no longer says the library is empty**: a seed, "untagged", "no caption", "unscored", a saturation range or anything excluded that matched no picture showed "No images yet. Import an image folder", and the search field went away with the toolbar. It now says that nothing matches and offers to clear the filters, for every filter there is.
   - **筛选没有结果时，不再说图库是空的**：按种子、“没打标签”“没有描述”“未评分”、饱和度范围或任何排除条件筛选，一张也没有时，以前会显示“还没有图片，导入一个文件夹”，搜索框也跟着工具栏一起消失。现在会说没有符合的图，并可以一键清除筛选。
 - **The × of the statistics window closes it**: it did nothing; only Esc or a click beside the window did. The window and the button that opens it now share one name, and names cut short in its lists are shown in full when you point at them.

@@ -2,9 +2,9 @@
 
 Exporting a changed training set into the same folder left the old pictures and
 their old captions beside the new ones, and a trainer read both. The confirm
-named that and offered no way out. Only what exports wrote themselves and
-nobody changed since may go, never a file of the user's, and never past the
-Recycle Bin.
+named that and offered no way out. Only what exports wrote themselves may go,
+what somebody changed since only when that was said, never a file of the
+user's, and never past the Recycle Bin.
 """
 
 from __future__ import annotations
@@ -74,8 +74,12 @@ def _offered(client, out: Path) -> int:
     return answer.json()["earlier_export_files"]
 
 
-def _clear(client, out: Path):
-    return client.post("/api/dataset/earlier-export/trash", json={"output_folder": str(out)})
+def _status(client, out: Path) -> dict:
+    return client.post("/api/dataset/output-folder-status", json={"output_folder": str(out)}).json()
+
+
+def _clear(client, out: Path, **extra):
+    return client.post("/api/dataset/earlier-export/trash", json={"output_folder": str(out), **extra})
 
 
 def _names(folder: Path) -> list[str]:
@@ -136,6 +140,83 @@ def test_what_was_changed_since_stays_and_is_counted(
     assert _clear(test_client, out).json() == {"moved": 3, "total": 3, "kept": 2, "stopped_at": None}
     assert _names(out) == ["a.txt", "b.png"]
     assert (out / "a.txt").read_text(encoding="utf-8") == "1girl, corrected by hand"
+
+
+def test_changed_files_go_as_well_when_that_was_said_so_the_next_export_is_whole(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    (out / "a.txt").write_text("1girl, corrected by hand", encoding="utf-8")
+    (out / "mine.txt").write_text("not from an export", encoding="utf-8")
+
+    status = _status(test_client, out)
+    assert (status["earlier_export_files"], status["earlier_export_changed"]) == (4, 1)
+    assert status["earlier_export_changed_names"] == ["a.txt"]
+
+    answer = _clear(test_client, out, include_changed=True)
+    assert answer.json() == {"moved": 5, "total": 5, "kept": 0, "stopped_at": None}
+    assert (bin_folder / "a.txt").read_text(encoding="utf-8") == "1girl, corrected by hand"
+
+    _export(test_client, two_images, out)
+    assert _names(out) == ["a.png", "a.txt", "b.png", "b.txt", "export_manifest.json", "mine.txt"]
+
+
+def test_a_changed_file_is_still_known_after_another_export(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    (out / "a.txt").write_text("1girl, corrected by hand", encoding="utf-8")
+    _export(test_client, two_images, out)
+
+    status = _status(test_client, out)
+    assert (status["earlier_export_files"], status["earlier_export_changed_names"]) == (8, ["a.txt"])
+    _clear(test_client, out, include_changed=True)
+    assert _names(out) == []
+
+
+def test_every_file_changed_still_leaves_a_way_out(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images[:1], out)
+    (out / "a.txt").write_text("1girl, corrected by hand", encoding="utf-8")
+    Image.new("RGB", (32, 32), color=(9, 9, 9)).save(out / "a.png")
+
+    assert _status(test_client, out)["earlier_export_changed"] == 2
+    assert _clear(test_client, out).status_code == 409
+    assert _clear(test_client, out, include_changed=True).json()["moved"] == 3
+    assert _names(out) == []
+
+
+def test_a_picture_moved_over_an_exported_copy_never_goes_with_the_export(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    _export(test_client, two_images, out)
+    _export(test_client, two_images[:1], out, image_op="move", overwrite_policy="overwrite")
+    import database as db
+
+    # Not even when the library forgot the picture.
+    db.delete_images_by_ids([two_images[0]])
+    _clear(test_client, out, include_changed=True)
+
+    assert (out / "a.png").is_file(), "the only copy of the picture"
+    assert (out / "a.txt").is_file()
+    assert not (out / "b.png").exists()
+
+
+def test_a_cropped_or_resized_export_can_go_as_well(
+    test_client, two_images, tmp_path: Path, bin_folder: Path
+):
+    out = tmp_path / "set"
+    resized = {"enabled": True, "subject_aware": False, "alpha_threshold": 128}
+    _export(test_client, two_images, out, bucket_resize=resized)
+
+    assert _offered(test_client, out) == 5
+    _clear(test_client, out)
+    assert _names(out) == []
 
 
 def test_a_file_of_the_same_size_saved_later_is_not_the_exports(

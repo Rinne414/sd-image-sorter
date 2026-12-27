@@ -147,6 +147,10 @@
             already_there_items: Object.hasOwn(summaryRecord, 'already_there_items')
                 ? requireNonNegativeInteger(summaryRecord, 'already_there_items', `${label}.summary`)
                 : 0,
+            replaced_files: Object.hasOwn(summaryRecord, 'replaced_files')
+                ? requireNonNegativeInteger(summaryRecord, 'replaced_files', `${label}.summary`)
+                : 0,
+            replaced_names: Array.isArray(summaryRecord.replaced_names) ? summaryRecord.replaced_names.map(String) : [],
         };
         if (summary.status === 'ready' && (summary.blocker_count > 0 || summary.warning_count > 0)) {
             throw new RangeError(`${label}.summary ready status cannot include blockers or warnings`);

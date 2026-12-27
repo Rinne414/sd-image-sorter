@@ -55,7 +55,8 @@ from services.dataset_export.models import (
 )
 from services.caption_dialect import CaptionDialectAdvisory, nl_compose_advisory
 from services.export_validation import ExportValidator
-from services.dataset_export.originals import originals_in
+from services.dataset_export.originals import originals_in, worth_keeping
+from services.dataset_export.output_folder import MAX_NAMED_FILES
 from services.dataset_export.planning import (
     _dataset_sidecar_extension,
     _iter_chunks,
@@ -70,6 +71,7 @@ from services.dataset_export.planning import (
     _resolve_dataset_image_path,
     _stays_in_place,
 )
+from services.dataset_export.v4_options import nl_twin_path, nl_twin_text
 from services.dataset_session_service import virtual_image_record_for_path
 from utils.path_validation import normalize_user_path
 from text_counts import count_text
@@ -457,6 +459,7 @@ def plan_dataset_readiness(
     skippable_items = 0
     empty_caption_items = 0
     already_there_items = 0
+    replaced: List[str] = []
     input_hasher = hashlib.sha256(
         bytes.fromhex(dataset_readiness_fingerprint(request))
     )
@@ -695,7 +698,7 @@ def plan_dataset_readiness(
             "skip_reason": skip_reason,
         })
 
-        stays = _stays_in_place(request, source_path, output_image_path)
+        stays = _stays_in_place(originals, source_path, output_image_path)
         already_there_items += int(stays)
         if output_mode == "folder" and output_image_path is not None and not stays:
             try:
@@ -928,7 +931,7 @@ def plan_dataset_readiness(
                 else None
             )
             alias_pairs = (
-                (source_path, output_image_path, "image"),
+                (source_path, None if stays else output_image_path, "image"),
                 (source_path, mask_destination, "mask"),
                 (stored_mask, output_image_path, "image"),
                 (stored_mask, mask_destination, "mask"),
@@ -1153,6 +1156,23 @@ def plan_dataset_readiness(
                 add_issue(issue)
 
         trainable_pairs += 1
+        if originals is not None and (stays or request.overwrite_policy == "overwrite"):
+            texts = {output_caption_path: caption}
+            if request.nl_sidecar:
+                texts[nl_twin_path(output_caption_path)] = nl_twin_text(
+                    normalized_record,
+                    annotation["content"] if annotation is not None else None,
+                    nl_overrides_int,
+                    nl_overrides_path,
+                    request.trigger,
+                    request.prefix,
+                )
+            targets = [
+                None if stays else output_image_path,
+                *texts,
+                mask_destination if stored_mask is not None else None,
+            ]
+            replaced.extend(path.name for path in worth_keeping(targets, texts, originals))
         if len(sample_pairs) < DATASET_READINESS_PAIR_SAMPLE_LIMIT:
             sample_pairs = [*sample_pairs, DatasetReadinessPair(
                 image_id=image_id,
@@ -1288,6 +1308,8 @@ def plan_dataset_readiness(
             skippable_items=skippable_items,
             empty_caption_items=empty_caption_items,
             already_there_items=already_there_items,
+            replaced_files=len(replaced),
+            replaced_names=replaced[:MAX_NAMED_FILES],
         ),
         issues=issues,
         total_issues=total_issues,

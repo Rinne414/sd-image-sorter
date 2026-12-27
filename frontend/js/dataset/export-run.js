@@ -303,6 +303,9 @@
         if (progress?.stale_job_id || exportResultChangesReadinessEvidence(result)) {
             datasetMaker._markReadinessStale?.();
         }
+        // Moved pictures lie in another folder now: the gallery, its folders and their numbers follow.
+        const isMove = document.getElementById('dataset-image-op')?.value === 'move';
+        if (isMove && typeof _refreshScanDrivenViews === 'function') _refreshScanDrivenViews(true);
     };
 
     // Shared HTML-escape helper for every user-influenced string that gets
@@ -602,6 +605,12 @@
         !text || /[。！？]$/.test(text) ? `${text}${part}` : `${text} ${part}`
     ), '');
 
+    /** The first few file names, with dots when there are more. */
+    DM._someNames = (names = [], total = 0) => {
+        const listed = (names || []).join(window.I18n?.getLang?.() === 'zh-CN' ? '、' : ', ');
+        return Number(total) > (names || []).length ? `${listed}…` : listed;
+    };
+
     DM._renderConfirmFolderNote = async function (outputMode, folder) {
         const note = document.getElementById('dataset-confirm-folder-note');
         if (!note) return;
@@ -635,8 +644,8 @@
         }
         if (requestSeq !== this._confirmFolderNoteSeq) return;
         this._confirmFolderStatus = status;
-        this._writeConfirmFolderNote();
         this._offerToClearEarlierExport?.(status, folder, outputMode);
+        this._writeConfirmFolderNote();
     };
 
     // The check knows more than the folder: after an export with "move" the
@@ -651,7 +660,8 @@
         // kohya trains every <repeats>_<name> folder in its train dir, so an
         // earlier export with other repeats or another trigger trains twice.
         const siblings = Array.isArray(status.other_kohya_folders) ? status.other_kohya_folders : [];
-        note.hidden = !(files > 0) && siblings.length === 0;
+        const { replaced_files: replaced = 0, replaced_names: names = [] } = this._readinessView?.report?.summary || {};
+        note.hidden = !(files > 0) && siblings.length === 0 && !replaced;
         if (note.hidden) return;
         const parts = [];
         if (files > 0) {
@@ -664,6 +674,17 @@
                 parts.push(this._t('dataset.confirmFolderHasExport', 'It already holds an earlier dataset export.'));
             }
             parts.push(this._t(policyKey, policyFallback));
+            const changed = this._someNames(status.earlier_export_changed_names, status.earlier_export_changed);
+            const canGo = document.getElementById('btn-dataset-confirm-clear-earlier')?.hidden === false;
+            if (changed && canGo && !replaced) {
+                parts.push(this._t('dataset.confirmFolderChanged',
+                    'Changed since that export: {names}. If you move the export to the Recycle Bin, they go as well.', { names: changed }));
+            }
+        }
+        if (replaced) {
+            parts.push(this._t('dataset.confirmReplaces',
+                'Written over, and possibly changed by you: {names}. The old files go to the Recycle Bin.',
+                { names: this._someNames(names, replaced) }));
         }
         if (siblings.length > 0) {
             parts.push(this._t('dataset.confirmKohyaSiblings',

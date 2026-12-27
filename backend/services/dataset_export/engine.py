@@ -77,7 +77,7 @@ from services.dataset_export.captions import (
     project_target_model,
     render_training_caption_content,
 )
-from services.dataset_export.earlier_export import FOLDER_TURN, FolderBusyError, WrittenFiles, moved_names
+from services.dataset_export.earlier_export import FOLDER_TURN, FolderBusyError, WrittenFiles
 from services.dataset_export.v4_options import nl_twin_text, plan_nl_twin
 from services.dataset_export.annotations import (
     AnnotationProvenance,
@@ -682,9 +682,9 @@ def _run_export(
     used_mask_paths: set[str] = set()
     seen_virtual_paths: set[str] = set()
     moved_here: set[str] = set()
-    # Pictures that are moved there are the user's only ones: they are not noted.
-    is_plain_copy = output_mode == "folder" and package_build is None and request.image_op == "copy"
-    written = WrittenFiles(output_path) if is_plain_copy and output_path is not None else None
+    # Pictures that are moved there are the user's only ones: only the texts beside them are noted.
+    has_list = output_mode == "folder" and package_build is None and output_path is not None
+    written = WrittenFiles(output_path) if has_list else None
 
     def _note_written(*paths: Optional[Path]) -> None:
         if written is not None:
@@ -894,7 +894,7 @@ def _run_export(
             _record_skip(image_id, src_image_path, skip_reason or "skipped", filename)
             return True
 
-        stays = output_mode == "folder" and _stays_in_place(request, src_image_path, dst_image_path)
+        stays = output_mode == "folder" and _stays_in_place(originals, src_image_path, dst_image_path)
         if output_mode == "folder" and dst_image_path is not None and not stays:
             try:
                 _validate_row_source_destinations(
@@ -1174,6 +1174,7 @@ def _run_export(
             and package_build is None
             and request.image_op == "copy"
             and mask_export_mode != "none"
+            and not stays
         )
         if originals is not None and (stays or request.overwrite_policy == "overwrite"):
             texts = {dst_caption_path: caption_text}
@@ -1260,6 +1261,7 @@ def _run_export(
                 return True
             atomic_row_written = True
             exported_mask_path = transformed_mask_target
+            _note_written(dst_image_path, dst_caption_path, exported_mask_path)
             if exported_mask_path is not None:
                 masks_written += 1
             elif mask_export_mode != "none":
@@ -1469,7 +1471,7 @@ def _run_export(
                     mask_export_mode,
                     exported_image_path=nonlocal_dst,
                     source_image_path=Path(src_image_path),
-                    is_beside=output_mode == "beside_image",
+                    is_beside=stays or output_mode == "beside_image",
                     output_folder=output_path,
                 )
                 if mask_error is None:
@@ -1740,8 +1742,8 @@ def _run_export(
             items_truncated=items_truncated,
             generated_at=time.time(),
         )
-        manifest["written_files"] = written.with_earlier_ones() if written is not None else {}
-        manifest["moved_files"] = sorted({*moved_names(output_path), *moved_here})
+        if written is not None:
+            manifest.update(written.for_the_list(moved_here))
         _write_export_manifest(output_path, manifest)
 
     return DatasetExportResponse(

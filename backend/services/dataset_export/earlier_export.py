@@ -2,9 +2,11 @@
 
 A second export into the same folder leaves both sets there: the changed
 captions beside the old ones, and a trainer reads both. The confirm offers to
-clear the earlier one away first. A copy export notes every file it writes,
-with its size and time; only files that are still as they were written go, and
-only into the Recycle Bin. What the user added or changed since stays.
+clear the earlier one away first. An export notes every file it writes, with
+its size and time; only those go, and only into the Recycle Bin. What the user
+added stays. A file changed since is told apart by its size and time: it goes
+as well when the caller says so, because a text left alone would keep its name
+from the picture it belongs to.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import database as db
 from config import ALLOWED_IMAGE_EXTENSIONS
 from services.dataset_export._constants import EXPORT_MANIFEST_FILENAME
 from services.dataset_export.planning import _move_file_to_trash
+from services.dataset_export.v4_options import NL_SIDECAR_SUFFIX
 from utils.path_validation import normalize_user_path
 
 logger = logging.getLogger(__name__)
@@ -82,9 +85,12 @@ def _manifest_of(folder: Path) -> Dict[str, Any]:
     return manifest if isinstance(manifest, dict) and "schema" not in manifest else {}
 
 
-def _listed_files(folder: Path) -> Dict[str, Any]:
-    """Name in the folder -> {size, mtime_ns}. Lists written before 2026-12-26 have none."""
-    files = _manifest_of(folder).get("written_files")
+def _listed_files(folder: Path, key: str = "written_files") -> Dict[str, Any]:
+    """Name in the folder -> {size, mtime_ns}. Lists written before 2026-12-26 have none.
+
+    ``moved_texts`` has the same for the texts beside pictures that exports moved there.
+    """
+    files = _manifest_of(folder).get(key)
     return files if isinstance(files, dict) else {}
 
 
@@ -116,18 +122,37 @@ def _is_as_written(path: Path, noted: Any) -> bool:
     )
 
 
-def _still_there(folder: Path) -> Dict[str, Any]:
+def _still_there(folder: Path, key: str = "written_files") -> Dict[str, Any]:
     """The listed files that nobody changed since."""
     return {
         name: noted
-        for name, noted in _listed_files(folder).items()
+        for name, noted in _listed_files(folder, key).items()
         if (path := _path_in(folder, name)) is not None and _is_as_written(path, noted)
+    }
+
+
+def _in_folder(folder: Path, key: str = "written_files") -> Dict[str, Any]:
+    """The listed files that lie there, also those that somebody changed.
+
+    Never a picture that was moved there since under the same name: that one is the user's own.
+    """
+    moved = {os.path.normcase(name) for name in moved_names(folder)}
+    return {
+        name: noted
+        for name, noted in _listed_files(folder, key).items()
+        if (path := _path_in(folder, name)) is not None and path.is_file() and os.path.normcase(name) not in moved
     }
 
 
 def copies_still_there(folder: Path) -> List[str]:
     """Names of the files an export wrote there itself and nobody changed since."""
-    return list(_still_there(folder))
+    return [*_still_there(folder), *_still_there(folder, "moved_texts")]
+
+
+def changed_since(folder: Path) -> List[str]:
+    """Names of the files of an earlier export that lie there in another state: the user's work by now."""
+    unchanged = _still_there(folder)
+    return [name for name in _in_folder(folder) if name not in unchanged]
 
 
 def moved_names(folder: Path) -> List[str]:
@@ -157,9 +182,30 @@ class WrittenFiles:
                 continue  # not noted means it is never moved away
             self._files[name] = {"size": seen.st_size, "mtime_ns": seen.st_mtime_ns}
 
-    def with_earlier_ones(self) -> Dict[str, Any]:
-        """Also the files of the exports before it: together they are what lies there."""
-        return {**_still_there(self._folder), **self._files}
+    def for_the_list(self, moved_here: Iterable[str]) -> Dict[str, Any]:
+        """Also the files of the exports before it: together they are what lies there.
+
+        A changed file stays listed as it was written, so the next export still knows that it was changed.
+        The texts beside moved pictures are listed apart: they belong to the user's only copy and never go away with an export.
+        """
+        moved = sorted({*moved_names(self._folder), *moved_here})
+        stems = {os.path.normcase(Path(name).stem) for name in moved}
+        files = {**_in_folder(self._folder), **_in_folder(self._folder, "moved_texts"), **self._files}
+        beside = {name for name in files if _is_text_of(name, stems)}
+        return {
+            "written_files": {name: noted for name, noted in files.items() if name not in beside},
+            "moved_files": moved,
+            "moved_texts": {name: files[name] for name in beside},
+        }
+
+
+def _is_text_of(name: str, stems: Set[str]) -> bool:
+    """A text, or its ``_nl`` twin, beside one of the pictures with these names."""
+    path = Path(name)
+    if "/" in name or path.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS:
+        return False
+    stem = os.path.normcase(path.stem)
+    return stem in stems or stem.removesuffix(NL_SIDECAR_SUFFIX) in stems
 
 
 def names_in_a_library(folder: Path, pictures: Iterable[Path]) -> Set[str]:
@@ -174,14 +220,15 @@ def names_in_a_library(folder: Path, pictures: Iterable[Path]) -> Set[str]:
     return {os.path.normcase(name) for name in found}
 
 
-def earlier_export_files(folder: Path) -> List[Path]:
-    """What earlier exports wrote into ``folder`` and still lies there unchanged, their list last.
+def earlier_export_files(folder: Path, *, include_changed: bool = False) -> List[Path]:
+    """What earlier exports wrote into ``folder`` and still lies there, their list last.
 
-    Empty when there is nothing that can safely go, also when one of the
-    pictures has become a picture of a library since.
+    Files somebody changed since count only when asked for. Empty when there is
+    nothing that can safely go, also when one of the pictures has become a
+    picture of a library since.
     """
     files: Dict[str, Path] = {}
-    for name in _still_there(folder):
+    for name in _in_folder(folder) if include_changed else _still_there(folder):
         path = _path_in(folder, name)
         if path is not None:
             files[os.path.normcase(path)] = path
@@ -192,24 +239,16 @@ def earlier_export_files(folder: Path) -> List[Path]:
     return [*files.values(), *([] if moved_names(folder) else [folder / EXPORT_MANIFEST_FILENAME])]
 
 
-def _count_changed(folder: Path) -> int:
-    """Listed files that lie there in another state: the user's work by now."""
-    unchanged = _still_there(folder)
-    return sum(
-        1
-        for name in _listed_files(folder)
-        if name not in unchanged and (path := _path_in(folder, name)) is not None and path.is_file()
-    )
-
-
-def move_earlier_export_to_trash(output_folder: str) -> Dict[str, Union[int, str, None]]:
+def move_earlier_export_to_trash(
+    output_folder: str, *, include_changed: bool = False
+) -> Dict[str, Union[int, str, None]]:
     """Move those files into the Recycle Bin; stop at the first one that cannot go.
 
     The list goes last, so what is left can be moved with another press.
     """
     folder = Path(normalize_user_path(output_folder))
-    files = earlier_export_files(folder)
-    kept = _count_changed(folder) if files else 0
+    files = earlier_export_files(folder, include_changed=include_changed)
+    kept = len(changed_since(folder)) if files and not include_changed else 0
     for moved, path in enumerate(files):
         try:
             _move_file_to_trash(str(path))
