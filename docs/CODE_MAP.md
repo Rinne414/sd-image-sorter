@@ -204,7 +204,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `collect.py`: `/api/collect`, 3 routes; Collect pictures from inside the program: paste a picture, paste a picture (tests: `test_collect_download_errors.py`)
 - `collections.py`: `/api/collections`, 15 routes; Collections & Favorites API router (v3.3.0 FEAT-COLLECTIONS). (tests: `test_routers/test_collections.py`, `test_collections_bulk.py`)
 - `colors.py`: `/api/colors`, 7 routes; Color analysis API router (v3.2.1). (tests: `test_routers/test_colors.py`, `test_routers/test_colors_pause.py`)
-- `dataset.py`: `/api`, 20 routes; ``/api/dataset/*`` routes. (tests: `test_dataset_anime_defaults.py`, `test_dataset_audit_near_duplicates_fast.py`, `test_dataset_audit_service.py` and 34 more)
+- `dataset.py`: `/api`, 20 routes; ``/api/dataset/*`` routes. (tests: `test_dataset_anime_defaults.py`, `test_dataset_audit_near_duplicates_fast.py`, `test_dataset_audit_service.py` and 35 more)
 - `dataset_projects.py`: `/api/dataset/projects`, 8 routes; REST API for persistent named Dataset Maker projects. (tests: `test_dataset_projects.py`)
 - `dataset_quality.py`: `/api`, 1 route; Picture quality hints for the dataset Check step (blur and flat colour). (tests: `test_dataset_quality.py`)
 - `disguise.py`: `/api/disguise`, 9 routes; Chat-disguise endpoints: make, preview, copy as a file, restore, default cover. (tests: `test_routers/test_disguise.py`, `test_disguise_apng.py`, `test_disguise_service.py`)
@@ -228,7 +228,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `obfuscation.py`: `/api/obfuscate`, 4 routes; Image obfuscation endpoints for SD Image Sorter. (tests: `test_routers/test_obfuscation.py`, `test_obfuscation_client_engine_parity.py`, `test_obfuscation_metadata_roundtrip.py` and 1 more)
 - `output_folders.py`: `/api/output-folders`, 3 routes; Where save flows write when their folder field is left blank, and "Open folder". (tests: `test_output_folders.py`)
 - `prompts.py`: `/api/prompts`, 17 routes; Prompt generation and tag management router. (tests: `test_routers/test_prompts_censor_similarity_artists.py`)
-- `publish.py`: `/api`, 3 routes; Publish-set workbench endpoints (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_export_honest.py`, `test_publish_metadata.py`, `test_publish_service.py`)
+- `publish.py`: `/api`, 3 routes; Publish-set workbench endpoints (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_export_honest.py`, `test_publish_metadata.py`, `test_publish_replace.py` and 1 more)
 - `similarity.py`: `/api/similarity`, 13 routes; Similarity search router. (tests: `test_routers/test_similarity_compare_near.py`, `test_routers/test_similarity_embed_body.py`, `test_similarity_ann.py` and 3 more)
 - `smart_tag.py`: `/api/smart-tag`, 5 routes; FastAPI router for the Smart Tag wizard. (tests: `test_routers/test_smart_tag.py`, `test_smart_tag_cancel_scope.py`, `test_smart_tag_captioner_status.py` and 9 more)
 - `sorting.py`: `/api`, 37 routes; Sorting endpoints for SD Image Sorter. (tests: `test_routers/test_sorting.py`, `test_sorting_service_pins.py`)
@@ -369,6 +369,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `pose_view_tags.py`: The pose and camera-angle tags a library has: the list behind "find by pose or angle". (tests: `test_pose_view_tags.py`)
 - `prompt_service.py`: Prompt Lab service for category/tag-set/exclusion/preset/prompt workflows.
 - `publish_service.py`: Publish-set workbench backend (v3.5.0 Tier 1 — Pixiv set publishing). (tests: `test_publish_service.py`)
+- `replaced_files.py`: Write over files without losing them. (tests: `test_replaced_files.py`)
 - `same_picture.py`: Are two files one picture? Told from the pixels of the program's own small pictures. (tests: `test_same_picture.py`)
 - `service_provider.py`: Small lazy-service holder for FastAPI router dependencies. (tests: `test_service_provider.py`)
 - `shell_compat.py`: Which desktop shell versions a release works with.
@@ -446,6 +447,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `folder_layout.py`: Where an export's pairs land: flat, or kohya's ``<repeats>_<concept>`` folder.
 - `kohya_contract.py`: Strict Kohya sd-scripts dataset contract and TOML writer.
 - `models.py`: Pydantic request/response models for the dataset export service. (tests: `test_routers/test_models_sources.py`, `test_models_status_off_event_loop.py`, `test_models_without_a_card.py`)
+- `originals.py`: Which files in the export folder are the user's own and no exported copy.
 - `output_folder.py`: What an export folder already holds, so the confirm can say so.
 - `package_integrity.py`: Streaming inventory and integrity verification for trainer export packages.
 - `planning.py`: Pure planning / path-safety helpers for the dataset export service.
@@ -704,7 +706,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `tools.js`: Censor Editor - drawing tools (split VERBATIM from censor-edit.js; god-file decomposition).
 - `zoom-pan.js`: Censor Editor - zoom + pan (split VERBATIM from censor-edit.js; god-file decomposition).
 
-### `frontend/js/dataset/` (tests: `dataset-add-tag-field-width.spec.ts`, `dataset-add-tag-selected.spec.ts`, `dataset-audit-hints.spec.ts` and 27 more)
+### `frontend/js/dataset/` (tests: `dataset-add-tag-field-width.spec.ts`, `dataset-add-tag-selected.spec.ts`, `dataset-audit-hints.spec.ts` and 28 more)
 
 - `active-editor.js`: Dataset Maker — active-image editor: _setActive dispatch + gallery branch, full-res bar, remove/revert,...
 - `annotation-ledger.js`: Dataset Project training-caption revisions.
@@ -1065,9 +1067,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 581 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 584 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 267 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 268 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

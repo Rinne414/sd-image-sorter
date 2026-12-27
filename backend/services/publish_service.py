@@ -38,7 +38,10 @@ from typing import Any, Dict, List, Optional
 from PIL import Image
 
 from services.output_registry import remember_saved_output
+from services.replaced_files import Leftover, put_in_place
 from services.watermark_service import TextWatermarkConfig, WatermarkServiceError, apply_text_watermark
+from utils.atomic_staging import discard_staging_file
+from utils.unique_names import numbered_filename
 
 logger = logging.getLogger(__name__)
 
@@ -375,6 +378,40 @@ def _write_export_copy(
     return list(dict.fromkeys(warnings))
 
 
+def _file_key(path: Any) -> str:
+    return os.path.normcase(os.path.realpath(str(path)))
+
+
+def _write_caption(target: Path, text: str, overwrite: bool) -> str:
+    """Write the caption and return its file name; other words that are already there stay."""
+    first = target / CAPTION_FILENAME
+    number = 1
+    path = first
+    while path.exists():
+        if path.read_text(encoding="utf-8", errors="replace") == text:
+            return path.name
+        if overwrite:
+            break
+        number += 1
+        path = target / numbered_filename(first.stem, first.suffix, number)
+    staged = _staged_beside(path)
+    try:
+        # newline: text mode would emit \r\n on Windows, making the bytes platform-dependent.
+        staged.write_text(text, encoding="utf-8", newline="\n")
+        put_in_place(staged, path)
+    finally:
+        discard_staging_file(staged)
+    return path.name
+
+
+def _staged_beside(target: Path) -> Path:
+    return target.with_name(f".{uuid.uuid4().hex[:12]}{target.suffix}")
+
+
+def _old_file_note(left: Leftover) -> str:
+    return f"换掉的旧文件还在，叫 {left.path.name} / The replaced file is still there as {left.path.name}."
+
+
 def export_set(
     items: List[Dict[str, Any]],
     output_folder: str,
@@ -393,6 +430,7 @@ def export_set(
     every later item's number stable across a fix-and-retry.
     """
     import database as db
+    from services.dataset_export.earlier_export import names_in_a_library
     from utils.path_validation import sanitize_filename
 
     metadata = normalize_metadata_option(metadata_option)
@@ -417,6 +455,8 @@ def export_set(
     reveal_path: Optional[str] = None
     errors: List[Dict[str, Any]] = []
     used_names: set = set()
+    own_files = {_file_key(row["path"]) for row in rows.values() if row["path"]}
+    own_files.update(_file_key(item["censored_path"]) for item in items or [] if item.get("censored_path"))
 
     with db.get_db() as conn:
         for position, item in enumerate(items or []):
@@ -450,18 +490,35 @@ def export_set(
                 remember_saved_output(str(destination))
                 reveal_path = reveal_path or str(destination)
                 continue
+            if _file_key(destination) in own_files or _file_key(destination) == _file_key(source["path"]):
+                errors.append({
+                    "image_id": image_id,
+                    "error": f"{output_name} 是这一组里的原图，不能覆盖；请换一个文件夹或名字前缀"
+                             f" / {output_name} is an original of this set and cannot be overwritten."
+                             " Choose another folder or name prefix.",
+                })
+                continue
+            # Under a name of its own first: a copy that fails leaves the file it would replace.
+            staged = _staged_beside(destination)
             try:
                 item_warnings = _write_export_copy(
                     source["path"],
-                    destination,
+                    staged,
                     image_id=image_id,
                     metadata_option=metadata,
                     watermark=watermark,
                 )
-            except (OSError, ValueError, WatermarkServiceError) as exc:
+                # A picture of the library is only replaced when the Recycle Bin takes it.
+                is_in_library = destination.is_file() and names_in_a_library(target, [destination])
+                left = put_in_place(staged, destination, must_keep=bool(is_in_library))
+                if left is not None:
+                    item_warnings = [*item_warnings, _old_file_note(left)]
+            except Exception as exc:  # noqa: BLE001 - one bad picture must not hide what became of the others
                 logger.warning("Publish export copy failed for %s: %s", source["path"], exc)
                 errors.append({"image_id": image_id, "error": f"Copy failed: {exc}"})
                 continue
+            finally:
+                discard_staging_file(staged)
             exported.append({
                 "index": number,
                 "output_name": output_name,
@@ -478,12 +535,8 @@ def export_set(
     caption_file: Optional[str] = None
     caption = str(caption_text or "").strip()
     if caption:
-        caption_path = target / CAPTION_FILENAME
         try:
-            # newline="\n": text mode would otherwise emit \r\n on Windows,
-            # making caption bytes platform-dependent.
-            caption_path.write_text(caption + "\n", encoding="utf-8", newline="\n")
-            caption_file = CAPTION_FILENAME
+            caption_file = _write_caption(target, caption + "\n", overwrite)
         except OSError as exc:
             logger.warning("Publish caption write failed: %s", exc)
             errors.append({"image_id": None, "error": f"caption.txt write failed: {exc}"})

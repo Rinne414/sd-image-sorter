@@ -77,7 +77,7 @@ from services.dataset_export.captions import (
     project_target_model,
     render_training_caption_content,
 )
-from services.dataset_export.earlier_export import FOLDER_TURN, FolderBusyError, WrittenFiles
+from services.dataset_export.earlier_export import FOLDER_TURN, FolderBusyError, WrittenFiles, moved_names
 from services.dataset_export.v4_options import nl_twin_text, plan_nl_twin
 from services.dataset_export.annotations import (
     AnnotationProvenance,
@@ -116,7 +116,10 @@ from services.dataset_export.planning import (
     _reconcile_moved_image_path,
     _requested_item_count,
     _resolve_dataset_image_path,
+    _stays_in_place,
 )
+from services.replaced_files import Leftover, ReplacedFiles, drop_replaced
+from services.dataset_export.originals import is_original, originals_in, worth_keeping
 from services.dataset_export.readiness import readiness_item_key
 from services.dataset_export.package_integrity import (
     DatasetPackageBuild,
@@ -230,6 +233,51 @@ def _allocate_row_staging_path(target: Path) -> Path:
     return staging_path
 
 
+def _file_state(path: Path) -> Optional[tuple[int, int, int]]:
+    try:
+        found = path.stat()
+    except OSError:
+        return None
+    return found.st_ino, found.st_size, found.st_mtime_ns
+
+
+def _undo_failed_move(source: Path, target: Path, before: Optional[tuple[int, int, int]]) -> None:
+    """A move that stopped (drive full, source in use) can leave a copy; the picture itself still lies at its source."""
+    try:
+        if source.is_file() and _file_state(target) not in (None, before) and not source.samefile(target):
+            target.unlink()
+    except OSError:
+        pass  # it cannot be removed: the row says that it failed
+
+
+def _has_stored_mask(image_id: int) -> bool:
+    from services import mask_service
+
+    return image_id > 0 and mask_service.get_mask_file(image_id) is not None
+
+
+def _cleanup_warning(left: Leftover) -> DatasetExportWarning:
+    warning = DatasetExportWarning(
+        code="backup_cleanup_failed",
+        message=(
+            "The new file is written. The one that was there before could not go to the Recycle Bin "
+            "and is still in the folder; look at it before you delete it."
+        ),
+        backup_path=str(left.path),
+        error_type=type(left.error).__name__,
+        error=str(left.error),
+    )
+    _LOGGER.warning(
+        "Dataset row backup cleanup failed",
+        extra={
+            "backup_path": warning.backup_path,
+            "error_type": warning.error_type,
+            "error": warning.error,
+        },
+    )
+    return warning
+
+
 def _write_text_file_atomic(text: str, target: Path) -> None:
     """Write one UTF-8 text file through a sibling temporary path."""
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -265,8 +313,12 @@ def _rollback_published_row(
 
 def _publish_staged_row(
     staged_files: Sequence[StagedRowFile],
+    keep: Sequence[Path] = (),
 ) -> List[DatasetExportWarning]:
-    """Publish a fully encoded row and restore previous files on any failure."""
+    """Publish a fully encoded row and restore previous files on any failure.
+
+    ``keep``: targets whose previous file goes to the Recycle Bin once the row is there.
+    """
     published: list[tuple[Path, Optional[Path]]] = []
     warnings: List[DatasetExportWarning] = []
     current_target: Optional[Path] = None
@@ -304,32 +356,24 @@ def _publish_staged_row(
                 f"publish_error={exc}; rollback_errors={rollback_errors}"
             ) from exc
         raise
-    for _target, backup in published:
+    for target, backup in published:
         if backup is None:
             continue
-        try:
-            backup.unlink(missing_ok=True)
-        except OSError as exc:
-            warning = DatasetExportWarning(
-                code="backup_cleanup_failed",
-                message=(
-                    "The exported row is complete, but an old backup could not be removed. "
-                    "After verifying the new output, delete the retained backup manually."
-                ),
-                backup_path=str(backup),
-                error_type=type(exc).__name__,
-                error=str(exc),
-            )
-            warnings.append(warning)
-            _LOGGER.warning(
-                "Dataset row backup cleanup failed",
-                extra={
-                    "backup_path": warning.backup_path,
-                    "error_type": warning.error_type,
-                    "error": warning.error,
-                },
-            )
+        if target in keep:
+            left = drop_replaced(target, backup)
+        else:
+            left = _remove(backup)
+        if left is not None:
+            warnings.append(_cleanup_warning(left))
     return warnings
+
+
+def _remove(backup: Path) -> Optional[Leftover]:
+    try:
+        backup.unlink(missing_ok=True)
+    except OSError as exc:
+        return Leftover(backup, exc)
+    return None
 
 
 def _write_transformed_row_atomic(
@@ -339,6 +383,7 @@ def _write_transformed_row_atomic(
     caption_target: Path,
     mask: Optional[Image.Image],
     mask_target: Optional[Path],
+    keep: Sequence[Path] = (),
 ) -> List[DatasetExportWarning]:
     """Encode every transformed row artifact before publishing any final path."""
     if (mask is None) != (mask_target is None):
@@ -360,7 +405,7 @@ def _write_transformed_row_atomic(
             _write_pillow_image_atomic(mask.convert("L"), mask_staging)
             staged_files.append((mask_staging, mask_target))
 
-        return _publish_staged_row(staged_files)
+        return _publish_staged_row(staged_files, keep)
     finally:
         for staged_path, _target in staged_files:
             staged_path.unlink(missing_ok=True)
@@ -373,6 +418,7 @@ def _write_copied_row_atomic(
     caption_target: Path,
     mask_source: Optional[Path],
     mask_target: Optional[Path],
+    keep: Sequence[Path] = (),
 ) -> List[DatasetExportWarning]:
     """Copy an image/caption/optional-mask row before publishing final paths."""
     if (mask_source is None) != (mask_target is None):
@@ -394,7 +440,7 @@ def _write_copied_row_atomic(
             shutil.copy2(str(mask_source), str(mask_staging))
             staged_files.append((mask_staging, mask_target))
 
-        return _publish_staged_row(staged_files)
+        return _publish_staged_row(staged_files, keep)
     finally:
         for staged_path, _target in staged_files:
             staged_path.unlink(missing_ok=True)
@@ -402,7 +448,7 @@ def _write_copied_row_atomic(
 
 def _validate_row_source_destinations(
     source_image: Path,
-    image_target: Path,
+    image_target: Optional[Path],
     source_mask: Optional[Path],
     mask_target: Optional[Path],
 ) -> None:
@@ -630,10 +676,12 @@ def _run_export(
     total_items = 0
     cancelled = False
     export_index = 0
-    used_image_paths: set[str] = set()
+    originals = originals_in(output_path, request, caption_extension) if package_build is None else None
+    used_image_paths: set[str] = set(originals.pictures) if originals else set()
     used_caption_paths: set[str] = set()
     used_mask_paths: set[str] = set()
     seen_virtual_paths: set[str] = set()
+    moved_here: set[str] = set()
     # Pictures that are moved there are the user's only ones: they are not noted.
     is_plain_copy = output_mode == "folder" and package_build is None and request.image_op == "copy"
     written = WrittenFiles(output_path) if is_plain_copy and output_path is not None else None
@@ -768,6 +816,12 @@ def _run_export(
         return True
 
     def _export_record(record: Dict[str, Any], tags: Optional[List[Any]] = None) -> bool:
+        with ReplacedFiles(is_replace_chosen=request.overwrite_policy == "overwrite") as replaced:
+            goes_on = _export_row(record, tags, replaced)
+        warnings.extend(map(_cleanup_warning, replaced.left))
+        return goes_on
+
+    def _export_row(record: Dict[str, Any], tags: Optional[List[Any]], replaced: ReplacedFiles) -> bool:
         nonlocal exported, skipped, error_count, processed, export_index, cancelled
         nonlocal masks_written, masks_missing
         if cancel_event is not None and cancel_event.is_set():
@@ -833,13 +887,15 @@ def _run_export(
                     used_caption_paths=used_caption_paths,
                     used_mask_paths=used_mask_paths,
                     with_nl_twin=request.nl_sidecar,
+                    originals=originals,
                 )
 
         if dst_caption_path is None:
             _record_skip(image_id, src_image_path, skip_reason or "skipped", filename)
             return True
 
-        if output_mode == "folder" and dst_image_path is not None:
+        stays = output_mode == "folder" and _stays_in_place(request, src_image_path, dst_image_path)
+        if output_mode == "folder" and dst_image_path is not None and not stays:
             try:
                 _validate_row_source_destinations(
                     Path(src_image_path),
@@ -1086,7 +1142,7 @@ def _run_export(
         if request.nl_sidecar:
             planned_nl_twin, nl_twin_error = plan_nl_twin(
                 dst_caption_path,
-                request.overwrite_policy,
+                "overwrite" if stays else request.overwrite_policy,
                 used_caption_paths,
                 reserved=output_mode == "folder",
             )
@@ -1107,6 +1163,44 @@ def _run_export(
             msg = f"image {image_id} source missing on disk: {src_image_path!r}"
             _record_error(image_id, src_image_path, msg, filename)
             return True
+
+        keep: List[Path] = []
+        if stays and dst_image_path is not None:
+            moved_here.add(dst_image_path.name)
+        # Picture, text and mask are written whole or not at all; other rows file by file.
+        copies_whole = (
+            not pixel_transform_enabled
+            and output_mode == "folder"
+            and package_build is None
+            and request.image_op == "copy"
+            and mask_export_mode != "none"
+        )
+        if originals is not None and (stays or request.overwrite_policy == "overwrite"):
+            texts = {dst_caption_path: caption_text}
+            if planned_nl_twin is not None:
+                texts[planned_nl_twin] = planned_nl_text
+            mask_target = (
+                _plan_mask_destination(mask_export_mode, dst_image_path or Path(src_image_path), output_path)[0]
+                if mask_export_mode != "none" and _has_stored_mask(image_id)
+                else None
+            )
+            # Beside the originals only texts are written: the picture there is the original itself.
+            replaced_image = dst_image_path if output_mode == "folder" and not stays else None
+            keep = worth_keeping([replaced_image, *texts, mask_target], texts, originals)
+            if mask_target in keep and is_original(mask_target, originals):
+                message = f"{mask_target.name} is a picture of yours and is not replaced by a mask."
+                _record_error(image_id, src_image_path, message, filename)
+                return True
+            try:
+                for path in keep:
+                    if path == planned_nl_twin or not (pixel_transform_enabled or copies_whole):
+                        replaced.make_room(path)
+                is_moved_over = request.image_op == "move" and not pixel_transform_enabled
+                if is_moved_over and replaced_image not in [None, *keep] and replaced_image.is_file():
+                    replaced.make_room(replaced_image, is_copy=True)
+            except OSError as exc:
+                _record_error(image_id, src_image_path, f"A file already there could not be replaced: {exc}", filename)
+                return True
 
         atomic_row_written = False
         exported_mask_path: Optional[Path] = None
@@ -1153,6 +1247,7 @@ def _run_export(
                     dst_caption_path,
                     transformed_mask if transformed_mask_target is not None else None,
                     transformed_mask_target,
+                    keep,
                 )
                 warnings.extend(row_warnings)
             except (OSError, ValueError, BucketTransformError) as exc:
@@ -1170,13 +1265,7 @@ def _run_export(
             elif mask_export_mode != "none":
                 masks_missing += 1
 
-        if (
-            not pixel_transform_enabled
-            and output_mode == "folder"
-            and package_build is None
-            and request.image_op == "copy"
-            and mask_export_mode != "none"
-        ):
+        if copies_whole:
             if dst_image_path is None:
                 _record_error(
                     image_id,
@@ -1217,6 +1306,7 @@ def _run_export(
                     dst_caption_path,
                     source_mask,
                     atomic_mask_target,
+                    keep,
                 )
                 warnings.extend(row_warnings)
             except (OSError, ValueError) as exc:
@@ -1237,7 +1327,7 @@ def _run_export(
 
         # Copy / move the image in folder mode only. Beside-image mode is a
         # pure sidecar write and must not duplicate or relocate source images.
-        if output_mode == "folder" and not atomic_row_written:
+        if output_mode == "folder" and not atomic_row_written and not stays:
             folder_image_path = dst_image_path
             if folder_image_path is None:
                 _record_error(
@@ -1247,6 +1337,7 @@ def _run_export(
                     filename,
                 )
                 return True
+            before_move = _file_state(folder_image_path)
             try:
                 os.makedirs(folder_image_path.parent, exist_ok=True)
                 if request.image_op == "copy":
@@ -1258,8 +1349,14 @@ def _run_export(
                         )
                     else:
                         # copy2 preserves mtime so trainers and downstream tools
-                        # see the original recency.
-                        shutil.copy2(src_image_path, str(folder_image_path))
+                        # see the original recency. A copy that stops half way
+                        # leaves nothing under the picture's name.
+                        staged_image = _allocate_row_staging_path(folder_image_path)
+                        try:
+                            shutil.copy2(src_image_path, str(staged_image))
+                            os.replace(str(staged_image), str(folder_image_path))
+                        finally:
+                            discard_staging_file(staged_image)
                         _note_written(folder_image_path)
                 else:  # move
                     # Move the file first, then reconcile the indexed DB
@@ -1291,7 +1388,9 @@ def _run_export(
                             )
                             _record_error(image_id, src_image_path, msg, filename)
                             return True
+                    moved_here.add(folder_image_path.name)
             except Exception as exc:
+                _undo_failed_move(Path(src_image_path), folder_image_path, before_move)
                 msg = f"failed to {request.image_op} image {image_id}: {exc}"
                 _record_error(image_id, src_image_path, msg, filename)
                 return True
@@ -1316,9 +1415,7 @@ def _run_export(
                     )
                 else:
                     os.makedirs(dst_caption_path.parent, exist_ok=True)
-                    tmp_caption_path = dst_caption_path.with_suffix(
-                        dst_caption_path.suffix + ".tmp"
-                    )
+                    tmp_caption_path = _allocate_row_staging_path(dst_caption_path)
                     with open(
                         tmp_caption_path,
                         "w",
@@ -1372,6 +1469,7 @@ def _run_export(
                     mask_export_mode,
                     exported_image_path=nonlocal_dst,
                     source_image_path=Path(src_image_path),
+                    is_beside=output_mode == "beside_image",
                     output_folder=output_path,
                 )
                 if mask_error is None:
@@ -1429,6 +1527,7 @@ def _run_export(
         exported_image_path: Path,
         source_image_path: Path,
         output_folder: Optional[Path],
+        is_beside: bool,
     ) -> tuple[Optional[Path], Optional[str]]:
         """Copy the stored mask next to the exported pair. Returns None on
         success, "missing" when no mask is stored, or an error string."""
@@ -1447,7 +1546,8 @@ def _run_export(
         try:
             _validate_row_source_destinations(
                 source_image_path,
-                exported_image_path,
+                # Beside the originals no picture is written.
+                None if is_beside else exported_image_path,
                 Path(source_mask),
                 target,
             )
@@ -1641,6 +1741,7 @@ def _run_export(
             generated_at=time.time(),
         )
         manifest["written_files"] = written.with_earlier_ones() if written is not None else {}
+        manifest["moved_files"] = sorted({*moved_names(output_path), *moved_here})
         _write_export_manifest(output_path, manifest)
 
     return DatasetExportResponse(
@@ -1706,7 +1807,8 @@ def preview_dataset_export(request: DatasetExportPreviewRequest) -> Dict[str, An
     caption_extension = _dataset_sidecar_extension(content_mode)
     limit = max(1, min(int(request.limit or 72), 500))
     preview_target_model = project_target_model(request)
-    used_image_paths: set[str] = set()
+    originals = originals_in(output_path, request, caption_extension)
+    used_image_paths: set[str] = set(originals.pictures)
     used_caption_paths: set[str] = set()
     used_mask_paths: set[str] = set()
     seen_virtual_paths: set[str] = set()
@@ -1757,6 +1859,7 @@ def preview_dataset_export(request: DatasetExportPreviewRequest) -> Dict[str, An
                 used_caption_paths=used_caption_paths,
                 used_mask_paths=used_mask_paths,
                 with_nl_twin=bool(getattr(request, "nl_sidecar", False)),
+                originals=originals,
             )
         rendered = ""
         render_error = error

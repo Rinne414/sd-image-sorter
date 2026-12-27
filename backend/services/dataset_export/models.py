@@ -415,6 +415,8 @@ class DatasetExportPreviewRequest(BaseModel):
     naming_pattern: str = Field(default="{filename}", min_length=1, max_length=200)
     trigger: DatasetTrigger = ""
     overwrite_policy: str = Field(default="unique")
+    # Decides names too: a picture to be moved that is already there keeps its own.
+    image_op: str = Field(default="copy", max_length=24)
 
     content_mode: str = Field(default="template", max_length=32)
     prefix: str = Field(default="", max_length=256)
@@ -574,6 +576,8 @@ class DatasetReadinessSummary(BaseModel):
     skippable_items: int = 0
     # Items whose rendered caption is empty, whether or not that is allowed.
     empty_caption_items: int = 0
+    # Items to be moved that already lie where this export puts them.
+    already_there_items: int = 0
 
 
 class DatasetReadinessReport(BaseModel):

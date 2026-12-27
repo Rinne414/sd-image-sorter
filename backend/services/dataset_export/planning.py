@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple
@@ -238,6 +239,26 @@ def _row_captions(caption_path: Path, with_nl_twin: bool) -> List[Path]:
     return [caption_path, nl_twin_path(caption_path)] if with_nl_twin else [caption_path]
 
 
+def _is_same_place(first: Path, second: Path) -> bool:
+    """The same name in the same folder, however the folder is spelled."""
+    if os.path.normcase(first.name) != os.path.normcase(second.name):
+        return False
+    return os.path.normcase(os.path.realpath(first.parent)) == os.path.normcase(os.path.realpath(second.parent))
+
+
+def _place_it_has(record: Dict[str, Any], folder: Path, stem: str, ext: str) -> Optional[Path]:
+    """Where the picture lies, when that is a name this export would give it: ``stem`` or ``stem_2``."""
+    source = Path(str(record.get("path") or ""))
+    named = re.fullmatch(rf"{re.escape(stem)}(_\d+)?{re.escape(ext)}", source.name, re.IGNORECASE)
+    place = folder / source.name
+    return place if named and _is_same_place(source, place) and place.is_file() else None
+
+
+def _stays_in_place(request: Any, source: str, target: Optional[Path]) -> bool:
+    """A picture to be moved that already lies there: only the text beside it is written."""
+    return request.image_op == "move" and target is not None and _is_same_place(Path(source), target)
+
+
 def _plan_single_pair(
     record: Dict[str, Any],
     *,
@@ -250,6 +271,7 @@ def _plan_single_pair(
     used_image_paths: set[str],
     used_caption_paths: set[str],
     with_nl_twin: bool = False,
+    originals: Any = None,
 ) -> Tuple[Optional[Path], Optional[Path], Optional[str]]:
     """One free name for a picture and its captions together.
 
@@ -257,6 +279,9 @@ def _plan_single_pair(
     user kept in the folder, or ``same.png`` beside ``same.jpg``. The picture
     then takes the next number as well, so the pair stays a pair. Under "skip"
     an existing ``_nl`` twin stays in place, so only the caption counts there.
+
+    ``originals`` (``FolderOriginals``): the user's own pictures there keep
+    their names, and one that is to be moved there again stays where it is.
     """
     image_filename = record.get("filename") or os.path.basename(record.get("path") or "")
     ext = os.path.splitext(image_filename)[1] or ".png"
@@ -271,6 +296,19 @@ def _plan_single_pair(
     except NamingError as exc:
         return None, None, f"naming_error: {exc}"
 
+    place = _place_it_has(record, output_folder, stem, ext) if originals and overwrite_policy != "skip" else None
+    if place is not None:
+        beside = place.with_suffix(caption_extension)
+        if not originals.moves and overwrite_policy == "overwrite":
+            return place, beside, None  # a copy onto itself: the caller refuses it
+        captions = _row_captions(beside, with_nl_twin)
+        if originals.moves and not any(is_name_taken(path, used_caption_paths) for path in captions):
+            used_image_paths.update(name_keys(place))
+            for path in captions:
+                used_caption_paths.update(name_keys(path))
+            return place, beside, None
+
+    kept_captions = originals.captions if originals else frozenset()
     while True:
         image_path = resolve_collision(
             output_folder,
@@ -283,7 +321,9 @@ def _plan_single_pair(
             return None, None, "existing" if overwrite_policy == "skip" else "too_many_collisions"
         caption_path = output_folder / f"{image_path.stem}{caption_extension}"
         captions = _row_captions(caption_path, with_nl_twin and overwrite_policy != "skip")
-        claimed = any(is_name_taken(path, used_caption_paths) for path in captions)
+        claimed = any(
+            is_name_taken(path, used_caption_paths) or is_name_taken(path, kept_captions) for path in captions
+        )
         kept_on_disk = overwrite_policy != "overwrite" and any(os.path.lexists(path) for path in captions)
         if not claimed and not kept_on_disk:
             for path in captions:
@@ -335,6 +375,7 @@ def _plan_single_training_pair(
     used_caption_paths: set[str],
     used_mask_paths: set[str],
     with_nl_twin: bool = False,
+    originals: Any = None,
 ) -> Tuple[Optional[Path], Optional[Path], Optional[str]]:
     """Plan one image/caption/mask stem under a shared collision policy."""
     while True:
@@ -349,6 +390,7 @@ def _plan_single_training_pair(
             used_image_paths=used_image_paths,
             used_caption_paths=used_caption_paths,
             with_nl_twin=with_nl_twin,
+            originals=originals,
         )
         if pair_error is not None or image_path is None or caption_path is None:
             return image_path, caption_path, pair_error

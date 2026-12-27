@@ -455,6 +455,7 @@
         status.textContent = confirmCheckStatusText(this, view, this._exportOptionsForPayload());
         renderConfirmIssues(this, issues, view.report);
         this._renderConfirmOptions(view.report, view.state);
+        this._writeConfirmFolderNote();
     };
 
     // Opening the confirmation takes focus to Cancel, the safe answer, and
@@ -604,6 +605,7 @@
     DM._renderConfirmFolderNote = async function (outputMode, folder) {
         const note = document.getElementById('dataset-confirm-folder-note');
         if (!note) return;
+        this._confirmFolderStatus = null;
         note.hidden = true;
         note.textContent = '';
         this._offerToClearEarlierExport?.(null, folder, outputMode);
@@ -632,11 +634,25 @@
             return;
         }
         if (requestSeq !== this._confirmFolderNoteSeq) return;
-        const files = Number(status?.file_count || 0);
+        this._confirmFolderStatus = status;
+        this._writeConfirmFolderNote();
+        this._offerToClearEarlierExport?.(status, folder, outputMode);
+    };
+
+    // The check knows more than the folder: after an export with "move" the
+    // pictures there can be this very set, and then there are no two sets.
+    DM._writeConfirmFolderNote = function () {
+        const note = document.getElementById('dataset-confirm-folder-note');
+        const status = this._confirmFolderStatus;
+        if (!note || !status) return;
+        const own = Number(this._readinessView?.report?.summary?.already_there_items || 0);
+        const isOnlyThisSet = own > 0 && own >= Number(status.image_count || 0);
+        const files = isOnlyThisSet ? 0 : Number(status.file_count || 0);
         // kohya trains every <repeats>_<name> folder in its train dir, so an
         // earlier export with other repeats or another trigger trains twice.
-        const siblings = Array.isArray(status?.other_kohya_folders) ? status.other_kohya_folders : [];
-        if (!(files > 0) && siblings.length === 0) return;
+        const siblings = Array.isArray(status.other_kohya_folders) ? status.other_kohya_folders : [];
+        note.hidden = !(files > 0) && siblings.length === 0;
+        if (note.hidden) return;
         const parts = [];
         if (files > 0) {
             const policy = document.getElementById('dataset-overwrite')?.value || 'unique';
@@ -655,8 +671,6 @@
                 { folders: siblings.join(', ') }));
         }
         note.textContent = this._joinSentences(parts);
-        note.hidden = false;
-        this._offerToClearEarlierExport?.(status, folder, outputMode);
     };
 
     DM._hideConfirmModal = function () {

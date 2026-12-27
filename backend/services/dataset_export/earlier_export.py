@@ -16,7 +16,7 @@ import stat
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Union
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Set, Union
 
 import database as db
 from config import ALLOWED_IMAGE_EXTENSIONS
@@ -125,6 +125,20 @@ def _still_there(folder: Path) -> Dict[str, Any]:
     }
 
 
+def copies_still_there(folder: Path) -> List[str]:
+    """Names of the files an export wrote there itself and nobody changed since."""
+    return list(_still_there(folder))
+
+
+def moved_names(folder: Path) -> List[str]:
+    """Names of the pictures that exports moved there and that still lie there."""
+    names = _manifest_of(folder).get("moved_files")
+    return [
+        name for name in (names if isinstance(names, list) else [])
+        if (path := _path_in(folder, name)) is not None and path.is_file()
+    ]
+
+
 class WrittenFiles:
     """What one export writes into its folder, for the list it leaves there."""
 
@@ -148,14 +162,16 @@ class WrittenFiles:
         return {**_still_there(self._folder), **self._files}
 
 
-def _are_in_a_library(folder: Path, pictures: Iterable[Path]) -> bool:
+def names_in_a_library(folder: Path, pictures: Iterable[Path]) -> Set[str]:
+    """Which of these pictures of the folder a library holds: their names, as this system compares them."""
     paths = list(pictures)
-    if db.get_image_scan_state_by_paths([str(path) for path in paths]):
-        return True
+    found = {os.path.basename(path) for path in db.get_image_scan_state_by_paths([str(path) for path in paths])}
     # The same folder can have another spelling there: a junction, a drive letter.
     here = os.path.normcase(os.path.realpath(folder))
-    parents = {os.path.dirname(path) for path in db.get_image_paths_by_filenames([path.name for path in paths])}
-    return any(os.path.normcase(os.path.realpath(parent)) == here for parent in parents)
+    known = [os.path.split(path) for path in db.get_image_paths_by_filenames([path.name for path in paths])]
+    same = {parent for parent in {parent for parent, _ in known} if os.path.normcase(os.path.realpath(parent)) == here}
+    found.update(name for parent, name in known if parent in same)
+    return {os.path.normcase(name) for name in found}
 
 
 def earlier_export_files(folder: Path) -> List[Path]:
@@ -170,9 +186,10 @@ def earlier_export_files(folder: Path) -> List[Path]:
         if path is not None:
             files[os.path.normcase(path)] = path
     pictures = [path for path in files.values() if path.parent == folder and path.suffix.lower() in ALLOWED_IMAGE_EXTENSIONS]
-    if not files or _are_in_a_library(folder, pictures):
+    if not files or names_in_a_library(folder, pictures):
         return []
-    return [*files.values(), folder / EXPORT_MANIFEST_FILENAME]
+    # The list also says which pictures were moved there: it stays as long as they do.
+    return [*files.values(), *([] if moved_names(folder) else [folder / EXPORT_MANIFEST_FILENAME])]
 
 
 def _count_changed(folder: Path) -> int:

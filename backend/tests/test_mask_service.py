@@ -240,6 +240,51 @@ class TestMaskExport:
         mask = Image.open(out / "subject_001-masklabel.png")
         assert mask.mode == "L"
 
+    @pytest.mark.parametrize("mode, name", [
+        ("onetrainer", "subject_001-masklabel.png"), ("kohya", "mask/subject_001.png"),
+    ])
+    def test_masks_go_beside_the_originals_and_an_edited_text_is_kept(
+        self, test_client, test_db, tmp_path, masks_dir, recycle_bin, mode, name
+    ):
+        ids = self._stage_three(tmp_path)[:1]
+        test_client.put(f"/api/masks/{ids[0]}", json={"data_url": _data_url()})
+        src = tmp_path / "exp-src"
+        before = (src / "subject_001.png").read_bytes()
+        (src / "subject_001.txt").write_text("by hand", encoding="utf-8")
+
+        response = test_client.post("/api/dataset/export", json={
+            "image_ids": ids, "output_folder": "", "output_mode": "beside_image",
+            "overwrite_policy": "overwrite", "mask_export": mode,
+        })
+
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert (body["exported"], body["error_count"], body["masks_written"]) == (1, 0, 1), body
+        assert (src / name).exists()
+        assert (src / "subject_001.png").read_bytes() == before
+        assert [path.read_text(encoding="utf-8") for path in recycle_bin.iterdir()] == ["by hand"]
+
+    def test_a_picture_of_the_library_is_not_replaced_by_a_mask(
+        self, test_client, test_db, tmp_path, masks_dir, recycle_bin
+    ):
+        ids = self._stage_three(tmp_path)[:1]
+        test_client.put(f"/api/masks/{ids[0]}", json={"data_url": _data_url()})
+        out = tmp_path / "out"
+        out.mkdir()
+        mine = out / "subject_001-masklabel.png"
+        Image.new("RGB", (8, 8), color=(1, 2, 3)).save(mine)
+        db.add_image(path=str(mine), filename=mine.name)
+        before = mine.read_bytes()
+
+        body = test_client.post("/api/dataset/export", json={
+            "image_ids": ids, "output_folder": str(out), "naming_pattern": "{filename}",
+            "overwrite_policy": "overwrite", "mask_export": "onetrainer",
+        }).json()
+
+        assert (body["exported"], body["error_count"]) == (0, 1), body
+        assert mine.read_bytes() == before
+        assert not recycle_bin.exists()
+
     def test_kohya_masks_in_conditioning_folder_follow_renames(
         self, test_client, test_db, tmp_path, masks_dir
     ):

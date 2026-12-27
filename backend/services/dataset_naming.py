@@ -32,7 +32,7 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Optional, Tuple
+from typing import AbstractSet, Dict, Optional, Tuple
 
 from utils.path_validation import sanitize_filename
 from utils.unique_names import first_free_path
@@ -136,7 +136,7 @@ def name_keys(path: Path) -> set[str]:
     return {str(path), os.path.normcase(str(path))}
 
 
-def is_name_taken(path: Path, used_paths: set[str]) -> bool:
+def is_name_taken(path: Path, used_paths: AbstractSet[str]) -> bool:
     return not used_paths.isdisjoint(name_keys(path))
 
 

@@ -144,6 +144,9 @@
             empty_caption_items: Object.hasOwn(summaryRecord, 'empty_caption_items')
                 ? requireNonNegativeInteger(summaryRecord, 'empty_caption_items', `${label}.summary`)
                 : 0,
+            already_there_items: Object.hasOwn(summaryRecord, 'already_there_items')
+                ? requireNonNegativeInteger(summaryRecord, 'already_there_items', `${label}.summary`)
+                : 0,
         };
         if (summary.status === 'ready' && (summary.blocker_count > 0 || summary.warning_count > 0)) {
             throw new RangeError(`${label}.summary ready status cannot include blockers or warnings`);

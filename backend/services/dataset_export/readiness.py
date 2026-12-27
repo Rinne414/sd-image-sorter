@@ -55,6 +55,7 @@ from services.dataset_export.models import (
 )
 from services.caption_dialect import CaptionDialectAdvisory, nl_compose_advisory
 from services.export_validation import ExportValidator
+from services.dataset_export.originals import originals_in
 from services.dataset_export.planning import (
     _dataset_sidecar_extension,
     _iter_chunks,
@@ -67,6 +68,7 @@ from services.dataset_export.planning import (
     _plan_single_training_pair,
     _requested_item_count,
     _resolve_dataset_image_path,
+    _stays_in_place,
 )
 from services.dataset_session_service import virtual_image_record_for_path
 from utils.path_validation import normalize_user_path
@@ -439,7 +441,8 @@ def plan_dataset_readiness(
     processed = 0
     trainable_pairs = 0
     export_index = 0
-    used_image_paths: set[str] = set()
+    originals = None if package_requested(request) else originals_in(output_folder, request, caption_extension)
+    used_image_paths: set[str] = set(originals.pictures) if originals else set()
     used_caption_paths: set[str] = set()
     used_mask_paths: set[str] = set()
     seen_virtual_paths: set[str] = set()
@@ -453,6 +456,7 @@ def plan_dataset_readiness(
     skipped_items: Dict[str, str] = {}
     skippable_items = 0
     empty_caption_items = 0
+    already_there_items = 0
     input_hasher = hashlib.sha256(
         bytes.fromhex(dataset_readiness_fingerprint(request))
     )
@@ -539,7 +543,7 @@ def plan_dataset_readiness(
         source_identity: SourceIdentity,
     ) -> None:
         nonlocal export_index, processed, trainable_pairs, sample_pairs
-        nonlocal empty_caption_items
+        nonlocal empty_caption_items, already_there_items
         if cancellation_requested():
             raise DatasetReadinessCancelledError(
                 f"Dataset readiness cancelled after {processed} of {count_text(total_requested, 'item')}"
@@ -618,6 +622,7 @@ def plan_dataset_readiness(
                 used_caption_paths=used_caption_paths,
                 used_mask_paths=used_mask_paths,
                 with_nl_twin=request.nl_sidecar,
+                originals=originals,
             )
         if output_caption_path is None:
             update_input("planned_pair", {
@@ -690,7 +695,9 @@ def plan_dataset_readiness(
             "skip_reason": skip_reason,
         })
 
-        if output_mode == "folder" and output_image_path is not None:
+        stays = _stays_in_place(request, source_path, output_image_path)
+        already_there_items += int(stays)
+        if output_mode == "folder" and output_image_path is not None and not stays:
             try:
                 same_source = _paths_share_file_identity(
                     Path(source_path),
@@ -1280,6 +1287,7 @@ def plan_dataset_readiness(
             warning_count=warning_count,
             skippable_items=skippable_items,
             empty_caption_items=empty_caption_items,
+            already_there_items=already_there_items,
         ),
         issues=issues,
         total_issues=total_issues,

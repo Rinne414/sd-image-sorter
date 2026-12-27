@@ -108,6 +108,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Replacing files never costs an original**: a training export or a set export with "overwrite" wrote over any picture of the same name in the folder, also over an original of your library, for good. A training export now gives the new picture a number and leaves the original alone, and a set export refuses to replace a picture of the set itself. Any other file that is replaced, such as a description you edited, goes to the Recycle Bin first. A `caption.txt` of your own is no longer replaced without "overwrite".
+  - **覆盖文件不会再丢原图**：训练集导出和套图导出选了“覆盖”时，会把文件夹里同名的图直接盖掉，连图库的原图也一样，找不回来。现在训练集导出会给新图加编号，原图不动；套图导出不会覆盖这一组自己的原图。其他被换掉的文件（比如你改过的描述）会先放进回收站。没有选“覆盖”时，你自己写的 `caption.txt` 不会再被换掉。
+- **Training masks go beside the originals too**: with "beside the originals" and a mask layout chosen, every picture was reported as failed and no mask was written.
+  - **训练遮罩也能放到原图旁边**：选“放到原图旁边”又选了遮罩格式时，以前每张图都报失败，遮罩一张也没写出来。
+- **Exporting a moved training set again leaves the pictures where they are**: with "move" a second export into the same folder renamed every picture (`name_2`, then `name_2_2`), and with "overwrite" it was refused. The pictures now stay and only their texts are written anew; a text that changes goes to the Recycle Bin first.
+  - **移走过的训练集再导出一次，图片留在原处**：选“移动”时，第二次导出到同一个文件夹会把每张图都改名（`name_2`、`name_2_2`），选“覆盖”则根本不能导出。现在图片不动，只更新文字；有改动的旧文字先进回收站。
 - **A filter that finds nothing no longer says the library is empty**: a seed, "untagged", "no caption", "unscored", a saturation range or anything excluded that matched no picture showed "No images yet. Import an image folder", and the search field went away with the toolbar. It now says that nothing matches and offers to clear the filters, for every filter there is.
   - **筛选没有结果时，不再说图库是空的**：按种子、“没打标签”“没有描述”“未评分”、饱和度范围或任何排除条件筛选，一张也没有时，以前会显示“还没有图片，导入一个文件夹”，搜索框也跟着工具栏一起消失。现在会说没有符合的图，并可以一键清除筛选。
 - **The × of the statistics window closes it**: it did nothing; only Esc or a click beside the window did. The window and the button that opens it now share one name, and names cut short in its lists are shown in full when you point at them.

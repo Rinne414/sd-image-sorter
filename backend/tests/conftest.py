@@ -105,6 +105,26 @@ def _isolate_similarity_index_dir(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def recycle_bin(tmp_path, monkeypatch):
+    """No test reaches the real Recycle Bin: what would go there lands in this folder.
+
+    Tests that look at the call itself still patch ``move_file_to_trash``.
+    """
+    send2trash = pytest.importorskip("send2trash")
+    folder = tmp_path / "recycle-bin"
+
+    def fake(path):
+        for one in path if isinstance(path, (list, tuple)) else [path]:
+            source = Path(one)
+            folder.mkdir(exist_ok=True)
+            # The end of a long name is enough; the number in front must still fit.
+            shutil.move(source, folder / f"{len(list(folder.iterdir()))}-{source.name[-200:]}")
+
+    monkeypatch.setattr(send2trash, "send2trash", fake)
+    return folder
+
+
+@pytest.fixture(autouse=True)
 def _isolate_ai_job_queue_state(tmp_path, monkeypatch):
     """Redirect the persisted AI-job queue file to a per-test temp path.
 

@@ -43,6 +43,7 @@ intact, which is the correct direction.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 from typing import Optional, Tuple
@@ -54,6 +55,25 @@ STAGING_NAME_ATTEMPTS = 8
 
 _COPY_BLOCK_BYTES = 1024 * 1024
 
+_MAX_NAME_LENGTH = 255
+_MAX_WINDOWS_PATH = 259
+
+
+def is_name_too_long(path: Path) -> bool:
+    """Windows counts UTF-16 units and, unless told otherwise, the whole path; other systems count bytes."""
+    if os.name == "nt":
+        units = len(path.name.encode("utf-16-le", "surrogatepass")) // 2
+        return units > _MAX_NAME_LENGTH or len(str(path)) > _MAX_WINDOWS_PATH
+    return len(os.fsencode(path.name)) > _MAX_NAME_LENGTH
+
+
+def _staging_stem(target: Path, suffix: str) -> str:
+    """The target's own name; a short stand-in where the marker would make it too long."""
+    longest = target.with_name(f".{target.name}.tmp{STAGING_NAME_ATTEMPTS}{suffix}")
+    if not is_name_too_long(longest):
+        return target.name
+    return hashlib.sha256(target.name.encode("utf-8", "surrogatepass")).hexdigest()[:12]
+
 
 def create_staging_sibling(target: Path) -> Tuple[Path, int]:
     """Create an exclusive staging file beside ``target`` and return it open.
@@ -63,12 +83,13 @@ def create_staging_sibling(target: Path) -> Tuple[Path, int]:
     that refuses writes — on the first refusal instead of retrying it.
     """
     suffix = target.suffix or ".tmp"
+    stem = _staging_stem(target, suffix)
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
     last_error: Optional[OSError] = None
 
     for attempt in range(STAGING_NAME_ATTEMPTS):
         marker = ".tmp" if attempt == 0 else f".tmp{attempt}"
-        candidate = target.with_name(f".{target.name}{marker}{suffix}")
+        candidate = target.with_name(f".{stem}{marker}{suffix}")
         try:
             return candidate, os.open(candidate, flags)
         except FileExistsError as exc:

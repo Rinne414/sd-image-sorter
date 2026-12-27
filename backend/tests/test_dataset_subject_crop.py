@@ -757,7 +757,7 @@ def test_backup_cleanup_warning_is_returned_by_the_export(
         # that infix was a value-of-the-moment and never the contract.
         if (
             path.suffix == ".txt"
-            and path.name.startswith(f".{existing_caption.name}")
+            and path != existing_caption
             and path.exists()
             and path.read_text(encoding="utf-8") == "old caption"
         ):
@@ -765,6 +765,12 @@ def test_backup_cleanup_warning_is_returned_by_the_export(
         original_unlink(path, missing_ok=missing_ok)
 
     monkeypatch.setattr(Path, "unlink", fail_caption_backup_cleanup)
+
+    def no_recycle_bin(path: str) -> None:
+        raise OSError("a network drive")
+
+    # Where there is a Recycle Bin the old files go there and nothing is left to clean up.
+    monkeypatch.setattr("services.image_service.move_file_to_trash", no_recycle_bin)
 
     result = export_dataset(DatasetExportRequest(
         image_ids=[image_id],
