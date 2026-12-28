@@ -157,7 +157,7 @@ for (const count of [40, 400]) {
   test(`the arrow keys go on from their picture when the list of ${count} is read again`, async ({ page }) => {
     const gallery = await mockPagedGallery(page, count)
     await openGallery(page)
-    const readAgain = async (options: Record<string, boolean>) => {
+    const readAgain = async (options: { keepPosition?: boolean, silent?: boolean, preserveExisting?: boolean }) => {
       const before = gallery.requests()
       await page.evaluate((how) => { void (window as any).loadImages(false, how) }, options)
       await waitForRefreshSettled(page, gallery, before)
