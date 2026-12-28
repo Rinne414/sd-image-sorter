@@ -272,54 +272,56 @@ Object.assign(window.Gallery, {
 
         return {
             imageId: anchorItem.dataset.id,
+            index,
             offset: anchorItem.getBoundingClientRect().top - scrollRect.top,
             neighbours,
         };
     },
 
-    _restoreViewAnchor(anchor) {
-        if (!anchor?.imageId) return false;
+    /** How far past the grid's top the page has to stand for the anchor's picture to be where it was; null while that is not known. */
+    _anchorGridOffset(anchor) {
+        if (!anchor?.imageId) return null;
         const imageId = [anchor.imageId, ...(anchor.neighbours || [])]
             .find((id) => this._findImageIndexById(id) >= 0);
-        if (imageId === undefined) return false;
+        if (imageId === undefined) return null;
 
         const grid = document.getElementById('gallery-grid');
-        const scrollContainer = this._getScrollContainer();
-        if (!grid || !scrollContainer) return false;
-        const isViewportScroll = this._isViewportScrollContainer(scrollContainer);
+        if (!grid) return null;
 
         const targetIndex = this._findImageIndexById(imageId);
-
-        const currentPageTop = window.pageYOffset || document.documentElement.scrollTop || 0;
-        const gridOffsetTop = isViewportScroll
-            ? currentPageTop + grid.getBoundingClientRect().top
-            : grid.offsetTop;
-        const applyScroll = (itemTop) => {
-            const nextScrollTop = Math.max(0, gridOffsetTop + itemTop - anchor.offset);
-            if (isViewportScroll) {
-                // 'instant': html is scroll-behavior: smooth, and a glide would slide the page to the reader's image.
-                window.scrollTo({ top: nextScrollTop, left: 0, behavior: 'instant' });
-            } else {
-                scrollContainer.scrollTop = nextScrollTop;
-            }
-        };
 
         if (this.useVirtualScroll && this.virtualList) {
             // targetIndex is the picture's place in Gallery.images; with runs grouped
             // the virtual list counts grid positions instead.
             const gridIndex = this._displayIndexForFlat ? this._displayIndexForFlat(targetIndex) : targetIndex;
             const layout = this.virtualList.getLayoutForIndex?.(gridIndex) || this.virtualList.getLayoutForKey?.(imageId);
-            if (!layout) return false;
-            applyScroll(layout.top);
-            return true;
+            return layout ? layout.top - anchor.offset : null;
         }
 
         const targetItem = Array.from(grid.querySelectorAll('.gallery-item'))
             .find((item) => item.dataset.id === String(imageId));
 
-        if (!targetItem) return false;
+        return targetItem ? targetItem.offsetTop - anchor.offset : null;
+    },
 
-        applyScroll(targetItem.offsetTop);
+    _restoreViewAnchor(anchor) {
+        const gridOffset = this._anchorGridOffset(anchor);
+        const scrollContainer = this._getScrollContainer();
+        if (gridOffset === null || !scrollContainer) return false;
+        const isViewportScroll = this._isViewportScrollContainer(scrollContainer);
+
+        const grid = document.getElementById('gallery-grid');
+        const currentPageTop = window.pageYOffset || document.documentElement.scrollTop || 0;
+        const gridOffsetTop = isViewportScroll
+            ? currentPageTop + grid.getBoundingClientRect().top
+            : grid.offsetTop;
+        const nextScrollTop = Math.max(0, gridOffsetTop + gridOffset);
+        if (isViewportScroll) {
+            // 'instant': html is scroll-behavior: smooth, and a glide would slide the page to the reader's image.
+            window.scrollTo({ top: nextScrollTop, left: 0, behavior: 'instant' });
+        } else {
+            scrollContainer.scrollTop = nextScrollTop;
+        }
         return true;
     },
 

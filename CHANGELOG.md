@@ -491,8 +491,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **更新后的第一次启动也能正常用**：改进了图片信息读取的更新之后，程序会把整个图库重读一次；以前这几分钟里，图库列表可能报“database is locked”。现在重读已有的图只写入有变化的部分（2000 张从 19 秒降到 3 到 4 秒），读取图库列表也不用再等写入。
 - **The Prompt Lab statistics of a large library open three times as fast**: 9 seconds became 3 with 25,000 pictures, with the same numbers. The program also reads its database once at the start, so the first page after switching on the computer no longer waits for the disk.
   - **大图库的提示词统计快了三倍**：2.5 万张图从 9 秒降到 3 秒，数字不变。程序启动时会先读一遍数据库，刚开机后打开的第一个页面不用再等硬盘。
-- **The gallery stands still while you look through it**: when a new image came in from a watched folder, everything under your eyes moved, and further down the screen went empty and showed another place. Now a button says how many new images wait; they come in with it, or by themselves when you are back at the top.
-  - **看图库时画面不再乱跳**：以前监看的文件夹一有新图，正在看的图就会移位；往下看得比较深时，画面会先变空，再跳到别的位置。现在列表不动，上方的按钮会告诉你新到了几张；点它，或回到最上面，新图才会进来。
+- **The gallery stands still while you look through it**: when a new image came in from a watched folder, everything under your eyes moved, and further down the screen went empty and showed another place. Now a button says how many new images wait; they come in with it, or by themselves when you are back at the top. Coming back to the gallery from another page also finds the image you were looking at, even if new ones came in meanwhile.
+  - **看图库时画面不再乱跳**：以前监看的文件夹一有新图，正在看的图就会移位；往下看得比较深时，画面会先变空，再跳到别的位置。现在列表不动，上方的按钮会告诉你新到了几张；点它，或回到最上面，新图才会进来。去别的页面再回来，即使中间有新图进来，也还是停在刚才看的那张。
 
 ## [3.11.0] - 2026-11-16
 

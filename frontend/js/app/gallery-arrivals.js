@@ -27,12 +27,19 @@
         return box.scrollTop;
     }
 
-    const isScrolled = () => AppState.currentView === 'gallery' && AppState.images.length > 0 && scrollTop() > TOP_PX;
+    const isBelowTheTop = () => scrollTop() > TOP_PX || Boolean(window.GalleryComfort?.isComingBack?.());
+
+    const isScrolled = () => AppState.currentView === 'gallery' && AppState.images.length > 0 && isBelowTheTop();
+
+    /** The same pictures, left further down: GalleryComfort goes back there, so every page that was loaded is needed. */
+    const comesBackToItsPlace = () => AppState.images.length > 0
+        && getGalleryResultsKey() === _shownGalleryResultsKey
+        && Boolean(window.GalleryComfort?.hasKeptPlace?.());
 
     /** A new list would move what the person looks at or is about to click. Random order has no top: every load is another one. */
     function isRead() {
         if (AppState.currentView !== 'gallery' || AppState.images.length === 0) return false;
-        return scrollTop() > TOP_PX || AppState.filters.sortBy === 'random' || getSelectedGalleryCount() > 0;
+        return isBelowTheTop() || AppState.filters.sortBy === 'random' || getSelectedGalleryCount() > 0;
     }
 
     const isNewestFirst = () => AppState.filters.sortBy === 'newest';
@@ -116,5 +123,5 @@
     document.addEventListener('languageChanged', draw);
     document.addEventListener('DOMContentLoaded', () => $('#btn-gallery-arrivals')?.addEventListener('click', show));
 
-    window.GalleryArrivals = { hold, isScrolled };
+    window.GalleryArrivals = { hold, isScrolled, comesBackToItsPlace };
 })();

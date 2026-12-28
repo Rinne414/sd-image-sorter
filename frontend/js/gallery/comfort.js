@@ -22,6 +22,8 @@
 
     let _saveTimer = null;
     let _restoring = false;
+    // Between the page change and the restore the gallery stands at its top for a moment.
+    let _isComingBack = false;
     let _restoreClaimedAt = 0;
     // Bumped by cancelRestore: a restore's steps stop once it is not theirs.
     let _restoreGeneration = 0;
@@ -113,6 +115,16 @@
         };
     }
 
+    function _normalizeAnchor(anchor) {
+        if (!anchor?.imageId || !Number.isFinite(anchor.offset)) return null;
+        return {
+            imageId: String(anchor.imageId),
+            index: Number(anchor.index),
+            offset: anchor.offset,
+            neighbours: Array.isArray(anchor.neighbours) ? anchor.neighbours.map(String) : [],
+        };
+    }
+
     function _normalize(raw) {
         const state = _defaultState();
         if (raw.resume && typeof raw.resume === 'object') {
@@ -127,6 +139,7 @@
                 gridOffset: typeof raw.resume.gridOffset === 'number' && Number.isFinite(raw.resume.gridOffset)
                     ? raw.resume.gridOffset
                     : null,
+                anchor: _normalizeAnchor(raw.resume.anchor),
             };
         }
         if (raw.dayKey === _todayKey() && raw.day && typeof raw.day === 'object') {
@@ -223,7 +236,7 @@
      * drag the view back to the top over the next second — which looked exactly
      * like the restore had never happened.
      */
-    function _releaseRestoreAfterResets(target = null) {
+    function _releaseRestoreAfterResets(target = null, anchorPlace = null) {
         const generation = _restoreGeneration;
         const holdUntil = Date.now() + 1100;
         // Hold the place past the grid's top, not the raw offset: a banner
@@ -237,7 +250,8 @@
                 _restoring = false;
                 return;
             }
-            const want = pastGridTop == null ? null : _gridTop() + pastGridTop;
+            // New pictures may come in meanwhile: the picture read is held, not the number.
+            const want = anchorPlace?.() ?? (pastGridTop == null ? null : _gridTop() + pastGridTop);
             if (want != null && Math.abs(_getScrollTop() - want) > 4) {
                 // A reset (or its smooth glide) moved us: cancel the animation
                 // by re-asserting the target instantly.
@@ -310,6 +324,8 @@
             // which a banner or chip above the grid does not move. A grid that
             // is not drawn has no top to count from: the restore uses scrollTop.
             gridOffset: grid && grid.getClientRects().length > 0 ? scrollTop - _gridTop() : null,
+            // The picture that was read: pictures added above it move every offset.
+            anchor: grid && grid.getClientRects().length > 0 ? window.Gallery?._captureViewAnchor?.() || null : null,
             scope: snap.scope,
             sortBy: snap.sortBy,
             ..._resultSetSnapshot(),
@@ -340,22 +356,27 @@
         });
     }
 
-    function tryRestoreResume() {
-        const state = _read();
+    /** The place kept for the pictures shown now, or null. */
+    function _keptPlace(state = _read()) {
         const resume = state.resume;
-        if (!resume || !resume.savedAt) return false;
-        if (Date.now() - resume.savedAt > RESUME_MAX_AGE_MS) return false;
-        if ((resume.scrollTop || 0) < 80) return false;
+        if (!resume || !resume.savedAt) return null;
+        if (Date.now() - resume.savedAt > RESUME_MAX_AGE_MS) return null;
+        if ((resume.scrollTop || 0) < 80) return null;
 
         const snap = _filtersSnapshot();
         // Only restore when the user is still in a comparable gallery mode.
-        if (resume.scope && snap.scope && resume.scope !== snap.scope) return false;
-        if (resume.sortBy && snap.sortBy && resume.sortBy !== snap.sortBy) return false;
+        if (resume.scope && snap.scope && resume.scope !== snap.scope) return null;
+        if (resume.sortBy && snap.sortBy && resume.sortBy !== snap.sortBy) return null;
         const current = _resultSetSnapshot();
-        if (resume.library && resume.library !== current.library) return false;
-        if (resume.filters && resume.filters !== current.filters) return false;
+        if (resume.library && resume.library !== current.library) return null;
+        if (resume.filters && resume.filters !== current.filters) return null;
+        return resume;
+    }
 
-        if (!_hasPictures()) return false;
+    function tryRestoreResume() {
+        const state = _read();
+        const resume = _keptPlace(state);
+        if (!resume || !_hasPictures()) return false;
 
         _restoring = true;
         _restoreClaimedAt = Date.now();
@@ -363,7 +384,15 @@
         const target = resume.scrollTop;
         // Where the saved place is now: the missing-files banner arrives a
         // moment after launch, so it may not be above the grid yet (or any more).
-        const targetNow = () => (resume.gridOffset == null ? target : _gridTop() + resume.gridOffset);
+        // Only where pictures came or went above it: otherwise the offset is exact at once,
+        // while the grid still settles its tile size.
+        const anchorPlace = () => {
+            const gallery = window.Gallery;
+            if (!resume.anchor || gallery?._findImageIndexById?.(resume.anchor.imageId) === resume.anchor.index) return null;
+            const gridOffset = gallery?._anchorGridOffset?.(resume.anchor) ?? null;
+            return gridOffset === null ? null : Math.max(0, _gridTop() + gridOffset);
+        };
+        const targetNow = () => anchorPlace() ?? (resume.gridOffset == null ? target : _gridTop() + resume.gridOffset);
         // The old fixed rAF + 60ms/120ms ladder gave up ~180ms in, but the
         // virtual list keeps growing the scroll height for a second or more
         // after the first page renders — so the offset was clamped to whatever
@@ -392,7 +421,7 @@
                 // ladder runs out to 700ms and one of its writes is a
                 // behavior:'smooth' scroll, whose glide would otherwise carry
                 // us back to 0 over the following second.
-                _releaseRestoreAfterResets(want);
+                _releaseRestoreAfterResets(want, anchorPlace);
                 return;
             }
             const max = _maxScrollTop();
@@ -813,6 +842,7 @@
                 if (_appState()?.currentView === 'gallery' && viewName !== 'gallery') {
                     saveResumeNow({ leaving: true });
                 }
+                _isComingBack = viewName === 'gallery' && _appState()?.currentView !== 'gallery' && Boolean(_keptPlace());
                 const result = originalSwitchView.apply(this, arguments);
                 markGalleryRoom(viewName === 'gallery');
                 if (viewName === 'gallery') {
@@ -820,6 +850,7 @@
                     // Returning with cached images may not fire gallery-images-loaded.
                     setTimeout(() => {
                         if (_isGalleryActive() && _hasPictures()) tryRestoreResume();
+                        _isComingBack = false;
                     }, 80);
                 }
                 try {
@@ -856,6 +887,9 @@
         tryRestoreResume,
         restoreSoon,
         cancelRestore,
+        hasKeptPlace: () => Boolean(_keptPlace()),
+        /** On the way to the place the gallery was left at: where it stands now says nothing. */
+        isComingBack: () => _isComingBack || (_restoring && Date.now() - _restoreClaimedAt < RESTORE_CLAIM_MAX_MS),
         // Read by app/selection.js scheduleViewScrollReset so a deliberate
         // resume is not overwritten by the view-switch scroll-to-top.
         isRestoring: () => Boolean(

@@ -95,7 +95,7 @@ function switchView(viewName) {
         // Re-render existing images immediately, only reload from API if needed
         if (AppState.galleryNeedsRefresh) {
             suppressInitialGalleryAutoLoadMore = AppState.gallerySuppressNextAutoLoadMore;
-            loadImages(false, {
+            loadImages(false, window.GalleryArrivals?.comesBackToItsPlace() ? { keepPosition: true, suppressAutoLoadMore: true } : {
                 silent: AppState.images.length > 0,
                 preserveExisting: AppState.images.length > 0,
                 coalesce: true,

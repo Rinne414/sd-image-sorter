@@ -175,3 +175,54 @@ test('a refresh the person asked for keeps every page that was loaded, and the p
   expect(await page.evaluate(() => (window as any).App.AppState.images.length)).toBeGreaterThanOrEqual(loaded)
   expect(await place(page)).toEqual(before)
 })
+
+/** Where a picture stands; asked for by its id, because for a moment after a page change nothing is drawn. */
+async function expectAsItWas(page: Page, before: { id?: string, top: number, left: number }) {
+  const isAsItWas = () => page.evaluate(({ id, top, left }) => {
+    const box = document.querySelector(`#gallery-grid .gallery-item[data-id="${id}"]`)?.getBoundingClientRect()
+    return Boolean(box) && Math.abs(box!.top - top) <= 2 && Math.abs(box!.left - left) <= 2
+  }, before)
+  await expect.poll(isAsItWas).toBe(true)
+  // The gallery holds its place for about a second after a page change.
+  await page.waitForTimeout(1500)
+  expect(await isAsItWas()).toBe(true)
+}
+
+test('pictures that arrived on another page do not move the place to come back to', async ({ page }) => {
+  const library = await openLibrary(page)
+  await readFurtherDown(page)
+  const before = await place(page)
+  const loaded = await page.evaluate(() => (window as any).App.AppState.images.length)
+  // Whole rows, so that the picture keeps its column too.
+  const inOneRow = await page.evaluate((top) => [...document.querySelectorAll('#gallery-grid .gallery-item[data-id]')]
+    .filter((item) => Math.round(item.getBoundingClientRect().top) === top).length, before.top)
+
+  await page.evaluate(() => (window as any).switchView('similar'))
+  library.arrive(inOneRow * 2)
+  await lookNow(page)
+  await expect.poll(() => page.evaluate(() => (window as any).App.AppState.galleryNeedsRefresh)).toBe(true)
+  const lists = library.lists()
+  await page.evaluate(() => (window as any).switchView('gallery'))
+
+  await expect.poll(library.lists).toBeGreaterThan(lists)
+  await expectAsItWas(page, before)
+  expect(await page.evaluate(() => (window as any).App.AppState.images.length)).toBeGreaterThanOrEqual(loaded)
+})
+
+test('a picture that arrives in the moment of coming back waits like any other', async ({ page }) => {
+  const library = await openLibrary(page)
+  await readFurtherDown(page)
+  const before = await place(page)
+  const lists = library.lists()
+  await page.evaluate(() => (window as any).switchView('similar'))
+
+  library.arrive(1)
+  await page.evaluate(() => {
+    (window as any).switchView('gallery');
+    (window as any)._refreshScanDrivenViews(true, { refreshGallery: true, arrived: true })
+  })
+
+  await expect(button(page)).toHaveText('Show 1 new image')
+  await expectAsItWas(page, before)
+  expect(library.lists()).toBe(lists)
+})
