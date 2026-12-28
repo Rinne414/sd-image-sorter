@@ -60,10 +60,11 @@
         return el;
     }
 
-    function show(error) {
+    function show(error, isCause) {
         if (error && error.name === 'AbortError') return;
+        if (!isCause && window.PageFiles && window.PageFiles.isIncomplete()) return;
         var now = Date.now();
-        if (now - lastShownAt < SHOW_EVERY_MS) return;
+        if (!isCause && now - lastShownAt < SHOW_EVERY_MS) return;
         lastShownAt = now;
         lastText = hidePaths(reasonOf(error) + (error && error.stack ? '\n' + error.stack : ''));
         var el = strip();
@@ -74,6 +75,11 @@
         buttons[0].textContent = t('errorFallback.reload', 'Reload');
         buttons[1].textContent = t('errorFallback.copy', 'Copy the error');
         el.hidden = false;
+    }
+
+    /** Files of the page that did not arrive (page-files.js): named, whatever failed because of them. */
+    function showLostFiles(names) {
+        show(new Error(t('errorFallback.lostFiles', 'the page did not get all of its files ({files})').replace('{files}', names)), true);
     }
 
     window.addEventListener('error', function (event) {
@@ -87,5 +93,5 @@
     });
     window.addEventListener('unhandledrejection', function (event) { show(event.reason); });
 
-    window.AppErrorFallback = { show: show, hidePaths: hidePaths };
+    window.AppErrorFallback = { show: show, showLostFiles: showLostFiles, hidePaths: hidePaths };
 })();

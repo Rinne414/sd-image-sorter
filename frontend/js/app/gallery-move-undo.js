@@ -30,7 +30,7 @@ async function _pollMoveUndoUntilDone(runToken, onProgress) {
     try {
         // eslint-disable-next-line no-constant-condition
         while (true) {
-            const progress = await API.getProgress('/api/batch-move/progress');
+            const progress = await API.get('/api/batch-move/progress');
             // Another run took the slot (or the program restarted): nothing more to wait for.
             if (progress?.run_token !== runToken || TERMINAL.has(progress?.status)) {
                 return progress;

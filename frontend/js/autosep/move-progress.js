@@ -283,7 +283,7 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
 
     try {
         while (autosepMoveController === controller && controller.active) {
-            const progress = await window.App.API.getProgress('/api/batch-move/progress');
+            const progress = await window.App.API.get('/api/batch-move/progress');
             updateAutosepMoveProgress(progress, expectedTotal);
 
             if (progress.status === 'idle') {
@@ -488,7 +488,7 @@ async function pollAutosepMoveProgress(expectedTotal, destination) {
 
 async function resumeAutosepMoveProgress() {
     try {
-        const progress = await window.App.API.getProgress('/api/batch-move/progress');
+        const progress = await window.App.API.get('/api/batch-move/progress');
         if (!['running', 'cancelling'].includes(progress?.status)) {
             return;
         }

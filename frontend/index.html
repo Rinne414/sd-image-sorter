@@ -8,6 +8,8 @@
     <meta name="description"
         content="Powerful image management tool for Stable Diffusion users - tag, filter, and sort your AI-generated images">
     <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <!-- Before every other file of the page: it hears which of them are lost on their way (page-files.js). -->
+    <script src="/static/js/page-files.js"></script>
     <link rel="stylesheet" href="/static/css/styles.css">
     <link rel="stylesheet" href="/static/css/censor-v2.css">
     <link rel="stylesheet" href="/static/css/queue-solitaire.css">
@@ -8984,6 +8986,7 @@
     <script src="/static/js/modules/core/request-manager.js"></script>
     <script src="/static/js/modules/core/path-input.js"></script>
     <script src="/static/js/modules/core/key-guard.js"></script>
+    <script src="/static/js/modules/core/drop-enter.js"></script>
     <!-- Non-conflicting utility modules -->
     <script src="/static/js/modules/utils/click-guard.js"></script>
     <script src="/static/js/modules/utils/dom.js"></script>

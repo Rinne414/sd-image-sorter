@@ -181,7 +181,7 @@ async function followModelCardSetup(setup, runId) {
     showModelCardSetup(setup);
     let failures = 0;
     for (;;) {
-        const progress = await API.get('/api/models/download-progress').catch(() => null);
+        const progress = await API.get('/api/models/download-progress', { isAskedOnce: true }).catch(() => null);
         if (progress) {
             failures = 0;
             const result = endedModelSetup(progress, setup);

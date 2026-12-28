@@ -1,9 +1,14 @@
 /**
- * gallery/thumb-retry.js - a tile whose thumbnail did not come asks again, and never shows the browser's broken picture.
+ * gallery/thumb-retry.js - a picture that did not come is asked for again before anybody is told that it is gone.
  *
- * A file that is just being moved is for a moment neither at its old place nor
- * known at its new one: the tile stayed broken until the whole move was over.
- * It stays plain while it waits, and says so when none came: the file may be gone, or the program does not answer.
+ * In the gallery: a file that is just being moved is for a moment neither at
+ * its old place nor known at its new one: the tile stayed broken until the
+ * whole move was over. It stays plain while it waits, never the browser's
+ * broken picture, and says so when none came.
+ *
+ * Everywhere else: "no answer" (the network of the computer changed, it ran out
+ * of connections) is not "no picture". The page's own words for a picture that
+ * is gone wait until the program has said so.
  *
  * Classic script with no dependencies but the page's words; it installs itself.
  */
@@ -11,6 +16,7 @@
     'use strict';
 
     const AGAIN_AFTER_MS = [2000, 8000, 30000];
+    const UNANSWERED_AGAIN_AFTER_MS = [300, 1500, 5000];
     const THUMBNAIL = '/api/image-thumbnail/';
 
     /** A plain tile, with words once nothing more is tried. */
@@ -24,10 +30,40 @@
     }
 
     const wanted = new WeakMap(); // tile picture -> { src, tries }
+    const settled = new WeakMap(); // any other picture -> the address that was asked about; its next error is the truth
 
-    function onError({ target: img }) {
-        if (!(img instanceof HTMLImageElement) || !img.closest('#gallery-grid')) return;
+    /** Whether the program has this picture; it is asked until it answers, or for the last time. */
+    async function isThere(src) {
+        for (const pause of [0, ...UNANSWERED_AGAIN_AFTER_MS]) {
+            await new Promise((resolve) => { window.setTimeout(resolve, pause); });
+            try {
+                return (await fetch(src)).ok;
+            } catch (_noAnswer) { /* asked again after the next pause */ }
+        }
+        return false;
+    }
+
+    async function lookAgain(img, src) {
+        const isHere = await isThere(src);
+        // It shows another picture by now.
+        if (img.getAttribute('src') !== src) return;
+        settled.set(img, src);
+        if (isHere) img.src = src;
+        else img.dispatchEvent(new Event('error'));
+    }
+
+    function onError(event) {
+        const img = event.target;
+        if (!(img instanceof HTMLImageElement)) return;
         const src = img.getAttribute('src') || '';
+        if (img.closest('#gallery-grid')) tileAgain(img, src);
+        else if (src.startsWith('/api/') && settled.get(img) !== src) {
+            event.stopImmediatePropagation();
+            void lookAgain(img, src);
+        }
+    }
+
+    function tileAgain(img, src) {
         if (!src.includes(THUMBNAIL)) return;
         const before = wanted.get(img);
         const tries = before?.src === src ? before.tries : 0;

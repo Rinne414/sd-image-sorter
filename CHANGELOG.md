@@ -515,6 +515,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 图库重新读取列表时（例如有新图进来），方向键会丢掉位置，下一次按就跳回第一张。现在会留在原来那张图上；那张已经不在时，接着后面还在的那张。
 - **Prompt Lab and folder hints follow the language**: After a change of language, the tips of the slots and tags in Prompt Lab and the hint "Empty = folder" of an output field stayed in the language of before.
   - 切换语言后，提示词实验室里格子和标签的说明、以及输出文件夹的“留空 = …”提示会停在原来的语言，现在会一起换。
+- **A change of the computer's network no longer leaves the page half open**: when a VPN switches on or a virtual network card wakes up, the browser drops every request that is still waiting, also those to this computer. A page that was just opening then stood there without some of its scripts or styles, and buttons did nothing. It notices, opens itself again once, and names the files if they still cannot be had.
+  - 电脑的网络变了，页面不会再只开一半：打开 VPN 或虚拟网卡启动时，浏览器会丢掉所有还在排队的请求，连发给本机的也一样。正在打开的页面就会缺几个脚本或样式，按钮按了没反应。现在页面会发现，自己重新打开一次；还是拿不到时，会说出缺了哪些文件。
+- **"No answer" is no longer taken for "no picture"**: a list or a small picture that got no answer is asked for again. Before, one lost answer was enough to say that the list could not be loaded, or that a picture's file was gone.
+  - “没有回答”不再当成“没有图”：列表或小图没有收到回答时会再问一次。以前只要丢了一次，就会说列表载入失败，或者说图片文件不见了。
+- **A quick flick drops, too**: a picture, a file or a row that was let go in the moment it reached its new place stayed where it was, without a word. That holds for every place that takes something dragged: the folder tree, the censor queue, the posting window, the reader, the disguise page, training sets and Prompt Lab.
+  - 快速一甩也放得下：图片、文件或一行东西刚拖到新位置就放手时，会原地不动，也没有任何说明。所有可以拖放的地方都修好了：文件夹、打码队列、发图窗口、读图、伪装、训练集和提示词实验室。
 
 ## [3.11.0] - 2026-11-16
 

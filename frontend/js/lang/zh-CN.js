@@ -395,6 +395,7 @@ window.I18nLang_zhCN = {
     'settings.resetAllConfirmMessage': '所有偏好设置都会回到预设，页面会重新载入。图库、图片和保存的工作都不动。',
     'settings.resetAllFailed': '还原设置失败',
     'errorFallback.message': '出了点问题：{reason}。图库和文件都没有动过，重新载入通常就好了。',
+    'errorFallback.lostFiles': '页面有文件没有载入（{files}）',
     'errorFallback.reload': '重新载入',
     'errorFallback.copy': '复制错误信息',
     'errorFallback.copied': '已复制（路径已隐去）',

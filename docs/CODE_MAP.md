@@ -589,6 +589,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `media-censor.js`: SD Image Sorter - GIF / video auto-censor dialog (Censor page).
 - `nav-history.js`: Browser Back and the mouse back button go up one level, like Esc: the
 - `obfuscate-engine.js`: Client-side image obfuscation engine.
+- `page-files.js`: page-files.js - a file of the page that was lost on its way is fetched again, and never missing without a...
 - `prompt-lab.js`: SD Image Sorter - Prompt Lab (decomposed shim)
 - `queue-solitaire.js`: Queue Manager Solitaire — multi-section image sorting workspace.
 - `quick-collect.js`: Quick collect: a small window that takes dropped (or pasted, or chosen)
@@ -775,7 +776,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `run-stack-view.js`: gallery/run-stack-view.js - the "Group runs" view of the classic gallery.
 - `selection.js`: gallery/selection.js — gallery.js decomposition (verbatim Object.assign mixin).
 - `thumb-gate.js`: gallery/thumb-gate.js - thumbnails wait while the gallery is flung.
-- `thumb-retry.js`: gallery/thumb-retry.js - a tile whose thumbnail did not come asks again, and never shows the browser's...
+- `thumb-retry.js`: gallery/thumb-retry.js - a picture that did not come is asked for again before anybody is told that it is...
 - `video-cards.js`: gallery/video-cards.js - video cards in the gallery grid.
 - `video-viewer.js`: gallery/video-viewer.js - plays a video in the picture preview.
 - `virtual-layout.js`: gallery/virtual-layout.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -891,6 +892,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ### `frontend/js/modules/core/`
 
+- `drop-enter.js`: modules/core/drop-enter.js - who takes what is dragged over it takes it in the moment it comes in, too.
 - `key-guard.js`: Keys that belong to the browser. A single-letter shortcut must not fire while
 - `local-picture.js`: SD Image Sorter - pictures that arrive as a file location.
 - `path-input.js`: Pasted Windows paths: Explorer's "Copy as path" wraps them in quotes, which
@@ -1086,7 +1088,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 601 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 279 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 281 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

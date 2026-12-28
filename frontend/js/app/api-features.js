@@ -81,7 +81,7 @@ Object.assign(API, {
     },
 
     async getAestheticProgress() {
-        return this.getProgress('/api/aesthetic/progress');
+        return this.get('/api/aesthetic/progress');
     },
 
     async cancelAesthetic() {
@@ -332,7 +332,7 @@ Object.assign(API, {
     },
 
     async getMoveProgress() {
-        return this.getProgress('/api/move/progress');
+        return this.get('/api/move/progress');
     },
 
     async cancelMove() {

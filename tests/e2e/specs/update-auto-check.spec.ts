@@ -79,8 +79,10 @@ test('the off switch stops the check', async ({ page }) => {
 test('a failed check stays silent and is tried again next start', async ({ page }) => {
   const calls = await open(page, 'fail')
   await afterStartDelay(page)
-  await expect.poll(() => calls.status).toBe(1)
-  await page.waitForTimeout(300)
+  // No answer at all: asked twice more within about a second, then it is left alone.
+  await expect.poll(() => calls.status).toBe(3)
+  await page.waitForTimeout(1500)
+  expect(calls.status).toBe(3)
   await expect(page.locator('.toast')).toHaveCount(0)
   await expect(page.locator('#server-gone-banner')).toHaveCount(0)
   expect(await page.evaluate((key) => localStorage.getItem(key), CHECKED_AT_KEY)).toBeNull()

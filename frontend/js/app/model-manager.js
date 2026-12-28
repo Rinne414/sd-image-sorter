@@ -258,7 +258,7 @@ async function runBulkDownload(items) {
                 break;
             }
             try {
-                const p = await API.get('/api/models/download-progress');
+                const p = await API.get('/api/models/download-progress', { isAskedOnce: true });
                 pollErrorStreak = 0;
                 const pr = p?.prepare_result;
                 if (pr && !pr.active && pr.model_id === item.id && pr.status) {

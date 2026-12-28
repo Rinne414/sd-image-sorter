@@ -27,14 +27,32 @@ const READ_AGAIN_AFTER_MS = [300, 900];
 /** One empty list, so "nothing yet" is the same list every time it is asked for. */
 const NO_PICTURES = Object.freeze([]);
 
+/**
+ * A question that got no answer at all is asked twice more: a computer that
+ * runs out of connections for a moment, or whose network just changed, loses
+ * questions that never reached the program. Only for reading: whether
+ * something that changes the library arrived cannot be known from here.
+ * Who asks again and again and counts the misses says so: get(…, { isAskedOnce: true }).
+ */
+async function _askAgainUnanswered(ask) {
+    for (const pause of READ_AGAIN_AFTER_MS) {
+        try {
+            return await ask();
+        } catch (error) {
+            if (!(error instanceof TypeError)) throw error;
+            await new Promise((resolve) => setTimeout(resolve, pause));
+        }
+    }
+    return ask();
+}
+
 const API = {
     async get(endpoint, options = {}) {
-        const { signal, requestKey } = options;
+        const { signal, requestKey, isAskedOnce = false } = options;
         try {
-            const response = await fetch(`${API_BASE}${endpoint}`, {
-                signal,
-                headers: _libraryFetchHeaders({ Accept: 'application/json' }),
-            });
+            const headers = _libraryFetchHeaders({ Accept: 'application/json' });
+            const ask = () => fetch(`${API_BASE}${endpoint}`, { signal, headers });
+            const response = await (isAskedOnce ? ask() : _askAgainUnanswered(ask));
             if (!response.ok) {
                 const errorData = await response.json().catch(() => ({}));
                 const message = formatApiError(response.status, errorData);
@@ -53,23 +71,6 @@ const API = {
             }
             throw error;
         }
-    },
-
-    /**
-     * How far a long job is. A question that did not reach the program (a busy
-     * computer runs out of connections for a moment) is asked twice more: a job
-     * that goes on must not be called failed for one lost answer.
-     */
-    async getProgress(endpoint) {
-        for (const pause of READ_AGAIN_AFTER_MS) {
-            try {
-                return await this.get(endpoint);
-            } catch (error) {
-                if (!(error instanceof TypeError)) throw error;
-                await new Promise((resolve) => setTimeout(resolve, pause));
-            }
-        }
-        return this.get(endpoint);
     },
 
     // Cancellable GET request - use for filter operations
@@ -445,7 +446,7 @@ const API = {
     },
 
     async getDeleteProgress() {
-        return this.getProgress('/api/images/delete-selected/progress');
+        return this.get('/api/images/delete-selected/progress');
     },
 
     async cancelDelete() {
@@ -474,7 +475,7 @@ const API = {
     },
 
     async getRemoveProgress() {
-        return this.getProgress('/api/images/remove-selected/progress');
+        return this.get('/api/images/remove-selected/progress');
     },
 
     async cancelRemove() {
