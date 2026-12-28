@@ -40,6 +40,7 @@
     // inside the field is shown, and fitted again whenever the field resizes.
     const SEPARATOR = /[\\/]/;
     const fitters = new WeakMap();
+    const pathHints = new Map(); // field -> writes its "Empty = <path>" in the language of the page
     let measure = null;
 
     function textWidth(element, text) {
@@ -75,6 +76,11 @@
     /** "Empty = <path>": leading folders give way ("Empty = …\output\censor"); the tooltip keeps all of it. */
     function fitPathPlaceholder(input, format, path) {
         if (!(input instanceof HTMLInputElement)) return;
+        pathHints.set(input, () => writePathHint(input, format, path));
+        pathHints.get(input)();
+    }
+
+    function writePathHint(input, format, path) {
         const sep = String(path).includes('\\') ? '\\' : '/';
         const parts = String(path).split(SEPARATOR).filter(Boolean);
         const texts = [format(path), ...parts.slice(1).map((_, i) => format(`…${sep}${parts.slice(i + 1).join(sep)}`))];
@@ -91,6 +97,8 @@
             input.placeholder = firstFitting(input, texts);
         });
     }
+
+    document.addEventListener('languageChanged', () => pathHints.forEach((write) => write()));
 
     window.fitPathPlaceholder = fitPathPlaceholder;
     window.fitPlaceholder = fitPlaceholder;

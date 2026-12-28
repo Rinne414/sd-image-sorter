@@ -14,7 +14,14 @@ function initPromptLab() {
     promptLabInitialized = true;
     PromptLab.init();
     // Cards, hints and empty states are written by script: write them again in the new language.
-    document.addEventListener('languageChanged', () => PromptLab.loadStats());
+    document.addEventListener('languageChanged', () => {
+        PromptLab.loadStats();
+        PromptLab._renderBuildCategoryWorkbench();
+        PromptLab.renderCategoryBrowser();
+        PromptLab.renderSlotBuilder();
+        PromptLab.renderTagSetOptions();
+        PromptLab.renderPromptDataTools();
+    });
     // Statistics and the pictures to choose from belong to one library.
     window.addEventListener('library-workspace-changed', () => PromptLab.forgetLibrary());
 }

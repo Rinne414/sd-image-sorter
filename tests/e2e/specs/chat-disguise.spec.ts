@@ -2,6 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 import { resizeAndSettleUiScale } from '../fixtures/ui-scale'
 
 /**
@@ -220,10 +221,15 @@ test('without a default cover a text card is chosen, and choosing another cover 
 })
 
 test('pictures of the library keep their file names', async ({ page, request }) => {
-  await openPrivacyTools(page)
-  const picture = (await (await request.get('/api/images?limit=1')).json()).images[0]
-  await page.evaluate((id) => (window as any).ImageObfuscator.addLibraryImages([id]), picture.id)
-  await expect(page.locator('.obfuscate-item-name-input').first()).toHaveValue(picture.filename.replace(/\.[^.]+$/, ''))
+  seedImages({ prefix: 'disguise-name-', token: 'disguisename', count: 1, dir: 'chat-disguise-name' })
+  try {
+    await openPrivacyTools(page)
+    const picture = (await (await request.get('/api/images?limit=1&search=disguisename')).json()).images[0]
+    await page.evaluate((id) => (window as any).ImageObfuscator.addLibraryImages([id]), picture.id)
+    await expect(page.locator('.obfuscate-item-name-input').first()).toHaveValue('disguise-name-00')
+  } finally {
+    cleanupImages('disguise-name-', ['chat-disguise-name'])
+  }
 })
 
 test('pack mode turns the whole queue into one disguise', async ({ page }) => {

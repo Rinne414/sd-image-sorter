@@ -513,6 +513,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 只负责描边的模型在某张图上出错时，两个检测模型已经找到的部位照样打码（用方框），不再整张失败。
 - **The arrow keys go on from the picture you are on**: When the Gallery read its list again, for example because new pictures arrived, the keyboard lost its place and the next arrow key went to the very first picture. It now stays on its picture, or goes to the next one that is still there.
   - 图库重新读取列表时（例如有新图进来），方向键会丢掉位置，下一次按就跳回第一张。现在会留在原来那张图上；那张已经不在时，接着后面还在的那张。
+- **Prompt Lab and folder hints follow the language**: After a change of language, the tips of the slots and tags in Prompt Lab and the hint "Empty = folder" of an output field stayed in the language of before.
+  - 切换语言后，提示词实验室里格子和标签的说明、以及输出文件夹的“留空 = …”提示会停在原来的语言，现在会一起换。
 
 ## [3.11.0] - 2026-11-16
 
