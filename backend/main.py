@@ -654,7 +654,7 @@ async def support_open_log():
 
 
 @app.get("/")
-async def root(request: Request):
+def root(request: Request):
     """
     Serve the main frontend page.
 

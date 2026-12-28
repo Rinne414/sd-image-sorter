@@ -25,7 +25,7 @@ METHODS = {"get", "post", "put", "patch", "delete"}
 # only start or stop something. Everything else is a plain ``def`` (it runs in a
 # thread), or ``@in_order`` when quick writes must keep their order.
 IN_MEMORY = {
-    "main.py": {"support_open_log", "root"},
+    "main.py": {"support_open_log"},
     "routers/assistant.py": {
         "get_settings",
         "save_settings",
