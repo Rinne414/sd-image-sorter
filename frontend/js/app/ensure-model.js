@@ -688,6 +688,8 @@ function _finishPrepareResult(result, spec, showToast) {
         // The backend's sentence is English; only a warning says more than "it is here".
         const said = status === 'warning' && message;
         showToast(said || featureInstallT('featureInstall.readyToast', '{name} is installed.', { name: label }), said ? 'warning' : 'success');
+        // One download can bring what another place on the page still calls missing.
+        document.dispatchEvent(new CustomEvent('model-status-changed', { detail: { modelId: spec?.modelId || null } }));
         return { ok: true, status };
     }
     showToast(message || featureInstallT(
