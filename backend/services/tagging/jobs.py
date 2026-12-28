@@ -90,6 +90,9 @@ class JobsMixin:
                     self._pending_run_id = None
                 return
 
+        library_id = library_id or get_current_library_id()
+        with self._lock:
+            self._run_library_id = library_id
         started_at = time.time()
         progress_queue = None
         setup_stage = "building the runtime plan"
@@ -97,7 +100,7 @@ class JobsMixin:
             runtime_plan = self._build_runtime_plan(request)
             # A spawn child starts at the contextvar default ('main'). Hand it
             # the library this job was started in.
-            runtime_plan["library_id"] = library_id or get_current_library_id()
+            runtime_plan["library_id"] = library_id
             runtime_plan["started_at"] = started_at
             setup_stage = "creating the multiprocessing context"
             ctx = multiprocessing.get_context("spawn")

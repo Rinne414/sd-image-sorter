@@ -94,6 +94,19 @@
         };
     }
 
+    /** A run over the library `id` starts after a wait (for its model). False, and said, when another library was opened meanwhile. */
+    function isStillIn(id) {
+        if (id === _currentId) return true;
+        window.showToast?.(_t('library.nothingStarted', 'Nothing was started: another library was opened before it could begin. Press Start again in the library you want.'), 'warning', { duration: 10000 });
+        return false;
+    }
+
+    /** What a run over the library `id` says, with the name of that library in front while another one is open. */
+    function ofLibrary(id, words) {
+        const name = id && id !== _currentId ? getLibraryNameById(id) : '';
+        return name ? window.I18n.joinLabel(name, words) : words;
+    }
+
     /** Fetch with X-SD-Library-Id for image-scoped / library-scoped APIs. */
     function apiFetch(url, options) {
         const opts = Object.assign({}, options || {});
@@ -962,6 +975,8 @@
         getLibraryNameById,
         libraryHeaders,
         ask,
+        isStillIn,
+        ofLibrary,
         apiFetch,
         setCurrentLibraryId,
         refreshFromServer,

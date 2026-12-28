@@ -291,6 +291,7 @@ window.I18nLang_en = {
     'action.library': 'Library',
     'nav.tagLibrary': 'Tags and prompts',
     'library.switchTitle': 'Switch or manage libraries',
+    'library.nothingStarted': 'Nothing was started: another library was opened before it could begin. Press Start again in the library you want.',
     'gallerySearch.filterButton': 'Quick filters',
     'inspector.title': 'Picture details',
     'inspector.toggle': 'Show or hide the details panel',

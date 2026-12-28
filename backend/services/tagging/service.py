@@ -39,6 +39,8 @@ class TaggingService(
         self._worker_process: Optional[Any] = None
         self._worker_cancel_event: Optional[Any] = None
         self._active_run_id = 0
+        # Whose pictures the current (or last) run tags; "" before the first one.
+        self._run_library_id = ""
         self._pending_run_id: Optional[int] = None
         # v3.3.2 Phase-1: background batch tag-export job. The underlying
         # export_tags_batch is monolithic, so this runs it off the request thread

@@ -294,6 +294,7 @@ window.I18nLang_zhCN = {
     'action.library': '词库',
     'nav.tagLibrary': '标签与提示词',
     'library.switchTitle': '切换或管理图库',
+    'library.nothingStarted': '什么都没有开始：还没开始，你就打开了另一个图库。请到你要的图库里再按一次开始。',
     'gallerySearch.filterButton': '快速筛选',
     'inspector.title': '图片详情',
     'inspector.toggle': '显示或隐藏详情面板',

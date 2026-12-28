@@ -1165,10 +1165,11 @@ def test_worker_setup_failure_publishes_stage_specific_terminal_error(
         return_value=context,
         side_effect=context_side_effect,
     ):
-        service._run_tagging_job(request, run_id=run_id)
+        service._run_tagging_job(request, run_id=run_id, library_id="lib_own")
 
     progress = service.get_progress()
     assert progress["status"] == "error"
+    assert progress["library_id"] == "lib_own", "a page in another library names it"
     assert progress["run_id"] == run_id
     assert progress["current"] == 2
     assert progress["total"] == 5

@@ -103,9 +103,9 @@ class ProgressMixin:
         return coerced
 
     def get_progress(self) -> Dict[str, Any]:
-        """Get the current tagging progress state."""
+        """Get the current tagging progress state and whose library it is about."""
         with self._lock:
-            return self._progress.copy()
+            return {**self._progress, "library_id": self._run_library_id}
 
     def is_worker_active(self) -> bool:
         """Return whether the owned tagging child process is still alive."""

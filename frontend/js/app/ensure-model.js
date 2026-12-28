@@ -520,7 +520,19 @@ async function _pollPrepareUntilSettled(modelId, label) {
     }
 }
 
+/**
+ * Fetches a model that is missing, after asking. ok: it can be used now.
+ * forLibrary: what waits for it works through the open library. The wait can take minutes; whoever opened
+ * another library meanwhile is told, and nothing starts there.
+ */
 async function ensureFeatureModel(modelId, options = {}) {
+    const asked = window.LibraryWorkspace.getCurrentLibraryId();
+    const answer = await bringFeatureModel(modelId, options);
+    if (!answer.ok || !options?.forLibrary || window.LibraryWorkspace.isStillIn(asked)) return answer;
+    return { ok: false, movedOn: true };
+}
+
+async function bringFeatureModel(modelId, options) {
     const spec = options || {};
     const variant = spec.variant || null;
     const label = spec.label || modelId;

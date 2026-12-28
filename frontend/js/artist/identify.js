@@ -243,9 +243,10 @@ Object.assign(window.ArtistIdent, {
         const progressContainer = document.getElementById('artist-progress-container');
         const progressFill = document.getElementById('artist-progress-fill');
         const progressText = document.getElementById('artist-progress-text');
+        const library = window.LibraryWorkspace.getCurrentLibraryId();
 
         if (typeof window.ensureFeatureModel === 'function') {
-            const ensured = await window.ensureFeatureModel('artist', this._artistSetupSpec());
+            const ensured = await window.ensureFeatureModel('artist', { ...this._artistSetupSpec(), forLibrary: true });
             if (!ensured.ok) return;
         }
 
@@ -273,6 +274,8 @@ Object.assign(window.ArtistIdent, {
                 const query = new URLSearchParams({ limit: String(pageSize) });
                 if (cursor) query.set('cursor', cursor);
                 const imagesResult = await window.App.API.get(`/api/images?${query.toString()}`);
+                // The list is read page by page: the rest would be another library's.
+                if (!window.LibraryWorkspace.isStillIn(library)) return;
                 imageIds = imageIds.concat((imagesResult.images || []).map(img => img.id));
 
                 if (progressText) {
@@ -307,7 +310,7 @@ Object.assign(window.ArtistIdent, {
             const progress = await this.pollProgress();
             await this.loadStats();
             const completion = this._buildCompletionToast(progress, imageIds.length);
-            showToast(completion.message, completion.level);
+            showToast(window.LibraryWorkspace.ofLibrary(library, completion.message), completion.level);
 
         } catch (e) {
             if (/already in progress/i.test(window.serverWords(e))) {
@@ -419,6 +422,7 @@ Object.assign(window.ArtistIdent, {
         window.App.resetProgressTracker(this.progressTracker);
 
         let handedOffToExistingTask = false;
+        const library = window.LibraryWorkspace.getCurrentLibraryId();
 
         try {
             if (progressContainer) progressContainer.style.display = 'block';
@@ -440,7 +444,7 @@ Object.assign(window.ArtistIdent, {
             const progress = await this.pollProgress();
             await this.loadStats();
             const completion = this._buildCompletionToast(progress, selectedImageIds.length);
-            showToast(completion.message, completion.level);
+            showToast(window.LibraryWorkspace.ofLibrary(library, completion.message), completion.level);
 
         } catch (e) {
             if (/already in progress/i.test(window.serverWords(e))) {

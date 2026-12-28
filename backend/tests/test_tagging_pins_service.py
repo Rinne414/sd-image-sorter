@@ -88,7 +88,10 @@ class _FakeIPCQueue:
 
 
 def test_initial_progress_is_canonical_idle() -> None:
-    assert TaggingService().get_progress() == _build_tag_progress_state("idle")
+    assert TaggingService().get_progress() == {
+        **_build_tag_progress_state("idle"),
+        "library_id": "",
+    }
 
 
 def test_get_progress_returns_a_defensive_copy() -> None:

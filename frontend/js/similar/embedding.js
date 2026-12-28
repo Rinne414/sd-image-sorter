@@ -209,9 +209,11 @@ Object.assign(window.SimilarImages, {
                 label: this._t('similar.clipModelName', 'CLIP similarity'),
                 sizeHint: '~580 MB',
                 confirmBytes: 580 * 1024 * 1024,
+                forLibrary: true,
             });
             if (!ensured.ok) return;
         }
+        this._embedLibrary = window.LibraryWorkspace.getCurrentLibraryId();
         this.isEmbedding = true;
         this.dismissFirstUseCard();
         this.embedProgressTracker = window.App.createProgressTracker();
@@ -331,7 +333,7 @@ Object.assign(window.SimilarImages, {
                     window.App.showToast(this._t('similar.embedNoPending', 'No pending images to index'), 'info');
                 } else if (errors > 0) {
                     window.App.showToast(
-                        hasBreakdown
+                        window.LibraryWorkspace.ofLibrary(this._embedLibrary, hasBreakdown
                             ? this._t(
                                 'similar.embedFinishedBreakdown',
                                 'Indexing finished: {embedded} embedded, {skipped} skipped, {unreadable} unreadable, {failed} failed{issues}',
@@ -341,14 +343,14 @@ Object.assign(window.SimilarImages, {
                                 'similar.embedFinishedSimple',
                                 'Indexing finished: {processed} embedded, {errors} failed',
                                 { processed, errors }
-                            ),
+                            )),
                         'warning',
                     );
                 } else {
                     window.App.showToast(
-                        this._t('similar.embedComplete', 'Indexing complete: {count} images embedded', {
+                        window.LibraryWorkspace.ofLibrary(this._embedLibrary, this._t('similar.embedComplete', 'Indexing complete: {count} images embedded', {
                             count: hasBreakdown ? embedded : processed,
-                        }),
+                        })),
                         'success'
                     );
                 }

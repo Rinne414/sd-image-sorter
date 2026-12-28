@@ -563,6 +563,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **做一套图：正在写出文件时离开页面会先问一声**：以前刷新或关掉页面，导出会停在一半，文件夹里只有一部分文件，也没有说明。桌面窗口也会问。
 - **The general error line promises nothing it cannot know**: it said your library and files had not been touched, also when files were being moved.
   - **出错时的提示不再说“图库和文件都没有动过”**：如果当时正在移动文件，这句话就不对；现在会请你看一下做到了哪里。
+- **Tagging, scoring, artist identification and indexing never start in a library you opened while their model was being fetched**: getting a model can take minutes, and the run then began in whichever library was open. Now nothing starts and a message says so. Reading the list of pictures for "Identify all" stops as well instead of mixing two libraries.
+  - **等模型下载时换了图库，打标、评分、认画师和建索引不会再跑到新打开的图库里**：下载可能要几分钟，以前下载完就在当时打开的图库里开始。现在不会开始，并会告诉你。“识别全部”读取图片清单时换图库也会停下，不会把两个图库混在一起。
+- **A run that ends while another library is open names its own library**: "Tagged 3 images. What next?" stood over the pictures of the other one.
+  - **在别的图库里收到完成消息时，会写明是哪个图库的**：以前“已打标 3 张，接下来做什么？”会出现在另一个图库的图片上面。
 
 ## [3.11.0] - 2026-11-16
 

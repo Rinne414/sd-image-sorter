@@ -517,9 +517,9 @@ async function pollAestheticProgress() {
         if (total > 0) {
             const errors = Number(progress?.errors || 0);
             showToast(
-                errors > 0
+                window.LibraryWorkspace.ofLibrary(_aestheticRunLibrary, errors > 0
                     ? I18n.format(appT('gallery.aestheticCompletedWarn', 'Aesthetic scoring finished with {errors} errors.'), { errors: errors })
-                    : appT('gallery.aestheticCompleted', 'Aesthetic scoring completed.'),
+                    : appT('gallery.aestheticCompleted', 'Aesthetic scoring completed.')),
                 errors > 0 ? 'warning' : 'success'
             );
             await loadImages(false, { keepPosition: true });
@@ -541,12 +541,17 @@ function aestheticSetupSpec() {
     };
 }
 
+// The library of the run that was started here; unknown after a reload.
+let _aestheticRunLibrary = null;
+
 async function startAestheticScoring(force = false) {
     if (_aestheticStartRequestPending) return;
     if (typeof window.ensureFeatureModel === 'function') {
-        const ensured = await window.ensureFeatureModel('aesthetic', aestheticSetupSpec());
+        const asked = window.LibraryWorkspace.getCurrentLibraryId();
+        const ensured = await window.ensureFeatureModel('aesthetic', { ...aestheticSetupSpec(), forLibrary: true });
         if (!ensured.ok) return;
         await refreshAestheticStatus();
+        if (!window.LibraryWorkspace.isStillIn(asked)) return;
     }
     if (!_aestheticStatus.available) {
         updateAestheticUi({ running: false, starting: false, completed: 0, total: 0 });
@@ -555,6 +560,7 @@ async function startAestheticScoring(force = false) {
     }
 
     _aestheticStartRequestPending = true;
+    _aestheticRunLibrary = window.LibraryWorkspace.getCurrentLibraryId();
     updateAestheticUi({ running: false, starting: true, completed: 0, total: 0 });
     let result;
     try {

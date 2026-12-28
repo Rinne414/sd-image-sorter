@@ -39,6 +39,64 @@ function gate() {
 }
 const pictureNow = async (page: Page, id: number) => (await (await page.request.get(`/api/images/${id}`)).json()).image
 
+/** Does it with another library, new and empty, that can be opened. */
+async function withOtherLibrary(page: Page, does: (other: string) => Promise<void>) {
+  const { library } = await (await page.request.post('/api/libraries', { data: { name: `Late ${Date.now()}` } })).json()
+  try {
+    await page.evaluate(() => (window as any).LibraryWorkspace.refreshFromServer())
+    await does(library.id)
+  } finally {
+    await page.request.delete(`/api/libraries/${encodeURIComponent(library.id)}`)
+  }
+}
+const goTo = async (page: Page, library: string) => {
+  await page.evaluate((id) => { void (window as any).LibraryWorkspace.setCurrentLibraryId(id) }, library)
+  await expect.poll(() => page.evaluate(() => (window as any).LibraryWorkspace.getCurrentLibraryId())).toBe(library)
+}
+
+test('tagging that waited for its model does not start in the library that was opened meanwhile', async ({ page }) => {
+  const held = gate()
+  let isHeld = false
+  const started: string[] = []
+  await page.route('**/api/tag/start', (route) => { started.push(route.request().headers()['x-sd-library-id'] ?? ''); return route.fulfill({ json: { status: 'started' } }) })
+  await page.route('**/api/models/status', async (route) => {
+    isHeld = true
+    await held.isOpen
+    const response = await route.fetch()
+    const body = await response.json()
+    for (const card of body.models) Object.assign(card, card.id === 'wd14' ? { status: 'ready', available: true, installed_variants: card.variants } : {})
+    await route.fulfill({ response, json: body })
+  })
+  await withOtherLibrary(page, async (other) => {
+    await page.evaluate(() => { void (window as any).startTagging() })
+    await expect.poll(() => isHeld).toBe(true)
+    await goTo(page, other)
+    held.open()
+    await expect(page.locator('.toast', { hasText: 'Nothing was started: another library was opened' })).toBeVisible()
+    expect(started).toEqual([])
+    await goTo(page, 'main')
+    await page.evaluate(() => { void (window as any).startTagging() })
+    await expect.poll(() => started).toEqual(['main'])
+  })
+})
+
+test('a tagging run that ends while another library is open says whose it was, and offers no next step there', async ({ page }) => {
+  let status = 'running'
+  await page.route('**/api/tag/start', (route) => route.fulfill({ json: { status: 'started' } }))
+  await page.route('**/api/tag/progress', (route) => route.fulfill({
+    json: { status, current: 3, processed: 3, completed: 3, total: 3, tagged: 3, errors: 0, message: '', message_key: status === 'done' ? 'done' : 'image_done', message_args: {}, run_id: 1, model: 'x', library_id: 'main' },
+  }))
+  await page.evaluate(() => { (window as any).ensureFeatureModel = async () => ({ ok: true }) })
+  await withOtherLibrary(page, async (other) => {
+    await page.evaluate(() => { void (window as any).startTagging() })
+    await expect(page.locator('#tag-progress-text')).toContainText('3')
+    await goTo(page, other)
+    status = 'done'
+    await expect(page.locator('.toast', { hasText: 'Main library: Tagging complete' })).toBeVisible()
+    await expect(page.locator('#pipeline-next-step')).toBeHidden()
+  })
+})
+
 /** The large view of the first picture while the program writes its caption; let() ends that. */
 async function openWhileDescribing(page: Page) {
   const held = gate()

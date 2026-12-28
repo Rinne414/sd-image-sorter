@@ -432,7 +432,7 @@ async function startTagging() {
         const spec = typeof window.prepareSpecForTagger === 'function'
             ? window.prepareSpecForTagger(options.modelName)
             : { modelId: 'wd14', variant: options.modelName, label: options.modelName };
-        const ensured = await window.ensureFeatureModel(spec.modelId, spec);
+        const ensured = await window.ensureFeatureModel(spec.modelId, { ...spec, forLibrary: true });
         if (!ensured.ok) return;
     }
 
@@ -714,8 +714,13 @@ async function pollTagProgress(retryCount = 0) {
             _showCompletionFlash();
             // FLOW-06: persistent next-step CTA in place of the success toast.
             const _taggedCount = Number(progress.completed ?? progress.processed ?? 0);
+            // Another library is open by now: its pictures are not the tagged ones, and no next step starts from them.
+            const { getCurrentLibraryId, ofLibrary } = window.LibraryWorkspace;
+            const isElsewhere = Boolean(progress.library_id) && progress.library_id !== getCurrentLibraryId();
             if (errors > 0) {
-                showToast(tagStatusText(progress) || appT('tagger.msg.doneWarning', 'Tagging finished with some failures.'), 'warning');
+                showToast(ofLibrary(progress.library_id, tagStatusText(progress) || appT('tagger.msg.doneWarning', 'Tagging finished with some failures.')), 'warning');
+            } else if (isElsewhere) {
+                showToast(ofLibrary(progress.library_id, tagStatusText(progress) || appT('tagger.msg.donePlain', 'Tagging complete')), 'success', { duration: 8000 });
             } else {
                 showPipelineNextStep({
                     icon: 'i-tag',
@@ -738,7 +743,7 @@ async function pollTagProgress(retryCount = 0) {
             loadStats();
             // v3.2.2 T-power-PR2 (H): pop the post-tag stats modal once
             // when the worker emits last_run_stats on the terminal send.
-            if (progress.last_run_stats && typeof window.TagStatsModal === 'object'
+            if (!isElsewhere && progress.last_run_stats && typeof window.TagStatsModal === 'object'
                 && typeof window.TagStatsModal.show === 'function') {
                 try { window.TagStatsModal.show({ ...progress.last_run_stats, model: progress.model }); } catch (_e) { /* */ }
             }
@@ -748,7 +753,7 @@ async function pollTagProgress(retryCount = 0) {
                 && typeof window.TagCompleteNotify.fireOnDone === 'function') {
                 try {
                     window.TagCompleteNotify.fireOnDone(
-                        tagStatusText(progress) || appT('tagger.msg.donePlain', 'Tagging complete'),
+                        ofLibrary(progress.library_id, tagStatusText(progress) || appT('tagger.msg.donePlain', 'Tagging complete')),
                         errors > 0 ? 'warning' : 'success',
                     );
                 } catch (_e) { /* */ }
@@ -780,7 +785,7 @@ async function pollTagProgress(retryCount = 0) {
             _tagPollingActive = false;
             clearTagProgressTimer();
             _hideBgTagProgress();
-            showToast(tagStatusText(progress) || appT('tagger.msg.failed', 'Tagging failed'), 'error');
+            showToast(window.LibraryWorkspace.ofLibrary(progress.library_id, tagStatusText(progress) || appT('tagger.msg.failed', 'Tagging failed')), 'error');
             $('#tag-progress-container').style.display = 'none';
             unlockLiveProgressText('#tag-progress-text', 'modal.tagLoadingModel', 'Loading model...');
             setTaggingUiState(false);
