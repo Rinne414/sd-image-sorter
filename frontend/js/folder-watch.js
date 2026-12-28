@@ -38,6 +38,14 @@
         return best;
     }
 
+    /** How many pictures each watched folder of the open library has brought so far. */
+    function broughtHere(status) {
+        const library = window.LibraryWorkspace?.getCurrentLibraryId?.();
+        return JSON.stringify((status?.roots || [])
+            .filter((root) => !library || !root.library_id || root.library_id === library)
+            .map((root) => [root.root_id, root.imported]));
+    }
+
     const FolderWatch = {
         _timer: null,
         _generation: null,
@@ -95,10 +103,11 @@
             // "Changed", not "grew": the counter starts again at 0 when the
             // program restarts while this page stays open.
             const arrived = this._generation !== null && generation !== this._generation;
+            const isForThisLibrary = broughtHere(status) !== broughtHere(this._status);
             this._generation = generation;
             this._status = status;
             window.dispatchEvent(new CustomEvent('folder-watch-status', { detail: status }));
-            if (arrived) this._refreshViews();
+            if (arrived) this._refreshViews(isForThisLibrary);
         },
 
         /**
@@ -136,11 +145,11 @@
             return true;
         },
 
-        _refreshViews() {
+        _refreshViews(isForThisLibrary) {
             // Forced: polls are 4 s apart, and a throttled call here would
             // drop this arrival for good (the next poll sees no change).
             if (typeof _refreshScanDrivenViews === 'function') {
-                _refreshScanDrivenViews(true, { refreshGallery: true });
+                _refreshScanDrivenViews(true, { refreshGallery: isForThisLibrary, arrived: true });
             }
         },
     };

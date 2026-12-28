@@ -323,6 +323,8 @@ function _refreshScanDrivenViews(force = false, options = {}) {
     const {
         refreshGallery = true,
         pageSizeOverride = null,
+        // New pictures came in on their own; nobody asked for another list.
+        arrived = false,
     } = options;
     const now = Date.now();
     if (!force && now - _scanLastAutoRefreshAt < 2500) {
@@ -330,7 +332,14 @@ function _refreshScanDrivenViews(force = false, options = {}) {
     }
     _scanLastAutoRefreshAt = now;
     if (refreshGallery) {
-        if (AppState.currentView === 'gallery') {
+        if (arrived && window.GalleryArrivals?.hold()) {
+            // The list is being read: a button says that new pictures wait.
+        } else if (AppState.currentView === 'gallery' && !pageSizeOverride
+            && window.GalleryArrivals?.isScrolled() && getGalleryResultsKey() === _shownGalleryResultsKey) {
+            // The first page alone would throw a reader further down out of their place.
+            loadImages(false, { keepPosition: true, suppressAutoLoadMore: true });
+            AppState.galleryNeedsRefresh = false;
+        } else if (AppState.currentView === 'gallery') {
             const loadOptions = {
                 silent: true,
                 preserveExisting: true,

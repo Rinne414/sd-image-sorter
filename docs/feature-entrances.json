@@ -550,6 +550,15 @@
       ]
     },
     {
+      "id": "gallery.new-arrivals",
+      "area": "gallery",
+      "en": "Show the new images that came in while the gallery was read",
+      "zh": "显示看图时新到的图片",
+      "classic": [
+        "#btn-gallery-arrivals"
+      ]
+    },
+    {
       "id": "gallery.color-analysis",
       "area": "gallery",
       "en": "Color analysis (start, pause, run hidden)",

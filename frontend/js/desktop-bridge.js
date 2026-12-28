@@ -102,7 +102,7 @@
         const channel = new BroadcastChannel(COLLECT_CHANNEL);
         channel.addEventListener('message', (event) => {
             if (event.data?.type !== 'collected') return;
-            if (typeof _refreshScanDrivenViews === 'function') _refreshScanDrivenViews(true, { refreshGallery: true });
+            if (typeof _refreshScanDrivenViews === 'function') _refreshScanDrivenViews(true, { refreshGallery: true, arrived: true });
         });
     }
 

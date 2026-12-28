@@ -144,7 +144,7 @@
                 }), 'error');
             }
             if (typeof _refreshScanDrivenViews === 'function') {
-                _refreshScanDrivenViews(true, { refreshGallery: true });
+                _refreshScanDrivenViews(true, { refreshGallery: true, arrived: true });
             }
         },
     };

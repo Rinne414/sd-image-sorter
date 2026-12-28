@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="/static/css/assistant.css">
     <link rel="stylesheet" href="/static/css/make-set.css">
     <link rel="stylesheet" href="/static/css/gallery-closest.css">
+    <link rel="stylesheet" href="/static/css/gallery-arrivals.css">
     <link rel="stylesheet" href="/static/css/model-picker.css">
     <!-- tokens.css must stay the LAST stylesheet: it owns the Graphite palette
          and remaps every legacy token defined by the sheets above. -->
@@ -1365,6 +1366,10 @@
                                 <svg class="icon" aria-hidden="true"><use href="#i-sort"/></svg>
                             </button>
                         </div>
+                    </div>
+                    <!-- New pictures that wait while the gallery is read (js/app/gallery-arrivals.js). -->
+                    <div class="gallery-arrivals" id="gallery-arrivals" role="status" hidden>
+                        <button type="button" class="btn btn-secondary" id="btn-gallery-arrivals"><svg class="icon" aria-hidden="true"><use href="#i-arrow-up"/></svg><span></span></button>
                     </div>
                     <div class="gallery-live-status" id="metadata-status-chip" hidden role="status" aria-live="polite"></div>
                     <!-- Search v2: live "understood as" chips — what the query parsed
@@ -9079,6 +9084,7 @@
     <script src="/static/js/app/tagging-flow.js"></script>
     <script src="/static/js/app/stats-aesthetic.js"></script>
     <script src="/static/js/app/gallery-load.js"></script>
+    <script src="/static/js/app/gallery-arrivals.js"></script>
     <script src="/static/js/app/library-modelselect.js"></script>
     <script src="/static/js/app/selection-ui.js"></script>
     <script src="/static/js/app/filters-apply.js"></script>

@@ -625,6 +625,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `filter-state.js`: app/filter-state.js — app.js decomposition, stage 2 (leaf sections).
 - `filter-summary.js`: app/filter-summary.js — app.js decomposition, stage 5 (feature flows).
 - `filters-apply.js`: app/filters-apply.js — app.js decomposition, stage 5 (feature flows).
+- `gallery-arrivals.js`: app/gallery-arrivals.js — new pictures that come into the library on their own.
 - `gallery-bulk-actions.js`: app/gallery-bulk-actions.js — app.js decomposition, stage 5 (feature flows).
 - `gallery-bulk-jobs.js`: app/gallery-bulk-jobs.js — app.js decomposition, stage 5 (feature flows).
 - `gallery-filter-helpers.js`: app/gallery-filter-helpers.js — app.js decomposition, stage 2 (leaf sections).
@@ -747,7 +748,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `trainer-selector.js`: Dataset Maker verified trainer contract selector.
 - `vocab.js`: Dataset Maker — tag vocabulary panel (POST /api/dataset/vocab): render, refresh, common/blacklist toggles,...
 
-### `frontend/js/gallery/` (tests: `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-sight.spec.ts`, `gallery-closest-work.spec.ts` and 29 more)
+### `frontend/js/gallery/` (tests: `gallery-arrivals.spec.ts`, `gallery-banner-keeps-reader.spec.ts`, `gallery-closest-sight.spec.ts` and 30 more)
 
 - `base.js`: gallery/base.js — gallery.js decomposition (family base; MUST LOAD FIRST).
 - `card-markup.js`: gallery/card-markup.js — gallery.js decomposition (verbatim Object.assign mixin).
@@ -1048,6 +1049,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `dataset-pipeline.css`: SD Image Sorter — Dataset Maker pipeline (5-step stepper + Audit panel) v3.2.2
 - `dup-cleaner.css`: SD Image Sorter — Duplicate Cleanup workflow (v3.5.0 Tier 1).
 - `entry.css`: Entry page — v4.0 Aurora shell, Phase 2 (spec: canvas #11a, recolored to
+- `gallery-arrivals.css`: The button for new pictures that wait while the gallery is read
 - `gallery-closest.css`: The closest pictures under the Gallery's exact results (js/modules/gallery-closest.js).
 - `image-obfuscate.css`: ============== Image Obfuscation Tab ==============
 - `image-reader.css`: ============== Image Reader Tab ==============
@@ -1081,7 +1083,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 599 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 277 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 278 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.
