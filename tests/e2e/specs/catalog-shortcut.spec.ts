@@ -16,6 +16,8 @@ async function openApp(page: Page) {
   })
   await page.goto('/')
   await expect(page.locator('#view-gallery')).toBeVisible()
+  // The Gallery stands there before the page listens to keys.
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1', { timeout: 30_000 })
 }
 
 const catalog = (page: Page) => page.locator('#entry-catalog-modal')
