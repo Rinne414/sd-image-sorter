@@ -329,6 +329,7 @@ async function runBulkDownload(items) {
         }
         // Notify per-model completion so user knows progress even if modal is closed
         if (failures.length === 0 || failures[failures.length - 1]?.id !== item.id) {
+            document.dispatchEvent(new CustomEvent('model-status-changed', { detail: { modelId: item.id } }));
             showToast(appT('models.bulkItemDone', '✓ {name} ({index}/{total})', { name: item.name || item.id, index: completed, total }), 'success');
         }
     }

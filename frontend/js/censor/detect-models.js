@@ -28,9 +28,11 @@ function markRecommendedDetectorMode() {
 }
 
 let followedCensorBackend = '';
+let censorModelChanges = 0;
 
 // A model set up in the Model Center counts at once, not only after the page is opened anew.
 document.addEventListener('model-status-changed', () => {
+    censorModelChanges += 1;
     if (!CensorState.backendModelStatus) return;
     CensorState.backendModelStatus = null;
     loadCensorModelStatus();
@@ -50,7 +52,13 @@ async function loadCensorModelStatus() {
 
     censorModelStatusPromise = (async () => {
         try {
-            const result = await window.App.API.get('/api/censor/models');
+            let result;
+            let changesBefore;
+            do {
+                // An answer asked for before a model came does not know it: ask again.
+                changesBefore = censorModelChanges;
+                result = await window.App.API.get('/api/censor/models');
+            } while (changesBefore !== censorModelChanges);
             CensorState.backendModelStatus = result;
 
             const legacy = (result.models || []).find(model => model.id === 'legacy');

@@ -121,6 +121,22 @@ def test_a_drawing_model_that_does_not_open_leaves_the_find_as_it_is() -> None:
     assert tries == [1]
 
 
+def test_a_drawing_model_that_fails_on_a_picture_leaves_the_find_as_it_is() -> None:
+    class Failing(_Model):
+        def detect_from_image(self, _image, conf_threshold, priority):
+            self.asked.append(conf_threshold)
+            raise RuntimeError("out of memory")
+
+    drawer = Failing([])
+    area = _region("pussy", (600, 600, 700, 700), who="area")
+    pair = AnimePair(_Model([]), _Model([area]), lambda: drawer)
+
+    for _ in range(2):
+        assert _names(pair.detect_from_image(Image.new("RGB", SIZE), 0.5)) == ["area"]
+    # Too little memory for one picture says nothing about the next one.
+    assert len(drawer.asked) == 2
+
+
 def test_a_drawing_model_installed_later_is_used_without_a_restart() -> None:
     area = _region("dick", (100, 100, 300, 300), who="area")
     drawer = _Model([_region("dick", (105, 105, 295, 295), outline=True, who="drawing")])

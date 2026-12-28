@@ -166,7 +166,7 @@ class AnimePair:
         self._area.load()
 
     def _draw(self, image: Image.Image, priority: int) -> List[Region]:
-        """Wenaka's outlines, or nothing when it is not here or does not open."""
+        """Wenaka's outlines, or nothing when it is not here, does not open or fails on this picture."""
         if self._drawer is None and not self._is_drawer_broken:
             try:
                 self._drawer = self._open_drawer()
@@ -175,9 +175,14 @@ class AnimePair:
                 logger.warning("The model for the outlines did not open: %s", exc)
         if self._drawer is None:
             return []
-        return self._drawer.detect_from_image(
-            image, DRAWING_STRENGTH, priority=priority
-        )
+        try:
+            return self._drawer.detect_from_image(
+                image, DRAWING_STRENGTH, priority=priority
+            )
+        except Exception as exc:
+            # What the pair found is covered all the same, with a box where an outline is missing.
+            logger.warning("The model for the outlines failed on a picture: %s", exc)
+            return []
 
     def detect(
         self,

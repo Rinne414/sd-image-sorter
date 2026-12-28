@@ -507,6 +507,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **叠在一起的两个部位都会打码**：检测时两处重叠只留下把握大的那个，哪怕它们是不同的部位，另一个就没有打码。
 - **A key pressed before the first picture is there judges nothing**: in "Keep / Reject" and "A/B Showdown" a key pressed right after Start decided about a picture nobody had seen yet.
   - **第一张图还没显示时按键不算数**：在“留 / 汰”和“A/B 对决”里，刚按开始就按键，会替你对一张还没看到的图做决定。
+- **Models that arrive while the page is open**: Several models fetched in one go in the Model Center, and a detector that came while the Censor page was still reading what is there, count at once; before, the page went on without them until it was opened anew.
+  - 模型中心一次下载多个模型，或打码页还在读取模型状态时刚好装好一个，现在马上算数；以前要重新打开页面才会用上。
+- **A failing outline model no longer costs the find**: When the model that only draws outlines fails on a picture, what the two detectors found is covered all the same, with a box.
+  - 只负责描边的模型在某张图上出错时，两个检测模型已经找到的部位照样打码（用方框），不再整张失败。
 
 ## [3.11.0] - 2026-11-16
 

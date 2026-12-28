@@ -205,6 +205,29 @@ for (const looksFirst of [true, false]) test(`a pair set up in the Model Center 
   expect(seen.asked.slice(before).map((asked) => asked.model_path)).toEqual([older.path, older.path])
 })
 
+test('a pair that arrives while the detectors are still being read is not missed', async ({ page }) => {
+  await newComputer(page)
+  let asked = 0
+  let hasPair = false
+  let letGo = () => {}
+  const held = new Promise<void>((done) => { letGo = done })
+  await page.route('**/api/censor/models', async (route) => {
+    asked += 1
+    const answer = detectors(hasPair)
+    if (asked === 1) await held
+    return route.fulfill({ json: answer })
+  })
+  await openEditor(page)
+  await expect.poll(() => asked).toBe(1)
+
+  hasPair = true
+  await page.evaluate(() => { document.dispatchEvent(new CustomEvent('model-status-changed', { detail: { modelId: 'censor-anime' } })) })
+  letGo()
+  await expect.poll(() => asked).toBe(2)
+  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__.backendModelStatus?.has_anime_pair)).toBe(true)
+  await expect(page.locator('#censor-model-type')).toHaveValue('legacy')
+})
+
 test('a set asks once for all its pictures', async ({ page }) => {
   const seen = await newComputer(page)
   await page.goto('/')

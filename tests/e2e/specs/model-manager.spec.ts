@@ -596,6 +596,37 @@ test.describe('Model Manager', () => {
     expect(progressCalls).toBe(0)
   })
 
+  test('each model fetched in one go is told to the page, a failed one is not', async ({ page }) => {
+    const model = (id: string) => ({ id, name: id, size: 1024, status: 'missing', download_supported: true })
+    await page.route('**/api/models/bulk-bundle', (route) => route.fulfill({
+      json: { items: [model('wd14'), model('clip')], total_size: 2048, missing_count: 2 },
+    }))
+    let preparing = ''
+    await page.route('**/api/models/prepare', (route) => {
+      preparing = route.request().postDataJSON().model_id
+      return route.fulfill({ json: { status: 'started', model_id: preparing, run_id: 1 } })
+    })
+    await page.route('**/api/models/download-progress', (route) => route.fulfill({
+      json: {
+        active: false,
+        prepare_result: preparing
+          ? { active: false, model_id: preparing, run_id: 1, status: preparing === 'wd14' ? 'done' : 'error', message: 'x' }
+          : null,
+      },
+    }))
+    await page.goto('/')
+    await page.waitForFunction(() => typeof (window as any).runBulkDownload === 'function')
+
+    const told = await page.evaluate(async (items) => {
+      const heard: string[] = []
+      document.addEventListener('model-status-changed', (event) => heard.push((event as CustomEvent).detail.modelId))
+      await (window as any).runBulkDownload(items)
+      return heard
+    }, [model('wd14'), model('clip')])
+
+    expect(told).toEqual(['wd14'])
+  })
+
   test('bulk gated failure opens the actionable authorization guide', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 })
     await mockMinimalModelStatus(page)
