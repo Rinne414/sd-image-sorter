@@ -493,6 +493,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **大图库的提示词统计快了三倍**：2.5 万张图从 9 秒降到 3 秒，数字不变。程序启动时会先读一遍数据库，刚开机后打开的第一个页面不用再等硬盘。
 - **The gallery stands still while you look through it**: when a new image came in from a watched folder, everything under your eyes moved, and further down the screen went empty and showed another place. Now a button says how many new images wait; they come in with it, or by themselves when you are back at the top. Coming back to the gallery from another page also finds the image you were looking at, even if new ones came in meanwhile.
   - **看图库时画面不再乱跳**：以前监看的文件夹一有新图，正在看的图就会移位；往下看得比较深时，画面会先变空，再跳到别的位置。现在列表不动，上方的按钮会告诉你新到了几张；点它，或回到最上面，新图才会进来。去别的页面再回来，即使中间有新图进来，也还是停在刚才看的那张。
+- **A double click opens an image once and does nothing else**: the second click used to land in the view that had just opened, so it could put the cursor into the note (the arrow keys then no longer changed the image) or press a button there.
+  - **双击图片只会打开它，不会误按别的东西**：以前第二下会落在刚打开的大图窗口里，光标可能跑进备注栏（方向键就不能换图了），或误按到那里的按钮。
 
 ## [3.11.0] - 2026-11-16
 

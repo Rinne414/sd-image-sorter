@@ -109,3 +109,50 @@ test('a note is saved from the viewer and belongs to its picture', async ({ page
   await expect(page.locator('#modal-note-status')).toHaveText('Note removed.')
   expect(viewer.saved().at(-1)).toEqual({ id: 8002, note: '' })
 })
+
+test('a double click on a picture opens it and does nothing in the view that came up under the mouse', async ({ page }) => {
+  const viewer = await mockViewer(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  const card = page.locator('#gallery-grid .gallery-item[data-id="8001"]')
+  await expect(card).toBeVisible()
+  const view = page.locator('#image-modal')
+
+  // Where that lies in the view; then the picture of the gallery is put right under the same spot.
+  await page.evaluate(() => (window as any).Gallery.openPreview(8001))
+  await expect(view).toHaveClass(/visible/)
+  await expect(page.locator('#modal-filename')).toHaveText('note-8001.png')
+  const spot = await page.locator('#modal-note-text').evaluate(async (node) => {
+    node.scrollIntoView({ block: 'nearest' })
+    // The view slides in: its place counts once two frames agree.
+    let last = ''
+    for (;;) {
+      const box = node.getBoundingClientRect()
+      if (last === `${box.left} ${box.top}`) return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+      last = `${box.left} ${box.top}`
+      await new Promise((next) => setTimeout(next, 100))
+    }
+  })
+  await page.locator('#modal-close').click()
+  await expect(view).not.toHaveClass(/visible/)
+  await card.evaluate((tile, { x, y }) => {
+    tile.style.transform = ''
+    const at = tile.getBoundingClientRect()
+    tile.style.transform = `translate(${x - at.left - at.width / 2}px, ${y - at.top - at.height / 2}px)`
+    tile.style.zIndex = '50'
+  }, spot)
+  // The click that closed the view has to be over before the next one can be the first of two.
+  await page.waitForTimeout(600)
+
+  await page.mouse.dblclick(spot.x, spot.y)
+  await expect(view).toHaveClass(/visible/)
+  await expect(page.locator('#modal-filename')).toHaveText('note-8001.png')
+  expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('modal-note-text')
+  // The keys belong to the view: on to the next picture.
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('#modal-filename')).toHaveText('note-8002.png')
+  await page.keyboard.press('Escape')
+  await expect(view).not.toHaveClass(/visible/)
+  expect(viewer.saved()).toEqual([])
+})
