@@ -555,6 +555,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **成套发布：导出时关掉窗口、再用别的图打开**，以前第一次的结果会显示在新窗口里，还会记到另一套图上。现在结果用提示消息告诉你，并记在原来那套图上；上一次还没读完的图片列表也不会盖掉新的。
 - **Export prompts / tags: a slow answer for the pictures picked before is not shown for the ones picked now**, and Copy and Download wait until the texts are there ("Loading prompts..." could be saved as the file).
   - **导出提示词 / 标签：不会再显示上一次选的图的内容**；内容读好之前，复制和下载按钮不能按（以前可能把"正在加载提示词..."存成文件）。
+- **The browser's Back button saves the note you are typing on a picture**: it used to throw the words away and leave the picture open. Now it saves them and closes the picture.
+  - **在大图里写备注时按浏览器的“返回”，写的字会保存**：以前字会不见，大图也没有关掉；现在先保存，再关掉大图。
+- **A note that is still being saved is shown when you come back to its picture**: with a slow program the field showed the old words until you changed pictures once more.
+  - **备注还在保存时，回到那张图看到的就是刚写的字**：以前程序慢的时候会先显示旧的内容，要再换一次图才正常。
+- **Make a set: leaving the page while the files are being written is asked about first**: reloading or closing stopped the export half way without a word, with part of the files in the folder. The desktop window asks the same.
+  - **做一套图：正在写出文件时离开页面会先问一声**：以前刷新或关掉页面，导出会停在一半，文件夹里只有一部分文件，也没有说明。桌面窗口也会问。
+- **The general error line promises nothing it cannot know**: it said your library and files had not been touched, also when files were being moved.
+  - **出错时的提示不再说“图库和文件都没有动过”**：如果当时正在移动文件，这句话就不对；现在会请你看一下做到了哪里。
 
 ## [3.11.0] - 2026-11-16
 

@@ -189,6 +189,13 @@
                 el('div', { class: 'ms-row' }, go)));
     }
 
+    // The page itself writes picture by picture: gone, it leaves half a set in the folder. The browser asks first.
+    window.addEventListener('beforeunload', (event) => {
+        if (!running) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+
     /** The library was switched while files were being written: say how it ended, then let go of it. */
     function forget() {
         if (result) window.showToast(`${t('someFailed', '{done} of {total} written', { done: result.written.size, total: result.order.length })}: ${result.folder}`, result.errors.size ? 'warning' : 'success');

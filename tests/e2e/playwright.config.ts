@@ -299,6 +299,10 @@ export default defineConfig({
       // Never look for a ComfyUI install or the global Hugging Face cache on the
       // machine that runs the tests; the Model Center answers come from the specs.
       SD_IMAGE_SORTER_MODEL_SOURCE_DISCOVERY: '0',
+      // Nothing listens there: a test that sets off a real download gets an error at once, instead of
+      // model files that every later test then finds on the disk.
+      HTTPS_PROXY: 'http://127.0.0.1:9',
+      https_proxy: 'http://127.0.0.1:9',
       SD_IMAGE_SORTER_ARTIST_RUNTIME_ZIP_URL: pathToFileURL(artistRuntimeZip).href,
       SD_IMAGE_SORTER_ARTIST_CHECKPOINT_URL: pathToFileURL(artistCheckpoint).href,
       SD_IMAGE_SORTER_ARTIST_CLASS_MAPPING_URL: pathToFileURL(artistMapping).href,

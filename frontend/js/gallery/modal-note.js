@@ -16,6 +16,8 @@
 
     let shownId = null;
     let stored = '';
+    // The notes that are being saved, by picture: { text, before }. Until the answer the program still gives the old one.
+    const underway = new Map();
 
     function say(text, tone) {
         const node = status();
@@ -32,11 +34,12 @@
         if (!input || !image?.id) return;
         const isBeingTyped = shownId === Number(image.id) && input.value !== stored;
         shownId = Number(image.id);
-        stored = String(image.note || '');
+        const sent = underway.get(shownId);
+        stored = sent ? sent.text : String(image.note || '');
         if (isBeingTyped) return;
         input.value = stored;
         input.disabled = false;
-        say(hint());
+        say(sent ? tr('note.saving', 'Saving...') : hint());
     }
 
     async function save() {
@@ -49,18 +52,24 @@
     }
 
     async function send(id, text) {
+        const mine = { text, before: underway.get(id)?.before ?? (id === shownId ? stored : '') };
+        underway.set(id, mine);
+        const isNewest = () => underway.get(id) === mine;
         try {
             const result = await global.App.API.patch(`/api/images/${id}/note`, { note: text });
-            // The user may have moved to another picture while this was saving.
-            if (id !== shownId) return;
+            // The user may have moved to another picture while this was saving, or typed on and saved again.
+            if (id !== shownId || !isNewest()) return;
             stored = String(result?.note ?? text);
             const shown = global.Gallery?._lastModalImage;
             if (shown && Number(shown.id) === id) shown.note = stored;
             say(stored ? tr('note.saved', 'Saved.') : tr('note.cleared', 'Note removed.'), 'ok');
         } catch (error) {
             const reason = global.formatUserError(error);
+            if (id === shownId && isNewest()) stored = mine.before;
             if (id === shownId && field().checkVisibility()) say(tr('note.failed', 'Not saved: {reason}', { reason }), 'error');
             else sayElsewhere(id, text, reason);
+        } finally {
+            if (isNewest()) underway.delete(id);
         }
     }
 

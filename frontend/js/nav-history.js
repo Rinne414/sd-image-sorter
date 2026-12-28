@@ -69,8 +69,16 @@
         if (screenNow() !== screen) switchView(screen);
     }
 
+    /** The field left with Back keeps what was typed (it saves itself when it is left); Escape in it would give it up. */
+    function leaveField(field) {
+        const around = field.parentElement;
+        field.blur();
+        return around;
+    }
+
     function closeTopOverlay() {
-        const target = document.activeElement || document.body;
+        const active = document.activeElement || document.body;
+        const target = active.matches('[data-saves-on-leave]') ? leaveField(active) : active;
         target.dispatchEvent(new KeyboardEvent('keydown', {
             key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, cancelable: true,
         }));

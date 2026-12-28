@@ -199,6 +199,34 @@ print(json.dumps(rows))
   expect(errors).toEqual([])
 })
 
+test('leaving the page while the files are being written is asked about first', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await open(page, seed(), 200, ['pussy'])
+  await page.keyboard.press('1')
+  await page.keyboard.press('2')
+  await page.click('#make-set-to-censor')
+  await page.click('#make-set-all-fine')
+  await page.click('#make-set-to-export')
+  const target = path.join(root, 'left')
+  await page.fill('#make-set-folder', target)
+  let letGo: () => void = () => {}
+  const isOpen = new Promise<void>((resolve) => { letGo = resolve })
+  await page.route('**/api/make-set/picture', async (route) => { await isOpen; await route.continue() })
+  await page.click('#make-set-export')
+  await expect(page.locator('#make-set-export')).toContainText('Writing 1 of 2')
+
+  const question = page.waitForEvent('dialog')
+  void page.evaluate(() => window.location.reload()).catch(() => {})
+  const dialog = await question
+  expect(dialog.type()).toBe('beforeunload')
+  await dialog.dismiss()
+  letGo()
+  await expect(page.locator('.ms-result')).toContainText('All 2 written')
+  // Written: nothing is asked any more.
+  await page.reload()
+  await expect(page.locator('.ms-bar')).toBeVisible()
+})
+
 test('a picture that could not be checked never goes out unseen', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   const ids = seed()

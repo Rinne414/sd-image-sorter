@@ -129,6 +129,11 @@ test.describe('coverage crawl', () => {
             if (res.status() >= 400 && !isNoDetectorAnswer(res.status(), res.url())) badResponses.push(`${res.status()} ${res.url().slice(0, 200)}`)
         })
 
+        // A download has names the patterns above do not know (the "yes" of a question).
+        await page.route('**/api/models/prepare', (route) => route.fulfill({
+            json: { status: 'downloading', model_id: 'another-model', run_id: 0, message: 'A download is already in progress.' },
+        }))
+
         await page.coverage.startJSCoverage({ resetOnNavigation: false })
         await page.goto('/')
         await page.waitForLoadState('networkidle')

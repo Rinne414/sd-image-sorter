@@ -394,7 +394,7 @@ window.I18nLang_en = {
     'settings.resetAllConfirmTitle': 'Reset all settings?',
     'settings.resetAllConfirmMessage': 'Every preference goes back to its default and the page reloads. Your libraries, images and saved work stay.',
     'settings.resetAllFailed': 'Could not reset the settings',
-    'errorFallback.message': 'Something went wrong: {reason}. Your library and files were not touched; reloading usually fixes it.',
+    'errorFallback.message': 'Something went wrong: {reason}. Reloading usually fixes it; if files were being moved or saved just now, check how far that came.',
     'errorFallback.lostFiles': 'the page did not get all of its files ({files})',
     'errorFallback.reload': 'Reload',
     'errorFallback.copy': 'Copy the error',

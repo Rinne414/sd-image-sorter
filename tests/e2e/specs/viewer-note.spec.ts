@@ -64,6 +64,49 @@ test('a note that could not be saved is not lost when the next picture is alread
   await expect.poll(() => viewer.saved()).toEqual([{ id: 8001, note: 'fix the left hand' }])
 })
 
+async function openNote(page: Page) {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+  await page.locator('#gallery-grid .gallery-item[data-id="8001"]').click()
+  await expect(page.locator('#modal-filename')).toHaveText('note-8001.png')
+  return page.locator('#modal-note-text')
+}
+
+test('the Back button of the browser saves the note being typed and closes the viewer', async ({ page }) => {
+  const viewer = await mockViewer(page)
+  const note = await openNote(page)
+  await note.click()
+  await page.keyboard.type('fix the left hand')
+  await page.goBack()
+  await expect(page.locator('#image-modal')).not.toHaveClass(/visible/)
+  await expect.poll(() => viewer.saved()).toEqual([{ id: 8001, note: 'fix the left hand' }])
+})
+
+test('a note that is still being saved stands in its field when its picture is shown again', async ({ page }) => {
+  await mockViewer(page)
+  let letGo: () => void = () => {}
+  const isOpen = new Promise<void>((resolve) => { letGo = resolve })
+  let asked = 0
+  await page.route('**/api/images/8001/note', async (route) => { asked += 1; await isOpen; await route.fallback() })
+  const note = await openNote(page)
+  await note.click()
+  await page.keyboard.type('fix the left hand')
+  await page.locator('#modal-next-image').click()
+  await expect(note).toHaveValue('for the winter book')
+  await page.locator('#modal-prev-image').click()
+  await expect(page.locator('#modal-filename')).toHaveText('note-8001.png')
+  await expect(note).toHaveValue('fix the left hand')
+  letGo()
+  await expect(page.locator('#modal-note-status')).toHaveText('Saved.')
+  // Left as it is, it is not sent a second time.
+  await note.click()
+  await page.locator('#modal-filename').click()
+  await page.waitForTimeout(200)
+  expect(asked).toBe(1)
+})
+
 test('a note is saved from the viewer and belongs to its picture', async ({ page }) => {
   const viewer = await mockViewer(page)
   await page.setViewportSize({ width: 1366, height: 768 })
