@@ -106,6 +106,26 @@ Object.assign(window.Gallery, {
         return cards.reduce((best, card) => ((placeOf(card) - placeOf(best)) * step > 0 ? card : best), cards[0]);
     },
 
+    /** The picture the arrow keys stand on, then where to go when it is gone: those after it, then those before. */
+    _keyboardPlace() {
+        const card = document.activeElement?.closest?.('#gallery-grid .gallery-item[data-id]');
+        if (!card) return [];
+        const ids = this.images.map((image) => Number(image.id));
+        const place = ids.indexOf(Number(card.dataset.id));
+        return place < 0 ? [] : [...ids.slice(place), ...ids.slice(0, place).reverse()];
+    },
+
+    /** The cards were made anew and the focus went with the old ones: it goes back, unless it is somewhere else by now. */
+    _restoreKeyboardPlace(ids, tries = 4) {
+        if (!ids.length || document.activeElement !== document.body) return;
+        const there = new Set(this.images.map((image) => Number(image.id)));
+        const id = ids.find((one) => there.has(one));
+        if (!id) return;
+        const card = [...document.querySelectorAll('#gallery-grid .gallery-item[data-id]')].find((one) => this._picturesOfCard(one).includes(id));
+        if (card) card.focus({ preventScroll: true });
+        else if (tries > 0) requestAnimationFrame(() => this._restoreKeyboardPlace(ids, tries - 1));
+    },
+
     /** Tell screen readers which picture has the focus now. */
     _announceCard(card) {
         const list = galleryPageList();

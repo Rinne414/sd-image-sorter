@@ -211,6 +211,8 @@ async function loadImages(appendMode = false, options = {}) {
     const keepsPosition = keepPosition && !appendMode && loadedCount > 0 && !showsPlaceholders;
     const replacesGallery = !appendMode && !preserveExisting && !keepsPosition;
     const resultsKey = getGalleryResultsKey();
+    // The same results read again: the arrow keys go on from the picture they stand on.
+    const keyboardPlace = (resultsKey === _shownGalleryResultsKey && window.Gallery?._keyboardPlace()) || [];
     // Another view keeps its own offset. A "continue where you left off" restore
     // checks the results itself and lands after this, once the grid is filled.
     const opensNewResults = replacesGallery
@@ -317,6 +319,7 @@ async function loadImages(appendMode = false, options = {}) {
         // "Select all" is ready only while there is something to select: the total is another one now.
         if (!appendMode && typeof updateSelectionUI === 'function') updateSelectionUI();
         if (window.Gallery) {
+            const placeBefore = Gallery._keyboardPlace();
             if (appendMode) {
                 Gallery.appendImages(result.images);
             } else if (keepsPosition) {
@@ -330,6 +333,8 @@ async function loadImages(appendMode = false, options = {}) {
             } else {
                 Gallery.setImages(AppState.images);
             }
+            // Read again just now: the keys may have gone on while the program looked.
+            Gallery._restoreKeyboardPlace(placeBefore.length ? placeBefore : keyboardPlace);
             // The page of the favorites fades what is none any more.
             if (!appendMode) Gallery._applyFavoriteStateToDom();
         }

@@ -150,6 +150,39 @@ async function imageTop(page: Page, imageId: string) {
   }, imageId)
 }
 
+const focusedId = (page: Page) => page.evaluate(() => Number((document.activeElement as HTMLElement | null)?.dataset?.id || 0))
+
+/** Both lists, drawn whole and drawn only around the screen; new pictures arrive the way the folder watch reads them. */
+for (const count of [40, 400]) {
+  test(`the arrow keys go on from their picture when the list of ${count} is read again`, async ({ page }) => {
+    const gallery = await mockPagedGallery(page, count)
+    await openGallery(page)
+    const readAgain = async (options: Record<string, boolean>) => {
+      const before = gallery.requests()
+      await page.evaluate((how) => { void (window as any).loadImages(false, how) }, options)
+      await waitForRefreshSettled(page, gallery, before)
+    }
+    await page.locator('#gallery-grid .gallery-item[data-id="1005"]').focus()
+    for (const options of [{ keepPosition: true }, { silent: true, preserveExisting: true }, {}]) {
+      await readAgain(options)
+      await expect.poll(() => focusedId(page)).toBe(1005)
+    }
+    await page.keyboard.press('ArrowRight')
+    expect(await focusedId(page)).toBe(1006)
+
+    // Its picture went meanwhile: the next one that is still there.
+    gallery.deleted.add(1006)
+    gallery.deleted.add(1007)
+    await readAgain({ keepPosition: true })
+    await expect.poll(() => focusedId(page)).toBe(1008)
+
+    // Somebody who types meanwhile keeps typing.
+    await page.locator('#gallery-search-input').focus()
+    await readAgain({ keepPosition: true })
+    await expect(page.locator('#gallery-search-input')).toBeFocused()
+  })
+}
+
 /** Report a tagging run as running until `finish()` is called, then as done. */
 async function mockTaggingRun(page: Page) {
   let finished = false

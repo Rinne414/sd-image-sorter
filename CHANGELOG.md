@@ -511,6 +511,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 模型中心一次下载多个模型，或打码页还在读取模型状态时刚好装好一个，现在马上算数；以前要重新打开页面才会用上。
 - **A failing outline model no longer costs the find**: When the model that only draws outlines fails on a picture, what the two detectors found is covered all the same, with a box.
   - 只负责描边的模型在某张图上出错时，两个检测模型已经找到的部位照样打码（用方框），不再整张失败。
+- **The arrow keys go on from the picture you are on**: When the Gallery read its list again, for example because new pictures arrived, the keyboard lost its place and the next arrow key went to the very first picture. It now stays on its picture, or goes to the next one that is still there.
+  - 图库重新读取列表时（例如有新图进来），方向键会丢掉位置，下一次按就跳回第一张。现在会留在原来那张图上；那张已经不在时，接着后面还在的那张。
 
 ## [3.11.0] - 2026-11-16
 
