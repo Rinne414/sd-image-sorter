@@ -969,7 +969,7 @@
             // Local-import items have no gallery tag rows, so only real
             // gallery ids go to the endpoint. Newline separator matches the
             // #dataset-blacklist convention (line breaks, not commas).
-            window.TraitPruner?.attach({
+            const traits = window.TraitPruner?.attach({
                 button: document.getElementById('btn-dataset-trait-pruner'),
                 textarea: document.getElementById('dataset-blacklist'),
                 separator: '\n',
@@ -978,6 +978,7 @@
                     .map(Number)
                     .filter(Number.isFinite),
             });
+            window.addEventListener('dataset:set-opened', () => traits?.forget());
 
             // Output folder validation + export-button enable
             document.getElementById('dataset-output-folder')?.addEventListener('input', () => {

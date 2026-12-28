@@ -718,7 +718,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `tools.js`: Censor Editor - drawing tools (split VERBATIM from censor-edit.js; god-file decomposition).
 - `zoom-pan.js`: Censor Editor - zoom + pan (split VERBATIM from censor-edit.js; god-file decomposition).
 
-### `frontend/js/dataset/` (tests: `dataset-add-tag-field-width.spec.ts`, `dataset-add-tag-selected.spec.ts`, `dataset-audit-hints.spec.ts` and 31 more)
+### `frontend/js/dataset/` (tests: `dataset-add-tag-field-width.spec.ts`, `dataset-add-tag-selected.spec.ts`, `dataset-audit-hints.spec.ts` and 32 more)
 
 - `active-editor.js`: Dataset Maker — active-image editor: _setActive dispatch + gallery branch, full-res bar, remove/revert,...
 - `annotation-ledger.js`: Dataset Project training-caption revisions.
@@ -894,6 +894,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `drop-enter.js`: modules/core/drop-enter.js - who takes what is dragged over it takes it in the moment it comes in, too.
 - `key-guard.js`: Keys that belong to the browser. A single-letter shortcut must not fire while
+- `library-words.js`: library-words.js: the words of library pictures (tags, descriptions) were changed somewhere.
 - `local-picture.js`: SD Image Sorter - pictures that arrive as a file location.
 - `path-input.js`: Pasted Windows paths: Explorer's "Copy as path" wraps them in quotes, which
 - `request-manager.js`
@@ -1088,7 +1089,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 601 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 282 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 283 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

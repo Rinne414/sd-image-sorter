@@ -304,8 +304,7 @@
             datasetMaker._markReadinessStale?.();
         }
         // Moved pictures lie in another folder now: the gallery, its folders and their numbers follow.
-        const isMove = document.getElementById('dataset-image-op')?.value === 'move';
-        if (isMove && typeof _refreshScanDrivenViews === 'function') _refreshScanDrivenViews(true);
+        if (datasetMaker._exportOf?.isMove && typeof _refreshScanDrivenViews === 'function') _refreshScanDrivenViews(true);
     };
 
     // Shared HTML-escape helper for every user-influenced string that gets
@@ -773,6 +772,27 @@
         }
     };
 
+    // What is exported, as it was when it began: another set may be open while it goes on, and when it ends.
+    // Beside the number of the job, for a page that is read again.
+    const EXPORT_OF_STORAGE_KEY = `${EXPORT_JOB_STORAGE_KEY}-of`;
+
+    DM._noteExportOf = function (payload) {
+        this._exportOf = { name: String(this._activeProject?.name || ''), isMove: payload.image_op === 'move' };
+        try {
+            sessionStorage.setItem(EXPORT_OF_STORAGE_KEY, JSON.stringify(this._exportOf));
+        } catch (error) {
+            this._reportExportStorageError('write', error);
+        }
+    };
+
+    DM._readExportOf = function () {
+        try {
+            this._exportOf = JSON.parse(sessionStorage.getItem(EXPORT_OF_STORAGE_KEY));
+        } catch (error) {
+            this._reportExportStorageError('read', error);
+        }
+    };
+
     DM._normalizeExportProgress = function (job = {}) {
         const hasResult = job.result && typeof job.result === 'object' && Object.keys(job.result).length > 0;
         const rawResult = hasResult ? job.result : {};
@@ -824,7 +844,6 @@
         const view = this._normalizeExportProgress(progress);
         const current = view.current;
         const total = view.total;
-        const exported = view.exported;
         const errors = view.errors;
         const skipped = view.skipped;
         const percent = total > 0 ? Math.max(0, Math.min(100, Math.round((current / total) * 100))) : 0;
@@ -836,11 +855,16 @@
         }
 
         if (text) {
-            const msg = view.message || this._t('dataset.exportPreparing', 'Preparing export...');
-            const counts = total > 0
-                ? `${current}/${total} • ${exported} exported${errors ? ` • ${errors} failed` : ''}${skipped ? ` • ${skipped} skipped` : ''}`
-                : `${exported} exported${errors ? ` • ${errors} failed` : ''}`;
-            text.textContent = `${msg} ${counts}`;
+            const name = this._exportOf?.name || this._t('dataset.projectUnsavedDraft', 'Unsaved draft');
+            text.textContent = [
+                total > 0
+                    ? this._t('dataset.exportProgress', 'Exporting {current} of {total}', { current, total })
+                    : this._t('dataset.exportProgressBegins', 'Exporting...'),
+                errors > 0 && this._t('dataset.exportProgressFailed', '{count} failed', { count: errors }),
+                skipped > 0 && this._t('dataset.exportProgressSkipped', '{count} skipped', { count: skipped }),
+                `“${name}”`,
+            ].filter(Boolean).join(' · ');
+            text.title = text.textContent;
         }
 
         if (cancelBtn) {
@@ -939,6 +963,7 @@
         const folder = payload.output_mode === 'beside_image'
             ? ''
             : (this._effectiveOutputFolder?.() || payload.output_folder || '');
+        this._noteExportOf(payload);
         this._setExportBusy(true);
         this._renderExportProgress({
             status: 'starting',
@@ -947,7 +972,6 @@
             exported: 0,
             skipped: 0,
             errors: 0,
-            message: this._t('dataset.exportStarting', 'Starting export...'),
         });
 
         try {
@@ -1020,7 +1044,6 @@
                 exported: 0,
                 skipped: 0,
                 errors: 0,
-                message: started.message || this._t('dataset.exportRunning', 'Export running...'),
             });
             const progress = await this._pollExportJob(this._activeExportJobId);
             const view = this._normalizeExportProgress(progress);
@@ -1085,6 +1108,7 @@
         const jobId = this._readStoredExportJobId();
         if (!jobId) return;
         this._activeExportJobId = jobId;
+        this._readExportOf();
         this._setExportBusy(true, { keepProgressVisible: true });
         try {
             const finalProgress = await this._pollExportJob(jobId);

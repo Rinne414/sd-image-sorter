@@ -78,7 +78,7 @@
                 this._scheduleRecount();
             });
             // New tags can change what a preset matches (tag/rating filters).
-            document.addEventListener('taggingCompleted', () => this._scheduleRecount());
+            window.LibraryWords.onChange(() => this._scheduleRecount());
             // Rows are JS-rendered (no data-i18n), so re-render on language switch.
             document.addEventListener('languageChanged', () => this._render());
 

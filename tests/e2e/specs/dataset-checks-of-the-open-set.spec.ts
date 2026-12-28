@@ -185,3 +185,43 @@ test('missed pictures of one tag are not listed over another set', async ({ page
   await expect(page.locator('#sepcon-gaps')).toBeHidden()
   await expect(page.locator('#sepcon-gaps')).toBeEmpty()
 })
+
+test('the list of all tags and the traits to prune are of the set that is open', async ({ page, request }) => {
+  const members = await page.evaluate((ids) => Promise.all(ids.map(async (id) => {
+    const project = await (await fetch(`/api/dataset/projects/${id}`)).json()
+    return project.items.map((item: { image_id: number }) => item.image_id) as number[]
+  })), sets.slice())
+  for (const [index, tags] of [['blue_eyes', 'old_tower'], ['green_field']].entries()) {
+    const answer = await request.post('/api/tags/bulk/add', { data: { image_ids: members[index], tags, dry_run: false } })
+    expect(answer.ok(), await answer.text()).toBe(true)
+  }
+  await open(page, sets[0]!)
+  const list = page.locator('#dataset-vocab-list')
+  await page.evaluate(() => { (document.getElementById('dataset-vocab-panel') as HTMLDetailsElement).open = true })
+  await expect(list).toContainText('old tower')
+  await page.evaluate(() => document.getElementById('btn-dataset-trait-pruner')!.click())
+  await expect(page.locator('.trait-pruner-panel')).toContainText('blue')
+  await open(page, sets[1]!)
+  await expect(page.locator('.trait-pruner-panel')).toHaveCount(0)
+  await expect(list).toContainText('green field')
+  await expect(list).not.toContainText('old tower')
+})
+
+test('the progress of an export names the set it is of, also after another one was opened and the page was read again', async ({ page }) => {
+  const id = 'e2e-export-of-a-set'
+  await page.route('**/api/dataset/export/start', (route) => route.fulfill({ json: { status: 'started', job_id: id, total: 2, output_folder: 'C:/out', message: 'Dataset export started for 2 images.' } }))
+  await page.route(`**/api/bulk-jobs/${id}`, (route) => route.fulfill({ json: {
+    id, job_id: id, kind: 'dataset_export', status: 'running', processed: 1, total: 2, error_count: 0, error_samples: [], message: 'Exporting', result: {},
+  } }))
+  await page.locator('#dataset-tab-export').click()
+  await page.evaluate(() => { void (window as any).DatasetMaker._startExportJob({ image_ids: [], image_paths: [], image_op: 'copy', output_mode: 'folder', output_folder: 'C:/out' }) })
+  const line = page.locator('#dataset-export-progress-text')
+  await expect(line).toHaveText(/^Exporting 1 of 2 · “First \d+”$/)
+  await open(page, sets[1]!)
+  await page.waitForResponse(`**/api/bulk-jobs/${id}`)
+  await expect(line).toHaveText(/^Exporting 1 of 2 · “First \d+”$/)
+  await page.reload()
+  await page.waitForFunction(() => typeof (window as any).DatasetMaker?._loadProject === 'function')
+  await page.evaluate(() => (window as any).App.switchView('dataset'))
+  await expect(line).toHaveText(/^Exporting 1 of 2 · “First \d+”$/)
+})

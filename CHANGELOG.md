@@ -535,6 +535,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **训练集：质量检查和角色纯度的结果只属于被检查的那一套**：以前打开另一套训练集后，上一套的结果还留在画面上；晚到的结果也会显示在别的图上面。
 - **Training set: buttons of a check never act on another set**: "Add trigger to N images" and the re-threshold "Apply" stayed on the page when you opened another training set, with the numbers of the one before. Now they go, and the threshold is previewed again for the set that is open.
   - **训练集：检查结果里的按钮不会作用到另一套**：以前打开另一套训练集后，“一键给 N 张图补触发词”和重定门槛的“套用”还留着，数字也是上一套的。现在会清掉，门槛会按当前这一套重新预览。
+- **Training set: new words show at once, wherever they came from**: when tags were changed by a run of another training set, by a run you stopped, in the large view or in the batch editor, the open training set kept showing the old words or none. A word typed then replaced all the new ones. The set reads them again now, with its tag buttons and its list of all tags.
+  - **训练集：文字在别处改了，这里马上看得到**：别的训练集在打标、打标中途停止、在大图里改标签、批量改标签之后，打开着的训练集以前还显示旧的文字或空白；这时手打一个词，会把新标签全部盖掉。现在会重新读取，标签按钮和“所有标签”列表也一起更新。
+- **Training set: the list of all tags belongs to the open set**: it used to stay when you opened another set, and pruning by category then used the tags of the set before.
+  - **训练集：“所有标签”列表跟着打开的那一套走**：以前打开另一套后列表还是上一套的，按类别排除标签时用的也是上一套的标签。
+- **Training set: the progress of an export names its set**: the bar and its Cancel button are seen whichever set is open, and did not say which export they were about. In Chinese the line is Chinese now.
+  - **训练集：导出进度会写明是哪一套**：进度条和“取消”在打开别的训练集时也看得到，以前没写是哪一套的导出。中文界面里这一行现在也是中文。
 
 ## [3.11.0] - 2026-11-16
 

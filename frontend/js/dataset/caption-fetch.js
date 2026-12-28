@@ -139,8 +139,11 @@
         if (datasetMaker.activeId != null && !datasetMaker.captionEdits.has(datasetMaker.activeId)) {
             const textarea = document.getElementById('dataset-editor-textarea');
             if (textarea) textarea.value = datasetMaker.captions.get(datasetMaker.activeId) || '';
+            datasetMaker._renderTagPills?.();
         }
+        datasetMaker._refreshActiveCaptionBoxes?.();
         datasetMaker._renderQueue?.();
+        datasetMaker._rereadVocab?.();
         return result;
     };
 

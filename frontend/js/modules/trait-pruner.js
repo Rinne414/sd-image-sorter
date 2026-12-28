@@ -174,8 +174,10 @@
             return;
         }
         config.button.disabled = true;
+        const { turn } = config;
         try {
             const data = await fetchCandidates(config);
+            if (turn !== config.turn) return;
             if (data && data.error === 'empty-selection') {
                 toast(t('traitPruner.noSelection', 'No images in the queue — nothing to analyze.'), 'warning');
                 return;
@@ -213,10 +215,18 @@
             getImageIds: options.getImageIds,
             getSelectionToken: options.getSelectionToken,
             separator: options.separator || ', ',
+            turn: 0,
             _panel: null,
         };
         button.setAttribute('aria-expanded', 'false');
         button.addEventListener('click', () => togglePanel(config));
+        return {
+            /** The pictures are others now: their traits go, also those still on their way. */
+            forget() {
+                config.turn += 1;
+                if (config._panel) closePanel(config);
+            },
+        };
     }
 
     window.TraitPruner = { attach };

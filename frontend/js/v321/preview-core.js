@@ -105,9 +105,7 @@ Object.assign(window.V321Integration, {
 
         // Issue #5: tags written after the preview was drawn (a tagging run,
         // Smart Tag, VLM captioning) must show up without a restart.
-        const onTagsChanged = () => this.onExportSourceChanged();
-        document.addEventListener('taggingCompleted', onTagsChanged);
-        document.addEventListener('vlmBatchCompleted', onTagsChanged);
+        window.LibraryWords.onChange(() => this.onExportSourceChanged());
 
         // P1-17: trait-pruning checklist feeding the export blacklist.
         window.TraitPruner?.attach({

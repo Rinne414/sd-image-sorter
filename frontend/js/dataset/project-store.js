@@ -796,6 +796,8 @@
                 });
                 this.imageIds = imageIds;
             };
+            // Words asked for with the settings of the set before do not come in any more.
+            this._supersedeCaptionFetch();
             this._restoringSession = true;
             try {
                 this.meta.clear();
@@ -869,6 +871,7 @@
                 ? draftSession.settings
                 : this._defaultProjectSettings();
             const preparedSettings = await this._prepareProjectSettingsRestore(settings);
+            this._supersedeCaptionFetch();
             this._restoringSession = true;
             try {
                 this.imageIds = [];

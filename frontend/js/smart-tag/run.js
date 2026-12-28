@@ -272,8 +272,9 @@
         // Another run may have been started meanwhile: the window shows that one.
         if (!isSmartTagProgressShown()) showSmartTagDone(snap);
         if (put === 'done') await settleSmartTagRun(run);
-        // The Batch export preview may be showing these pictures' old tags.
-        try { window.V321Integration?.onExportSourceChanged?.(); } catch (_e) { /* ignore */ }
+        // Everybody else who shows these pictures' words: the Batch export
+        // preview, and another training set that is open now.
+        window.LibraryWords.changed({ isTrainingSetRead: put === 'done' });
     }
 
     let pendingExistingChoice = null;

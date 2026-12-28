@@ -181,6 +181,7 @@ Object.assign(window.Gallery, {
             }
             app.showToast?.(this._t('modal.tagsSaved', null, 'Tags updated'), 'success', undoOptions());
             closeEditor();
+            window.LibraryWords.changed();
             await this._reloadModalTags(id);
             app.loadImages?.();
         } catch (e) {
@@ -189,6 +190,7 @@ Object.assign(window.Gallery, {
                 // what is saved now, with the undo of what was written.
                 app.showToast?.(this._t('modal.tagsSavePartial', null, 'The new tags were saved, but removing tags failed.'), 'warning', undoOptions());
                 closeEditor();
+                window.LibraryWords.changed();
                 await this._reloadModalTags(id);
                 app.loadImages?.();
             } else {
@@ -225,6 +227,7 @@ Object.assign(window.Gallery, {
             } else {
                 app.showToast?.(this._t('modal.tagsRestored', null, 'Tags restored'), 'success');
             }
+            window.LibraryWords.changed();
             await this._reloadModalTags(id);
             app.loadImages?.();
         } catch (e) {

@@ -594,12 +594,13 @@
             });
         },
 
-        // Issue #5: after AI tagging or VLM captioning finishes, the queue and
-        // its captions show the new tags without re-importing or restarting.
-        // Smart Tag refreshes Dataset Maker itself (smart-tag/run.js).
+        // Issue #5: whatever changes the words of library pictures (tagging, a
+        // description, the batch editor, the large view), the queue and its
+        // captions show them without re-importing or restarting. A Smart Tag
+        // run of the open set has read them itself (smart-tag/run.js).
         _bindTagChangeRefresh() {
-            const refresh = async () => {
-                if (!this.imageIds || this.imageIds.length === 0) return;
+            const refresh = async ({ detail }) => {
+                if (detail?.isTrainingSetRead || !this.imageIds || this.imageIds.length === 0) return;
                 const result = await this._refreshAllCaptions().catch((error) => ({
                     status: 'failed',
                     error: error?.message || String(error),
@@ -611,8 +612,7 @@
                         { reason: result.error }), 'error', 8000);
                 }
             };
-            document.addEventListener('taggingCompleted', refresh);
-            document.addEventListener('vlmBatchCompleted', refresh);
+            window.LibraryWords.onChange(refresh);
         },
 
         _initCaptionHelpAutoOpen() {

@@ -104,7 +104,8 @@
         });
         // The dataset changed, a caption was typed, tagging ended, another tab or language was chosen.
         global.addEventListener('dataset:changed', refreshSoon);
-        ['taggingCompleted', 'vlmBatchCompleted', 'languageChanged'].forEach((name) => document.addEventListener(name, refreshSoon));
+        global.LibraryWords.onChange(refreshSoon);
+        document.addEventListener('languageChanged', refreshSoon);
         page.addEventListener('input', refreshAfterTyping);
         page.addEventListener('change', refreshSoon);
         page.addEventListener('click', refreshSoon);

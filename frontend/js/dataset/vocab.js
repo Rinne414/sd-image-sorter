@@ -115,7 +115,12 @@
         }
     }
 
+    // Only the answer to the last question counts, and none over another set.
+    let asked = 0;
+
     async function refreshVocab() {
+        asked += 1;
+        const question = asked;
         if (!DM.imageIds || DM.imageIds.length === 0) {
             VOCAB_STATE.items = [];
             renderVocab();
@@ -154,6 +159,7 @@
             });
             if (!r.ok) return VOCAB_STATE.items;
             const data = await r.json();
+            if (question !== asked) return VOCAB_STATE.items;
             VOCAB_STATE.items = data.vocab || [];
             syncVocabStateFromTextareas();
             renderVocab();
@@ -198,6 +204,22 @@
     }
 
     DM._refreshVocab = refreshVocab;
+
+    /** The words of the pictures are others now: a list that was read already is read again. */
+    DM._rereadVocab = function () {
+        if (VOCAB_STATE.items.length > 0 || $('dataset-vocab-panel')?.open) void refreshVocab();
+    };
+
+    // The list, and what is pruned by it, are of the set that was read.
+    window.addEventListener('dataset:set-opened', () => {
+        asked += 1;
+        VOCAB_STATE.items = [];
+        renderVocab();
+        DM._refreshCleanupButtons?.();
+    });
+    window.addEventListener('dataset:changed', ({ detail }) => {
+        if (detail?.projectLoad || detail?.unsavedDraftRestore) DM._rereadVocab();
+    });
     DM._renderVocab = renderVocab;
     DM._getDatasetVocabItems = function () {
         return VOCAB_STATE.items.slice();

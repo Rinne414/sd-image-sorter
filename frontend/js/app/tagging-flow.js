@@ -769,6 +769,8 @@ async function pollTagProgress(retryCount = 0) {
             }
         } else if (progress.status === 'cancelled') {
             finishCancelledTagging(tagStatusText(progress) || appT('tagger.progressCancelled', 'Tagging cancelled'));
+            // The pictures before the stop have their tags.
+            window.LibraryWords.changed();
         } else if (progress.status === 'running') {
             scheduleTagProgressPoll(500);
         } else if (progress.status === 'cancelling') {
