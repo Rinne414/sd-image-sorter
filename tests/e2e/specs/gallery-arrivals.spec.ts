@@ -177,11 +177,11 @@ test('a refresh the person asked for keeps every page that was loaded, and the p
 })
 
 /** Where a picture stands; asked for by its id, because for a moment after a page change nothing is drawn. */
-async function expectAsItWas(page: Page, before: { id?: string, top: number, left: number }) {
-  const isAsItWas = () => page.evaluate(({ id, top, left }) => {
+async function expectAsItWas(page: Page, before: { id?: string, top: number, left: number }, { isColumnKept = true } = {}) {
+  const isAsItWas = () => page.evaluate(({ id, top, left, isColumnKept }) => {
     const box = document.querySelector(`#gallery-grid .gallery-item[data-id="${id}"]`)?.getBoundingClientRect()
-    return Boolean(box) && Math.abs(box!.top - top) <= 2 && Math.abs(box!.left - left) <= 2
-  }, before)
+    return Boolean(box) && Math.abs(box!.top - top) <= 2 && (!isColumnKept || Math.abs(box!.left - left) <= 2)
+  }, { ...before, isColumnKept })
   await expect.poll(isAsItWas).toBe(true)
   // The gallery holds its place for about a second after a page change.
   await page.waitForTimeout(1500)
@@ -225,4 +225,11 @@ test('a picture that arrives in the moment of coming back waits like any other',
   await expect(button(page)).toHaveText('Show 1 new image')
   await expectAsItWas(page, before)
   expect(library.lists()).toBe(lists)
+
+  // Another page and back: it is in the list, and the place is still the same.
+  await page.evaluate(() => (window as any).switchView('similar'))
+  await page.evaluate(() => (window as any).switchView('gallery'))
+  await expect.poll(library.lists).toBeGreaterThan(lists)
+  await expect(button(page)).toBeHidden()
+  await expectAsItWas(page, before, { isColumnKept: false })
 })

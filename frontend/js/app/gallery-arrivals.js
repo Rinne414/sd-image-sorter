@@ -78,8 +78,6 @@
         if (!isRead()) return false;
         if (!isWaiting) waiting = 0;
         isWaiting = true;
-        // Away from the gallery and back, they are simply there.
-        AppState.galleryNeedsRefresh = true;
         void count();
         return true;
     }
@@ -115,13 +113,11 @@
     document.addEventListener('scroll', lookAgain, { capture: true, passive: true });
     window.addEventListener('selection-state-changed', lookAgain);
     window.addEventListener('gallery-images-loaded', (event) => {
-        if (!isWaiting || event.detail?.appendMode) return;
-        AppState.galleryNeedsRefresh = false;
-        letGo();
+        if (!event.detail?.appendMode) letGo();
     });
     window.addEventListener('library-workspace-changed', letGo);
     document.addEventListener('languageChanged', draw);
     document.addEventListener('DOMContentLoaded', () => $('#btn-gallery-arrivals')?.addEventListener('click', show));
 
-    window.GalleryArrivals = { hold, isScrolled, comesBackToItsPlace };
+    window.GalleryArrivals = { hold, isScrolled, comesBackToItsPlace, isWaiting: () => isWaiting };
 })();

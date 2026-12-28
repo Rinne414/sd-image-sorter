@@ -93,7 +93,8 @@ function switchView(viewName) {
         let suppressInitialGalleryAutoLoadMore = false;
         setGalleryViewMode(AppState.viewMode, { remember: false });
         // Re-render existing images immediately, only reload from API if needed
-        if (AppState.galleryNeedsRefresh) {
+        // Pictures that waited while the gallery was read are simply there after another page.
+        if (AppState.galleryNeedsRefresh || window.GalleryArrivals?.isWaiting()) {
             suppressInitialGalleryAutoLoadMore = AppState.gallerySuppressNextAutoLoadMore;
             loadImages(false, window.GalleryArrivals?.comesBackToItsPlace() ? { keepPosition: true, suppressAutoLoadMore: true } : {
                 silent: AppState.images.length > 0,
