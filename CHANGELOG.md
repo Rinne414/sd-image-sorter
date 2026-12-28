@@ -523,6 +523,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 快速一甩也放得下：图片、文件或一行东西刚拖到新位置就放手时，会原地不动，也没有任何说明。所有可以拖放的地方都修好了：文件夹、打码队列、发图窗口、读图、伪装、训练集和提示词实验室。
 - **The Similar page's first words follow the language**: after the index was read, "Type a few words..." and "Click Find Duplicates..." stayed in the language of before.
   - 相似页开头的说明会跟着换语言：读完索引后，“写几个词……”和“点击查找重复……”会停在原来的语言。
+- **A stopped program is not "the file is gone"**: with the program closed and the page still open, pictures said that their file was missing. The page says that the program stopped, and the pictures come by themselves when it is back. Reads give up at once then instead of trying for seconds.
+  - 程序停了，不再说成“图片文件不见了”：程序关掉而页面还开着时，图片会说文件不见了。现在页面只说程序停了，程序回来后图片会自己出现；这时读取也会马上停下，不再白等好几秒。
+- **The "Drop folder or images to import" cover goes away by itself**: when a picture was drawn anew under the dragged files, or the drag was given up, the dark cover could stay over the Gallery until the page was loaded again.
+  - 「拖入文件夹或图片来导入」的遮罩会自己收起：拖文件经过时刚好有图片重画，或者中途放弃拖动，深色遮罩以前可能一直盖在图库上，要重新载入页面才消失。
+- **The assistant is told the right number of selected pictures**: right after "select all" and one click to leave a picture out, it was told that nothing is selected.
+  - 助理收到的已选数量是对的：全选后点掉一张的那一刻，以前会告诉它「选了 0 张」。
 
 ## [3.11.0] - 2026-11-16
 

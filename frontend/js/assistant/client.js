@@ -55,7 +55,8 @@
             language: global.I18n?.currentLang || document.documentElement.lang || 'en',
             filters,
             pictures_in_view: Number(state.totalImages ?? state.images?.length ?? 0),
-            selected_count: isHeldAsToken ? access.getSelectionTotal() : selected.length,
+            // The number on the page, also while a changed "select all" is on its way to the program.
+            selected_count: app()?.getSelectedGalleryCount?.() ?? 0,
             selected_ids: selected.slice(0, SELECTED_IDS_SENT),
             selection_is_every_match_of_the_filters: everyMatch,
         };
@@ -109,7 +110,7 @@
             for (;;) {
                 let body;
                 try {
-                    body = await api().get(`${BASE}/runs/${runId}/events?after=${next}`);
+                    body = await api().get(`${BASE}/runs/${runId}/events?after=${next}`, { isAskedOnce: true });
                     failures = 0;
                 } catch (error) {
                     // The run is gone (the program restarted): say so instead of a raw error.

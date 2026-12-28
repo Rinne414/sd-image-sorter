@@ -333,7 +333,16 @@ test('other parts of the program know what is selected: the delete question and 
   await selectAll(page)
   await expect.poll(() => selectedCount(page)).toBe(COUNT)
   expect(await told()).toEqual({ count: COUNT, ids: [], isAll: true })
+  // The changed "select all" goes to the program first: until its answer the number is the one on the page.
+  let letGo = () => {}
+  const isHeld = new Promise<void>((resolve) => { letGo = resolve })
+  await page.route('**/api/images/selection-token', async (route) => { await isHeld; await route.fallback() })
+  const answered = page.waitForResponse('**/api/images/selection-token')
   await card(page, (await list(page)).ids[0]).click()
   await expect.poll(() => selectedCount(page)).toBe(COUNT - 1)
+  expect(await told()).toEqual({ count: COUNT - 1, ids: [], isAll: false })
+  letGo()
+  await answered
+  await expect(page.locator('#btn-delete-selected-files')).toBeEnabled()
   expect(await told()).toEqual({ count: COUNT - 1, ids: [], isAll: false })
 })

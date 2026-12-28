@@ -69,3 +69,31 @@ test('every place that takes files says so as they come in, other places do not'
   })
   expect(answers).toEqual({ training: true, reader: true, disguise: true, nowhere: false })
 })
+
+test('the "Drop to import" cover goes when the files leave the Gallery, also when a tile was drawn anew under them', async ({ page }) => {
+  await openPage(page)
+  await expect(page.locator('#gallery-grid .gallery-item:visible').first()).toBeVisible()
+  const cover = page.locator('.gallery-drop-overlay')
+  const say = (type: string, on: string, to: string | null) => page.evaluate(([type, on, to]) => {
+    const files = new DataTransfer()
+    files.items.add(new File(['x'], 'one.png', { type: 'image/png' }))
+    const relatedTarget = to ? document.querySelector(to) : null
+    document.querySelector(on!)!.dispatchEvent(new DragEvent(type!, { dataTransfer: files, bubbles: true, cancelable: true, relatedTarget }))
+  }, [type, on, to])
+  const TILE = '#gallery-grid .gallery-item'
+  await say('dragenter', TILE, null)
+  await expect(cover).toHaveClass(/visible/)
+  // From the tile to the room beside it: still in the Gallery.
+  await say('dragenter', '#gallery-grid', TILE)
+  await say('dragleave', TILE, '#gallery-grid')
+  await expect(cover).toHaveClass(/visible/)
+  await page.evaluate((tile) => { const node = document.querySelector(tile)!; node.replaceWith(node.cloneNode(true)) }, TILE)
+  await say('dragenter', TILE, null)
+  await say('dragleave', TILE, '.nav-bar')
+  await expect(cover).not.toHaveClass(/visible/)
+  // A drag that ends without a word: the next move of the mouse says so.
+  await say('dragenter', TILE, null)
+  await expect(cover).toHaveClass(/visible/)
+  await page.mouse.move(640, 400)
+  await expect(cover).not.toHaveClass(/visible/)
+})

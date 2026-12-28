@@ -39,7 +39,8 @@ async function _askAgainUnanswered(ask) {
         try {
             return await ask();
         } catch (error) {
-            if (!(error instanceof TypeError)) throw error;
+            // A program that has stopped does not come back within a second, and the page says so already.
+            if (!(error instanceof TypeError) || !(await window.ServerWatch.isAnswering())) throw error;
             await new Promise((resolve) => setTimeout(resolve, pause));
         }
     }

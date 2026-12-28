@@ -465,7 +465,7 @@ async function _pollPrepareUntilSettled(modelId, label) {
     while (true) {
         let payload;
         try {
-            payload = await api.get('/api/models/download-progress');
+            payload = await api.get('/api/models/download-progress', { isAskedOnce: true });
             pollErrorStreak = 0;
         } catch (error) {
             pollErrorStreak += 1;

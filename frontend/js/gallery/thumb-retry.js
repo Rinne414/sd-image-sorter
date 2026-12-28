@@ -10,7 +10,10 @@
  * of connections) is not "no picture". The page's own words for a picture that
  * is gone wait until the program has said so.
  *
- * Classic script with no dependencies but the page's words; it installs itself.
+ * While the program is stopped nothing is called missing in either place: the
+ * page says that it stopped, and the pictures are asked for when it is back.
+ *
+ * Classic script: needs the page's words and modules/server-watch.js; it installs itself.
  */
 (function () {
     'use strict';
@@ -30,26 +33,47 @@
     }
 
     const wanted = new WeakMap(); // tile picture -> { src, tries }
-    const settled = new WeakMap(); // any other picture -> the address that was asked about; its next error is the truth
+    const looked = new WeakMap(); // any other picture -> { src, times } it was looked for, until it is shown
+    const LOOKS = 2; // the second time as well it may be lost on its way; then its error is the truth
+
+    const programIsBack = () => new Promise((resolve) => { document.addEventListener('server-watch:back', resolve, { once: true }); });
 
     /** Whether the program has this picture; it is asked until it answers, or for the last time. */
-    async function isThere(src) {
+    async function isThere(img, src) {
         for (const pause of [0, ...UNANSWERED_AGAIN_AFTER_MS]) {
             await new Promise((resolve) => { window.setTimeout(resolve, pause); });
+            if (!isStill(img, src)) return false;
             try {
                 return (await fetch(src)).ok;
             } catch (_noAnswer) { /* asked again after the next pause */ }
+            if (await window.ServerWatch.isAnswering()) continue;
+            await programIsBack();
+            return isThere(img, src);
         }
         return false;
     }
 
+    /** It may show another picture by now. */
+    const isStill = (img, src) => img.getAttribute('src') === src;
+
     async function lookAgain(img, src) {
-        const isHere = await isThere(src);
-        // It shows another picture by now.
-        if (img.getAttribute('src') !== src) return;
-        settled.set(img, src);
-        if (isHere) img.src = src;
-        else img.dispatchEvent(new Event('error'));
+        const isHere = await isThere(img, src);
+        if (!isStill(img, src)) return;
+        if (isHere) {
+            img.addEventListener('load', () => looked.delete(img), { once: true });
+            img.src = src;
+        } else {
+            looked.set(img, { src, times: LOOKS });
+            img.dispatchEvent(new Event('error'));
+        }
+    }
+
+    function isToBeLookedFor(img, src) {
+        const before = looked.get(img);
+        const times = before?.src === src ? before.times : 0;
+        if (times === LOOKS) return false;
+        looked.set(img, { src, times: times + 1 });
+        return true;
     }
 
     function onError(event) {
@@ -57,7 +81,7 @@
         if (!(img instanceof HTMLImageElement)) return;
         const src = img.getAttribute('src') || '';
         if (img.closest('#gallery-grid')) tileAgain(img, src);
-        else if (src.startsWith('/api/') && settled.get(img) !== src) {
+        else if (src.startsWith('/api/') && isToBeLookedFor(img, src)) {
             event.stopImmediatePropagation();
             void lookAgain(img, src);
         }
@@ -69,14 +93,23 @@
         const tries = before?.src === src ? before.tries : 0;
         wanted.set(img, { src, tries: tries + 1 });
         const wait = AGAIN_AFTER_MS[tries];
-        const isOver = wait === undefined;
-        const shown = plain(isOver ? window.I18n.t('gallery.thumbMissing') : '');
+        const shown = plain();
         img.src = shown;
-        if (isOver) return;
-        window.setTimeout(() => {
-            // The tile may belong to another picture by now, or be gone.
-            if (img.isConnected && img.getAttribute('src') === shown) img.src = src;
-        }, wait);
+        // The tile may belong to another picture by now, or be gone.
+        const showAgain = () => { if (img.isConnected && isStill(img, shown) && wanted.get(img).src === src) img.src = src; };
+        if (wait === undefined) void giveUp(img, src, shown, showAgain);
+        else window.setTimeout(showAgain, wait);
+    }
+
+    /** Nothing more is tried; the words only when the program is there to be asked. */
+    async function giveUp(img, src, shown, showAgain) {
+        if (await window.ServerWatch.isAnswering()) {
+            if (isStill(img, shown)) img.src = plain(window.I18n.t('gallery.thumbMissing'));
+            return;
+        }
+        await programIsBack();
+        if (wanted.get(img).src === src) wanted.set(img, { src, tries: 0 });
+        showAgain();
     }
 
     // The error of a picture does not bubble.

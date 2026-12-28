@@ -29,14 +29,18 @@ function initGalleryDropZone() {
         galleryView.appendChild(overlay);
     }
 
-    let dragCounter = 0;
+    const hideOverlay = () => overlay.classList.remove('visible');
+    const showOverlay = () => {
+        overlay.classList.add('visible');
+        // The pointer says nothing while files are dragged. When it does, the drag is over, however it ended.
+        document.addEventListener('pointermove', hideOverlay, { once: true });
+    };
 
     galleryView.addEventListener('dragenter', (e) => {
         if (AppState.currentView !== 'gallery') return;
         if (!_hasFolderOrImageFiles(e)) return;
         e.preventDefault();
-        dragCounter++;
-        if (dragCounter === 1) overlay.classList.add('visible');
+        showOverlay();
     });
 
     galleryView.addEventListener('dragover', (e) => {
@@ -49,18 +53,14 @@ function initGalleryDropZone() {
     galleryView.addEventListener('dragleave', (e) => {
         if (AppState.currentView !== 'gallery') return;
         e.preventDefault();
-        dragCounter--;
-        if (dragCounter <= 0) {
-            dragCounter = 0;
-            overlay.classList.remove('visible');
-        }
+        // Not counted: a tile that is drawn anew under the files says "in" twice and "out" once.
+        if (!galleryView.contains(e.relatedTarget)) hideOverlay();
     });
 
     galleryView.addEventListener('drop', (e) => {
         if (AppState.currentView !== 'gallery') return;
         e.preventDefault();
-        dragCounter = 0;
-        overlay.classList.remove('visible');
+        hideOverlay();
         if (window.DesktopBridge?.isOwnDragActive?.()) return;
         _handleGalleryDrop(e);
     });

@@ -125,5 +125,50 @@ test('a picture that got no answer is asked for again, one that is gone is calle
   await expect(page.locator('#gone-5402')).toHaveCount(1)
   await expect(page.locator('#gone-5403')).toHaveCount(1)
   await expect(page.locator('#gone-5401')).toHaveCount(0)
-  expect(broken.length).toBeLessThanOrEqual(3)
+  expect(broken.length).toBeLessThanOrEqual(5)
+})
+
+/** The program is closed and opened again: until then nothing under /api/ is answered. */
+async function stoppable(page: Page) {
+  const program = { isStopped: false }
+  await page.route('**/api/**', (route) => (program.isStopped ? route.abort('connectionrefused') : route.fallback()))
+  return program
+}
+
+test('while the program is stopped no picture is called gone; it comes when the program is back', async ({ page }) => {
+  await page.route(/\/api\/image-thumbnail\/5404/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PICTURE }))
+  const program = await stoppable(page)
+  await page.goto('/')
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1', OPENED)
+  program.isStopped = true
+  await showPicture(page, 5404)
+  await expect(page.locator('#server-gone-banner')).toBeVisible(OPENED)
+  // Longer than all the tries for a picture that only got no answer.
+  await page.waitForTimeout(9000)
+  await expect(page.locator('#gone-5404')).toHaveCount(0)
+  program.isStopped = false
+  await expect.poll(() => page.evaluate(() => (document.getElementById('picture-5404') as HTMLImageElement | null)?.naturalWidth), OPENED).toBe(64)
+  await expect(page.locator('#server-gone-banner')).toHaveCount(0)
+})
+
+test('a picture in the Gallery is not called missing while the program is stopped', async ({ page }) => {
+  const images = [1, 2].map((n) => ({ id: 5410 + n, filename: `tile-${n}.png`, path: `/mock/tile-${n}.png`, width: 64, height: 64 }))
+  await page.route(/\/api\/image-(thumbnail|file)\/\d+/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PICTURE }))
+  await page.route('**/api/images?**', (route) => route.fulfill({ json: { images, total: images.length, has_more: false, next_cursor: null } }))
+  const program = await stoppable(page)
+  await page.goto('/')
+  const tile = page.locator('#gallery-grid .gallery-item:visible img').first()
+  await expect.poll(() => tile.evaluate((img: HTMLImageElement) => img.naturalWidth), OPENED).toBe(64)
+  program.isStopped = true
+  await page.clock.install()
+  await tile.evaluate((img: HTMLImageElement) => { img.src = '/api/image-thumbnail/5411?size=512&again=1' })
+  const words = () => tile.evaluate((img: HTMLImageElement) => decodeURIComponent(img.src).includes('<text'))
+  // Its three tries: after 2, 8 and 30 seconds.
+  for (const wait of [2100, 8100, 30_100]) { await page.waitForTimeout(400); await page.clock.runFor(wait) }
+  await expect(page.locator('#server-gone-banner')).toBeVisible(OPENED)
+  expect(await words()).toBe(false)
+  program.isStopped = false
+  await page.clock.runFor(5100)
+  await expect.poll(() => tile.getAttribute('src'), OPENED).toContain('again=1')
+  await expect.poll(() => tile.evaluate((img: HTMLImageElement) => img.naturalWidth), OPENED).toBe(64)
 })

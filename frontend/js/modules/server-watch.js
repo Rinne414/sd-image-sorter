@@ -15,8 +15,8 @@
  * understands, in the language of the page, the browser's error as its cause.
  *
  * Public: ServerWatch.isNetworkFailure(error), ServerWatch.reasonOf(error),
- * ServerWatch.report(), and the document event "server-watch:back" once the
- * server answers again.
+ * ServerWatch.report(), ServerWatch.isAnswering(), and the document event
+ * "server-watch:back" once the server answers again.
  */
 (function () {
     'use strict';
@@ -27,7 +27,7 @@
     const BANNER_ID = 'server-gone-banner';
 
     const nativeFetch = window.fetch.bind(window);
-    let isChecking = false;
+    let checking = null; // the check that is on its way
     let isDown = false;
     let retryTimer = 0;
 
@@ -111,33 +111,36 @@
         retryTimer = setTimeout(() => { void check(false); }, RETRY_MS);
     }
 
-    async function check(manual) {
-        if (isChecking) return;
-        isChecking = true;
-        try {
-            if (await serverAnswers()) {
-                if (isDown) {
-                    isDown = false;
-                    clearTimeout(retryTimer);
-                    document.getElementById(BANNER_ID)?.remove();
-                    window.App?.showToast?.(t('server.back', 'The program is back.'), 'success');
-                    document.dispatchEvent(new CustomEvent('server-watch:back'));
-                }
-                return;
-            }
-            isDown = true;
-            renderBanner();
-            scheduleRetry();
-            if (manual) window.A11y?.announce?.(bannerText(), 'assertive');
-        } finally {
-            isChecking = false;
+    function check(manual) {
+        checking ??= checkOnce(manual).finally(() => { checking = null; });
+        return checking;
+    }
+
+    async function checkOnce(manual) {
+        if (await serverAnswers()) {
+            if (!isDown) return;
+            isDown = false;
+            clearTimeout(retryTimer);
+            document.getElementById(BANNER_ID)?.remove();
+            window.App?.showToast?.(t('server.back', 'The program is back.'), 'success');
+            document.dispatchEvent(new CustomEvent('server-watch:back'));
+            return;
         }
+        isDown = true;
+        renderBanner();
+        scheduleRetry();
+        if (manual) window.A11y?.announce?.(bannerText(), 'assertive');
     }
 
     /** A request just failed to connect: find out whether the server is really gone. */
     function report() {
-        if (isDown || isChecking) return;
-        void check(false);
+        if (!isDown) void check(false);
+    }
+
+    /** For who got no answer and wants to know why. False: "server-watch:back" follows when it is back. */
+    async function isAnswering() {
+        if (!isDown) await check(false);
+        return !isDown;
     }
 
     window.fetch = function watchedFetch(input, init) {
@@ -152,5 +155,5 @@
         if (document.getElementById(BANNER_ID)) renderBanner();
     });
 
-    window.ServerWatch = { isNetworkFailure, reasonOf, report };
+    window.ServerWatch = { isNetworkFailure, reasonOf, report, isAnswering };
 })();

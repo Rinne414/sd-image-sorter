@@ -51,6 +51,9 @@ with sqlite3.connect(${JSON.stringify(dbPath)}) as conn:
     conn.commit()
 print("ok")
 `)
+  // A server that was just started loads its word lists for some seconds. People have clicked into the
+  // search field and typed by then; a test searches at once.
+  expect((await request.get('/api/tags/words')).ok()).toBe(true)
   return { id, prefix: spec.prefix, dir: spec.dir }
 }
 
