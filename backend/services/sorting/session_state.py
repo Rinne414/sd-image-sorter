@@ -255,6 +255,11 @@ class SessionStateMixin:
             "library_mixed": len(found) > 1,
         }
 
+    def sort_session_library_id(self) -> Optional[str]:
+        """The library the saved sort belongs to; None without a sort, or when its images are in several."""
+        with self._sort_session_lock:
+            return self._sort_session_library()["library_id"]
+
     def _filter_sort_actions(
         self,
         actions: Optional[List[Dict[str, Any]]],

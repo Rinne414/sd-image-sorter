@@ -181,3 +181,35 @@ def test_a_history_entry_from_before_undoes_as_it_always_did(test_client, one_im
 
     _press(test_client, "undo")
     assert image_id not in db.get_collection_image_ids(collection_id)
+
+
+@pytest.mark.parametrize("target", ["a collection", "the favorites"])
+def test_a_key_works_in_the_library_its_sort_belongs_to_whichever_one_is_open(
+    test_client, one_image, target
+):
+    """A press can still be on its way when the person opens another library."""
+    db, image_id = one_image
+    answer = test_client.post("/api/libraries", json={"name": "Elsewhere"})
+    elsewhere = answer.json()["library"]["id"]
+    collection_id = (
+        db.create_collection("Keepers")["id"]
+        if target == "a collection"
+        else db.get_favorites_collection_id()
+    )
+
+    def holds() -> bool:
+        if target == "the favorites":
+            return db.is_favorited(image_id)
+        return image_id in db.get_collection_image_ids(collection_id)
+
+    _start_with_key(test_client, collection_id)
+    test_client.headers["X-SD-Library-Id"] = elsewhere
+    try:
+        _press(test_client, "collect")
+        assert holds()
+        _press(test_client, "undo")
+        assert not holds()
+        _press(test_client, "redo")
+        assert holds()
+    finally:
+        del test_client.headers["X-SD-Library-Id"]

@@ -529,6 +529,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 「拖入文件夹或图片来导入」的遮罩会自己收起：拖文件经过时刚好有图片重画，或者中途放弃拖动，深色遮罩以前可能一直盖在图库上，要重新载入页面才消失。
 - **The assistant is told the right number of selected pictures**: right after "select all" and one click to leave a picture out, it was told that nothing is selected.
   - 助理收到的已选数量是对的：全选后点掉一张的那一刻，以前会告诉它「选了 0 张」。
+- **Sort keys and the open library**: a key that puts a picture into a collection or keeps it works in the library the sort was started in. Opening another library while a press was still on its way ended with "Failed to add image to collection".
+  - 分图按键与打开的图库：把图片放进合集或收藏的按键，一律在这次分图所属的图库里生效。按键还没处理完就切到别的图库时，以前会说「没能放进合集」。
 
 ## [3.11.0] - 2026-11-16
 

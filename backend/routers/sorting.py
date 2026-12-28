@@ -8,6 +8,7 @@ from typing import Optional, List, Dict, Any, Literal
 
 from fastapi import APIRouter, Body, Depends, BackgroundTasks, File, HTTPException, Query, UploadFile
 
+from library_context import in_library
 from services.aesthetic_service import AestheticService
 from services.gallery_job_gate import (
     gallery_job_transition,
@@ -763,8 +764,12 @@ def sort_action(
 
     v3.3.1: ``collect`` adds the current image to the collection mapped to
     ``folder_key`` by reference (no file move) and advances the cursor.
+
+    The keys, the collections and the pictures are those of the library the
+    sort was started in, also when the page has opened another one meanwhile.
     """
-    return _with_session_save_state(service, service.sort_action(action, folder_key))
+    with in_library(service.sort_session_library_id()):
+        return _with_session_save_state(service, service.sort_action(action, folder_key))
 
 
 @router.post("/sort/set-folders")

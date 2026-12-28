@@ -6,8 +6,9 @@ so existing clients and tests keep working.
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from contextvars import ContextVar, Token
-from typing import Optional
+from typing import Iterator, Optional
 
 MAIN_LIBRARY_ID = "main"
 LIBRARY_HEADER = "X-SD-Library-Id"
@@ -52,6 +53,16 @@ def set_current_library_id(library_id: Optional[str]) -> Token:
 
 def reset_current_library_id(token: Token) -> None:
     _current_library_id.reset(token)
+
+
+@contextmanager
+def in_library(library_id: Optional[str]) -> Iterator[None]:
+    """What happens inside belongs to this library, whichever one the page has open; None changes nothing."""
+    token = set_current_library_id(library_id or get_current_library_id())
+    try:
+        yield
+    finally:
+        reset_current_library_id(token)
 
 
 def bind_library_id_from_header(header_value: Optional[str]) -> Token:
