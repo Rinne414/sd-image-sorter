@@ -17,6 +17,12 @@ function app() {
     return window.App || null;
 }
 
+/** What is picked in the whole program, as one text to compare. */
+function sharedPicks() {
+    const { selectedIds, selectionToken } = window.AppSelectionStore?.getState?.() || {};
+    return `${selectionToken || ''}|${[...(selectedIds || [])].join()}`;
+}
+
 export class MapSelection {
     /**
      * @param view     #view-stylemap
@@ -130,6 +136,8 @@ export class MapSelection {
     async commit(repIds) {
         const scene = this.getScene();
         const seq = ++this.seq;
+        const picksBefore = sharedPicks();
+        const library = window.LibraryWorkspace?.getCurrentLibraryId?.();
         this.repIds = repIds;
         if (repIds.size === 0) {
             this.clear();
@@ -147,6 +155,11 @@ export class MapSelection {
             return;
         }
         if (seq !== this.seq) return;
+        // Other pictures were picked meanwhile, or another library is open: those picks are the newer ones.
+        if (library !== window.LibraryWorkspace?.getCurrentLibraryId?.() || picksBefore !== sharedPicks()) {
+            this.reset();
+            return;
+        }
         if (ids === null) {
             app()?.showToast?.(t('stylemap.selStale', 'The map changed meanwhile. Select again.'), 'info');
             this.clear();

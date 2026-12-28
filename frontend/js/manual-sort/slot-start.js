@@ -572,7 +572,7 @@ function applyCurrentSortPayload(result, options = {}) {
     updateHistoryControlState(result || {});
 
     if (result?.done) {
-        finishSorting();
+        endManualSort(finishSorting);
         return false;
     }
 

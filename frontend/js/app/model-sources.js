@@ -7,7 +7,7 @@
  * (/api/models/trusted-folders); what each folder holds comes from
  * /api/models/sources/detect. Classic script; globals used: API, appT,
  * escapeHtml, showToast, showConfirm, formatUserError, _formatBulkBytes,
- * lockDynamicI18nText, unlockDynamicI18nText, renderModelManager.
+ * lockDynamicI18nText, unlockDynamicI18nText, refreshModelCards, redrawKeepingField.
  */
 (function () {
     'use strict';
@@ -42,6 +42,11 @@
         formOpen: false,
         askedThisOpen: false,
         pollGeneration: 0,
+        asked: 0,
+        shown: 0,
+        adding: false,
+        removing: new Set(),
+        drawn: '',
         bound: false,
     };
 
@@ -154,7 +159,7 @@
                     <code class="model-sources-path" title="${escapeHtml(row.path)}">${escapeHtml(row.path)}</code>
                     <span class="model-sources-meta">${escapeHtml(rowMeta(row))}</span>
                 </div>
-                <button type="button" class="btn btn-ghost btn-small" data-ms-action="remove" data-path="${escapeHtml(row.path)}">${escapeHtml(appT('models.sources.remove', 'Remove'))}</button>
+                <button type="button" class="btn btn-ghost btn-small" data-ms-action="remove" data-path="${escapeHtml(row.path)}"${state.removing.has(row.path) ? ' disabled' : ''}>${escapeHtml(appT('models.sources.remove', 'Remove'))}</button>
             </li>`;
     }
 
@@ -192,7 +197,8 @@
 
     // ---- render --------------------------------------------------------------
 
-    function render() {
+    /** Draws the card; what is being typed in its field stays, unless `path` replaces it. */
+    function render({ path } = {}) {
         const host = section();
         if (!host) return;
         const rows = buildRows();
@@ -205,7 +211,7 @@
                 || hints.length > 0
                 || pendingSuggestions().length > 0,
         });
-        host.innerHTML = `
+        const html = `
             <article class="model-card model-sources-card" data-testid="model-sources-card" aria-labelledby="model-sources-title">
                 <div class="model-sources-head">
                     <div class="model-card-title" id="model-sources-title">${escapeHtml(appT('models.sources.title', 'Model sources'))}</div>
@@ -218,20 +224,27 @@
                 ${rows.length || hints.length ? `<ul class="model-sources-list">${rows.map(rowHtml).join('')}${hints.map(hintHtml).join('')}</ul>` : ''}
                 <form class="model-sources-add" data-ms-form="add"${state.formOpen ? '' : ' hidden'}>
                     <input type="text" class="input-field" name="model-source-path" id="model-source-path-input" autocomplete="off" spellcheck="false" placeholder="${escapeHtml(appT('models.sources.addPlaceholder', 'Folder path, e.g. I:\\ComfyUI\\ComfyUI or \\\\NAS\\models'))}">
-                    <button type="submit" class="btn btn-ghost btn-small">${escapeHtml(appT('models.sources.addSubmit', 'Add'))}</button>
+                    <button type="submit" class="btn btn-ghost btn-small"${state.adding ? ' disabled' : ''}>${escapeHtml(appT('models.sources.addSubmit', 'Add'))}</button>
                 </form>
             </article>`;
-        if (state.formOpen) host.querySelector('#model-source-path-input')?.focus();
+        // While the drives are searched the same card would come again every second and a half.
+        if (html === state.drawn && path === undefined && host.firstElementChild) return;
+        state.drawn = html;
+        window.redrawKeepingField(host, '#model-source-path-input', html, path);
     }
 
     // ---- loading ---------------------------------------------------------------
 
     async function load({ rescan = false } = {}) {
         state.loading = true;
+        const asked = ++state.asked;
         const [detect, folders] = await Promise.allSettled([
             API.getModelSources({ rescan }),
             API.getTrustedModelFolders(),
         ]);
+        // A list asked for later is on the page already: this one may still name a folder removed since.
+        if (asked < state.shown) return state;
+        state.shown = asked;
         state.loading = false;
         state.failed = detect.status === 'rejected';
         if (detect.status === 'fulfilled') state.detect = detect.value;
@@ -261,8 +274,7 @@
 
     async function refreshAll() {
         try {
-            const status = await API.getModelStatus();
-            renderModelManager(status.models || []);
+            await refreshModelCards();
         } catch (_error) {
             // The card list keeps what it had; the sources card still refreshes.
         }
@@ -324,7 +336,10 @@
         for (const path of paths) {
             if (await addFolder(path)) added += 1;
         }
-        if (!added) return 0;
+        if (added) await sayAddedAndRefresh(added);
+    }
+
+    async function sayAddedAndRefresh(added) {
         showToast(
             added === 1
                 ? appT('models.sources.added', 'Folder added. Models found in it are used from now on.')
@@ -332,15 +347,20 @@
             'success',
         );
         await refreshAll();
-        return added;
     }
 
     async function removeFolder(path) {
+        if (state.removing.has(path)) return;
+        state.removing.add(path);
+        render();
         try {
             await API.removeTrustedModelFolder(path);
         } catch (error) {
             showToast(formatUserError(error, appT('models.sources.removeFailed', 'Could not remove the folder')), 'error');
             return;
+        } finally {
+            state.removing.delete(path);
+            render();
         }
         showToast(appT('models.sources.removed', 'Folder removed. The program no longer reads it.'), 'success');
         await refreshAll();
@@ -375,7 +395,9 @@
     }
 
     async function maybeAsk() {
-        if (state.askedThisOpen || isScanRunning() || !isModelsTabVisible()) return;
+        // A question that waits for its answer is not replaced by this one; it comes the next time the list is read.
+        const isAsking = document.getElementById('confirm-modal')?.classList.contains('visible');
+        if (state.askedThisOpen || isAsking || isScanRunning() || !isModelsTabVisible()) return;
         const rows = pendingSuggestions();
         if (!rows.length) return;
         state.askedThisOpen = true;
@@ -408,6 +430,7 @@
         } else if (action === 'toggle-add') {
             state.formOpen = !state.formOpen;
             render();
+            if (state.formOpen) document.getElementById('model-source-path-input')?.focus();
         } else if (action === 'remove') {
             await removeFolder(button.dataset.path);
         } else if (action === 'add-hint') {
@@ -416,14 +439,22 @@
     }
 
     async function onSubmit(form) {
-        const input = form.querySelector('input');
-        const path = (window.unquotePath ? window.unquotePath(input.value) : input.value).trim();
+        if (state.adding) return;
+        const typed = form.querySelector('input').value;
+        const path = (window.unquotePath ? window.unquotePath(typed) : typed).trim();
         if (!path) {
             showToast(appT('models.sources.pathRequired', 'Enter a folder path first.'), 'warning');
             return;
         }
-        if (await addAndRefresh([path])) state.formOpen = false;
+        state.adding = true;
         render();
+        const isAdded = await addFolder(path);
+        state.adding = false;
+        // Another path typed meanwhile stays, with its field.
+        const isTypedOn = document.getElementById('model-source-path-input')?.value !== typed;
+        if (isAdded && !isTypedOn) state.formOpen = false;
+        render(isAdded && !isTypedOn ? { path: '' } : {});
+        if (isAdded) await sayAddedAndRefresh(1);
     }
 
     function bind() {

@@ -191,17 +191,11 @@ function updateCensorReviewPanel() {
     const prevBtn = document.getElementById('btn-review-prev');
     const nextBtn = document.getElementById('btn-review-next');
     const detectBtn = document.getElementById('btn-review-detect');
-    const approveBtn = document.getElementById('btn-review-approve');
     const skipBtn = document.getElementById('btn-review-skip');
     if (prevBtn) prevBtn.disabled = idx <= 0;
     if (nextBtn) nextBtn.disabled = !hasActive || idx >= total - 1;
     if (detectBtn) detectBtn.disabled = !hasActive || CensorReviewState.busy;
     if (skipBtn) skipBtn.disabled = !hasActive || idx >= total - 1;
-    if (approveBtn) {
-        const canApprove = hasActive && (hasRegions || isCensorReviewCovered());
-        approveBtn.disabled = !canApprove || CensorReviewState.busy;
-        approveBtn.title = hasActive && !canApprove ? censorT('censor.reviewApproveWaits', null, 'Detect this picture first: approving covers the regions that were found.') : '';
-    }
 
     const detectLabel = document.getElementById('censor-review-detect-label');
     if (detectLabel) {
@@ -216,13 +210,27 @@ function updateCensorReviewPanel() {
     } else {
         clearCensorReviewOverlay();
     }
+    updateCensorReviewState();
+}
+
+/** What follows the covers of the open picture. Called after every step: a cover made or taken back changes both. */
+function updateCensorReviewState() {
+    const ids = getCensorReviewOrderedIds();
+    const hasActive = ids.includes(CensorState.activeId);
+    const hasRegions = CensorReviewState.detectedForId === CensorState.activeId && CensorReviewState.regions.length > 0;
+    const approveBtn = document.getElementById('btn-review-approve');
+    if (approveBtn) {
+        const canApprove = hasActive && (hasRegions || isCensorReviewCovered());
+        approveBtn.disabled = !canApprove || CensorReviewState.busy;
+        approveBtn.title = hasActive && !canApprove ? censorT('censor.reviewApproveWaits', null, 'Detect this picture first: approving covers the regions that were found.') : '';
+    }
 
     // Status line: only own the empty / detect-first cases; a fresh detect owns
     // its own "N regions" / "none" message set in censorReviewDetect.
     const statusEl = document.getElementById('censor-review-status');
     if (statusEl && !CensorReviewState.busy) {
         if (!hasActive) {
-            statusEl.textContent = total === 0
+            statusEl.textContent = ids.length === 0
                 ? censorT('censor.reviewEmptyQueue', null, 'Queue is empty. Send images from the Gallery first.')
                 : '';
         } else if (CensorReviewState.detectedForId !== CensorState.activeId) {

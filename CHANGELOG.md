@@ -473,6 +473,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **训练集开两个窗口**：以前后保存的窗口会盖掉另一个窗口写的描述，现在两边都留得住。离开页面时，只有真的会丢东西才会问。
 - **Prompt statistics and comparison**: ratings such as "general" no longer count as tags, and a line break ends a tag as a comma does.
   - **提示词的统计和比较**：general 这类分级不再当成标签来数；换行和逗号一样会分开标签。
+- **The program no longer stops answering after a connection was cut**: on Windows, closing the browser or losing a connection at the wrong moment could leave the program running but unreachable until it was started again.
+  - **断开连接后程序不再“失联”**：在 Windows 上，浏览器刚好在连接时关掉或断线，程序可能还开着却再也打不开页面，只能重启。
+- **Sorting by keys: quick keys do what you meant**: Z pressed right after a key took back the picture before it and then moved that one. Now it takes back the key you just pressed, also on the last picture, and nothing is sorted after Esc. A picture whose move failed is shown again.
+  - **按键整理：按得快也不会弄错图**：按下按键后马上按 Z，以前会撤销再上一张，还把那一张搬到别处。现在撤销的就是刚才那一下，最后一张也一样；按 Esc 之后不会再整理任何图；移动失败的图会重新显示出来。
+- **Model Center: a download stays visible on its card** after the window is closed and opened again, and another variant is no longer announced as ready. A folder path you type stays while the drives are searched, and a question is not replaced by another one.
+  - **模型中心：下载中的模型关掉窗口再打开，进度还在卡片上**，也不会把没下载的另一个版本说成“已就绪”。搜索硬盘时，正在输入的文件夹路径不会被清空；正在问你的问题也不会被另一个问题换掉。
+- **Style map: a late answer does not replace the pictures you picked meanwhile** in the gallery or in another library.
+  - **画风地图：晚到的结果不会换掉你后来在图库里或另一个图库里选的图。**
+- **Censor review: Approve follows the covers**: after a cover is taken back with Undo the picture waits again; Redo brings both back.
+  - **打码复查：“通过”跟着遮盖走**：撤销遮盖后，这张会重新等你确认；重做会一起恢复。
+- **Training set: one that finishes loading late does not open in another library.**
+  - **训练集：读取较慢时换了图库，旧图库的训练集不会再打开到新图库里。**
 
 ## [3.11.0] - 2026-11-16
 

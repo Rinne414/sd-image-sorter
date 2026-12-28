@@ -54,8 +54,8 @@ async function openModelManager(initialTab) {
     _wireBulkDownloadButton();
 
     try {
-        const result = await API.getModelStatus();
-        renderModelManager(result.models || []);
+        await refreshModelCards();
+        adoptRunningModelSetup();
     } catch (error) {
         if (summaryEl) {
             summaryEl.innerHTML = `<div class="model-manager-stat"><strong>${escapeHtml(appT('models.failedTitle', 'Load failed'))}</strong><span>${escapeHtml(error.message || appT('models.failedBody', 'Could not read local feature status right now.'))}</span></div>`;
@@ -338,8 +338,7 @@ async function runBulkDownload(items) {
 
     // Refresh model status to reflect the new "ready" rows.
     try {
-        const refreshed = await API.getModelStatus();
-        renderModelManager(refreshed.models || []);
+        await refreshModelCards();
     } catch (err) {
         // Non-fatal — the user can re-open the modal.
     }

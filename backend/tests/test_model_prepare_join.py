@@ -54,9 +54,9 @@ def prepare():
         models_router._prepare_result.update(active=False, model_id="", status="")
         models_router._finished_prepares.clear()
 
-    def post(model_id: str) -> dict:
+    def post(model_id: str, variant: str | None = None) -> dict:
         return loop.run_until_complete(
-            prepare_model(PrepareModelRequest(model_id=model_id), service=service)
+            prepare_model(PrepareModelRequest(model_id=model_id, variant=variant), service=service)
         )
 
     def progress() -> dict:
@@ -101,6 +101,7 @@ def test_a_second_request_for_the_running_model_joins_it(prepare):
         "status": "downloading",
         "model_id": "clip",
         "run_id": first["run_id"],
+        "variant": "",
         "message": "A download is already in progress.",
     }
     service.release.set()
@@ -120,6 +121,18 @@ def test_a_request_for_another_model_names_the_running_one_and_starts_nothing(pr
     service.release.set()
     _wait_until_idle()
     assert service.calls == ["clip"]
+
+
+def test_the_running_variant_is_named_to_who_asks_for_another_one(prepare):
+    service, post, progress = prepare
+    post("wd14", "haruka-tagger")
+    assert service.started.wait(WAIT_S)
+
+    assert post("wd14", "wd-swinv2-tagger-v3")["variant"] == "haruka-tagger"
+    assert progress()["prepare_result"]["variant"] == "haruka-tagger"
+    service.release.set()
+    _wait_until_idle()
+    assert service.calls == ["wd14"]
 
 
 def test_every_started_prepare_gets_a_new_run_id(prepare):

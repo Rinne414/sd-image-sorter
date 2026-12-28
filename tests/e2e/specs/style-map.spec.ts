@@ -874,6 +874,8 @@ test.describe('Style Map', () => {
   })
 
   test('folds a long legend into a +N button that opens the full list, one row at 1366 and 1920, in both languages', async ({ page }) => {
+    // Six loads of the page: about 25 s on a quiet PC.
+    test.setTimeout(90_000)
     await mockSelectionToken(page)
     await mockProgressIdle(page)
     await page.route('**/api/style-map/points**', (route) => route.fulfill({ json: pointsBody() }))

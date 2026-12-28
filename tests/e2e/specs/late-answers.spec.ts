@@ -330,6 +330,24 @@ test.describe('Reverse Prompt', () => {
   })
 })
 
+test('Approve follows the covers: a cover taken back in the review waits again, and Redo brings both back', async ({ page }) => {
+  await openCensor(page)
+  await drawStroke(page)
+  await page.evaluate(() => (window as any).setCensorTab('review'))
+  const approve = page.locator('#btn-review-approve')
+  const line = page.locator('#censor-review-status')
+  await expect(approve).toBeEnabled()
+  await expect(line).toContainText('covered already')
+
+  await page.keyboard.press('Control+z')
+  await expect(approve).toBeDisabled()
+  await expect(line).toContainText('Detect first')
+
+  await page.keyboard.press('Control+y')
+  await expect(approve).toBeEnabled()
+  await expect(line).toContainText('covered already')
+})
+
 /* ---- Another library, choice or page meanwhile ---- */
 
 /** The page of today's layout with a second, empty library whose answers are made here. */

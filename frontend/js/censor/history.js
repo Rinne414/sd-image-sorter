@@ -61,6 +61,7 @@ function updateUndoRedoButtons() {
         redoBtn.disabled = !canRedo;
         redoBtn.setAttribute('aria-disabled', String(!canRedo));
     }
+    updateCensorReviewState();
 }
 
 function pushFilterActionHistory(entry) {

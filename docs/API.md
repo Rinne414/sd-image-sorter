@@ -1646,7 +1646,7 @@ The request returns immediately with HTTP 200:
 }
 ```
 
-Only one prepare runs at a time: while one runs, the answer names the running one (`model_id`, `run_id`, message `A download is already in progress.`) and starts nothing.
+Only one prepare runs at a time: while one runs, the answer names the running one (`model_id`, `run_id`, `variant`, message `A download is already in progress.`) and starts nothing. `variant` is empty when the model's default one was asked for.
 
 Poll `GET /api/models/download-progress` and read `prepare_result` for completion, warnings, or actionable errors; once `prepare_result.run_id` is another run, read this run's result from `finished_prepares`.
 

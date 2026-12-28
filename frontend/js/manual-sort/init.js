@@ -158,7 +158,15 @@ async function initManualSort() {
     // Start sorting button
     const startBtn = $('#btn-start-sorting');
     if (startBtn) {
-        startBtn.addEventListener('click', startSorting);
+        startBtn.addEventListener('click', async () => {
+            // One press, one sort: what it asks the program first can take a moment.
+            startBtn.disabled = true;
+            try {
+                await startSorting();
+            } finally {
+                startBtn.disabled = false;
+            }
+        });
     }
 
     // v3.3.2 WB-S3: Workbench mode switch + A/B Showdown (bracket) controls.

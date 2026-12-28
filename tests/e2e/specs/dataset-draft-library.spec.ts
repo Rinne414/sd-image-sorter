@@ -63,3 +63,48 @@ test('switching libraries keeps each unsaved dataset draft in its own library', 
     }, otherId)
   }
 })
+
+test('a set whose answer comes after another library was opened does not open there', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sd-image-sorter-lang', 'en')
+    localStorage.setItem('sd-sorter-entry-skip-session', '1')
+  })
+  await page.goto('/')
+  await page.waitForFunction(() => typeof (window as any).DatasetMaker?._captionTypeFor === 'function')
+  await page.evaluate(() => (window as any).App.switchView('dataset'))
+  await page.waitForFunction(() => {
+    const dm = (window as any).DatasetMaker
+    return dm?._trainerContractState?.status === 'ready' && dm?._pendingProjectSettings === null
+  })
+  const name = `E2E late set ${Date.now()}`
+  const settings = await page.evaluate(() => (window as any).DatasetMaker._captureProjectSettingsSnapshot().settings)
+  const saved = await page.request.post('/api/dataset/projects', { data: { name, items: [], settings } })
+  const made = await page.request.post('/api/libraries', { data: { name } })
+  expect(saved.ok(), await saved.text()).toBe(true)
+  const project = (await saved.json()).id
+  const library = String((await made.json()).library.id)
+
+  try {
+    let answer: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { answer = resolve })
+    let asked = 0
+    await page.route((url) => url.pathname === `/api/dataset/projects/${project}`, async (route) => {
+      asked += 1
+      await gate
+      await route.continue()
+    })
+    await page.evaluate((id) => { void (window as any).DatasetMaker._selectProject(id) }, project)
+    await expect.poll(() => asked).toBeGreaterThan(0)
+    await page.evaluate((id) => { void (window as any).LibraryWorkspace.setCurrentLibraryId(id, { reloadGallery: false }) }, library)
+    await expect.poll(() => page.evaluate(() => (window as any).LibraryWorkspace.getCurrentLibraryId())).toBe(library)
+    const back = page.waitForResponse((response) => response.url().endsWith(`/api/dataset/projects/${project}`))
+    answer()
+    await back
+    await page.waitForTimeout(500)
+    expect(await page.evaluate(() => (window as any).DatasetMaker._activeProject?.id ?? null)).toBeNull()
+  } finally {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+    await page.request.delete(`/api/dataset/projects/${project}`)
+    await page.request.delete(`/api/libraries/${encodeURIComponent(library)}`)
+  }
+})

@@ -17,7 +17,7 @@ import time
 import traceback
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Optional, Dict, Any, TYPE_CHECKING
+from typing import Optional, Any, TYPE_CHECKING
 from contextlib import asynccontextmanager
 
 if TYPE_CHECKING:
@@ -256,7 +256,6 @@ async def lifespan(app: FastAPI):
     """Application startup and shutdown handler."""
     # Startup
     logger.info("SD Image Sorter backend starting...")
-    _install_windows_loop_exception_handler()
 
     # Capture the running server loop so the tagging pipeline dispatcher can
     # re-submit a VLM caption batch restored from disk — its original request
@@ -676,59 +675,26 @@ def _check_host_security(host: str) -> None:
         raise ValueError("This application only allows localhost binding. Use 127.0.0.1 or localhost.")
 
 
-def _configure_event_loop_policy() -> None:
-    """Use the selector event loop on Windows to avoid noisy Proactor shutdown resets."""
-    if sys.platform != "win32":
-        return
-
-    selector_policy = getattr(asyncio, "WindowsSelectorEventLoopPolicy", None)
-    if selector_policy is None:
-        return
-
-    current_policy = asyncio.get_event_loop_policy()
-    if isinstance(current_policy, selector_policy):
-        return
-
-    asyncio.set_event_loop_policy(selector_policy())
+# uvicorn picks the proactor loop on Windows by itself, whatever the event loop policy says. That one closes the
+# listening socket when a connection is cut while it is being accepted: the program runs on and nobody reaches it.
+SERVER_LOOP = "asyncio:SelectorEventLoop" if sys.platform == "win32" else "auto"
 
 
-def _should_ignore_windows_shutdown_connection_reset(context: Dict[str, Any]) -> bool:
-    """Ignore the known Proactor shutdown reset noise on Windows without hiding real app errors."""
-    if sys.platform != "win32":
-        return False
+def build_server_config(application: Any, host: str, port: int) -> "uvicorn.Config":
+    """How the server runs."""
+    import uvicorn
 
-    exc = context.get("exception")
-    if not isinstance(exc, ConnectionResetError):
-        return False
-    if getattr(exc, "winerror", None) != 10054:
-        return False
-
-    message = str(context.get("message") or "")
-    handle_repr = repr(context.get("handle")) if context.get("handle") else ""
-    transport_marker = "_ProactorBasePipeTransport._call_connection_lost"
-    return transport_marker in message or transport_marker in handle_repr
-
-
-def _install_windows_loop_exception_handler() -> None:
-    """Suppress the specific Proactor shutdown reset callback noise on Windows."""
-    if sys.platform != "win32":
-        return
-
-    loop = asyncio.get_running_loop()
-    previous_handler = loop.get_exception_handler()
-
-    def handler(loop: asyncio.AbstractEventLoop, context: Dict[str, Any]) -> None:
-        if _should_ignore_windows_shutdown_connection_reset(context):
-            logger.debug("Ignored Windows Proactor shutdown ConnectionResetError noise: %s", context.get("message"))
-            return
-
-        if previous_handler is not None:
-            previous_handler(loop, context)
-            return
-
-        loop.default_exception_handler(context)
-
-    loop.set_exception_handler(handler)
+    return uvicorn.Config(
+        application,
+        host=host,
+        port=port,
+        loop=SERVER_LOOP,
+        access_log=LOG_ACCESS_ENABLED,
+        log_level=LOG_LEVEL.lower(),
+        timeout_graceful_shutdown=5,
+        # With uvicorn's 5 seconds a connection was sometimes closed in the moment the next request came over it.
+        timeout_keep_alive=75,
+    )
 
 
 def _maybe_open_browser_when_ready(host: str, port: int) -> None:
@@ -780,7 +746,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     _check_host_security(args.host)
-    _configure_event_loop_policy()
     os.environ["SD_IMAGE_SORTER_BIND_HOST"] = args.host
     os.environ["SD_IMAGE_SORTER_PORT"] = str(args.port)
     logger.info(
@@ -794,18 +759,7 @@ if __name__ == "__main__":
     _maybe_open_browser_when_ready(args.host, args.port)
     import app_lifecycle
 
-    server = uvicorn.Server(
-        uvicorn.Config(
-            app,
-            host=args.host,
-            port=args.port,
-            access_log=LOG_ACCESS_ENABLED,
-            log_level=LOG_LEVEL.lower(),
-            timeout_graceful_shutdown=5,
-            # With uvicorn's 5 seconds a connection was sometimes closed in the moment the next request came over it.
-            timeout_keep_alive=75,
-        )
-    )
+    server = uvicorn.Server(build_server_config(app, args.host, args.port))
     app_lifecycle.attach_server(server)
     import desktop_lifeline
 

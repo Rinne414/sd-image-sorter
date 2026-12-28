@@ -194,6 +194,31 @@ test.describe('Style Map box selection', () => {
     expect(watcher.httpErrors).toEqual([])
   })
 
+  test('pictures picked in the Gallery meanwhile are not replaced by a late answer of the map', async ({ page }) => {
+    await mockBase(page)
+    let answer: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { answer = resolve })
+    let asked = 0
+    await page.route('**/api/style-map/members**', async (route) => {
+      asked += 1
+      await gate
+      await route.fulfill({ json: { status: 'ok', space: 'kaloscope', ids: MERGED_MEMBERS } })
+    })
+    await openMap(page, 1366, 768)
+    await dragBox(page, await boxOf(page, 0.55))
+    await expect.poll(() => asked).toBe(1)
+    await page.evaluate(() => {
+      const w = window as any
+      w.App.switchView('gallery')
+      w.AppSelectionStore.setState({ selectionMode: true, selectedIds: new Set([901, 902]) })
+    })
+    const back = page.waitForResponse('**/api/style-map/members**')
+    answer()
+    await back
+    await page.waitForTimeout(200)
+    expect(await selectedIds(page)).toEqual([901, 902])
+  })
+
   test('skips the members call when no picked dot is merged', async ({ page }) => {
     await mockBase(page)
     const requests = await mockMembers(page)

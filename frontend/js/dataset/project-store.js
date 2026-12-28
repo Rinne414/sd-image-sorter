@@ -689,13 +689,17 @@
                 );
                 return;
             }
+            this._setProjectStatus('error', 'dataset.projectStatusError', 'Project error');
+            this._sayProjectRequestFailed(error, action);
+        },
+
+        _sayProjectRequestFailed(error, action) {
             const failedKey = action === 'delete'
                 ? 'dataset.projectDeleteFailed'
                 : 'dataset.projectSaveFailed';
             const failedFallback = action === 'delete'
                 ? 'Could not delete Dataset project: {error}'
                 : 'Could not save Dataset project: {error}';
-            this._setProjectStatus('error', 'dataset.projectStatusError', 'Project error');
             this._toast(
                 this._t(
                     failedKey,
@@ -744,7 +748,8 @@
             }
         },
 
-        async _replaceQueueWithProject(project) {
+        /** isWanted() is asked once everything of the project is read, before anything of the open one is let go. */
+        async _replaceQueueWithProject(project, isWanted = () => true) {
             if (typeof this._supersedeCaptionFetch !== 'function') {
                 throw new TypeError('Dataset caption transaction invalidation is unavailable.');
             }
@@ -765,6 +770,7 @@
             if (!draftSession && typeof this._inferLegacyQuickfilledTrigger !== 'function') {
                 throw new TypeError('Dataset managed trigger inference is unavailable.');
             }
+            if (!isWanted()) return;
             const projectManagedTrigger = draftSession
                 ? ''
                 : this._inferLegacyQuickfilledTrigger(project.settings);
@@ -908,17 +914,20 @@
             this._projectBusy = true;
             this._setProjectStatus('loading', 'dataset.projectStatusLoading', 'Loading...');
             this._renderProjectControls();
+            // Another library may be open by the time the answer is there: it has sets of its own.
+            const { isLast } = window.LibraryWorkspace.ask('dataset:project');
             try {
                 const body = await requestProjectJson(
                     `/api/dataset/projects/${projectId}`,
                     { method: 'GET' },
                     1,
                 );
+                if (!isLast()) return;
                 const project = parseDatasetProject(body);
-                await this._replaceQueueWithProject(project);
-                this._setProjectStatus('loaded', 'dataset.projectStatusLoaded', 'Loaded');
+                await this._replaceQueueWithProject(project, isLast);
+                if (isLast()) this._setProjectStatus('loaded', 'dataset.projectStatusLoaded', 'Loaded');
             } catch (error) {
-                this._handleProjectLoadError(error);
+                if (isLast()) this._handleProjectLoadError(error);
             } finally {
                 this._projectBusy = false;
                 this._renderProjectControls();
@@ -1012,6 +1021,8 @@
         async _saveActiveProject() {
             const active = this._activeProject;
             if (!active || active.archived_at !== null) return;
+            // The answer may come when another library is open: its page has nothing to do with this set.
+            const isStillOpen = () => this._activeProject?.id === active.id;
             this._flushPendingDatasetEdits?.();
             this._flushProjectDraftPersistence();
             this._projectBusy = true;
@@ -1043,10 +1054,13 @@
                     },
                     0,
                 );
-                this._replaceProjectStateFromQueueSave(parseDatasetProject(body));
+                const saved = parseDatasetProject(body);
+                if (!isStillOpen()) return;
+                this._replaceProjectStateFromQueueSave(saved);
                 this._setProjectStatus('saved', 'dataset.projectStatusSaved', 'Saved');
             } catch (error) {
-                this._handleProjectRequestError(error);
+                if (isStillOpen()) this._handleProjectRequestError(error);
+                else this._sayProjectRequestFailed(error, 'save');
             } finally {
                 this._projectBusy = false;
                 this._renderProjectControls();

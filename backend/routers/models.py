@@ -53,6 +53,8 @@ def _empty_prepare_result() -> Dict[str, Any]:
         # Which started prepare this is (0: none since the app started).
         "run_id": 0,
         "model_id": "",
+        # Which of the model's variants (empty: its default).
+        "variant": "",
         "status": "",
         "message": "",
         "error": "",
@@ -702,6 +704,7 @@ async def prepare_model(
                 "status": "downloading",
                 "model_id": _prepare_result["model_id"],
                 "run_id": _prepare_result.get("run_id", 0),
+                "variant": _prepare_result.get("variant", ""),
                 "message": "A download is already in progress.",
             }
         run_id = next(_prepare_run_ids)
@@ -712,6 +715,7 @@ async def prepare_model(
             active=True,
             run_id=run_id,
             model_id=request.model_id,
+            variant=request.variant or "",
             status="downloading",
             message="",
             error="",

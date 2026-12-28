@@ -445,6 +445,9 @@ function showModal(modalId, options = {}) {
         const namedStart = modal.dataset.initialFocus ? modal.querySelector(modal.dataset.initialFocus) : null;
         const firstFocus = options.initialFocus || namedStart || modal.querySelector('.modal-close');
         if (firstFocus && isTopmost) {
+            // Until then no key belongs to what lies behind: a quick arrow walked along the pictures there, a second Enter
+            // pressed the opener again.
+            if (!modal.contains(document.activeElement)) document.activeElement?.blur();
             setTimeout(() => {
                 // Not when another dialog opened on top in the meantime, nor when
                 // focus is already inside this one (the user, or the code that

@@ -111,11 +111,8 @@ async function resumeSavedSession(prefetchedSession = null, { libraryConfirmed =
         const resumeMode = MANUAL_SORT_MODES.has(session.mode) ? session.mode : 'slot';
         // Cull decisions are rebuilt from the server payload in applyCullPayload
         // (server history is the source of truth), so keep/reject choices made
-        // before the reload are still routed at finish. Reset the bracket streak
-        // so a resumed showdown counts the champion's run from this load.
+        // before the reload are still routed at finish.
         ManualSortState.cullDecisions = new Map();
-        ManualSortState.bracketStreak = 1;
-        ManualSortState.bracketLastChampIndex = null;
         activateSortingUi(resumeMode);
         applyCurrentSortPayload(session);
 
@@ -254,7 +251,75 @@ function flashManualSortBusy() {
     setTimeout(() => wrapper.classList.remove('sort-busy-flash'), 220);
 }
 
-async function performMove(folderKey, fast = false) {
+// One press at a time. A key pressed while another one is being done is ignored and says so; undo, redo and
+// leaving wait for it instead: they are about the press that is still on its way. An undo after one that failed is dropped:
+// it would take back the picture before it.
+let manualSortLine = Promise.resolve();
+let manualSortWaiting = 0;
+let manualSortFailures = 0;
+let isManualSortLeaving = false;
+// The last picture is through while an undo waits: how the sort ends if that undo brings nothing back.
+let manualSortHeldEnd = null;
+
+function lineUpManualSortAction(run) {
+    // After Esc nothing more is done, not even taken back.
+    if (isManualSortLeaving) {
+        flashManualSortBusy();
+        return Promise.resolve();
+    }
+    const failuresBefore = manualSortFailures;
+    const wasActive = ManualSortState.active;
+    manualSortWaiting += 1;
+    const turn = manualSortLine.then(async () => {
+        manualSortWaiting -= 1;
+        const end = manualSortHeldEnd;
+        manualSortHeldEnd = null;
+        // The session ended in between.
+        if (wasActive && !ManualSortState.active) return;
+        let isDone = false;
+        if (failuresBefore !== manualSortFailures) {
+            flashManualSortBusy();
+        } else {
+            ManualSortState.isProcessing = true;
+            try {
+                isDone = await run();
+                if (!isDone) manualSortFailures += 1;
+            } finally {
+                ManualSortState.isProcessing = false;
+                ManualSortState.lastActionCompletedAt = Date.now();
+            }
+        }
+        if (end && !isDone) endManualSort(end);
+    });
+    manualSortLine = turn.catch((error) => Logger.error('Manual sort action failed:', error));
+    return manualSortLine;
+}
+
+/** Every picture is through; an undo that waits is done first and may bring the last one back. */
+function endManualSort(finish) {
+    if (manualSortWaiting > 0) manualSortHeldEnd = finish;
+    else finish();
+}
+
+function isManualSortPressIgnored() {
+    const isBusy = ManualSortState.isProcessing || manualSortWaiting > 0 || isManualSortLeaving;
+    if (!isBusy && !isManualSortInCooldown()) return false;
+    flashManualSortBusy();
+    return true;
+}
+
+/** The picture flew off before the answer came; when nothing was done it stands there again. */
+function showUnsortedImageAgain() {
+    window.App.$('.current-image-wrapper')?.classList.remove('fly-up', 'fly-down', 'fly-left', 'fly-right', 'skip');
+}
+
+function performMove(folderKey, fast = false) {
+    if (isManualSortPressIgnored()) return Promise.resolve();
+    return lineUpManualSortAction(() => moveCurrentImage(folderKey, fast));
+}
+
+/** Resolves to false when the picture stayed where it was. */
+async function moveCurrentImage(folderKey, fast) {
     const { $, API, showToast } = window.App;
     // v3.3.1: a collection-typed slot adds the image to a collection by
     // reference ("collect") instead of moving the file.
@@ -263,26 +328,13 @@ async function performMove(folderKey, fast = false) {
         ? manualSortText('manual.actionVerbCollect', 'add', '收藏')
         : getManualSortOperationVerb();
 
-    // Prevent race condition from rapid keypresses
-    if (ManualSortState.isProcessing) {
-        flashManualSortBusy();
-        return;
-    }
-    // v3.3.0 USR-4: optional cooldown (opt-in). Ignore presses fired within
-    // the window after the previous action completed.
-    if (isManualSortInCooldown()) {
-        flashManualSortBusy();
-        return;
-    }
-    ManualSortState.isProcessing = true;
-
     try {
         // Check the slot is configured (folder path OR collection assignment).
         if (!isCollect && !ManualSortState.folders[folderKey]) {
             showToast(formatManualSortI18n('manual.folderNotConfigured', 'Folder {key} is not configured', {
                 key: folderKey.toUpperCase(),
             }), 'error');
-            return;
+            return false;
         }
 
         // Animate folder highlight
@@ -310,6 +362,7 @@ async function performMove(folderKey, fast = false) {
         const result = await API.sortAction(isCollect ? 'collect' : 'move', folderKey);
 
         if (result.error) {
+            showUnsortedImageAgain();
             updateHistoryControlState(result);
             showToast(
                 formatManualSortI18n('manual.operationFailedWithReason', 'Failed to {operation} image: {reason}', {
@@ -318,7 +371,7 @@ async function performMove(folderKey, fast = false) {
                 }),
                 'error'
             );
-            return;
+            return false;
         }
 
         // Update combo/stats only after a successful action.
@@ -339,6 +392,7 @@ async function performMove(folderKey, fast = false) {
         await loadCurrentImage(result);
 
     } catch (error) {
+        showUnsortedImageAgain();
         Logger.error(`Failed to ${operationVerb} image:`, error);
         showToast(
             formatManualSortI18n('manual.operationFailed', 'Failed to {operation} image', {
@@ -346,26 +400,18 @@ async function performMove(folderKey, fast = false) {
             }),
             'error'
         );
-    } finally {
-        ManualSortState.isProcessing = false;
-        ManualSortState.lastActionCompletedAt = Date.now();
+        return false;
     }
+    return true;
 }
 
-async function performSkip(fast = false) {
-    const { $, API, showToast } = window.App;
+function performSkip(fast = false) {
+    if (isManualSortPressIgnored()) return Promise.resolve();
+    return lineUpManualSortAction(() => skipCurrentImage(fast));
+}
 
-    // Prevent race condition from rapid keypresses
-    if (ManualSortState.isProcessing) {
-        flashManualSortBusy();
-        return;
-    }
-    // v3.3.0 USR-4: optional cooldown (opt-in).
-    if (isManualSortInCooldown()) {
-        flashManualSortBusy();
-        return;
-    }
-    ManualSortState.isProcessing = true;
+async function skipCurrentImage(fast) {
+    const { $, API, showToast } = window.App;
 
     try {
         // Animate skip (skipped on key auto-repeat)
@@ -387,6 +433,7 @@ async function performSkip(fast = false) {
 
         const result = await API.sortAction('skip');
         if (result.error) {
+            showUnsortedImageAgain();
             updateHistoryControlState(result);
             showToast(
                 formatManualSortI18n('manual.skipFailedWithReason', 'Failed to skip image: {reason}', {
@@ -394,7 +441,7 @@ async function performSkip(fast = false) {
                 }),
                 'error'
             );
-            return;
+            return false;
         }
 
         ManualSortState.actionTimestamps.push(Date.now());
@@ -404,12 +451,12 @@ async function performSkip(fast = false) {
         await loadCurrentImage(result);
 
     } catch (error) {
+        showUnsortedImageAgain();
         Logger.error('Failed to skip:', error);
         showToast(manualSortText('manual.skipFailed', 'Failed to skip image', '跳过图片失败'), 'error');
-    } finally {
-        ManualSortState.isProcessing = false;
-        ManualSortState.lastActionCompletedAt = Date.now();
+        return false;
     }
+    return true;
 }
 
 // The backend refuses an undo it cannot perform and says exactly why — e.g.
@@ -449,7 +496,12 @@ function describeUndoneAction(result) {
     return manualSortText('manual.undoSuccess', 'Undid last action', '已撤销上一步');
 }
 
-async function undoLastAction() {
+function undoLastAction() {
+    return lineUpManualSortAction(undoOneAction);
+}
+
+/** Resolves to true when a picture came back. */
+async function undoOneAction() {
     const { $, API, showToast } = window.App;
 
     // Play undo sound
@@ -466,7 +518,7 @@ async function undoLastAction() {
         if (result.status === 'no_history') {
             updateHistoryControlState(result);
             showToast(manualSortText('manual.undoEmpty', 'Nothing to undo', '没有可撤销的操作'), 'info');
-            return;
+            return false;
         }
 
         if (MANUAL_SORT_SLOT_KEYS.some(isManualSortCollectionSlot)) showSortedCollections();
@@ -481,7 +533,9 @@ async function undoLastAction() {
                 : manualSortText('manual.undoFailed', 'Failed to undo', '撤销失败'),
             'error'
         );
+        return false;
     }
+    return true;
 }
 
 // ============== Combo System ==============
@@ -610,6 +664,17 @@ async function finishSorting() {
 
 function exitSorting() {
     const { showToast } = window.App;
+
+    // The press before it still counts, and it may have been the last one.
+    if (ManualSortState.isProcessing || manualSortWaiting > 0) {
+        if (isManualSortLeaving) return;
+        isManualSortLeaving = true;
+        manualSortLine = manualSortLine.then(() => {
+            isManualSortLeaving = false;
+            if (ManualSortState.active) exitSorting();
+        });
+        return;
+    }
 
     ManualSortState.active = false;
     ManualSortState.undoAvailable = false;

@@ -2,7 +2,7 @@
  * Model Center: one proxy for model downloads, package installs and update
  * checks, so people who run Clash or v2rayN enter a port once instead of turning
  * on TUN mode. The setting lives in the backend (/api/network/proxy).
- * Classic script; globals used: API, appT, escapeHtml, showToast, formatUserError.
+ * Classic script; globals used: API, appT, escapeHtml, showToast, formatUserError, redrawKeepingField.
  */
 (function () {
     'use strict';
@@ -39,12 +39,13 @@
         return `<ul class="network-proxy-results" data-testid="network-proxy-results">${lines}</ul>`;
     }
 
-    function render() {
+    /** Draws the card; what is being typed in its field stays, unless `address` replaces it. */
+    function render({ address } = {}) {
         const host = section();
         if (!host) return;
         const offerSystem = state.system && state.system !== state.saved;
         window.ModelNetworkSettings?.set('proxy', { address: hostAndPort(state.saved), attention: state.failed });
-        host.innerHTML = `
+        const html = `
             <article class="model-card model-sources-card" data-testid="network-proxy-card" aria-labelledby="network-proxy-title">
                 <div class="model-card-title" id="network-proxy-title">${escapeHtml(appT('network.proxy.title', 'Network proxy'))}</div>
                 <div class="model-card-message">${escapeHtml(appT('network.proxy.help', 'Model downloads, package installs and update checks all use this, so you do not need TUN mode. Enter the HTTP or mixed port of Clash, v2rayN or a similar tool. Leave it empty to go without a proxy.'))}</div>
@@ -57,6 +58,19 @@
                 ${state.note ? `<div class="model-card-message" data-testid="network-proxy-note" role="status">${escapeHtml(state.note)}</div>` : ''}
                 ${resultsHtml()}
             </article>`;
+        window.redrawKeepingField(host, '#network-proxy-input', html, address);
+    }
+
+    /** The answer is about the address that was sent: one typed since then stays. */
+    function renderSaved() {
+        const isTypedOn = (document.getElementById('network-proxy-input')?.value.trim() ?? state.draft) !== state.draft;
+        if (isTypedOn) {
+            readDraft();
+            render();
+        } else {
+            state.draft = state.saved;
+            render({ address: state.saved });
+        }
     }
 
     async function load() {
@@ -64,13 +78,14 @@
             const status = await API.get('/api/network/proxy');
             state.saved = status.proxy || '';
             state.system = status.system_proxy || '';
-            state.draft = state.saved;
             state.failed = false;
         } catch (_error) {
             state.failed = true;
             state.note = appT('network.proxy.loadFailed', 'Could not read the proxy setting right now.');
+            render();
+            return;
         }
-        render();
+        renderSaved();
     }
 
     function readDraft() {
@@ -87,16 +102,18 @@
             const status = await API.post('/api/network/proxy', { proxy: value });
             state.saved = status.proxy || '';
             state.system = status.system_proxy || '';
-            state.draft = state.saved;
             state.note = state.saved
                 ? appT('network.proxy.saved', 'Saved. Downloads from now on go through {address}.', { address: hostAndPort(state.saved) })
                 : appT('network.proxy.cleared', 'Saved. No proxy is set here now.');
         } catch (error) {
             state.note = '';
+            state.saving = false;
+            render();
             showToast(formatUserError(error, appT('network.proxy.saveFailed', 'Could not save the proxy')), 'error');
+            return;
         }
         state.saving = false;
-        render();
+        renderSaved();
     }
 
     async function test() {
@@ -139,6 +156,7 @@
     /** Called each time the Model Center opens. */
     function open() {
         bind();
+        readDraft();
         state.note = '';
         state.results = null;
         return load();

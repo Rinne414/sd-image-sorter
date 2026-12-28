@@ -118,7 +118,12 @@ function handleTouchControl(e) {
 }
 
 // Redo functionality
-async function redoLastAction() {
+function redoLastAction() {
+    return lineUpManualSortAction(redoOneAction);
+}
+
+/** Resolves to true when it was done again. */
+async function redoOneAction() {
     const { API, showToast } = window.App;
 
     try {
@@ -127,13 +132,13 @@ async function redoLastAction() {
         if (result.status === 'no_redo') {
             updateHistoryControlState(result);
             showToast(manualSortText('manual.redoEmpty', 'Nothing to redo', '没有可重做的操作'), 'info');
-            return;
+            return false;
         }
 
         if (result.error) {
             updateHistoryControlState(result);
             showToast(fileCauseText(result.error), 'error');
-            return;
+            return false;
         }
 
         if (MANUAL_SORT_SLOT_KEYS.some(isManualSortCollectionSlot)) showSortedCollections();
@@ -161,7 +166,9 @@ async function redoLastAction() {
     } catch (error) {
         Logger.error('Failed to redo:', error);
         showToast(manualSortText('manual.redoFailed', 'Failed to redo', '重做失败'), 'error');
+        return false;
     }
+    return true;
 }
 
 // Export touch control functions

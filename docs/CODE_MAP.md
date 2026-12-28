@@ -631,6 +631,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `gallery-move-undo.js`: Undo for a move or copy started from the gallery selection.
 - `handoffs.js`: app/handoffs.js — app.js decomposition, stage 2 (leaf sections).
 - `library-modelselect.js`: app/library-modelselect.js — app.js decomposition, stage 5 (feature flows).
+- `model-card-setup.js`: Model Center: a model set up from its card.
 - `model-manager-render.js`: Model Manager status and preparation card rendering.
 - `model-manager.js`: Model Manager opener and bulk download flows.
 - `model-network-settings.js`: Model Center: the download source, the model-source folders and the network
@@ -802,7 +803,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `state.js`: make-set/state.js - what "Make a set" knows: pictures, choices, covered areas, order.
 - `view.js`: make-set/view.js - "Make a set": new pictures to a finished set in four steps on one page.
 
-### `frontend/js/manual-sort/` (tests: `manual-sort-library.spec.ts`, `manual-sort-pins.spec.ts`, `manual-sort-resume.spec.ts` and 3 more)
+### `frontend/js/manual-sort/` (tests: `manual-sort-library.spec.ts`, `manual-sort-pins.spec.ts`, `manual-sort-quick-keys.spec.ts` and 4 more)
 
 - `boot-touch.js`: manual-sort/boot-touch.js — manual-sort.js decomposition (the boot).
 - `bracket.js`: manual-sort/bracket.js — manual-sort.js decomposition.
@@ -916,6 +917,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `hsv-palette.js`: The program's one way to find a picture's main colours, in HSV.
 - `model-source.js`: Where the model and the LoRAs of a picture were found, in words for the screen.
 - `popup-position.js`: Viewport-safe positioning for fixed popups under the app's root UI zoom.
+- `redraw-field.js`: A card that is drawn anew as answers come in, while somebody types in its text field.
 - `refusals-zh.js`: modules/utils/refusals-zh.js - what the program refuses, in Chinese.
 - `scroll-cue.js`: "More below" cue for fixed-height side panels, "more to the right" for rows.
 
@@ -1076,9 +1078,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 596 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 597 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 275 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 277 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

@@ -150,6 +150,18 @@ function diskUsagePayload(overrides: Record<string, unknown> = {}) {
   }
 }
 
+/** Opening the Model Center asks once whether a setup is running. Here none is, until the page starts one. */
+async function nothingRunsYet(page: Page) {
+  let isStarted = false
+  await page.route('**/api/models/prepare', (route) => {
+    isStarted = true
+    return route.fallback()
+  })
+  await page.route('**/api/models/download-progress', (route) => (isStarted
+    ? route.fallback()
+    : route.fulfill({ json: { active: false, prepare_result: {} } })))
+}
+
 test.describe('Model Manager', () => {
   test.beforeEach(async () => {
     await resetModelFixtures()
@@ -300,6 +312,7 @@ test.describe('Model Manager', () => {
         })
       })
 
+      await nothingRunsYet(page)
       await openModelManager(page)
       const card = page.locator('.model-card[data-model-id="wd14"]')
       await card.locator('.btn-prepare-model').click()
@@ -404,6 +417,7 @@ test.describe('Model Manager', () => {
       })
     })
 
+    await nothingRunsYet(page)
     await openModelManager(page)
     const card = page.locator('.model-card[data-model-id="wd14"]')
     await card.locator('.btn-prepare-model').click()
@@ -440,6 +454,7 @@ test.describe('Model Manager', () => {
       await route.fulfill({ json: { active: false, prepare_result: {} } })
     })
 
+    await nothingRunsYet(page)
     await openModelManager(page)
     const prepareButton = page.locator('.model-card[data-model-id="wd14"] .btn-prepare-model')
     const originalLabel = (await prepareButton.textContent())?.trim()
@@ -487,6 +502,7 @@ test.describe('Model Manager', () => {
       })
     })
 
+    await nothingRunsYet(page)
     await openModelManager(page)
     const prepareButton = page.locator('.model-card[data-model-id="wd14"] .btn-prepare-model')
     const originalLabel = (await prepareButton.textContent())?.trim()
@@ -561,6 +577,7 @@ test.describe('Model Manager', () => {
       })
     })
 
+    await nothingRunsYet(page)
     await openModelManager(page)
     await page.locator('#btn-bulk-download-models').click()
     await expect(page.locator('#confirm-modal.visible')).toBeVisible()
@@ -707,6 +724,7 @@ test.describe('Model Manager', () => {
       await route.abort('failed')
     })
 
+    await nothingRunsYet(page)
     await openModelManager(page)
     await page.locator('#btn-bulk-download-models').click()
     await page.locator('#btn-confirm-ok').click()

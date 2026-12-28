@@ -125,7 +125,7 @@ function applyCullPayload(result, options = {}) {
     }
 
     if (result?.done) {
-        finishCullSorting(result);
+        endManualSort(() => finishCullSorting(result));
         return false;
     }
 
@@ -206,16 +206,15 @@ function applyCullDecisionFromResult(action, result) {
     }
 }
 
-async function performCullAction(action, fast = false) {
-    const { API, showToast } = window.App;
-    if (!ManualSortState.active || ManualSortState.mode !== 'cull') return;
-
+function performCullAction(action) {
+    if (!ManualSortState.active || ManualSortState.mode !== 'cull') return Promise.resolve();
     const isHistory = action === 'undo' || action === 'redo';
-    if (!isHistory) {
-        if (ManualSortState.isProcessing) { flashManualSortBusy(); return; }
-        if (isManualSortInCooldown()) { flashManualSortBusy(); return; }
-    }
-    ManualSortState.isProcessing = true;
+    if (!isHistory && isManualSortPressIgnored()) return Promise.resolve();
+    return lineUpManualSortAction(() => judgeCurrentImage(action, isHistory));
+}
+
+async function judgeCurrentImage(action, isHistory) {
+    const { API, showToast } = window.App;
 
     try {
         if (action === 'keep') window.AudioManager?.play('move', 'd');
@@ -228,7 +227,7 @@ async function performCullAction(action, fast = false) {
         if (result?.error) {
             updateHistoryControlState(result);
             showToast(fileCauseText(result.error), 'error');
-            return;
+            return false;
         }
 
         applyCullDecisionFromResult(action, result);
@@ -245,10 +244,9 @@ async function performCullAction(action, fast = false) {
     } catch (error) {
         Logger.error('Cull action failed:', error);
         showToast(manualSortText('manual.cullActionFailed', 'Action failed', '操作失败'), 'error');
-    } finally {
-        ManualSortState.isProcessing = false;
-        ManualSortState.lastActionCompletedAt = Date.now();
+        return false;
     }
+    return true;
 }
 
 // Route the tracked decisions to their destinations by reference (non-destructive).

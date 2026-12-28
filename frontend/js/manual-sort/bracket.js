@@ -106,8 +106,6 @@ async function startBracketSorting() {
         ManualSortState.sortedCount = 0;
         ManualSortState.skippedCount = 0;
         ManualSortState.combo = 0;
-        ManualSortState.bracketStreak = 1;
-        ManualSortState.bracketLastChampIndex = 0;
 
         activateSortingUi('bracket');
         setBracketZoomActive(false);
@@ -442,7 +440,7 @@ function applyBracketPayload(result, options = {}) {
     updateHistoryControlState(result || {});
 
     if (result?.done) {
-        finishBracketSorting(result);
+        endManualSort(() => finishBracketSorting(result));
         return false;
     }
 
@@ -452,15 +450,9 @@ function applyBracketPayload(result, options = {}) {
     ManualSortState.index = Number(result?.challenger_index ?? result?.index ?? 0);
     ManualSortState.total = Number(result?.total ?? 0);
 
-    // v3.3.2 WB-S4: champion win-streak. Same champion index across loads means
-    // the champ held the crown another round.
-    const champIdx = Number(result?.champion_index ?? 0);
-    if (ManualSortState.bracketLastChampIndex === champIdx) {
-        ManualSortState.bracketStreak = (ManualSortState.bracketStreak || 1) + 1;
-    } else {
-        ManualSortState.bracketStreak = 1;
-    }
-    ManualSortState.bracketLastChampIndex = champIdx;
+    // Pictures come up in the order of the list and the winner stays: a champion has won every round since its own.
+    // The first picture of the list became one without a round.
+    ManualSortState.bracketStreak = ManualSortState.index - Math.max(1, Number(result?.champion_index ?? 0));
 
     const cacheSuffix = options.cacheBust ? `?t=${Date.now()}` : '';
     const champImg = $('#bracket-champion-image');
@@ -485,16 +477,15 @@ function applyBracketPayload(result, options = {}) {
     return true;
 }
 
-async function performBracketAction(action, fast = false) {
-    const { API, showToast } = window.App;
-    if (!ManualSortState.active || ManualSortState.mode !== 'bracket') return;
-
+function performBracketAction(action) {
+    if (!ManualSortState.active || ManualSortState.mode !== 'bracket') return Promise.resolve();
     const isHistory = action === 'undo' || action === 'redo';
-    if (!isHistory) {
-        if (ManualSortState.isProcessing) { flashManualSortBusy(); return; }
-        if (isManualSortInCooldown()) { flashManualSortBusy(); return; }
-    }
-    ManualSortState.isProcessing = true;
+    if (!isHistory && isManualSortPressIgnored()) return Promise.resolve();
+    return lineUpManualSortAction(() => pickBracketWinner(action, isHistory));
+}
+
+async function pickBracketWinner(action, isHistory) {
+    const { API, showToast } = window.App;
 
     try {
         // v3.3.2 WB-S4: directional pick sfx (left/right pitch) + brief highlight.
@@ -511,7 +502,7 @@ async function performBracketAction(action, fast = false) {
         if (result?.error) {
             updateHistoryControlState(result);
             showToast(fileCauseText(result.error), 'error');
-            return;
+            return false;
         }
 
         if (!isHistory) {
@@ -526,10 +517,9 @@ async function performBracketAction(action, fast = false) {
     } catch (error) {
         Logger.error('Bracket action failed:', error);
         showToast(manualSortText('manual.bracketActionFailed', 'Action failed', '操作失败'), 'error');
-    } finally {
-        ManualSortState.isProcessing = false;
-        ManualSortState.lastActionCompletedAt = Date.now();
+        return false;
     }
+    return true;
 }
 
 // v3.3.2 WB-S6: route the showdown winner to its chosen destination by
