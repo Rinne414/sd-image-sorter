@@ -26,12 +26,14 @@
 
     const hint = () => tr('note.hint', 'Only in this program. The search finds its words.');
 
-    /** Fill the field for the picture now in the viewer. */
+    /** Fill the field for the picture now in the viewer. Read again while a note is being typed, the picture keeps it. */
     function show(image) {
         const input = field();
         if (!input || !image?.id) return;
+        const isBeingTyped = shownId === Number(image.id) && input.value !== stored;
         shownId = Number(image.id);
         stored = String(image.note || '');
+        if (isBeingTyped) return;
         input.value = stored;
         input.disabled = false;
         say(hint());

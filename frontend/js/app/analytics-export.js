@@ -165,6 +165,7 @@ function applyAnalyticsFilter(type, value) {
 
 
 let _currentExportModalData = null;
+let _exportModalTurn = 0; // counts the openings: an answer that comes late is not shown in the next one
 let _currentExportFormat = 'prompt';
 
 function getExportFormatLabel(format) {
@@ -430,6 +431,12 @@ function renderExportModalText(format = null) {
     textArea.value = buildExportText(_currentExportModalData, selectedFormat);
 }
 
+/** Until the texts are there, "Loading prompts..." would be what is copied or saved. */
+function setExportModalReady(isReady) {
+    $('#btn-copy-export').disabled = !isReady;
+    $('#btn-download-export').disabled = !isReady;
+}
+
 async function showExportModalWithFormat(format = 'prompt') {
     const selectedCount = getSelectedGalleryCount();
     if (selectedCount === 0) {
@@ -437,8 +444,10 @@ async function showExportModalWithFormat(format = 'prompt') {
         return;
     }
 
+    const turn = ++_exportModalTurn;
     _currentExportModalData = null;
     _currentExportFormat = format;
+    setExportModalReady(false);
     $('#export-count').textContent = appT('export.selectedCount', 'This export includes only {count} selected images.', {
         count: selectedCount,
     });
@@ -456,9 +465,13 @@ async function showExportModalWithFormat(format = 'prompt') {
 
     try {
         const ids = getSelectedGalleryIds();
-        _currentExportModalData = await loadSelectionPreviewData(ids, EXPORT_PREVIEW_MAX_IMAGES);
-        renderExportModalText(format);
+        const data = await loadSelectionPreviewData(ids, EXPORT_PREVIEW_MAX_IMAGES);
+        if (turn !== _exportModalTurn) return;
+        _currentExportModalData = data;
+        renderExportModalText();
+        setExportModalReady(true);
     } catch (e) {
+        if (turn !== _exportModalTurn) return;
         textArea.value = appT('export.errorLoadingData', 'Error loading export data: {message}', {
             message: e.message,
         });

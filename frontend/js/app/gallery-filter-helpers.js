@@ -255,6 +255,11 @@ function _applyGalleryEmptyStateVariant(emptyState) {
     }
 }
 
+/** The same results in another order are the same results. */
+function filterKeyWithoutOrder(filterKey) {
+    return filterKey.replace(/"sortBy":"[^"]*"/, '');
+}
+
 function clearFilteredSelectionIfFilterChanged(filters = AppState.filters) {
     if (AppState.selectionScope !== 'filtered') return false;
     if (!AppState.selectionToken && (!AppState?.selectedIds || AppState.selectedIds.size === 0)) return false;
@@ -263,8 +268,7 @@ function clearFilteredSelectionIfFilterChanged(filters = AppState.filters) {
     if (!AppState.selectionFilterKey || AppState.selectionFilterKey === currentFilterKey) {
         return false;
     }
-    const withoutOrder = (key) => key.replace(/"sortBy":"[^"]*"/, '');
-    if (withoutOrder(AppState.selectionFilterKey) === withoutOrder(currentFilterKey)) {
+    if (filterKeyWithoutOrder(AppState.selectionFilterKey) === filterKeyWithoutOrder(currentFilterKey)) {
         keepFilteredSelectionInNewOrder(currentFilterKey);
         return false;
     }

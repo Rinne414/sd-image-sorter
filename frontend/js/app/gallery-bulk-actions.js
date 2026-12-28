@@ -44,7 +44,16 @@ function isFilteredSelectionActiveForCurrentFilters() {
         && AppState.selectionFilterKey === getSelectionFilterCacheKey(AppState.filters);
 }
 
-function clearGallerySelectionAfterBulkAction() {
+/** What is picked now, and in which library. */
+function gallerySelectionNow() {
+    const { selectionScope: scope, selectionFilterKey: filterKey, selectedIds } = AppState;
+    const picked = scope === 'filtered' && filterKey ? filterKeyWithoutOrder(filterKey) : [...selectedIds];
+    return JSON.stringify([window.LibraryWorkspace.getCurrentLibraryId(), scope, picked]);
+}
+
+/** `begun`: gallerySelectionNow() from the start of an action that takes a while. What was picked since then stays. */
+function clearGallerySelectionAfterBulkAction(begun = gallerySelectionNow()) {
+    if (begun !== gallerySelectionNow()) return;
     updateSelectionState((selection) => {
         selection.selectedIds = new Set();
         selection.scope = 'visible';
@@ -70,6 +79,7 @@ function getSelectedGalleryIds() {
 // on those pictures: taking the selection instead trashed a whole opened set,
 // kept pictures included, because a set arrives in the Gallery fully selected.
 async function deleteGalleryImagesByIds(imageIds, options = {}) {
+    const begun = gallerySelectionNow();
     const selectionToken = options.source === 'selection' ? getActiveSelectionTokenForActions() : null;
     const ids = normalizeSelectionImageIds(imageIds);
     const count = selectionToken ? getSelectedGalleryCount() : ids.length;
@@ -130,7 +140,7 @@ async function deleteGalleryImagesByIds(imageIds, options = {}) {
             const failedIds = new Set(failed.map((item) => Number(item.image_id)));
 
             if (selectionToken) {
-                clearGallerySelectionAfterBulkAction();
+                clearGallerySelectionAfterBulkAction(begun);
             } else {
                 const deletedIds = ids.filter((id) => !failedIds.has(id));
                 mutateSelectedIds((selectedIds) => {
@@ -191,6 +201,7 @@ function deleteSelectedGalleryImages() {
 }
 
 async function removeGalleryImagesByIds(imageIds, options = {}) {
+    const begun = gallerySelectionNow();
     // See deleteGalleryImagesByIds: the selection only when the caller is the selection.
     const selectionToken = options.source === 'selection' ? getActiveSelectionTokenForActions() : null;
     const ids = normalizeSelectionImageIds(imageIds);
@@ -247,7 +258,7 @@ async function removeGalleryImagesByIds(imageIds, options = {}) {
                 return;
             }
             if (selectionToken) {
-                clearGallerySelectionAfterBulkAction();
+                clearGallerySelectionAfterBulkAction(begun);
             } else {
                 mutateSelectedIds((selectedIds) => {
                     ids.forEach((id) => selectedIds.delete(id));
@@ -351,6 +362,7 @@ function eagleWarning(ids, key, fallback) {
 }
 
 async function moveOrCopyGalleryImages(imageIds, operation = 'move', options = {}) {
+    const begun = gallerySelectionNow();
     const normalizedOperation = operation === 'copy' ? 'copy' : 'move';
     // v3.2.1 task #34: when the user is in "Select All Filtered" scope, the
     // selection is represented by a token (not by populating
@@ -467,7 +479,7 @@ async function moveOrCopyGalleryImages(imageIds, operation = 'move', options = {
 
             if (successes.length > 0 && normalizedOperation === 'move') {
                 if (selectionToken) {
-                    clearGallerySelectionAfterBulkAction();
+                    clearGallerySelectionAfterBulkAction(begun);
                 } else {
                     const movedIds = new Set(successes.map((item) => Number(item.id)).filter((id) => Number.isFinite(id)));
                     mutateSelectedIds((selectedIds) => {

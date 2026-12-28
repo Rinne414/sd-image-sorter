@@ -24,6 +24,7 @@ from typing import Any, Dict, List, Optional
 from fastapi import HTTPException
 
 import database as db
+from library_context import get_current_library_id
 from services.image._constants import (
     PROMPT_MATCH_MODE_EXACT,
     SELECTION_TOKEN_DEFAULT_CHUNK,
@@ -72,6 +73,7 @@ def selection_contract_db_filters(contract: Dict[str, Any]) -> Dict[str, Any]:
     pictures the user had excluded. Callers add only ordering and paging.
     """
     return {
+        "library_id": contract.get("library"),
         "generators": contract.get("generators"),
         "tags": contract.get("tags"),
         "tag_mode": contract.get("tagMode") or "and",
@@ -356,6 +358,8 @@ class SelectionMixin:
         payload = {
             "v": _svc().SELECTION_TOKEN_VERSION,
             "issued_at": datetime.now(timezone.utc).isoformat(),
+            # Whichever library is open when it is read, it means the pictures of this one.
+            "library": get_current_library_id(),
             "filters": contract,
         }
         raw = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -371,7 +375,8 @@ class SelectionMixin:
         if not isinstance(payload, dict) or payload.get("v") != _svc().SELECTION_TOKEN_VERSION:
             raise HTTPException(status_code=400, detail="Invalid selection token")
         filters = payload.get("filters")
-        if not isinstance(filters, dict):
+        library = payload.get("library")  # tokens of an older page have none
+        if not isinstance(filters, dict) or not (library is None or isinstance(library, str)):
             raise HTTPException(status_code=400, detail="Invalid selection token")
         for list_field in (
             "generators",
@@ -393,7 +398,7 @@ class SelectionMixin:
                 raise _invalid_selection_token()
 
         try:
-            return self._build_selection_filter_contract(
+            contract = self._build_selection_filter_contract(
                 generators=filters.get("generators"),
                 tags=filters.get("tags"),
                 tag_mode=filters.get("tagMode") or filters.get("tag_mode") or "and",
@@ -444,6 +449,7 @@ class SelectionMixin:
                 date_from=filters.get("dateFrom"),
                 date_to=filters.get("dateTo"),
             )
+            return {**contract, "library": library}
         except HTTPException:
             raise
         except (TypeError, ValueError):

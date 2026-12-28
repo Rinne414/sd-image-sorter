@@ -6,9 +6,10 @@ so existing clients and tests keep working.
 
 from __future__ import annotations
 
+import functools
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
-from typing import Iterator, Optional
+from typing import Any, Callable, Iterator, Optional
 
 MAIN_LIBRARY_ID = "main"
 LIBRARY_HEADER = "X-SD-Library-Id"
@@ -63,6 +64,20 @@ def in_library(library_id: Optional[str]) -> Iterator[None]:
         yield
     finally:
         reset_current_library_id(token)
+
+
+def names_its_library(query: Callable[..., Any]) -> Callable[..., Any]:
+    """Lets a query be asked about one library (``library_id=``); without it, it is about the open one.
+
+    Not for generators: between two answers the caller would be in that library, too.
+    """
+
+    @functools.wraps(query)
+    def asked(*args: Any, library_id: Optional[str] = None, **kwargs: Any) -> Any:
+        with in_library(library_id):
+            return query(*args, **kwargs)
+
+    return asked
 
 
 def bind_library_id_from_header(header_value: Optional[str]) -> Token:

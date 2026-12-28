@@ -204,6 +204,7 @@ ${String(value)}`)
         // freshly-opened image starts in read-only (not a leftover edit session).
         this._bindTagEditOnce();
         this._exitTagEdit();
+        this._exitCaptionEdit();
         this.currentPreviewRequestId += 1;
         const requestId = this.currentPreviewRequestId;
         this.showAllTags = false;
@@ -540,7 +541,7 @@ ${String(value)}`)
     /**
      * A picture opened while a quick import is still reading its metadata:
      * read it again until it is done, then fill the preview in, unless the
-     * preview moved on or the tags or caption are being edited.
+     * preview moved on. Tags, a caption or a note being written stay as they are.
      */
     _followPendingMetadata(imageId, requestId, API) {
         const isCurrent = () => requestId === this.currentPreviewRequestId
@@ -553,7 +554,7 @@ ${String(value)}`)
                 const next = await API.getImage(imageId);
                 if (!isCurrent()) return;
                 if (next?.image?.metadata_status !== 'pending') {
-                    if (!this._tagsEditMode && !this._captionEditMode) this._hydratePreview(next.image, next.tags);
+                    this._hydratePreview(next.image, next.tags);
                     return;
                 }
             } catch (_error) {

@@ -52,10 +52,15 @@ Object.assign(window.Gallery, {
             const working = JSON.stringify(this._tagEditWorking || []);
             return typed !== '' || working !== JSON.stringify(this._tagEditOriginal || []);
         }
-        const image = this._lastModalImage || {};
-        const ai = (document.querySelector('#modal-caption-edit-ai')?.value ?? '').trim();
-        const nl = (document.querySelector('#modal-caption-edit-nl')?.value ?? '').trim();
-        return ai !== (image.ai_caption || '').trim() || nl !== (image.nl_caption || '').trim();
+        return Object.keys(this._typedCaptions()).length > 0;
+    },
+
+    /** The texts that were changed since the caption editor opened. What the program wrote meanwhile is no change of the person's. */
+    _typedCaptions() {
+        const { ai, nl } = this._captionEdit;
+        const nextAi = (document.querySelector('#modal-caption-edit-ai')?.value ?? '').trim();
+        const nextNl = (document.querySelector('#modal-caption-edit-nl')?.value ?? '').trim();
+        return { ...(nextAi !== ai.trim() ? { ai_caption: nextAi } : {}), ...(nextNl !== nl.trim() ? { nl_caption: nextNl } : {}) };
     },
 
     _bindTagEditOnce() {
@@ -260,13 +265,13 @@ Object.assign(window.Gallery, {
             .join(', ');
     },
 
+    /** Draws the captions as they are now; an open editor stays open with what is typed in it. */
     _renderModalCaption(image) {
         const section = document.querySelector('#modal-caption-section');
         const textEl = document.querySelector('#modal-caption-text');
         if (!section || !textEl) return;
 
         this._bindCaptionEditOnce();
-        this._exitCaptionEdit();
         // FE-3: the section stays visible even when empty — the ✎ Edit
         // button is the entry point for adding a caption from scratch.
         section.style.display = '';
@@ -314,7 +319,7 @@ Object.assign(window.Gallery, {
         const image = this._lastModalImage;
         if (!image) return;
         this._captionEditMode = true;
-        this._captionEdit = {}; // this one time the texts are open
+        this._captionEdit = { ai: image.ai_caption || '', nl: image.nl_caption || '' }; // this one time the texts are open
         const aiBox = document.querySelector('#modal-caption-edit-ai');
         const nlBox = document.querySelector('#modal-caption-edit-nl');
         if (aiBox) {
@@ -345,11 +350,7 @@ Object.assign(window.Gallery, {
         const image = this._lastModalImage;
         if (!id || !image) { this._exitCaptionEdit(); return; }
 
-        const nextAi = (document.querySelector('#modal-caption-edit-ai')?.value ?? '').trim();
-        const nextNl = (document.querySelector('#modal-caption-edit-nl')?.value ?? '').trim();
-        const body = {};
-        if (nextAi !== (image.ai_caption || '').trim()) body.ai_caption = nextAi;
-        if (nextNl !== (image.nl_caption || '').trim()) body.nl_caption = nextNl;
+        const body = this._typedCaptions();
         if (Object.keys(body).length === 0) { this._exitCaptionEdit(); return; }
 
         const app = window.App || {};
@@ -359,14 +360,16 @@ Object.assign(window.Gallery, {
         if (saveBtn) saveBtn.disabled = true;
         try {
             const updated = await app.API.patch(`/api/images/${id}/caption`, body);
-            const texts = { ai_caption: updated?.ai_caption ?? nextAi, nl_caption: updated?.nl_caption ?? nextNl };
+            const now = { ...backup, ...body };
+            const texts = { ai_caption: updated?.ai_caption ?? now.ai_caption, nl_caption: updated?.nl_caption ?? now.nl_caption };
             Object.assign(image, texts);
             window.LibraryWords.changed();
             // Another picture may be open by now, or this one again with its texts being edited anew.
             const shown = this._lastModalImage;
             if (shown && Number(this._currentPreviewId) === id) {
                 Object.assign(shown, texts);
-                if (!this._captionEditMode || this._captionEdit === edit) this._renderModalCaption(shown);
+                this._renderModalCaption(shown);
+                if (this._captionEdit === edit) this._exitCaptionEdit();
             }
             app.showToast?.(
                 this._t('modal.captionSaved', null, 'Caption updated'),

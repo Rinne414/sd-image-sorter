@@ -219,8 +219,9 @@ async function sendSelectionToReader() {
         return;
     }
     const imageId = ids[ids.length - 1];
+    const begun = gallerySelectionNow();
     const ok = await openReaderFromImage(imageId, galleryFilenameForId(imageId));
-    if (ok) clearGallerySelectionAfterBulkAction();
+    if (ok) clearGallerySelectionAfterBulkAction(begun);
 }
 
 async function sendSelectionToReversePrompt() {
@@ -230,6 +231,7 @@ async function sendSelectionToReversePrompt() {
         return;
     }
     const imageId = ids[ids.length - 1];
+    const begun = gallerySelectionNow();
     const ok = await openReversePromptFromImage(imageId, galleryFilenameForId(imageId));
     if (ok) {
         if (ids.length > 1) {
@@ -238,11 +240,12 @@ async function sendSelectionToReversePrompt() {
                 'info',
             );
         }
-        clearGallerySelectionAfterBulkAction();
+        clearGallerySelectionAfterBulkAction(begun);
     }
 }
 
 async function sendSelectionToPrivacy() {
+    const begun = gallerySelectionNow();
     const ids = await expandGallerySelectionIds();
     if (!ids.length) {
         showToast(appT('selection.emptyHint', 'Select images, or choose all current filter matches.'), 'info');
@@ -254,7 +257,7 @@ async function sendSelectionToPrivacy() {
             'Privacy works through the images one by one in the browser, so this many can take a while.'),
     }, async () => {
         const ok = await openPrivacyFromImages(ids);
-        if (ok) clearGallerySelectionAfterBulkAction();
+        if (ok) clearGallerySelectionAfterBulkAction(begun);
     });
 }
 
@@ -277,6 +280,7 @@ async function sendSelectionToDatasetMaker() {
         );
         return;
     }
+    const begun = gallerySelectionNow();
     try {
         // Route through DatasetMaker so filtered-selection tokens resolve
         // into real image IDs and the user lands on Dataset tab 1.
@@ -286,7 +290,7 @@ async function sendSelectionToDatasetMaker() {
         await addToDatasetMaker(resolvedIds, { switchView: true, showToast: true });
         // FLOW-08: clear the gallery selection after the handoff so it does not
         // linger stale when the user returns to the Gallery tab.
-        clearGallerySelectionAfterBulkAction();
+        clearGallerySelectionAfterBulkAction(begun);
     } catch (exc) {
         showToast(
             appT('selection.sendToDatasetMakerFailed',

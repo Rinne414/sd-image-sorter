@@ -484,7 +484,7 @@ Business logic between the routers and the database. Several top-level modules a
 - `missing.py`: Clearing gallery records whose image files are gone. (tests: `test_missing_files_cleanup.py`, `test_missing_search_folder_suggestion.py`)
 - `reconnect.py`: Missing-file reconnect: match helpers, the one-shot core matcher, and the (tests: `test_reconnect_missing_files.py`, `test_reconnect_pixel_counts.py`, `test_reconnect_pixel_verification.py` and 2 more)
 - `repair.py`: Roadmap-C missing-file repair review (resolve ambiguous reconnect matches) (tests: `test_repair_candidates_nonblocking.py`, `test_repair_onnx_pins.py`, `test_repair_onnxruntime.py` and 2 more)
-- `selection.py`: Filtered-selection: the canonical filter contract, the selection-token
+- `selection.py`: Filtered-selection: the canonical filter contract, the selection-token (tests: `test_selection_token_library.py`)
 - `serving.py`: File/thumbnail serving, metadata re-parse and edited-metadata save,
 
 ### `backend/services/smart_tag/`: Smart-Tag orchestrator: WD14/OppaiOracle + VLM + noise-strip + trigger inject.
@@ -520,7 +520,7 @@ Business logic between the routers and the database. Several top-level modules a
 
 - `captions.py`: Caption/sidecar content rendering core (split from services/tag_export_service.py).
 - `preview.py`: Export preview rendering (split from services/tag_export_service.py).
-- `selection.py`: Selection-token decode + filtered-ID fan-out (split from services/tag_export_service.py).
+- `selection.py`: Selection-token decode + filtered-ID fan-out (split from services/tag_export_service.py). (tests: `test_selection_token_library.py`)
 - `sidecars.py`: Sidecar allocation + batch/combined export writers (split from services/tag_export_service.py).
 
 ### `backend/services/tagging/`: AI tagging pipeline: catalog, validation, runtime plan, worker, exports.
@@ -1087,9 +1087,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 601 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 602 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 283 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 284 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

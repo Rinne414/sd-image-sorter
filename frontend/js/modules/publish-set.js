@@ -32,8 +32,9 @@
         numberedAs: '',     // the names of a numbered set begin like this; their numbers follow the order here
         usualMetadata: '',  // what the person had chosen last, while a set brought its own choice
         handoff: new Map(), // id -> {censoredPath, censoredName, outputName, censorFailed, from} from Censor Edit or a set
+        turn: 0,          // counts the openings: an answer belongs to the one it was asked in
         loading: false,
-        exporting: false,
+        exporting: 0,     // the opening whose export is running, 0 = none
         dragIndex: -1,
         previewId: null,  // the picture the watermark is shown on; the first one while it is not in the set
         pendingCheck: null, // resolver of the open "not censored" check
@@ -212,10 +213,12 @@
     }
 
     async function loadItems(ids) {
+        const { turn } = STATE;
         STATE.loading = true;
         renderStatus();
         try {
             const data = await fetchPairs(ids);
+            if (turn !== STATE.turn) return;
             const wantCensored = $('pub-master-censored').checked;
             const missing = data.pairs.filter((entry) => entry.missing).length;
             STATE.items = data.pairs
@@ -240,10 +243,12 @@
                 showToast(t('pub.missingSkipped', '{count} images were not found in the library and were skipped', { count: missing }), 'warning');
             }
         } catch (err) {
-            showToast(t('pub.loadFailed', 'Could not load the publish set'), 'error');
+            if (turn === STATE.turn) showToast(t('pub.loadFailed', 'Could not load the publish set'), 'error');
         } finally {
-            STATE.loading = false;
-            render();
+            if (turn === STATE.turn) {
+                STATE.loading = false;
+                render();
+            }
         }
     }
 
@@ -251,8 +256,10 @@
     // (picked images or all matching) joins the end of the set.
     async function addGallerySelection() {
         if (STATE.loading) return;
+        const { turn } = STATE;
         const expand = window.expandGallerySelectionIds;
         const picked = typeof expand === 'function' ? await expand() : [];
+        if (turn !== STATE.turn || STATE.loading) return;
         if (!picked.length) {
             showToast(t('pub.nothingSelected', 'Nothing is selected in the Gallery yet'), 'info');
             return;
@@ -264,10 +271,12 @@
 
     async function rePair() {
         if (!STATE.items.length || STATE.loading) return;
+        const { turn } = STATE;
         STATE.loading = true;
         renderStatus();
         try {
             const data = await fetchPairs(STATE.items.map((item) => item.id));
+            if (turn !== STATE.turn) return;
             const byId = new Map(data.pairs.map((entry) => [entry.image_id, entry]));
             STATE.items = STATE.items.map((item) => {
                 const entry = byId.get(item.id);
@@ -280,10 +289,12 @@
             });
             showToast(t('pub.repaired', 'Censor pairing refreshed'), 'success');
         } catch (err) {
-            showToast(t('pub.loadFailed', 'Could not load the publish set'), 'error');
+            if (turn === STATE.turn) showToast(t('pub.loadFailed', 'Could not load the publish set'), 'error');
         } finally {
-            STATE.loading = false;
-            render();
+            if (turn === STATE.turn) {
+                STATE.loading = false;
+                render();
+            }
         }
     }
 
@@ -379,7 +390,11 @@
         }
         $('pub-empty').hidden = STATE.items.length > 0 || STATE.loading;
         $('pub-censor-names-label').hidden = !hasGivenNames();
-        $('btn-pub-export').disabled = STATE.exporting || STATE.loading || !STATE.items.length;
+        const button = $('btn-pub-export');
+        button.disabled = Boolean(STATE.exporting) || STATE.loading || !STATE.items.length;
+        if (!STATE.exporting) button.textContent = t('pub.export', 'Export set');
+        else if (STATE.exporting === STATE.turn) button.textContent = t('pub.exporting', 'Exporting…');
+        else button.textContent = t('pub.exportingBefore', 'The export before is still running…');
         $('btn-pub-repair').disabled = STATE.loading || !STATE.items.length;
         $('btn-pub-add-selection').disabled = STATE.loading;
     }
@@ -683,10 +698,11 @@
             }
         }
         const metadataOption = currentMetadataOption();
-        STATE.exporting = true;
+        // The window can be closed and opened with other pictures before the answer comes.
+        const { turn, exported } = STATE;
+        const bare = new Set(exportItems.filter((item) => item.pair?.from === 'bare').map((item) => item.id));
+        STATE.exporting = turn;
         renderStatus();
-        const button = $('btn-pub-export');
-        button.textContent = t('pub.exporting', 'Exporting…');
         try {
             const response = await fetch('/api/publish/export', {
                 method: 'POST',
@@ -716,10 +732,13 @@
                 return;
             }
             const result = await response.json();
+            if (result.exported.length) exported?.(result);
+            if (turn !== STATE.turn) {
+                tellElsewhere(result);
+                return;
+            }
             renderExportResult(result, { leftOut });
-            if (result.exported.length) STATE.exported?.(result);
             if (result.success && result.exported.length) {
-                const bare = new Set(STATE.items.filter((item) => item.pair?.from === 'bare').map((item) => item.id));
                 const isAsWanted = result.exported.every((entry) => entry.used_censored);
                 const censoredCount = result.exported.filter((entry) => entry.used_censored && !bare.has(entry.image_id)).length;
                 const hasFileWarnings = result.exported.some((entry) => Array.isArray(entry.warnings) && entry.warnings.length);
@@ -737,10 +756,17 @@
         } catch (err) {
             showToast(t('pub.exportFailed', 'Export failed: {error}', { error: String(err && err.message || err) }), 'error');
         } finally {
-            STATE.exporting = false;
-            button.textContent = t('pub.export', 'Export set');
+            STATE.exporting = 0;
             renderStatus();
         }
+    }
+
+    /** Its window was closed and opened with other pictures: what became of the export is told in a message. */
+    function tellElsewhere(result) {
+        const { exported: { length: count }, output_folder: folder, errors } = result;
+        showToast(errors.length
+            ? t('pub.exportedElsewhereErrors', 'The export before is done. Files: {count}, in {folder}. Failed: {errors}. {reason}', { count, folder, errors: errors.length, reason: errors[0].error })
+            : t('pub.exportedElsewhere', 'The export before is done. Files: {count}, in {folder}', { count, folder }), errors.length ? 'warning' : 'success');
     }
 
     // ------------------------------------------------------------------
@@ -759,6 +785,9 @@
     function open(entries, { exported = null, numberedAs = '', metadata = '' } = {}) {
         const modal = $('publish-set-modal');
         if (!modal) return;
+        STATE.turn += 1;
+        STATE.loading = false;
+        answerUncensoredCheck('cancel');
         const metadataField = $('pub-metadata-option');
         if (STATE.usualMetadata) metadataField.value = STATE.usualMetadata;
         STATE.usualMetadata = '';
@@ -816,7 +845,7 @@
     // Escape answers the open uncensored check first and waits while an export
     // runs (the workbench stays open); otherwise it closes the workbench.
     function escapeWorkbench() {
-        if (STATE.exporting) return false;
+        if (STATE.exporting === STATE.turn) return false;
         if (STATE.pendingCheck) {
             answerUncensoredCheck('cancel');
             return false;

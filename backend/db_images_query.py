@@ -20,6 +20,7 @@ from db_helpers import (
     _rows_to_dicts,
 )
 from db_search_index import SearchPlan
+from library_context import names_its_library
 from db_query import (
     _IMAGE_COLUMNS_FULL,
     _IMAGE_COLUMNS_WITH_PROMPT,
@@ -302,6 +303,7 @@ def get_images(
         return results
 
 
+@names_its_library
 def get_filtered_image_count(
     generators: Optional[List[str]] = None,
     tags: Optional[List[str]] = None,
@@ -514,6 +516,7 @@ def get_filtered_generator_counts(**filters: Any) -> Dict[str, int]:
     )
 
 
+@names_its_library
 def get_filtered_image_ids(
     generators: Optional[List[str]] = None,
     tags: Optional[List[str]] = None,

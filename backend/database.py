@@ -430,6 +430,7 @@ def iter_filtered_image_id_chunks(
     anime_grades: Optional[List[str]] = None,
     min_waifu: Optional[float] = None,
     max_waifu: Optional[float] = None,
+    library_id: Optional[str] = None,
 ) -> Iterator[List[int]]:
     """Yield filtered image IDs in bounded consumer chunks.
 
@@ -505,6 +506,7 @@ def iter_filtered_image_id_chunks(
             anime_grades=anime_grades,
             min_waifu=min_waifu,
             max_waifu=max_waifu,
+            library_id=library_id,
             fetch_chunk_size=normalized_query_page_size,
             offset=offset,
             limit=normalized_query_page_size,

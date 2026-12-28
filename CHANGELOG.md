@@ -547,6 +547,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **训练集：打字不再让别的图拿不到文字**：打开训练集或新标签正在读取时打一个字，以前整批结果都会被丢掉，还没读到的图就一直是空的，要重新打开才有。现在照常读完；正在打的字不会被盖掉，保存过的描述版本也不会被图库的标签盖住。
 - **Training set: sentences changed in the large view, imported tags and tags from a run that ended with an error show at once**; a sentence emptied in the library is empty in the set, too.
   - **训练集：在大图里改的描述、导入的标签、中途出错的打标结果都会马上显示**；图库里清空的描述，训练集里也会清空。
+- **"Select all matching" means the pictures of the library it was pressed in**: only the filter was remembered, so a step that reached the program after another library was opened (the next page of a large download, a tag edit, a move, the Recycle Bin) used that library's pictures. When such an action ends after a switch, it also leaves the picks made there alone.
+  - **"全选所有结果"只指按下时那个图库的图**：以前只记住了筛选条件，如果切换图库之后请求才送到（大量下载的下一页、改标签、移动、移到回收站），用到的会是另一个图库的图。这类操作在切换之后才结束时，也不会再清掉你在新图库里勾选的图。
+- **Large view: a caption or note you are typing stays** when the program finishes its own caption or the details are read again. Save writes only the text you changed, so the sentence the program just wrote is not emptied.
+  - **大图：正在打的描述和备注不会消失**：程序写完描述或重新读取信息时，以前会关掉编辑框、清掉打了一半的备注。保存时只写入你改过的那一项，程序刚写好的句子不会被清空。
+- **Publish set: closing the window during an export and opening it with other pictures** showed the first export's result there and told the wrong set that it was exported. The result now comes as a message and counts for its own set; a slow list of the pictures before no longer replaces the new one.
+  - **成套发布：导出时关掉窗口、再用别的图打开**，以前第一次的结果会显示在新窗口里，还会记到另一套图上。现在结果用提示消息告诉你，并记在原来那套图上；上一次还没读完的图片列表也不会盖掉新的。
+- **Export prompts / tags: a slow answer for the pictures picked before is not shown for the ones picked now**, and Copy and Download wait until the texts are there ("Loading prompts..." could be saved as the file).
+  - **导出提示词 / 标签：不会再显示上一次选的图的内容**；内容读好之前，复制和下载按钮不能按（以前可能把"正在加载提示词..."存成文件）。
 
 ## [3.11.0] - 2026-11-16
 
