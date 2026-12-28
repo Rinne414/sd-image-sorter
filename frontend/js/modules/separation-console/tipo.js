@@ -83,6 +83,7 @@ Object.assign(SeparationConsole, {
                 `正在让 TIPO 推荐缺漏标签…（首次运行会下载模型，约 ${size}）`);
             const btn = document.getElementById('sepcon-tipo-suggest');
             if (btn) btn.disabled = true;
+            const isStillOpen = this._askedForThisSet();
             try {
                 const response = await fetch('/api/tags/suggest-upsample', {
                     method: 'POST',
@@ -94,9 +95,9 @@ Object.assign(SeparationConsole, {
                 // exact pip install hint when the opt-in runtime is missing)
                 // — surface it verbatim, like the mask editor's auto handler.
                 if (!response.ok) throw new Error(window.apiErrorText(body, `HTTP ${response.status}`));
-                this._renderTipo(panel, body);
+                if (isStillOpen()) this._renderTipo(panel, body);
             } catch (e) {
-                panel.textContent = sepconT('Tag suggestion failed: ', '标签推荐失败：') + String(e.message || e);
+                if (isStillOpen()) panel.textContent = sepconT('Tag suggestion failed: ', '标签推荐失败：') + String(e.message || e);
             } finally {
                 if (btn) btn.disabled = false;
             }

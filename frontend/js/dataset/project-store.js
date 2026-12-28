@@ -814,6 +814,7 @@
                 this._restoringSession = false;
             }
             this._activeProject = project;
+            window.dispatchEvent(new Event('dataset:set-opened'));
             if (draftSession) {
                 this._applyDatasetSession(draftSession);
                 const draftActiveId = this.activeId;
@@ -887,6 +888,7 @@
                 this._restoringSession = false;
             }
             this._activeProject = null;
+            window.dispatchEvent(new Event('dataset:set-opened'));
             this._projectMissingItems = [];
             if (draftSession) this._applyDatasetSession(draftSession);
             preparedSettings.apply();

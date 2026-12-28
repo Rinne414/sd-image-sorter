@@ -31,7 +31,7 @@
     const DEFAULT_BLUR_BELOW = 50;
     const TERMINAL = new Set(['done', 'error', 'cancelled']);
 
-    const running = { jobId: null, stopped: false };
+    const running = { jobId: null, stopped: false, isStillOpen: () => true };
 
     const $ = (id) => document.getElementById(id);
     const t = (key, fallback, params) => DM._t(key, fallback, params);
@@ -101,6 +101,7 @@
                 if (errors >= MAX_POLL_ERRORS) throw error;
             }
             if (job) {
+                if (!running.isStillOpen()) return job.status;
                 setProgress(job.processed || 0, job.total || 0, true);
                 setStatus(t('dataset.auditQualityProgress', 'Scoring pictures… {done} of {total}',
                     { done: job.processed || 0, total: job.total || 0 }));
@@ -225,15 +226,17 @@
     /**
      * Runs the ticked hint checks and adds what they find to `report`, redrawing the
      * badges after each one. Returns the sentences to put after the audit's own status.
+     * isStillOpen: whether the training set these pictures are of is still the open one.
      */
-    async function runHints({ imageIds, imagePaths, scanSources = [], report }) {
+    async function runHints({ imageIds, imagePaths, scanSources = [], report, isStillOpen = () => true }) {
         const notes = [];
-        const redraw = () => DM._renderAuditResults(report);
+        running.isStillOpen = isStillOpen;
+        const redraw = () => { if (isStillOpen()) DM._renderAuditResults(report); };
         if ($('dataset-audit-check-tokens')?.checked) {
             await tokensPhase(report, notes);
             redraw();
         }
-        if ($('dataset-audit-check-blur')?.checked) {
+        if ($('dataset-audit-check-blur')?.checked && isStillOpen()) {
             await qualityPhase({ imageIds, imagePaths, scanSources }, report, notes);
             redraw();
         }
@@ -298,6 +301,8 @@
     }
 
     DM._runAuditHints = runHints;
+    // What is scored already is remembered.
+    DM._stopAuditHints = () => { if (running.jobId) void stopScoring(); };
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
     else init();

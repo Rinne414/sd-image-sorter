@@ -136,6 +136,7 @@ Object.assign(SeparationConsole, {
             if (!model || ids.length === 0) return;
             if (apply) apply.disabled = true;
             if (status) status.textContent = sepconT('Applying…', '套用中…');
+            const isStillOpen = this._askedForThisSet();
             try {
                 const response = await fetch('/api/tags/rethreshold', {
                     method: 'POST',
@@ -152,7 +153,7 @@ Object.assign(SeparationConsole, {
                         `重定门槛已套用：更新 {images_changed} 张（+{tags_added} / −{tags_removed}）`,
                     ), { images_changed: report.images_changed, tags_added: report.tags_added, tags_removed: report.tags_removed }),
                     'success');
-                if (status) {
+                if (status && isStillOpen()) {
                     status.textContent = sepconT(
                         'Applied. Sliding again re-previews — the stored scores are unchanged, so any cutoff stays reachable.',
                         '已套用。分数记录不变，随时可再拉滑杆改回任何门槛。');
@@ -162,9 +163,10 @@ Object.assign(SeparationConsole, {
                 await this.dm?._refreshAllCaptions?.();
                 this.refresh();
             } catch (e) {
-                if (status) status.textContent = sepconT('Apply failed: ', '套用失败：') + String(e.message || e);
+                if (isStillOpen()) status.textContent = sepconT('Apply failed: ', '套用失败：') + String(e.message || e);
+                else window.App?.showToast?.(sepconT('Apply failed: ', '套用失败：') + String(e.message || e), 'error');
             } finally {
-                if (apply) apply.disabled = false;
+                if (apply && isStillOpen()) apply.disabled = false;
             }
         },
 

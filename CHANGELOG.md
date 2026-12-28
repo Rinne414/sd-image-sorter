@@ -531,6 +531,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - 助理收到的已选数量是对的：全选后点掉一张的那一刻，以前会告诉它「选了 0 张」。
 - **Sort keys and the open library**: a key that puts a picture into a collection or keeps it works in the library the sort was started in. Opening another library while a press was still on its way ended with "Failed to add image to collection".
   - 分图按键与打开的图库：把图片放进合集或收藏的按键，一律在这次分图所属的图库里生效。按键还没处理完就切到别的图库时，以前会说「没能放进合集」。
+- **Training set: results of the quality check and the character check go with their set**: they used to stay when you opened another training set, and an answer that came late was shown over the wrong pictures.
+  - **训练集：质量检查和角色纯度的结果只属于被检查的那一套**：以前打开另一套训练集后，上一套的结果还留在画面上；晚到的结果也会显示在别的图上面。
+- **Training set: buttons of a check never act on another set**: "Add trigger to N images" and the re-threshold "Apply" stayed on the page when you opened another training set, with the numbers of the one before. Now they go, and the threshold is previewed again for the set that is open.
+  - **训练集：检查结果里的按钮不会作用到另一套**：以前打开另一套训练集后，“一键给 N 张图补触发词”和重定门槛的“套用”还留着，数字也是上一套的。现在会清掉，门槛会按当前这一套重新预览。
 
 ## [3.11.0] - 2026-11-16
 

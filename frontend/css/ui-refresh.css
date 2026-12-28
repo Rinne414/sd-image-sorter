@@ -11605,6 +11605,9 @@ html.lang-zh #view-censor .queue-action-btn span {
     flex-direction: column;
     gap: 4px;
 }
+.sepcon-gaps[hidden] {
+    display: none;
+}
 .sepcon-gaps-head {
     display: flex;
     align-items: flex-start;

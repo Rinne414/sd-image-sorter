@@ -42,6 +42,7 @@
         _statusTimer: null,
         _jobId: null,
         _lastResult: null,
+        _turn: 0, // goes up with every training set that is opened: a check is about the one it was started for
         _defaultThreshold: FALLBACK_THRESHOLD,
 
         get dm() { return window.DatasetMaker || null; },
@@ -56,6 +57,18 @@
             $('ccip-run')?.addEventListener('click', () => this.run());
             $('ccip-cancel')?.addEventListener('click', () => this.cancel());
             $('ccip-threshold')?.addEventListener('input', () => this._renderResult());
+            window.addEventListener('dataset:set-opened', () => this._forget());
+        },
+
+        _forget() {
+            this._turn += 1;
+            if (this._jobId) {
+                void this.cancel();
+                this._finishJob();
+            }
+            this._lastResult = null;
+            $('ccip-results')?.replaceChildren();
+            this._setStatus('');
         },
 
         _setStatus(text) {
@@ -184,6 +197,7 @@
             const runBtn = $('ccip-run');
             if (runBtn) runBtn.disabled = true;
             this._setStatus(t('Starting character-purity analysis...', '正在启动角色纯度分析...'));
+            const turn = this._turn;
             try {
                 const response = await fetch(API_BASE, {
                     method: 'POST',
@@ -191,6 +205,11 @@
                     body: JSON.stringify(body),
                 });
                 const data = await response.json().catch(() => ({}));
+                if (turn !== this._turn) {
+                    if (response.ok) void this._stopJob(data.job_id);
+                    if (runBtn) runBtn.disabled = false;
+                    return;
+                }
                 if (!response.ok) {
                     this._setStatus(window.apiErrorText(data, `HTTP ${response.status}`));
                     if (runBtn) runBtn.disabled = false;
@@ -204,7 +223,7 @@
                 if (cancelBtn) cancelBtn.hidden = false;
                 this._schedulePoll();
             } catch (e) {
-                this._setStatus(String(e.message || e));
+                if (turn === this._turn) this._setStatus(String(e.message || e));
                 if (runBtn) runBtn.disabled = false;
             }
         },
@@ -243,11 +262,14 @@
         },
 
         async _poll() {
-            if (!this._jobId) return;
+            const jobId = this._jobId;
+            if (!jobId) return;
             try {
-                const response = await fetch(`${API_BASE}/progress?job_id=${encodeURIComponent(this._jobId)}`);
+                const response = await fetch(`${API_BASE}/progress?job_id=${encodeURIComponent(jobId)}`);
+                if (jobId !== this._jobId) return;
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const progress = await response.json();
+                if (jobId !== this._jobId) return;
                 if (progress.status === 'done') {
                     this._finishJob();
                     this._lastResult = progress.result;
@@ -263,6 +285,7 @@
                     || t(`Analyzing ${progress.current}/${progress.total}...`, `分析中 ${progress.current}/${progress.total}...`));
                 this._schedulePoll();
             } catch (e) {
+                if (jobId !== this._jobId) return;
                 this._finishJob();
                 this._setStatus(t('Progress polling failed: ', '进度查询失败：') + String(e.message || e));
             }
@@ -278,12 +301,15 @@
         },
 
         async cancel() {
-            if (!this._jobId) return;
+            if (this._jobId) await this._stopJob(this._jobId);
+        },
+
+        async _stopJob(jobId) {
             try {
                 await fetch(`${API_BASE}/cancel`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ job_id: this._jobId }),
+                    body: JSON.stringify({ job_id: jobId }),
                 });
             } catch (_) { /* the poll loop reports the terminal state */ }
         },

@@ -59,6 +59,7 @@ Object.assign(SeparationConsole, {
             if (btn) btn.disabled = true;
             out.hidden = false;
             out.textContent = sepconT('Running health check…', '正在健检…');
+            const isStillOpen = this._askedForThisSet();
             try {
                 const response = await fetch('/api/tags/consistency/report', {
                     method: 'POST',
@@ -71,10 +72,12 @@ Object.assign(SeparationConsole, {
                     }),
                 });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                this._lastHealthReport = await response.json();
+                const report = await response.json();
+                if (!isStillOpen()) return;
+                this._lastHealthReport = report;
                 this._renderHealth(out, this._lastHealthReport, queueIds.length);
             } catch (e) {
-                out.textContent = sepconT('Health check failed: ', '健检失败：') + String(e.message || e);
+                if (isStillOpen()) out.textContent = sepconT('Health check failed: ', '健检失败：') + String(e.message || e);
             } finally {
                 if (btn) btn.disabled = false;
             }

@@ -106,6 +106,8 @@
 
         setStatus(DM._t('dataset.auditRunning', 'Running audit...'));
         AUDIT_STATE.running = true;
+        const { turn } = AUDIT_STATE;
+        const isStillOpen = () => turn === AUDIT_STATE.turn;
         const btn = $('btn-dataset-audit-run');
         const importBtn = $('btn-dataset-import-audit');
         if (btn) btn.disabled = true;
@@ -131,19 +133,20 @@
                     near_duplicate_full: fullNearDuplicate === true,
                 }),
             });
+            const data = await r.json().catch(() => ({}));
+            if (!isStillOpen()) return;
             if (!r.ok) {
-                setStatus(window.apiErrorText(await r.json().catch(() => ({})), String(r.status)));
+                setStatus(window.apiErrorText(data, String(r.status)));
                 return;
             }
-            const data = await r.json();
             renderResults(data);
             const done = doneStatus(data, { checkAesthetic, checkPhash, checkCaptions, checkDim });
             setStatus(done);
             // Blur / flat and long-caption hints (audit-hints.js) add their own badges to this report.
-            const hintNotes = await DM._runAuditHints?.({ imageIds, imagePaths, scanSources: datasetScanTokens, report: data }) || [];
-            if (hintNotes.length) setStatus([done, ...hintNotes].join(' '));
+            const hintNotes = await DM._runAuditHints?.({ imageIds, imagePaths, scanSources: datasetScanTokens, report: data, isStillOpen }) || [];
+            if (hintNotes.length && isStillOpen()) setStatus([done, ...hintNotes].join(' '));
         } catch (e) {
-            setStatus(e.message || String(e));
+            if (isStillOpen()) setStatus(e.message || String(e));
         } finally {
             AUDIT_STATE.running = false;
             if (btn) btn.disabled = false;

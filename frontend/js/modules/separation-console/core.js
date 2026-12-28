@@ -74,8 +74,33 @@
         _seen: null,
         _refreshTimer: null,
         _lastHealthReport: null,
+        _setTurn: 0,
 
         get dm() { return window.DatasetMaker || null; },
+
+        // Answers and their buttons (add the trigger, apply a threshold) are
+        // about the pictures that were asked about: with another training set
+        // they go, and a late one is not shown.
+        _forgetAnswers() {
+            this._setTurn += 1;
+            this._lastHealthReport = null;
+            for (const id of ['sepcon-health-results', 'sepcon-gaps']) {
+                const box = document.getElementById(id);
+                box?.replaceChildren();
+                if (box) box.hidden = true;
+            }
+            if (this._rtLastDryRun || this._rtSeq > 0) {
+                this._rtSeq += 1;
+                this._rtScheduleDryRun(0);
+                const apply = document.getElementById('sepcon-rt-apply');
+                if (apply) apply.disabled = true;
+            }
+        },
+
+        _askedForThisSet() {
+            const turn = this._setTurn;
+            return () => turn === this._setTurn;
+        },
 
         // ---- lifecycle -------------------------------------------------
         init() {
@@ -91,6 +116,7 @@
                 // fires `input` on the box, so its tag count stayed behind.
                 setTimeout(() => this._updateTokenCounter(), 0);
             });
+            window.addEventListener('dataset:set-opened', () => this._forgetAnswers());
             document.getElementById('sepcon-search')?.addEventListener('input', () => this._scheduleRefresh(120));
             document.getElementById('sepcon-sort')?.addEventListener('change', () => this.refresh());
             document.getElementById('sepcon-next-unseen')?.addEventListener('click', () => this.jumpToUnseen());

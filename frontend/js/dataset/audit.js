@@ -45,6 +45,7 @@
         activeFilter: null,    // one of "missing", "low_quality", "untagged", "small", "duplicate"
         inverted: false,       // when true, highlight items NOT matching the filter
         running: false,
+        turn: 0,               // goes up with every training set that is opened: a check is about the one it was started for
     };
 
     function $(id) { return document.getElementById(id); }
@@ -773,6 +774,13 @@
     };
     DM._applyAuditFilterToQueue = applyFilterToQueue;
     DM._auditState = AUDIT_STATE;
+
+    window.addEventListener('dataset:set-opened', () => {
+        AUDIT_STATE.turn += 1;
+        DM._stopAuditHints?.();
+        clearAuditResultsAfterMutation();
+        setStatus('');
+    });
 
     // Split bridge (audit.js / audit-run.js, forced non-verbatim ADDITION):
     // runAudit lives in dataset/audit-run.js but must invoke renderResults

@@ -41,6 +41,7 @@ Object.assign(SeparationConsole, {
                     '队列中没有图库图片（本地导入的图片没有分数记录）。');
                 return;
             }
+            const isStillOpen = this._askedForThisSet();
             try {
                 // Every page: "add all" must cover every missed image, not the first page.
                 let report = null;
@@ -56,13 +57,14 @@ Object.assign(SeparationConsole, {
                             offset: gaps.length,
                         }),
                     });
+                    if (!isStillOpen()) return;
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     report = await response.json();
                     gaps.push(...(report.gaps || []));
                 } while (report.has_more && (report.gaps || []).length > 0);
-                this._renderGaps(panel, row, { ...report, gaps });
+                if (isStillOpen()) this._renderGaps(panel, row, { ...report, gaps });
             } catch (e) {
-                panel.textContent = sepconT('Find-missed failed: ', '找漏打失败：') + String(e.message || e);
+                if (isStillOpen()) panel.textContent = sepconT('Find-missed failed: ', '找漏打失败：') + String(e.message || e);
             }
         },
 
@@ -121,6 +123,7 @@ Object.assign(SeparationConsole, {
             btn.disabled = true;
             const spelledTag = row.key.replace(/ /g, '_');
             const ids = gaps.map(g => Number(g.image_id)).filter(id => id > 0);
+            const isStillOpen = this._askedForThisSet();
             let result = null;
             try {
                 const response = await fetch('/api/tags/bulk/add', {
@@ -140,7 +143,7 @@ Object.assign(SeparationConsole, {
             // Mirror into session captions so export previews match the DB rows.
             const dm = this.dm;
             const queue = new Set(this._queueIds());
-            for (const id of ids) {
+            for (const id of isStillOpen() ? ids : []) {
                 if (!dm || !queue.has(id)) continue;
                 const current = this._effectiveCaption(id);
                 const parts = current.split(',').map(s => s.trim()).filter(Boolean);
@@ -192,6 +195,7 @@ Object.assign(SeparationConsole, {
                     ), { spelling: row.spelling, added }),
                     'success');
             }
+            if (!isStillOpen()) return;
             this.findGaps(row);
             this.refresh();
         },
@@ -224,14 +228,16 @@ Object.assign(SeparationConsole, {
             const panel = this._gapsPanel();
             panel.hidden = false;
             panel.textContent = sepconT('Loading tag info…', '加载标签资料…');
+            const isStillOpen = this._askedForThisSet();
             try {
                 const response = await fetch(
                     `/api/tags/info?tag=${encodeURIComponent(row.key.replace(/ /g, '_'))}`
                 );
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                this._renderTagInfo(panel, row, await response.json());
+                const info = await response.json();
+                if (isStillOpen()) this._renderTagInfo(panel, row, info);
             } catch (e) {
-                panel.textContent = sepconT('Tag info failed: ', '标签资料加载失败：') + String(e.message || e);
+                if (isStillOpen()) panel.textContent = sepconT('Tag info failed: ', '标签资料加载失败：') + String(e.message || e);
             }
         },
 
@@ -304,6 +310,7 @@ Object.assign(SeparationConsole, {
             const panel = this._gapsPanel();
             panel.hidden = false;
             panel.textContent = sepconT('Loading model audit…', '加载模型视角…');
+            const isStillOpen = this._askedForThisSet();
             const ids = this._queueIds().filter(id => id > 0);
             try {
                 const response = await fetch('/api/tags/scores/tag-audit', {
@@ -315,9 +322,10 @@ Object.assign(SeparationConsole, {
                     }),
                 });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                this._renderAudit(panel, row, await response.json());
+                const report = await response.json();
+                if (isStillOpen()) this._renderAudit(panel, row, report);
             } catch (e) {
-                panel.textContent = sepconT('Model audit failed: ', '模型视角加载失败：') + String(e.message || e);
+                if (isStillOpen()) panel.textContent = sepconT('Model audit failed: ', '模型视角加载失败：') + String(e.message || e);
             }
         },
 
