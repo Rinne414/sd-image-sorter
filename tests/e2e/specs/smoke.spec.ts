@@ -7373,7 +7373,7 @@ test.describe('Smoke Tests', () => {
     await expect(page.locator('#censor-model-type-help')).toBeHidden()
     await page.locator('#view-censor button[aria-controls="censor-model-type-help"]').click()
     await expect(page.locator('#censor-model-type-help')).toBeVisible()
-    await expect(page.locator('#censor-model-type-help')).toContainText('YOLO alone uses the local file below')
+    await expect(page.locator('#censor-model-type-help')).toContainText('YOLO + NudeNet helps an older local file')
 
     await page.locator('#btn-open-detect-modal').click()
     await expect(page.locator('#detect-modal.visible')).toBeVisible()
