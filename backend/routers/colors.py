@@ -187,7 +187,7 @@ async def resume_analysis(http_request: Request):
 
 
 @router.get("/missing-count")
-async def missing_count():
+def missing_count():
     """How many images still need color analysis; also includes total readable count.
 
     ``missing`` includes ``outdated``: pictures measured by an older color

@@ -2,6 +2,11 @@ import { expect, test, type Page, type Route } from '../fixtures/click-ledger'
 import { cleanupImages, seedImages } from '../fixtures/seed-images'
 import { StyleMapPage } from '../pages/StyleMapPage'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * Style Map (画风地图, slice S3) — page smoke against mocked /api/style-map/*.
  * The E2E library has no style vectors and no Kaloscope, so the API answers

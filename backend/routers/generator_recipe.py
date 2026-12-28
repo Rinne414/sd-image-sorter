@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Path as FastAPIPath, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -54,7 +55,7 @@ def _comfy_error(error: ComfyUIError) -> HTTPException:
 )
 async def get_generator_recipe(image_id: int = ImageId):
     try:
-        return await run_in_threadpool(generator_recipe.build_recipe, image_id)
+        return await run_in_threadpool(lambda: JSONResponse(generator_recipe.build_recipe(image_id)))
     except generator_recipe.RecipeNotFound as exc:
         raise _not_found() from exc
 

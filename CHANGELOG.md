@@ -485,6 +485,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **打码复查：“通过”跟着遮盖走**：撤销遮盖后，这张会重新等你确认；重做会一起恢复。
 - **Training set: one that finishes loading late does not open in another library.**
   - **训练集：读取较慢时换了图库，旧图库的训练集不会再打开到新图库里。**
+- **Large libraries no longer make the whole program wait**: some requests held up all the others while they read the database. With 25,000 pictures the list of library folders stopped everything for 5 seconds and the count of missing colour data for 2.5. They now run beside the rest, and the folders are counted in one pass. Hearts, stars and edited descriptions no longer stop the program while a scan is writing, and quick ones are still saved in the order they were made.
+  - **大图库不再让整个程序停住**：以前有些请求在读数据库时，其他操作都得等。图库有 2.5 万张图时，图库文件夹列表会让整个程序停 5 秒，统计缺少颜色数据的图会停 2.5 秒。现在它们在旁边运行，文件夹也一次数完。扫描正在写入时，点红心、打星、改描述也不再卡住程序；连续快点时仍然按你点的顺序保存。
+- **The first start after an update stays usable**: after an update that reads the picture information better, the program reads the whole library once more, and for those minutes the list of libraries could fail with "database is locked". Reading a known picture again now writes only what changed (2,000 pictures: 19 seconds before, 3 to 4 now), and reading the libraries no longer waits for a write.
+  - **更新后的第一次启动也能正常用**：改进了图片信息读取的更新之后，程序会把整个图库重读一次；以前这几分钟里，图库列表可能报“database is locked”。现在重读已有的图只写入有变化的部分（2000 张从 19 秒降到 3 到 4 秒），读取图库列表也不用再等写入。
+- **The Prompt Lab statistics of a large library open three times as fast**: 9 seconds became 3 with 25,000 pictures, with the same numbers. The program also reads its database once at the start, so the first page after switching on the computer no longer waits for the disk.
+  - **大图库的提示词统计快了三倍**：2.5 万张图从 9 秒降到 3 秒，数字不变。程序启动时会先读一遍数据库，刚开机后打开的第一个页面不用再等硬盘。
 
 ## [3.11.0] - 2026-11-16
 

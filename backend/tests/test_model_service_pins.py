@@ -18,7 +18,6 @@ this file deliberately pins the surfaces that one does NOT, with no overlap.
 
 from __future__ import annotations
 
-import asyncio
 import io
 import sys
 import zipfile
@@ -748,7 +747,7 @@ def test_bulk_bundle_counts_nudenet_weights_when_runtime_only(monkeypatch):
 
     from routers.models import BULK_MODEL_BUNDLE, get_bulk_bundle
 
-    payload = asyncio.run(get_bulk_bundle(service=model_service.ModelService()))
+    payload = get_bulk_bundle(service=model_service.ModelService())
     nudenet_spec = next(item for item in BULK_MODEL_BUNDLE if item["id"] == "censor-nudenet")
     nudenet_item = next(item for item in payload["items"] if item["id"] == "censor-nudenet")
 
@@ -813,7 +812,7 @@ def test_the_model_center_fetches_the_tagger_the_windows_preselect(monkeypatch):
     monkeypatch.setattr(model_service, "get_model_health", _base_health)
     monkeypatch.setattr(default_model, "default_tagger_model", lambda: "pixai-tagger-v1.0")
 
-    payload = asyncio.run(get_bulk_bundle(service=model_service.ModelService()))
+    payload = get_bulk_bundle(service=model_service.ModelService())
     tagger = next(item for item in payload["items"] if item["id"] == "wd14")
 
     assert tagger["variant"] == "pixai-tagger-v1.0"

@@ -224,7 +224,7 @@ async def make_disguise(
                 raise HTTPException(
                     status_code=400, detail=f"file_index {index} has no uploaded file."
                 )
-            image = _open_image(uploads[index])
+            image = await run_in_threadpool(_open_image, uploads[index])
             stem = Path(files[index].filename or "picture").stem
         else:
             raise HTTPException(
@@ -247,7 +247,9 @@ async def make_disguise(
         return await _save_made(made, stems, output_folder, output_name, ".gif")
 
     cover_upload = (
-        _open_image(await _read_upload(cover_file)) if cover_file is not None else None
+        await run_in_threadpool(_open_image, await _read_upload(cover_file))
+        if cover_file is not None
+        else None
     )
     spec = CoverSpec(
         kind=cover_kind,
@@ -272,7 +274,8 @@ async def make_disguise(
             cover = await run_in_threadpool(
                 disguise_service.draw_cover, pictures[0], spec, options, detector
             )
-            return {"status": "ok", "cover_preview": _preview_data_url(cover)}
+            preview = await run_in_threadpool(_preview_data_url, cover)
+            return {"status": "ok", "cover_preview": preview}
         made = await run_in_threadpool(
             disguise_service.make_disguise, pictures, spec, options, detector
         )
@@ -290,13 +293,14 @@ async def _save_made(
     target = _free_name(folder, output_name.strip() or default_stem, suffix)
     await run_in_threadpool(target.write_bytes, made.data)
     token = _remember_result(target)
+    preview = await run_in_threadpool(_preview_data_url, made.cover)
     return {
         "status": "ok",
         "token": token,
         "file_url": f"/api/disguise/result/{token}",
         "output_path": str(target),
         "file_name": target.name,
-        "cover_preview": _preview_data_url(made.cover),
+        "cover_preview": preview,
         "width": made.width,
         "height": made.height,
         "real_frames": made.real_frames,
@@ -368,7 +372,7 @@ async def restore_upload(file: UploadFile = File(...)):
         raise not_a_disguise
     stem = Path(file.filename or "picture").stem
     return Response(
-        content=disguise_apng.encode_restored(frames),
+        content=await run_in_threadpool(disguise_apng.encode_restored, frames),
         media_type="image/png",
         headers={
             "Content-Disposition": _attachment_header(
@@ -401,7 +405,7 @@ async def get_default_cover():
 
 @router.put("/default-cover")
 async def put_default_cover(file: UploadFile = File(...)):
-    image = _open_image(await _read_upload(file))
+    image = await run_in_threadpool(_open_image, await _read_upload(file))
     await run_in_threadpool(disguise_service.save_default_cover, image)
     return {"status": "ok", "width": image.width, "height": image.height}
 

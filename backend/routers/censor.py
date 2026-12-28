@@ -139,7 +139,7 @@ async def censor_save(
 ):
     """Apply censoring and save to output folder."""
     result = await run_in_threadpool(service.save, request)
-    entry_stats_service.record_activity(entry_stats_service.KIND_CENSORED, 1)
+    await run_in_threadpool(entry_stats_service.record_activity, entry_stats_service.KIND_CENSORED, 1)
     return result
 
 
@@ -154,7 +154,7 @@ async def censor_save_data(
     Supports metadata handling: 'keep' preserves original metadata, 'strip' removes all metadata.
     """
     result = await run_in_threadpool(service.save_data, request)
-    entry_stats_service.record_activity(entry_stats_service.KIND_CENSORED, 1)
+    await run_in_threadpool(entry_stats_service.record_activity, entry_stats_service.KIND_CENSORED, 1)
     return result
 
 
@@ -182,7 +182,7 @@ async def censor_save_operations(
     a full rasterized canvas snapshot.
     """
     result = await run_in_threadpool(service.save_operations, request)
-    entry_stats_service.record_activity(entry_stats_service.KIND_CENSORED, 1)
+    await run_in_threadpool(entry_stats_service.record_activity, entry_stats_service.KIND_CENSORED, 1)
     return result
 
 

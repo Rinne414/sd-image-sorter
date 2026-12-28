@@ -708,28 +708,30 @@ class GalleryMixin:
         zero count.
         """
         roots = db.list_library_roots()
+        if not roots:
+            return {"roots": []}
+        paths = [str(root.get("path") or "") for root in roots]
+        try:
+            counts = db.count_images_under(paths)
+        except sqlite3.Error as exc:
+            database_error = f"{type(exc).__name__}: {exc}"
+            message = (
+                f"Could not count indexed images for Library Root '{paths[0]}': "
+                f"{database_error}. Restart SD Image Sorter and try again. "
+                "If this continues, open Support Diagnostics and restore a "
+                "compatible database backup before retrying."
+            )
+            raise HTTPException(
+                status_code=500,
+                detail={
+                    "code": "library_root_count_failed",
+                    "message": message,
+                    "root_path": paths[0],
+                    "database_error": database_error,
+                },
+            ) from exc
         enriched = []
-        for root in roots:
-            path = str(root.get("path") or "")
-            try:
-                count = db.get_filtered_image_count(folder=path)
-            except sqlite3.Error as exc:
-                database_error = f"{type(exc).__name__}: {exc}"
-                message = (
-                    f"Could not count indexed images for Library Root '{path}': "
-                    f"{database_error}. Restart SD Image Sorter and try again. "
-                    "If this continues, open Support Diagnostics and restore a "
-                    "compatible database backup before retrying."
-                )
-                raise HTTPException(
-                    status_code=500,
-                    detail={
-                        "code": "library_root_count_failed",
-                        "message": message,
-                        "root_path": path,
-                        "database_error": database_error,
-                    },
-                ) from exc
+        for root, path, count in zip(roots, paths, counts):
             runtime_path = indexed_path_for_runtime(path, os.name)
             exists = bool(runtime_path) and os.path.isdir(runtime_path)
             enriched.append({**root, "image_count": count, "exists": exists})

@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * Switching the language live must relabel text that scripts wrote (not only
  * the static markup): the library name in the sidebar and top bar, the card

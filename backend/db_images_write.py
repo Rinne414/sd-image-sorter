@@ -30,7 +30,7 @@ not import from ``database``.
 import os
 import sqlite3
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Tuple, Union
+from typing import Optional, List, Dict, Any, Iterable, Tuple, Union
 
 from utils.source_paths import (
     build_indexed_image_lookup_candidates,
@@ -154,6 +154,36 @@ def _clear_image_derived_state(cursor: sqlite3.Cursor, image_id: int) -> None:
     cursor.execute("DELETE FROM artist_predictions WHERE image_id = ?", (image_id,))
     cursor.execute("DELETE FROM image_style_vectors WHERE image_id = ?", (image_id,))
 
+def _sync_names(
+    cursor: sqlite3.Cursor,
+    table: str,
+    column: str,
+    image_id: int,
+    names: Iterable[str],
+) -> None:
+    """Make the picture's rows of ``table`` hold exactly ``names``.
+
+    Only the difference is written. A new version of the metadata reader reads
+    the whole library again; writing every word of every prompt anew kept the
+    database locked for most of that time (measured 2026-12-28).
+    """
+    held = {
+        row[0]
+        for row in cursor.execute(
+            f"SELECT {column} FROM {table} WHERE image_id = ?", (image_id,)
+        )
+    }
+    wanted = dict.fromkeys(names)
+    cursor.executemany(
+        f"DELETE FROM {table} WHERE image_id = ? AND {column} = ?",
+        [(image_id, name) for name in held if name not in wanted],
+    )
+    cursor.executemany(
+        f"INSERT OR IGNORE INTO {table} (image_id, {column}) VALUES (?, ?)",
+        [(image_id, name) for name in wanted if name not in held],
+    )
+
+
 def _sync_image_loras(
     cursor: sqlite3.Cursor,
     image_id: int,
@@ -161,14 +191,8 @@ def _sync_image_loras(
     prompt: Optional[str],
 ) -> None:
     """Refresh the normalized image_loras rows for an image."""
-    cursor.execute("DELETE FROM image_loras WHERE image_id = ?", (image_id,))
-
     lora_names = extract_lora_names(_serialize_loras(loras) or '', prompt or '')
-    for lora_name in lora_names:
-        cursor.execute(
-            "INSERT OR IGNORE INTO image_loras (image_id, lora_name) VALUES (?, ?)",
-            (image_id, lora_name)
-        )
+    _sync_names(cursor, "image_loras", "lora_name", image_id, lora_names)
 
 def _sync_image_prompt_tokens(
     cursor: sqlite3.Cursor,
@@ -177,16 +201,10 @@ def _sync_image_prompt_tokens(
     extra_text: Optional[str] = None,
 ) -> None:
     """Refresh the normalized image_prompt_tokens rows for an image."""
-    cursor.execute("DELETE FROM image_prompt_tokens WHERE image_id = ?", (image_id,))
     blob = "\n".join(
         part for part in (str(prompt or ""), str(extra_text or "")) if str(part).strip()
     )
-
-    for token in extract_prompt_tokens(blob):
-        cursor.execute(
-            "INSERT OR IGNORE INTO image_prompt_tokens (image_id, token) VALUES (?, ?)",
-            (image_id, token),
-        )
+    _sync_names(cursor, "image_prompt_tokens", "token", image_id, extract_prompt_tokens(blob))
 
 def _compact_persisted_metadata_json(metadata_json: Any) -> str:
     compacted = compact_existing_metadata_json(metadata_json)
@@ -210,7 +228,8 @@ def _sync_image_path_identity(
         return
     cursor.execute(
         "INSERT INTO image_path_identities (image_id, path_key) VALUES (?, ?) "
-        "ON CONFLICT(image_id) DO UPDATE SET path_key = excluded.path_key",
+        "ON CONFLICT(image_id) DO UPDATE SET path_key = excluded.path_key "
+        "WHERE path_key != excluded.path_key",
         (image_id, path_key),
     )
 
@@ -803,12 +822,13 @@ def update_reparsed_prompt_fields(
         ).fetchone()
         final_prompt = final_row["prompt"] if final_row else prompt
         final_loras_serialized = (final_row["loras"] if final_row else None) or ""
-        cursor.execute("DELETE FROM image_loras WHERE image_id = ?", (image_id,))
-        for lora_name in extract_lora_names(final_loras_serialized, final_prompt or ""):
-            cursor.execute(
-                "INSERT OR IGNORE INTO image_loras (image_id, lora_name) VALUES (?, ?)",
-                (image_id, lora_name),
-            )
+        _sync_names(
+            cursor,
+            "image_loras",
+            "lora_name",
+            image_id,
+            extract_lora_names(final_loras_serialized, final_prompt or ""),
+        )
         _sync_image_prompt_tokens(
             cursor,
             image_id,

@@ -73,7 +73,7 @@ class ListRequest(BaseModel):
 
 
 @router.post("/list")
-async def list_media(request: ListRequest):
+def list_media(request: ListRequest):
     """GIFs and videos directly in the folder, and whether videos can be processed."""
     from services import video_censor
 
@@ -86,7 +86,7 @@ async def list_media(request: ListRequest):
 
 
 @router.get("/status")
-async def media_status():
+def media_status():
     """Whether videos can be censored, and with which ffmpeg (video support first)."""
     from services import video_censor
 

@@ -333,7 +333,7 @@ async def near_images(
 
 
 @router.get("/stats")
-async def embedding_stats(
+def embedding_stats(
     service: SimilarityService = Depends(get_similarity_service),
 ):
     """Get statistics about embeddings."""
@@ -341,7 +341,7 @@ async def embedding_stats(
 
 
 @router.get("/model-status")
-async def embedding_model_status(
+def embedding_model_status(
     service: SimilarityService = Depends(get_similarity_service),
 ):
     """Get local CLIP model readiness details for the frontend."""

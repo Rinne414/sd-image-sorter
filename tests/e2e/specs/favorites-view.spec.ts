@@ -86,11 +86,7 @@ test('the daily line counts what became a favorite and forgets one taken back', 
 test('a double click on a thumbnail opens the picture and leaves it open', async ({ page }) => {
   const ids = await open(page)
   // The second click comes when the window is already there, as with a fast disk.
-  const box = (await tile(page, ids[2]).boundingBox())!
-  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.up()
+  await tile(page, ids[2]).click()
   await expect(page.locator('#image-modal.visible')).toBeVisible()
   await page.mouse.down({ clickCount: 2 })
   await page.mouse.up({ clickCount: 2 })

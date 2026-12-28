@@ -7,7 +7,7 @@ Refactored to use Service Layer pattern with dependency injection.
 from typing import Optional, Dict, Any, Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query, BackgroundTasks
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -452,7 +452,7 @@ def get_prompts_library(
     service: TaggingService = Depends(get_tagging_service),
 ):
     """Get unique prompt tokens from images with frequency counts."""
-    return service.get_prompts_library(limit=limit, search_query=q)
+    return JSONResponse(service.get_prompts_library(limit=limit, search_query=q))
 
 
 @router.get(
@@ -508,7 +508,8 @@ def export_tags(
     service: TaggingService = Depends(get_tagging_service),
 ):
     """Export all image tags as JSON for backup/transfer."""
-    return service.export_tags()
+    # Written out here: a plain dict this large is encoded in the server's loop.
+    return JSONResponse(service.export_tags())
 
 
 @router.post("/tags/import")

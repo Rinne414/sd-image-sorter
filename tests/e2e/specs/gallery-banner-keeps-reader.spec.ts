@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * The missing-files banner sits above the Gallery toolbar and arrives a moment
  * after the first load (again after a scan or a reconnect); the "reading image

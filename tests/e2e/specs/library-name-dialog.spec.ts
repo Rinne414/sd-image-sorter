@@ -1,5 +1,10 @@
 import { expect, test } from '../fixtures/click-ledger'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 // New library and Rename library ask for the name in the program's own
 // dialog. They used the browser's prompt box, which the desktop program
 // (Electron) does not have: it throws, so both buttons did nothing there.

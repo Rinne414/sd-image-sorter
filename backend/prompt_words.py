@@ -45,6 +45,8 @@ def _without_tags(prompt: str) -> str:
     return re.sub(r"<[^<>]+>", "", text)
 
 
+# The same words stand in thousands of prompts of a library.
+@lru_cache(maxsize=32768)
 def _piece(token: str) -> Optional[Tuple[str, str]]:
     """What stands between two commas: (as written, as a token), without its weight."""
     clean = token.strip().lstrip("(").rstrip(")")
@@ -85,6 +87,7 @@ def _closed(word: str) -> str:
     return word + ")" * (word.count("(") - word.count(")"))
 
 
+@lru_cache(maxsize=32768)
 def _plain(line: str) -> str:
     text = normalize_prompt_token(line.replace("\\", ""))
     text = _cut_end(text[_BEFORE.match(text).end() :])

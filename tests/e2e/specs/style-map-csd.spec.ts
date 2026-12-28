@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
 import { StyleMapPage } from '../pages/StyleMapPage'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * Style Map in the CSD space (S5) against mocked /api/style-map/*. The scripted
  * answers carry space "csd"; what is under test is the page: the space is

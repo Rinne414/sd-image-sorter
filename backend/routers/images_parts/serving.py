@@ -132,7 +132,7 @@ def undo_edited_image_metadata(
         404: {"description": "Image not found or file missing", "content": {"application/json": {"example": {"detail": "Image not found"}}}}
     }
 )
-async def get_image_file(
+def get_image_file(
     image_id: int,
     request: Request,
     service: ImageService = Depends(get_image_service),

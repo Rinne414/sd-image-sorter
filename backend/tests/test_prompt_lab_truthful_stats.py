@@ -514,6 +514,26 @@ class TestCheckpointPanelsIgnoreMissingFiles:
         assert "ghost token" not in recipe["tags"]
 
 
+    def test_the_words_of_every_checkpoint_come_from_one_pass(self, test_client, test_db, monkeypatch):
+        """A pass per checkpoint took 9 s for the 25,000 pictures of the owner's library."""
+        for number, prompt in enumerate(["red hair, smile", "red hair, smile", "red hair, (hat:1.2), steps: 20"]):
+            _seed_row(test_db, name=f"a{number}.png", prompt=prompt, checkpoint="modelA")
+        _seed_row(test_db, name="b.png", prompt="castle, night", checkpoint="modelB")
+        asked: list[str] = []
+        connect = test_db.get_connection
+
+        def listening():
+            conn = connect()
+            conn.set_trace_callback(asked.append)
+            return conn
+
+        monkeypatch.setattr("db_core._connection_provider", listening)
+        recipes = {one["name"].lower(): one["tags"] for one in _stats(test_client)["checkpoint_recipes"]}
+
+        assert recipes == {"modela": ["red hair", "smile", "hat"], "modelb": ["castle", "night"]}
+        assert sum("checkpoint_normalized, prompt FROM images" in sql for sql in asked) == 1
+
+
 class TestCompareRefusesMissingFiles:
     """A confident-looking diff against a picture that is not there, with a
     broken thumbnail and buttons that cannot work, is worse than an error."""

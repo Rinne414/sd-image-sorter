@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from prompt_generator import get_generator
 from services.prompt_service import PromptService
 from services.service_provider import ServiceProvider
+from utils.in_order import in_order
 
 
 router = APIRouter(prefix="/api/prompts", tags=["prompts"])
@@ -178,7 +179,8 @@ Categories are used in the Prompt Lab for organizing tags by type:
         }
     }
 )
-async def list_categories(
+@in_order
+def list_categories(
     service: PromptService = Depends(get_prompt_service),
 ):
     """
@@ -193,7 +195,8 @@ async def list_categories(
 
 
 @router.get("/category/{name}")
-async def get_category_tags(
+@in_order
+def get_category_tags(
     name: str,
     limit: int = Query(100, ge=1, le=1000),
     offset: int = Query(0, ge=0),
@@ -213,7 +216,8 @@ def categorize_tags(
 
 
 @router.post("/recategorize")
-async def recategorize_tag(
+@in_order
+def recategorize_tag(
     tag: str,
     category: str,
     service: PromptService = Depends(get_prompt_service),
@@ -227,7 +231,8 @@ async def recategorize_tag(
 # ============================================================
 
 @router.get("/sets")
-async def list_tag_sets(
+@in_order
+def list_tag_sets(
     service: PromptService = Depends(get_prompt_service),
 ):
     """List all tag sets (built-in + user-defined)."""
@@ -235,7 +240,8 @@ async def list_tag_sets(
 
 
 @router.post("/sets")
-async def create_tag_set(
+@in_order
+def create_tag_set(
     data: TagSetCreate,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -249,7 +255,8 @@ async def create_tag_set(
 
 
 @router.delete("/sets/{set_ref}")
-async def delete_tag_set(
+@in_order
+def delete_tag_set(
     set_ref: str,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -262,7 +269,8 @@ async def delete_tag_set(
 # ============================================================
 
 @router.get("/exclusions")
-async def list_exclusion_rules(
+@in_order
+def list_exclusion_rules(
     service: PromptService = Depends(get_prompt_service),
 ):
     """List all exclusion rules (built-in + user-defined)."""
@@ -270,7 +278,8 @@ async def list_exclusion_rules(
 
 
 @router.post("/exclusions")
-async def create_exclusion_rule(
+@in_order
+def create_exclusion_rule(
     data: ExclusionRuleCreate,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -284,7 +293,8 @@ async def create_exclusion_rule(
 
 
 @router.delete("/exclusions/{rule_ref}")
-async def delete_exclusion_rule(
+@in_order
+def delete_exclusion_rule(
     rule_ref: str,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -338,7 +348,8 @@ generate multiple prompts in one call; with a fixed `seed`, slot `i` uses
         }
     }
 )
-async def generate_prompt(
+@in_order
+def generate_prompt(
     config: GenerateConfig,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -382,7 +393,8 @@ async def generate_prompt(
 
 
 @router.post("/validate")
-async def validate_prompt(
+@in_order
+def validate_prompt(
     data: ValidateRequest,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -395,7 +407,7 @@ async def validate_prompt(
 # ============================================================
 
 @router.get("/presets")
-async def list_presets(
+def list_presets(
     service: PromptService = Depends(get_prompt_service),
 ):
     """List saved generation presets."""
@@ -403,7 +415,8 @@ async def list_presets(
 
 
 @router.post("/presets")
-async def save_preset(
+@in_order
+def save_preset(
     data: PresetSave,
     service: PromptService = Depends(get_prompt_service),
 ):
@@ -412,7 +425,8 @@ async def save_preset(
 
 
 @router.delete("/presets/{preset_id}")
-async def delete_preset(
+@in_order
+def delete_preset(
     preset_id: int,
     service: PromptService = Depends(get_prompt_service),
 ):

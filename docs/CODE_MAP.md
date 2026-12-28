@@ -80,6 +80,7 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `db_tag_scores.py`: tag_scores persistence — every tagger score >= floor, per (image, model, tag).
 - `db_tags.py`: Tag write/read and indexed-facet query operations. (tests: `test_db_tags.py`)
 - `db_videos.py`: Video columns of the images table (migration 065).
+- `db_warmup.py`: Reads the database file through once at the start, so the first pages do not wait for the disk.
 - `desktop_lifeline.py`: Stop the server when the desktop shell that started it goes away.
 - `disguise_apng.py`: Chat-disguise APNG: one PNG file that shows a cover as a still picture and (tests: `test_disguise_apng.py`)
 - `disguise_registry.py`: Where disguise files live, and which disguises this program made.
@@ -184,7 +185,7 @@ Packages:
 - `metadata_parser/`: 10 modules; Metadata parser for Stable Diffusion generated images. (tests: `test_metadata_parser.py`, `test_metadata_parser_comfyui_enhanced.py`, `test_metadata_parser_comparison_ladder.py` and 7 more)
 - `migrations/`: 63 modules; SQLite migration loader for numbered migration files.
 - `tag_vocab/`: 8 modules; tag_vocab: verbatim data tables extracted from backend/tag_rules.py (2026-07 split).
-- `utils/`: 10 modules
+- `utils/`: 11 modules
 - `vlm_providers/`: 10 modules; VLM (Vision Language Model) provider system for natural language image captioning.
 
 ## Routers (`backend/routers/`)
@@ -1078,7 +1079,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 597 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 599 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
 - `tests/e2e/specs/*.spec.ts`: 277 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.

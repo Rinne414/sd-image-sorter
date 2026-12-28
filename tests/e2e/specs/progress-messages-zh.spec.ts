@@ -14,6 +14,11 @@ import { execFileSync } from 'node:child_process'
 
 import { expect, test } from '../fixtures/click-ledger'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 const repoRoot = path.resolve(__dirname, '..', '..', '..')
 const backendRoot = path.join(repoRoot, 'backend')
 const fixtureRoot = path.join(repoRoot, '.tmp', 'manual-test', 'progress-messages-zh')

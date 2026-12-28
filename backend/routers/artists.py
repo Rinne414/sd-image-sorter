@@ -487,7 +487,7 @@ async def get_batch_progress(
 
 
 @router.get("/models", response_model=List[ModelInfo])
-async def list_models():
+def list_models():
     """List available artist identification models."""
     health = get_model_health()["artist"]
     models = []
@@ -525,7 +525,7 @@ async def list_models():
 
 
 @router.get("/diagnostics")
-async def get_artist_diagnostics():
+def get_artist_diagnostics():
     """Return user-friendly runtime diagnostics for the artist feature.
 
     Reports the richer of two signals:
@@ -626,7 +626,7 @@ strictly more informative than reading the nearest wrong match.
 identification first); in that case `known` is empty.
     """,
 )
-async def lookup_artist_vocabulary(
+def lookup_artist_vocabulary(
     name: List[str] = Query(default_factory=list),
     service: ArtistService = Depends(get_artist_service),
 ):

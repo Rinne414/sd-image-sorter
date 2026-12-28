@@ -23,6 +23,7 @@ import db_collection_trash
 import db_collection_tree
 import db_pinned_sets
 from services.tag_export_service import iter_selection_token_id_chunks
+from utils.in_order import in_order
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/collections", tags=["collections"])
@@ -89,13 +90,14 @@ def _require_visible(collection_id: int) -> None:
 
 
 @router.get("")
-async def list_collections():
+def list_collections():
     """List all collections with item counts (newest first)."""
     return {"collections": db.list_collections()}
 
 
 @router.post("")
-async def create_collection(request: CreateCollectionRequest):
+@in_order
+def create_collection(request: CreateCollectionRequest):
     """Create a new collection."""
     if request.parent_id is not None:
         _require_visible(request.parent_id)
@@ -132,7 +134,8 @@ def delete_pinned_set(collection_id: int):
 
 
 @router.patch("/{collection_id}")
-async def rename_collection(collection_id: int, request: RenameCollectionRequest):
+@in_order
+def rename_collection(collection_id: int, request: RenameCollectionRequest):
     """Rename a collection."""
     _require_visible(collection_id)
     try:
@@ -197,7 +200,8 @@ def list_collection_images(collection_id: int):
 
 
 @router.post("/{collection_id}/items")
-async def set_membership(collection_id: int, request: MembershipRequest):
+@in_order
+def set_membership(collection_id: int, request: MembershipRequest):
     """Add/remove an image to/from a collection (reference, no file copy)."""
     _require_visible(collection_id)
     try:
@@ -245,13 +249,14 @@ def set_membership_bulk(collection_id: int, request: BulkMembershipRequest):
 
 
 @router.get("/favorites/ids")
-async def favorite_ids():
+def favorite_ids():
     """Return all favorited source image ids (for hydrating heart icons)."""
     return {"image_ids": db.get_favorite_source_ids(), "count": db.get_favorites_count()}
 
 
 @router.post("/favorites")
-async def toggle_favorite(request: FavoriteRequest):
+@in_order
+def toggle_favorite(request: FavoriteRequest):
     """Toggle Favorites membership for a source image."""
     try:
         favorited = db.set_favorite(request.image_id, request.favorited)

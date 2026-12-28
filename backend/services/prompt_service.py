@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
+from itertools import islice
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from fastapi import HTTPException
@@ -33,6 +35,9 @@ _RECIPE_TOKEN_EXCLUDES = (
 # reported. Exposed in the payload so an empty "Best Checkpoints" panel can
 # say what it is still waiting for instead of guessing.
 MIN_SCORED_IMAGES_PER_CHECKPOINT = 3
+
+# How many of a checkpoint's pictures its most used prompt words are taken from.
+PROMPTS_PER_CHECKPOINT = 1000
 
 # Why a checkpoint panel is empty. Each one implies a different remedy — or
 # honestly, no remedy at all — so they are never collapsed into one message.
@@ -80,6 +85,62 @@ def _usable_clause(alias: str = "") -> Tuple[str, Tuple[str, ...]]:
     prefix = f"{alias}." if alias else ""
     lib_sql, lib_params = current_library_sql(f"{prefix}library_id")
     return f"COALESCE({prefix}is_readable, 1) = 1 AND {lib_sql}", lib_params
+
+
+def _count_and_top_tags(
+    cursor: Any, condition: str, params: Tuple[Any, ...], limit: int
+) -> Tuple[int, List[Tuple[str, int]]]:
+    """How many different tags the pictures of ``condition`` (on ``i``) carry, and the most used."""
+    rows = cursor.execute(
+        "SELECT tag, cnt, COUNT(*) OVER () FROM ("
+        "SELECT t.tag AS tag, COUNT(*) AS cnt FROM tags t "
+        "INNER JOIN images i ON i.id = t.image_id "
+        f"WHERE {condition} AND {_NOT_A_RATING_CLAUSE} GROUP BY t.tag"
+        ") ORDER BY cnt DESC, tag LIMIT ?",
+        (*params, limit),
+    ).fetchall()
+    return (rows[0][2] if rows else 0), [(row[0], row[1]) for row in rows]
+
+
+def _prompt_words_by_checkpoint(
+    cursor: Any, names: List[str], limit: int
+) -> Dict[str, List[str]]:
+    """The most used prompt words of each checkpoint, from up to 1,000 of its pictures.
+
+    One pass for all of them: a pass per checkpoint read a library of 25,000
+    pictures 24 times. A prompt used for many pictures is taken apart once.
+
+    Deliberately mines `prompt` only. Sidecar caption text lives in
+    `sidecar_caption` (migration 042) precisely so it is not mistaken for
+    generation input, and presenting somebody's .txt tag list as "use this
+    checkpoint with these tags" would undo that separation.
+    """
+    if not names:
+        return {}
+    usable, usable_params = _usable_clause()
+    prompts: Dict[str, Counter] = {name.lower(): Counter() for name in names}
+    room = dict.fromkeys(prompts, PROMPTS_PER_CHECKPOINT)
+    for checkpoint, prompt in cursor.execute(
+        "SELECT checkpoint_normalized, prompt FROM images "
+        f"WHERE checkpoint_normalized COLLATE NOCASE IN ({', '.join('?' * len(names))}) "
+        f"AND {usable} AND prompt IS NOT NULL AND prompt != ''",
+        (*names, *usable_params),
+    ):
+        key = checkpoint.lower()
+        if room.get(key):
+            room[key] -= 1
+            prompts[key][prompt] += 1
+
+    found: Dict[str, List[str]] = {}
+    for name in names:
+        words: Counter = Counter()
+        for prompt, pictures in prompts[name.lower()].items():
+            for word in plain_prompt_words(prompt):
+                words[word] += pictures
+        ranked = sorted(words.items(), key=lambda item: (-item[1], item[0]))
+        useful = (word for word, _count in ranked if _is_useful_recipe_token(word))
+        found[name] = list(islice(useful, limit))
+    return found
 
 
 def _column_exists(cursor: Any, table: str, column: str) -> bool:
@@ -475,21 +536,11 @@ class PromptService:
                 usable_params,
             ).fetchone()[0]
 
-            top_tags_total = cursor.execute(
-                "SELECT COUNT(*) FROM ("
-                "SELECT t.tag FROM tags t INNER JOIN images i ON i.id = t.image_id "
-                f"WHERE {usable_i} AND {_NOT_A_RATING_CLAUSE} GROUP BY t.tag"
-                ")",
-                usable_params,
-            ).fetchone()[0]
+            top_tags_total, tag_rows = _count_and_top_tags(
+                cursor, usable_i, usable_params, tag_limit
+            )
             top_tags = []
-            for row in cursor.execute(
-                "SELECT t.tag, COUNT(*) as cnt FROM tags t "
-                "INNER JOIN images i ON i.id = t.image_id "
-                f"WHERE {usable_i} AND {_NOT_A_RATING_CLAUSE} "
-                "GROUP BY t.tag ORDER BY cnt DESC LIMIT ?",
-                (*usable_params, tag_limit),
-            ).fetchall():
+            for row in tag_rows:
                 top_tags.append({
                     "tag": row[0],
                     "count": row[1],
@@ -579,7 +630,7 @@ class PromptService:
 
             recipe_sources = checkpoint_score_leaders[:recipe_limit] if checkpoint_score_leaders else top_checkpoints[:recipe_limit]
             checkpoint_recipes_total = checkpoint_score_leaders_total if checkpoint_score_leaders_total else top_checkpoints_total
-            checkpoint_recipes = []
+            tags_of: Dict[str, List[str]] = {}
             for leader in recipe_sources:
                 recipe_tags = []
                 tag_query = (
@@ -599,38 +650,20 @@ class PromptService:
                     if _is_useful_recipe_token(row[0]):
                         recipe_tags.append(row[0])
 
-                if not recipe_tags:
-                    # Deliberately mines `prompt` only. Sidecar caption text
-                    # lives in `sidecar_caption` (migration 042) precisely so it
-                    # is not mistaken for generation input, and presenting
-                    # somebody's .txt tag list as "use this checkpoint with
-                    # these tags" would undo that separation.
-                    prompt_counts: Dict[str, int] = {}
-                    for row in cursor.execute(
-                        "SELECT prompt FROM images "
-                        "WHERE checkpoint_normalized = ? COLLATE NOCASE "
-                        f"AND {usable} "
-                        "AND prompt IS NOT NULL AND prompt != '' LIMIT 1000",
-                        (leader["name"], *usable_params),
-                    ).fetchall():
-                        for token in plain_prompt_words(row[0]):
-                            if _is_useful_recipe_token(token):
-                                prompt_counts[token] = prompt_counts.get(token, 0) + 1
+                tags_of[leader["name"]] = recipe_tags
 
-                    recipe_tags = [
-                        token for token, _count in sorted(
-                            prompt_counts.items(),
-                            key=lambda item: item[1],
-                            reverse=True,
-                        )[:recipe_limit]
-                    ]
-
-                checkpoint_recipes.append({
+            tags_of.update(_prompt_words_by_checkpoint(
+                cursor, [name for name, tags in tags_of.items() if not tags], recipe_limit
+            ))
+            checkpoint_recipes = [
+                {
                     "name": leader["name"],
                     "avg_score": leader.get("avg_score"),
                     "count": leader["count"],
-                    "tags": recipe_tags,
-                })
+                    "tags": tags_of[leader["name"]],
+                }
+                for leader in recipe_sources
+            ]
 
             # Two different kinds of text, measured apart and never averaged
             # together: `prompt` is generation input, `sidecar_caption` is a
@@ -675,35 +708,15 @@ class PromptService:
                     "available": False,
                 }
 
-            high_score_tags_total = cursor.execute(
-                "SELECT COUNT(*) FROM ("
-                "SELECT t.tag FROM tags t "
-                "INNER JOIN images i ON t.image_id = i.id "
-                f"WHERE i.aesthetic_score >= 7 AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
-                "GROUP BY t.tag"
-                ")",
-                usable_params,
-            ).fetchone()[0]
-            high_score_tags = []
-            for row in cursor.execute(
-                "SELECT t.tag, COUNT(*) as cnt FROM tags t "
-                "INNER JOIN images i ON t.image_id = i.id "
-                f"WHERE i.aesthetic_score >= 7 AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
-                "GROUP BY t.tag ORDER BY cnt DESC LIMIT ?",
-                (*usable_params, high_tag_limit),
-            ).fetchall():
-                high_score_tags.append({"tag": row[0], "count": row[1]})
+            high_score_tags_total, tag_rows = _count_and_top_tags(
+                cursor, f"i.aesthetic_score >= 7 AND {usable_i}", usable_params, high_tag_limit
+            )
+            high_score_tags = [{"tag": row[0], "count": row[1]} for row in tag_rows]
 
-            low_score_tags = []
-            for row in cursor.execute(
-                "SELECT t.tag, COUNT(*) as cnt FROM tags t "
-                "INNER JOIN images i ON t.image_id = i.id "
-                "WHERE i.aesthetic_score IS NOT NULL AND i.aesthetic_score < 4 "
-                f"AND {usable_i} AND {_NOT_A_RATING_CLAUSE} "
-                "GROUP BY t.tag ORDER BY cnt DESC LIMIT ?",
-                (*usable_params, high_tag_limit),
-            ).fetchall():
-                low_score_tags.append({"tag": row[0], "count": row[1]})
+            _total, tag_rows = _count_and_top_tags(
+                cursor, f"i.aesthetic_score < 4 AND {usable_i}", usable_params, high_tag_limit
+            )
+            low_score_tags = [{"tag": row[0], "count": row[1]} for row in tag_rows]
 
             top_scored_images = []
             for row in cursor.execute(

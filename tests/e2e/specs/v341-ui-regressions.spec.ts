@@ -6,6 +6,11 @@ import type { APIRequestContext } from '@playwright/test'
 
 import { expect, test, type Page } from '../fixtures/click-ledger'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * v3.4.1 UI regression coverage (2026-06-12):
  *

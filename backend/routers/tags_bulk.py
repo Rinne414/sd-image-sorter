@@ -147,7 +147,7 @@ async def get_state():
 
 
 @router.get("/ops")
-async def list_bulk_ops(limit: int = 20):
+def list_bulk_ops(limit: int = 20):
     """List recent applied bulk ops with undo availability (FE-2s journal)."""
     from services import tag_bulk_journal
 

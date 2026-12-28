@@ -309,7 +309,7 @@ def validate_path(
         }
     }
 )
-async def get_system_info_endpoint():
+def get_system_info_endpoint():
     """Get system hardware info and recommended tagger configuration."""
     service = get_sorting_service()
     return service.get_system_info_payload()

@@ -4,6 +4,11 @@ import path from 'path'
 import type { Page } from '@playwright/test'
 import { expect, test } from '../fixtures/click-ledger'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * GIF / video auto-censor dialog on the Censor page (2026-09-28).
  * The folder listing is real; the job endpoints are stubbed so no detector

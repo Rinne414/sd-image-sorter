@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from routers.images import get_image_service, router
 from services.image_service import ImageService
+from utils.in_order import in_order
 
 
 @router.get(
@@ -50,7 +51,7 @@ from services.image_service import ImageService
         404: {"description": "Image not found", "content": {"application/json": {"example": {"detail": "Image not found"}}}}
     }
 )
-async def get_image(
+def get_image(
     image_id: int = FastAPIPath(..., ge=1, le=2_147_483_647, description="Image ID (must fit in signed 32-bit int)"),
     service: ImageService = Depends(get_image_service),
 ):
@@ -82,7 +83,8 @@ client can clear one caption (send an empty string) without touching the
 other. Returns the stored captions after the write.
     """,
 )
-async def patch_image_caption(
+@in_order
+def patch_image_caption(
     request: ImageCaptionPatchRequest,
     image_id: int = FastAPIPath(..., ge=1, le=2_147_483_647, description="Image ID (must fit in signed 32-bit int)"),
     service: ImageService = Depends(get_image_service),

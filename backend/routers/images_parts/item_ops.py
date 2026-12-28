@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from routers.images import get_image_service, router
 from services import entry_stats_service
 from services.image_service import ImageService
+from utils.in_order import in_order
 
 
 @router.post(
@@ -60,7 +61,8 @@ class SetUserRatingRequest(BaseModel):
         404: {"description": "Image not found", "content": {"application/json": {"example": {"detail": "Image not found"}}}},
     },
 )
-async def set_image_user_rating(
+@in_order
+def set_image_user_rating(
     image_id: int,
     request: SetUserRatingRequest,
     service: ImageService = Depends(get_image_service),

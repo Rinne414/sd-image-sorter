@@ -5,6 +5,7 @@ Generates random prompts by selecting from categorized tag pools
 while respecting semantic exclusion rules and outfit tag sets.
 """
 import random
+import threading
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from tag_rules import (
@@ -1035,13 +1036,17 @@ class PromptGenerator:
 
 # Singleton instance
 _generator = None
+_generator_lock = threading.Lock()
 
 
 def get_generator(db_module=None) -> PromptGenerator:
     """Get the singleton prompt generator instance."""
     global _generator
-    if _generator is None:
-        _generator = PromptGenerator(db_module=db_module)
-        if db_module:
-            _generator.load_from_db()
-    return _generator
+    with _generator_lock:
+        if _generator is None:
+            made = PromptGenerator(db_module=db_module)
+            if db_module:
+                made.load_from_db()
+            # Known to others only once it holds its tags.
+            _generator = made
+        return _generator

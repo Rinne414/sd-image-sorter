@@ -484,7 +484,7 @@ async def caption_single(request: CaptionSingleRequest, http_request: Request):
     with gallery_job_activity("vlm_caption"):
         import database as db
 
-        image = db.get_image_by_id(request.image_id)
+        image = await asyncio.to_thread(db.get_image_by_id, request.image_id)
         if not image:
             raise HTTPException(404, "Image not found")
 
@@ -492,7 +492,7 @@ async def caption_single(request: CaptionSingleRequest, http_request: Request):
 
         tags = request.tags
         if tags is None:
-            tag_rows = db.get_image_tags(request.image_id)
+            tag_rows = await asyncio.to_thread(db.get_image_tags, request.image_id)
             tags = [t["tag"] for t in tag_rows] if tag_rows else []
 
         config = _build_config()
@@ -505,8 +505,8 @@ async def caption_single(request: CaptionSingleRequest, http_request: Request):
         dropped_tags = 0
         if not result.error and (result.caption or result.tags):
             try:
-                dropped_tags = _persist_vlm_result(
-                    db, request.image_id, result.caption, result.tags
+                dropped_tags = await asyncio.to_thread(
+                    _persist_vlm_result, db, request.image_id, result.caption, result.tags
                 )
             except VLMResultPersistenceError as exc:
                 logger.exception(

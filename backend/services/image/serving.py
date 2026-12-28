@@ -20,7 +20,7 @@ import uuid
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from fastapi import HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
@@ -587,6 +587,14 @@ class ServingMixin:
             return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
         return response
 
+    def _thumbnail_source(self, image_id: int) -> Tuple[str, bool]:
+        """The picture's file and whether it is a link (links are not followed)."""
+        image = db.get_image_by_id(image_id)
+        if not image:
+            raise HTTPException(status_code=404, detail="Image not found")
+        source_path = self.resolve_image_source_path(image_id, image["path"])
+        return source_path, os.path.islink(source_path)
+
     async def get_image_thumbnail(
         self,
         image_id: int,
@@ -606,14 +614,11 @@ class ServingMixin:
             HTTPException 404: Image not found
             HTTPException 500: Failed to generate thumbnail
         """
-        image = db.get_image_by_id(image_id)
-        if not image:
-            raise HTTPException(status_code=404, detail="Image not found")
-
-        source_path = self.resolve_image_source_path(image_id, image["path"])
+        # The database and a sleeping disk are waited for beside the server's loop.
+        source_path, is_link = await run_in_threadpool(self._thumbnail_source, image_id)
 
         try:
-            if os.path.islink(source_path):
+            if is_link:
                 raise HTTPException(status_code=404, detail="Image file not found on disk")
             thumbnail_bytes, last_modified, cache_hit = await get_thumbnail_async(source_path, size)
             media_type = "image/webp"

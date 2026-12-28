@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * The page has some 2,000 texts with a key of their own. They are written once,
  * when the program opens, and again when the language changes; an element that a

@@ -10,6 +10,11 @@ import {
   type WordLibrary,
 } from '../fixtures/word-library'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * The one line about the optional model that looks at the pictures: the offer
  * when the words alone found little, and how far it is while it looks.

@@ -479,7 +479,7 @@ def get_images(
     summary="List image directories for the gallery folder tree",
     description="v3.3.2 Library Navigation: distinct directories that contain images, forward-slash normalized and sorted. The frontend builds a nested tree by splitting on '/'.",
 )
-async def list_library_folders(
+def list_library_folders(
     service: ImageService = Depends(get_image_service),
 ):
     """Return distinct image directories for the gallery folder tree."""
@@ -491,7 +491,7 @@ async def list_library_folders(
     summary="List registered library roots",
     description="v3.3.2 Library Navigation: folders the user added as image sources, each with a live indexed-image count. Roots are auto-registered when a folder is scanned and persist independently of the images currently under them.",
 )
-async def list_library_roots(
+def list_library_roots(
     service: ImageService = Depends(get_image_service),
 ):
     """Return registered library roots with per-root image counts."""

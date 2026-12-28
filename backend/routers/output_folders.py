@@ -34,7 +34,7 @@ class RevealRequest(BaseModel):
 
 
 @router.get("")
-async def get_output_folders() -> dict:
+def get_output_folders() -> dict:
     """Return the output root and the folder of every save flow."""
     return _describe()
 

@@ -1,6 +1,11 @@
 import { expect, test, type Page, type Route } from '../fixtures/click-ledger'
 import { cleanupImages, dbPath, runBackendScript, seedImages } from '../fixtures/seed-images'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * An answer that comes late belongs to the picture it was asked for, and going
  * from one picture to the next never undoes what was done to the first.

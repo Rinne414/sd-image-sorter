@@ -4,6 +4,11 @@ import path from 'node:path'
 import { expect, test } from '../fixtures/click-ledger'
 import { createTestImage } from '../fixtures/test-helpers'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 // The spec may be the first of its shard, so the gallery may be empty:
 // seed one picture of its own and scan it before the test opens the grid.
 const fixtureDir = path.join(__dirname, '..', '..', '..', '.tmp', 'manual-test', 'preview-pending-metadata')

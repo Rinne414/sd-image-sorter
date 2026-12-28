@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
 import { markModelsReady } from '../fixtures/model-status'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * What a walk through the training page found (2026-12-27):
  *

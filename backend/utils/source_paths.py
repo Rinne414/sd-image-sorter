@@ -3,6 +3,7 @@ Helpers for resolving indexed source image paths across Windows and POSIX runtim
 """
 import os
 import re
+from functools import lru_cache
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Dict, List, Optional, Tuple
 
@@ -44,6 +45,8 @@ def _is_indexed_absolute_path(raw_path: str) -> bool:
     return text.startswith("/") or _looks_windows_style_path(text) or os.path.isabs(text)
 
 
+# A scan asks this about two dozen times for the same picture.
+@lru_cache(maxsize=4096)
 def _normalize_windows_style_path(raw_path: str) -> str:
     pure_path = PureWindowsPath(str(raw_path or "").strip())
     if pure_path.drive and len(pure_path.drive) == 2 and pure_path.drive[1] == ":":

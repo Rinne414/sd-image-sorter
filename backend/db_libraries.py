@@ -22,7 +22,14 @@ def _display_name(name: str) -> str:
 
 
 def ensure_default_library(conn=None) -> None:
+    """Make sure the main library exists; writes only when it does not.
+
+    Every page asks for the libraries, and a write has to wait for whoever is
+    writing: during a long scan that made plain reads fail with "database is locked".
+    """
     def _run(c):
+        if c.execute("SELECT 1 FROM libraries WHERE id = ?", (MAIN_LIBRARY_ID,)).fetchone():
+            return
         c.execute(
             """
             INSERT OR IGNORE INTO libraries (id, name, is_default)

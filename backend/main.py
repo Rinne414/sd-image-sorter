@@ -235,12 +235,15 @@ def _warm_boot_caches(sorting_svc) -> None:
     """Fill the caches the first page load reads, so the user does not wait on them.
 
     The hardware probe, the runtime folder size and the library stats each cost
-    one to three seconds when cold; this runs them once, off the request path.
+    one to three seconds when cold; this runs them once, off the request path. The
+    database file comes first, because everything else reads it.
     """
+    import db_warmup
     from hardware_monitor import get_system_info
     from services import disk_service
 
     for label, warm in (
+        ("database file", lambda: db_warmup.read_ahead(db.DATABASE_PATH)),
         ("hardware probe", get_system_info),
         ("runtime size", disk_service.get_runtime_environment_status),
         ("library stats", sorting_svc.get_stats),
@@ -639,7 +642,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 @app.get("/api/support/diagnostics")
-async def support_diagnostics(lines: int = 200):
+def support_diagnostics(lines: int = 200):
     """Return a bounded support diagnostics bundle for copy/paste debugging."""
     return build_support_diagnostics(max_lines=lines)
 

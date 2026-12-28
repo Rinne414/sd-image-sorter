@@ -454,7 +454,7 @@ def _bundle_of_this_computer() -> list[dict[str, object]]:
 
 
 @router.get("/bulk-bundle")
-async def get_bulk_bundle(service: ModelService = Depends(get_model_service)):
+def get_bulk_bundle(service: ModelService = Depends(get_model_service)):
     """Inventory of models the "Download all" button covers.
 
     Returns each item with its current ready/missing status and an

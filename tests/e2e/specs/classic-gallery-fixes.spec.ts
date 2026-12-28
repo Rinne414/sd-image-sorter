@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
+// A request may still be on its way when a test ends.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 /**
  * Classic gallery fixes (docs/DESIGN.md §redesign-2026-10, round 3):
  * - on a 1366 laptop the search row stays on one line (§gallery-toolbar);

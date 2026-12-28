@@ -11,7 +11,8 @@ so path resolution is unchanged. Consumers keep importing through the
 Imports only from db_core / db_helpers / db_query / utils / stdlib to avoid
 an import cycle with the ``database`` facade.
 """
-from typing import Optional, List, Dict, Any, Iterator
+import json
+from typing import Optional, List, Dict, Any, Iterator, Sequence
 
 from hsv_palette import COLOR_ALGORITHM_VERSION
 from db_core import (
@@ -148,6 +149,38 @@ def get_library_folder_counts() -> Dict[str, int]:
             folder = normalized[:slash]
             counts[folder] = counts.get(folder, 0) + 1
     return dict(sorted(counts.items()))
+
+
+def count_images_under(folders: Sequence[str]) -> List[int]:
+    """How many readable pictures of the open library lie in each folder's subtree.
+
+    The clause is the gallery's own folder filter, so a count is what opening
+    the folder shows. It is asked once per directory that holds pictures (one
+    picture's path stands for all of them), not once per picture.
+    """
+    lib_sql, lib_params = _library_clause()
+    held: Dict[str, List[Any]] = {}
+    counts: List[int] = []
+    with get_db() as conn:
+        for (path,) in conn.execute(
+            f"SELECT path FROM images WHERE COALESCE(is_readable, 1) = 1 AND {lib_sql}",
+            lib_params,
+        ):
+            directory = path[: max(path.rfind("/"), path.rfind("\\")) + 1]
+            if directory in held:
+                held[directory][1] += 1
+            else:
+                held[directory] = [path, 1]
+        directories = json.dumps(list(held.values()))
+        for folder in folders:
+            clause, params = _folder_scope_query_match_clause(folder)
+            row = conn.execute(
+                "WITH held(path, pictures) AS (SELECT value ->> 0, value ->> 1 FROM json_each(?)) "
+                f"SELECT SUM(pictures) FROM held WHERE {clause or '1'}",
+                (directories, *params),
+            ).fetchone()
+            counts.append(int(row[0] or 0))
+    return counts
 
 
 def get_library_folders() -> List[str]:
