@@ -233,3 +233,19 @@ test('after a change of language no page keeps the old one', async ({ page }) =>
   await page.waitForTimeout(1500)
   expect((await chineseTexts()).filter((text) => !names.includes(text))).toEqual([])
 })
+
+test('the first words of the Similar page follow the language after a script has written them again', async ({ page }) => {
+  // An index that is complete: with an empty one the page says what is missing, and says it anew by itself.
+  await page.route('**/api/similarity/model-status', (route) => route.fulfill({ json: { available: true } }))
+  await page.route('**/api/similarity/stats', (route) => route.fulfill({ json: { total_images: 10, embedded_count: 10, pending_count: 0, unreadable_count: 0 } }))
+  await page.route('**/api/similarity/progress', (route) => route.fulfill({ json: { running: false } }))
+  await open(page, 'zh-CN')
+  await page.evaluate(() => (window as any).App.switchView('similar'))
+  await expect(page.locator('#view-similar')).toBeVisible()
+  // Another library: what was found is taken away, and both lists begin again.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('library-workspace-changed')))
+  const first = page.locator('#similar-results .empty-state, #similar-duplicates .empty-state')
+  await expect(first).toHaveText([/^写几个词/, /^点击/])
+  await setLanguage(page, 'en')
+  await expect.poll(async () => (await first.allTextContents()).filter((text) => /[\u3400-\u9fff]/.test(text))).toEqual([])
+})

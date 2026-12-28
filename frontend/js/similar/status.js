@@ -259,7 +259,7 @@ Object.assign(window.SimilarImages, {
                 this.renderSearchMessage(this._t('similar.searchBlockedNeedsIndex', 'Similarity search is waiting for indexing. Start indexing first.'));
                 this._searchBlockedShown = true;
             } else if (this._searchBlockedShown) {
-                this.renderSearchMessage(this._t('similar.searchEmpty', 'Type a few words, enter an image ID, or drop a picture to find similar ones.'));
+                this.renderSearchMessage(this._t('similar.searchEmpty', 'Type a few words, enter an image ID, or drop a picture to find similar ones.'), 'similar.searchEmpty');
                 this._searchBlockedShown = false;
             }
         }
@@ -272,7 +272,7 @@ Object.assign(window.SimilarImages, {
                 this.renderDuplicateMessage(this._t('similar.duplicatesBlockedNeedsIndex', 'Duplicate search is waiting for more indexed images.'));
                 this._duplicateBlockedShown = true;
             } else if (this._duplicateBlockedShown) {
-                this.renderDuplicateMessage(this._t('similar.duplicatesEmpty', 'Click "Find Duplicates" to scan for duplicate images.'));
+                this.renderDuplicateMessage(this._t('similar.duplicatesEmpty', 'Click "Find Duplicates" to scan for duplicate images.'), 'similar.duplicatesEmpty');
                 this._duplicateBlockedShown = false;
             }
         }

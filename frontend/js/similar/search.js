@@ -20,11 +20,13 @@ Object.assign(window.SimilarImages, {
         return this.activeSearchToken;
     },
 
-    renderSearchMessage(message) {
+    /** key: a text that says the same as long as it stands there follows a change of language by itself. */
+    renderSearchMessage(message, key = '') {
         const container = document.getElementById('similar-results');
         const loadMoreBtn = document.getElementById('btn-similar-load-more');
         if (!container) return;
         container.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+        if (key) container.firstElementChild.dataset.i18n = key;
         if (loadMoreBtn) loadMoreBtn.style.display = 'none';
     },
 

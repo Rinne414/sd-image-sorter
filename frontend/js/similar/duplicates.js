@@ -16,11 +16,13 @@ Object.assign(window.SimilarImages, {
         return this.activeDuplicateToken;
     },
 
-    renderDuplicateMessage(message) {
+    /** key: as in renderSearchMessage. */
+    renderDuplicateMessage(message, key = '') {
         const container = document.getElementById('similar-duplicates');
         const loadMoreBtn = document.getElementById('btn-similar-duplicates-more');
         if (!container) return;
         container.innerHTML = `<div class="empty-state">${escapeHtml(message)}</div>`;
+        if (key) container.firstElementChild.dataset.i18n = key;
         if (loadMoreBtn) loadMoreBtn.style.display = 'none';
     },
 

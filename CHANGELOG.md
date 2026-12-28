@@ -521,6 +521,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - “没有回答”不再当成“没有图”：列表或小图没有收到回答时会再问一次。以前只要丢了一次，就会说列表载入失败，或者说图片文件不见了。
 - **A quick flick drops, too**: a picture, a file or a row that was let go in the moment it reached its new place stayed where it was, without a word. That holds for every place that takes something dragged: the folder tree, the censor queue, the posting window, the reader, the disguise page, training sets and Prompt Lab.
   - 快速一甩也放得下：图片、文件或一行东西刚拖到新位置就放手时，会原地不动，也没有任何说明。所有可以拖放的地方都修好了：文件夹、打码队列、发图窗口、读图、伪装、训练集和提示词实验室。
+- **The Similar page's first words follow the language**: after the index was read, "Type a few words..." and "Click Find Duplicates..." stayed in the language of before.
+  - 相似页开头的说明会跟着换语言：读完索引后，“写几个词……”和“点击查找重复……”会停在原来的语言。
 
 ## [3.11.0] - 2026-11-16
 

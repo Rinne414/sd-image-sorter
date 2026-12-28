@@ -32,8 +32,8 @@ Object.assign(window.SimilarImages, {
             this.beginSearchRequest();
             this.beginDuplicateRequest();
             this.searchHasMore = false;
-            this.renderSearchMessage(this._t('similar.searchEmpty', 'Type a few words, enter an image ID, or drop a picture to find similar ones.'));
-            this.renderDuplicateMessage(this._t('similar.duplicatesEmpty', 'Click "Find Duplicates" to scan for duplicate images.'));
+            this.renderSearchMessage(this._t('similar.searchEmpty', 'Type a few words, enter an image ID, or drop a picture to find similar ones.'), 'similar.searchEmpty');
+            this.renderDuplicateMessage(this._t('similar.duplicatesEmpty', 'Click "Find Duplicates" to scan for duplicate images.'), 'similar.duplicatesEmpty');
             window.SimilarToGallery?.show(document.getElementById('similar-results'), []);
         });
     },
