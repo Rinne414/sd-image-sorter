@@ -162,6 +162,7 @@ Object.assign(SeparationConsole, {
                 dm.captionEdits.set(Number(id), next);
                 dm._refreshQueueItem?.(Number(id));
             }
+            window.LibraryWords.changed();
             // The backend counts what it changed and says when the change
             // could not be journaled for undo (FE-2s).
             const added = Number.isInteger(result?.affected_images) ? result.affected_images : ids.length;

@@ -361,6 +361,7 @@ Object.assign(window.Gallery, {
             const updated = await app.API.patch(`/api/images/${id}/caption`, body);
             const texts = { ai_caption: updated?.ai_caption ?? nextAi, nl_caption: updated?.nl_caption ?? nextNl };
             Object.assign(image, texts);
+            window.LibraryWords.changed();
             // Another picture may be open by now, or this one again with its texts being edited anew.
             const shown = this._lastModalImage;
             if (shown && Number(this._currentPreviewId) === id) {
@@ -390,6 +391,7 @@ Object.assign(window.Gallery, {
                 ai_caption: backup.ai_caption,
                 nl_caption: backup.nl_caption
             });
+            window.LibraryWords.changed();
             const image = this._lastModalImage;
             if (image && Number(this._currentPreviewId) === id) {
                 image.ai_caption = updated?.ai_caption ?? backup.ai_caption;

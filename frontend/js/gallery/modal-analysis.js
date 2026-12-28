@@ -243,6 +243,7 @@ Object.assign(window.Gallery, {
                 if (result?.error) {
                     throw new Error(result.error);
                 }
+                window.LibraryWords.changed();
                 if (result?.caption) {
                     this._patchImageState(id, { ai_caption: result.caption, nl_caption: result.caption });
                     if (Number(this._currentPreviewId) === id && this._lastModalImage) {

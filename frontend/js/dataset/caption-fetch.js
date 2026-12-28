@@ -134,14 +134,22 @@
             && !datasetMaker.annotationHeads?.get?.(numericId)?.active_revision;
     };
 
-    const completeCaptionRefresh = (datasetMaker, result) => {
-        if (result.status !== 'applied') return result;
-        if (datasetMaker.activeId != null && !datasetMaker.captionEdits.has(datasetMaker.activeId)) {
+    /** The open picture's fields show the new words; letters that are typed at this moment stay as they are. */
+    const showNewWords = (datasetMaker) => {
+        const { activeId } = datasetMaker;
+        if (activeId == null) return;
+        const isTyped = (pending) => pending != null && Number(pending.id) === Number(activeId);
+        if (!datasetMaker.captionEdits.has(activeId) && !isTyped(datasetMaker._pendingCaptionEdit)) {
             const textarea = document.getElementById('dataset-editor-textarea');
-            if (textarea) textarea.value = datasetMaker.captions.get(datasetMaker.activeId) || '';
+            if (textarea) textarea.value = datasetMaker._booruTextFor(activeId);
             datasetMaker._renderTagPills?.();
         }
-        datasetMaker._refreshActiveCaptionBoxes?.();
+        if (!isTyped(datasetMaker._pendingNlCaptionEdit)) datasetMaker._refreshActiveCaptionBoxes?.();
+    };
+
+    const completeCaptionRefresh = (datasetMaker, result) => {
+        if (result.status !== 'applied') return result;
+        showNewWords(datasetMaker);
         datasetMaker._renderQueue?.();
         datasetMaker._rereadVocab?.();
         return result;
@@ -194,6 +202,7 @@
             }
             seen.add(item.image_id);
             return Object.freeze({
+                saysSentence: item.nl_source !== undefined,
                 image_id: item.image_id,
                 rendered: item.rendered,
                 filename: item.filename ?? '',
@@ -304,8 +313,25 @@
         });
     };
 
+    // Several readings of the words can be on their way at once. Each has a number; for every picture the latest one
+    // counts, in whatever order they arrive.
+    let lastReading = 0;
+    let lastDropped = 0;
+    let lastEdit = 0;
+    const readingOf = new Map();
+
+    /**
+     * Something was typed, saved, or taken out. Adding the trigger must begin again then: it writes what it read. A plain
+     * reading goes on: what the library says and what is typed are kept apart.
+     */
     DM._supersedeCaptionFetch = function () {
-        this._captionFetchGeneration = Number(this._captionFetchGeneration || 0) + 1;
+        lastEdit += 1;
+    };
+
+    /** Another set comes: what was asked for the one before is not taken in any more. */
+    DM._dropCaptionReadings = function () {
+        lastEdit += 1;
+        lastDropped = lastReading;
     };
 
     DM._captionTransforms = function () {
@@ -449,8 +475,8 @@
     };
 
     DM._fetchCaptionsFor = async function (ids, options = {}) {
-        const requestGeneration = Number(this._captionFetchGeneration || 0) + 1;
-        this._captionFetchGeneration = requestGeneration;
+        lastReading += 1;
+        const [reading, edit] = [lastReading, lastEdit];
         if (ids.length === 0) return CAPTION_FETCH_APPLIED;
         const opts = options.captionOptions || this._captionOptions();
         try {
@@ -504,7 +530,8 @@
             });
             return captionFetchFailure('failed', error);
         }
-        if (requestGeneration !== this._captionFetchGeneration) {
+        const isTransaction = Boolean(options.transactionSignature);
+        if (reading <= lastDropped || (isTransaction && (edit !== lastEdit || reading !== lastReading))) {
             return captionFetchFailure(
                 'superseded',
                 'Caption refresh was superseded by newer Dataset Maker settings. Try again.',
@@ -538,15 +565,19 @@
                 );
             }
         }
+        const queue = new Set(this.imageIds.map(Number));
         for (const item of stagedResults) {
             const imageId = Number(item.image_id);
-            if (item.rendered != null) this.captions.set(imageId, item.rendered);
+            if (!queue.has(imageId) || readingOf.get(imageId) > reading) continue;
+            readingOf.set(imageId, reading);
+            this.captions.set(imageId, item.rendered);
             // Seed the natural-language baseline without clobbering a user edit.
             // The server decides what counts as NL (nl_source): a booru-only
             // Smart Tag ai_caption is just the tag list, and seeding it here made
             // the image "both" and exported every tag twice.
             const nlText = String(item.nl_source || '').trim();
             if (nlText) this.nlCaptions.set(imageId, nlText);
+            else if (item.saysSentence) this.nlCaptions.delete(imageId);
             if (!this.meta.get(imageId)?.filename) rememberFile(this, item);
         }
         return CAPTION_FETCH_APPLIED;

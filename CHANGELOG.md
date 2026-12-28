@@ -543,6 +543,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **训练集：导出进度会写明是哪一套**：进度条和“取消”在打开别的训练集时也看得到，以前没写是哪一套的导出。中文界面里这一行现在也是中文。
 - **Smart Tag: the message at the end names the training set** when another one is open by then.
   - **Smart Tag：打标结束时会写明是哪一套训练集**：打标期间打开了别的训练集时，结束的提示会带上训练集的名字。
+- **Training set: typing no longer keeps the other pictures from getting their words**: a letter typed while a set was being opened, or while new tags were on their way, sent the whole answer back; every picture not yet read stayed empty until the set was opened again. Letters typed at the very moment the answer arrives stay in the field, and a saved version of a description is not covered by the library's tags any more.
+  - **训练集：打字不再让别的图拿不到文字**：打开训练集或新标签正在读取时打一个字，以前整批结果都会被丢掉，还没读到的图就一直是空的，要重新打开才有。现在照常读完；正在打的字不会被盖掉，保存过的描述版本也不会被图库的标签盖住。
+- **Training set: sentences changed in the large view, imported tags and tags from a run that ended with an error show at once**; a sentence emptied in the library is empty in the set, too.
+  - **训练集：在大图里改的描述、导入的标签、中途出错的打标结果都会马上显示**；图库里清空的描述，训练集里也会清空。
 
 ## [3.11.0] - 2026-11-16
 

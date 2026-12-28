@@ -15,12 +15,15 @@
         if (!input || !dropdown) return;
 
         let cachedVocab = null;
+        let ofSet = 0; // counts how often the pictures or their words became others
         let fetchTimer = null;
         let activeIdx = -1;
         let asked = 0;
 
         async function getVocab() {
             if (cachedVocab) return cachedVocab;
+            const mine = ofSet;
+            let vocab = [];
             try {
                 const ids = [];
                 const localCaptions = {};
@@ -44,15 +47,23 @@
                 });
                 if (r.ok) {
                     const data = await r.json();
-                    cachedVocab = (data.vocab || []).map(t => t.tag || t).filter(Boolean);
+                    vocab = (data.vocab || []).map(t => t.tag || t).filter(Boolean);
                 }
             } catch { /* ignore */ }
-            if (!cachedVocab || cachedVocab.length === 0) {
-                cachedVocab = ['1girl', '1boy', 'solo', 'long_hair', 'short_hair',
+            if (vocab.length === 0) {
+                vocab = ['1girl', '1boy', 'solo', 'long_hair', 'short_hair',
                     'looking_at_viewer', 'smile', 'simple_background', 'highres'];
             }
-            return cachedVocab;
+            if (mine === ofSet) cachedVocab = vocab;
+            return vocab;
         }
+
+        function forgetVocab() {
+            ofSet += 1;
+            cachedVocab = null;
+        }
+        window.addEventListener('dataset:set-opened', forgetVocab);
+        window.LibraryWords.onChange(forgetVocab);
 
         /** Nothing is offered any more: not to Enter, nor by an answer that is still on its way. */
         function closeList() {
@@ -186,7 +197,7 @@
         const origAddImageIds = DM.addImageIds;
         if (typeof origAddImageIds === 'function') {
             DM.addImageIds = function (...args) {
-                cachedVocab = null;
+                forgetVocab();
                 return origAddImageIds.apply(this, args);
             };
         }

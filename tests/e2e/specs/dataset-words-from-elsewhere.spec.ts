@@ -111,7 +111,7 @@ test('tags changed in the large view and taken back in the batch editor are seen
   await expect.poll(() => words(page)).toBe('')
 })
 
-test('tagging that was stopped halfway: the pictures before the stop show their words', async ({ page }) => {
+for (const end of ['cancelled', 'error']) test(`tagging that did not come to its end (${end}): the pictures before that show their words`, async ({ page }) => {
   let progress: Record<string, unknown> = { status: 'idle' }
   await markModelsReady(page, ['wd14'])
   await page.route('**/api/tag/start', (route) => {
@@ -125,6 +125,116 @@ test('tagging that was stopped halfway: the pictures before the stop show their 
   await page.locator('#btn-start-tag').click()
   await expect(page.locator('#tag-progress-container')).toBeVisible()
   await addTag(page, 'old_house')
-  progress = { status: 'cancelled', current: 1, total: 3 }
+  progress = { status: end, current: 1, total: 3 }
   await expect.poll(() => words(page), { timeout: 10_000 }).toContain('old house')
+})
+
+/** The answers with the words of the pictures wait until let() is called; asked() tells how many did. */
+async function holdWords(page: Page) {
+  let count = 0
+  let open: () => void = () => {}
+  const gate = new Promise<void>((resolve) => { open = resolve })
+  await page.route('**/api/tags/export-preview', async (route) => {
+    // Only names and thumbnails are asked for with these two.
+    if (Object.keys(route.request().postDataJSON()).length <= 2) return route.continue()
+    const answer = await route.fetch()
+    count += 1
+    await gate
+    await route.fulfill({ response: answer })
+  })
+  return { let: () => open(), asked: () => count }
+}
+const wordsOf = (page: Page, at: number) => page.evaluate((id) => (window as any).DatasetMaker._booruTextFor(id) as string, ids[at]!)
+const workbench = (page: Page) => page.evaluate(() => (window as any).DatasetMaker._setPipelineTab('workbench'))
+
+test('typing while the new words are on their way does not send them back', async ({ page }) => {
+  await open(page, sets[0]!)
+  await workbench(page)
+  await addTag(page, 'red_ball')
+  const held = await holdWords(page)
+  await page.evaluate(() => (window as any).LibraryWords.changed())
+  await expect.poll(held.asked).toBeGreaterThan(0)
+  await page.locator('#dataset-editor-textarea').fill('my own words')
+  await expect.poll(() => words(page)).toBe('my own words')
+  held.let()
+  await expect.poll(() => wordsOf(page, 1)).toContain('red ball')
+  expect(await wordsOf(page, 2)).toContain('red ball')
+  expect(await words(page)).toBe('my own words')
+  await expect(page.locator('#dataset-editor-textarea')).toHaveValue('my own words')
+})
+
+test('typing while a training set is still being read leaves no picture of it without its words', async ({ page }) => {
+  await addTag(page, 'red_ball')
+  await workbench(page)
+  const held = await holdWords(page)
+  await page.evaluate((id) => { void (window as any).DatasetMaker._loadProject(id) }, sets[0]!)
+  await expect.poll(held.asked).toBeGreaterThan(0)
+  await page.evaluate(([id]) => {
+    const maker = (window as any).DatasetMaker
+    maker._setActive(id)
+    const field = document.getElementById('dataset-editor-textarea') as HTMLTextAreaElement
+    field.value = 'typed early'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  }, ids)
+  await expect.poll(() => words(page)).toBe('typed early')
+  held.let()
+  await expect.poll(() => wordsOf(page, 1)).toContain('red ball')
+  await expect.poll(() => wordsOf(page, 2)).toContain('red ball')
+  expect(await words(page)).toBe('typed early')
+})
+
+test('letters that are typed at the moment the new words arrive stay in the field', async ({ page }) => {
+  await open(page, sets[0]!)
+  await workbench(page)
+  await addTag(page, 'red_ball')
+  const seen = await page.evaluate(async () => {
+    const maker = (window as any).DatasetMaker
+    const field = document.getElementById('dataset-editor-textarea') as HTMLTextAreaElement
+    let isRead = false
+    const reading = maker._refreshAllCaptions().then((result: { status: string }) => { isRead = true; return result.status })
+    let typed = ''
+    while (!isRead) {
+      typed += 'a'
+      field.value = typed
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    return { status: await reading, typed, field: field.value }
+  })
+  expect(seen).toEqual({ status: 'applied', typed: seen.typed, field: seen.typed })
+  await expect.poll(() => words(page)).toBe(seen.typed)
+})
+
+test('a saved version of a description stays in the field when the tags of the picture change', async ({ page }) => {
+  await open(page, sets[0]!)
+  await workbench(page)
+  await page.evaluate((id) => {
+    const maker = (window as any).DatasetMaker
+    maker.annotationHeads.set(id, { active_revision: { id: 1, revision_number: 1, content_sha256: '', created_at: '2026-01-01T00:00:00Z', source: 'manual', author_class: 'user', content: { content_version: 1, booru_caption: 'saved version', nl_caption: '', caption_type: 'booru' } } })
+    maker._setActive(id)
+  }, ids[0]!)
+  await expect(page.locator('#dataset-editor-textarea')).toHaveValue('saved version')
+  await addTag(page, 'red_ball')
+  await page.evaluate(() => (window as any).LibraryWords.changed())
+  await expect.poll(() => wordsOf(page, 1)).toContain('red ball')
+  await expect(page.locator('#dataset-editor-textarea')).toHaveValue('saved version')
+})
+
+test('a sentence written, taken back or emptied in the large view is the same in the open training set', async ({ page }) => {
+  const sentence = () => page.evaluate((id) => (window as any).DatasetMaker._nlTextFor(id) as string, ids[0]!)
+  await open(page, sets[1]!)
+  await page.evaluate((id) => { void (window as any).Gallery.openPreview(id) }, ids[0]!)
+  const write = async (text: string) => {
+    await page.locator('#btn-edit-caption').click()
+    await page.locator('#modal-caption-edit-nl').fill(text)
+    await page.locator('#btn-save-caption').click()
+  }
+  await write('A ball lies on the grass.')
+  await expect.poll(sentence).toBe('A ball lies on the grass.')
+  await write('A red ball lies on the grass.')
+  await expect.poll(sentence).toBe('A red ball lies on the grass.')
+  await write('')
+  await expect.poll(sentence).toBe('')
+  await page.locator('#toast-container').getByRole('button', { name: 'Undo' }).last().click()
+  await expect.poll(sentence).toBe('A red ball lies on the grass.')
 })

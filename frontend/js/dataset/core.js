@@ -605,7 +605,7 @@
                     status: 'failed',
                     error: error?.message || String(error),
                 }));
-                // 'superseded' means a newer refresh took over: nothing to say.
+                // 'superseded': another set was opened meanwhile, it reads its own.
                 if (result?.status === 'failed') {
                     this._toast(this._t('dataset.tagRefreshFailed',
                         'Tagging finished, but Dataset Maker could not show the new tags: {reason} Open the image again or reload to see them.',

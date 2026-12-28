@@ -786,6 +786,8 @@ async function pollTagProgress(retryCount = 0) {
             setTaggingUiState(false);
             resetTagUiProgressState();
             syncTaggerModelUi();
+            // The pictures before the error have their tags.
+            window.LibraryWords.changed();
         } else {
             scheduleTagProgressPoll(500);
         }

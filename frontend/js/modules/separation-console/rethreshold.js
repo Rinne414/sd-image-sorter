@@ -161,6 +161,7 @@ Object.assign(SeparationConsole, {
                 // DB tag rows changed under the queue — re-pull captions so the
                 // editor and console reflect the new cutoff.
                 await this.dm?._refreshAllCaptions?.();
+                window.LibraryWords.changed({ isTrainingSetRead: true });
                 this.refresh();
             } catch (e) {
                 if (isStillOpen()) status.textContent = sepconT('Apply failed: ', '套用失败：') + String(e.message || e);

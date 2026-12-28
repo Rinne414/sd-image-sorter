@@ -435,6 +435,7 @@ function initBootListenersGallery() {
                             skipped: result.skipped,
                         }), 'success');
                         loadImages(false, { keepPosition: true });
+                        window.LibraryWords.changed();
                     } catch (err) {
                         showToast(formatUserError(err, appT('tag.importFailed', 'Failed to import tags')), 'error');
                     }
