@@ -237,21 +237,25 @@
         const skippedSuffix = skipped > 0
             ? I18n.format(smartTagT('smartTag.skippedSuffix', ' · {count} skipped (already had tags)'), { count: String(skipped) })
             : '';
+        // Another training set is open: say which one this was about.
+        const setSuffix = put === 'waiting'
+            ? smartTagSetText('smartTag.ofSetSuffix', ' · training set “{name}”', run.home)
+            : '';
         const fill = (template, values) => I18n.format(template, values);
         const isWarning = status === 'warning' || (status === 'completed' && fail > 0);
         const message = status === 'cancelled'
             ? fill(smartTagT('smartTag.cancelledToast', 'Smart Tag cancelled at {done}/{total}{extra}'),
-                { done: ok + fail, total, extra: noiseSuffix + skippedSuffix })
+                { done: ok + fail, total, extra: noiseSuffix + skippedSuffix + setSuffix })
             : status === 'failed'
                 ? (smartTagStatusText(snap)
-                    ? `${smartTagStatusText(snap)}${failedErrorSuffix}`
+                    ? `${smartTagStatusText(snap)}${failedErrorSuffix}${setSuffix}`
                     : fill(smartTagT('smartTag.failedToast', 'Smart Tag failed: {reason}{extra}'),
-                        { reason: snap.message || smartTagT('smartTag.unknownError', 'unknown error'), extra: failedErrorSuffix }))
+                        { reason: snap.message || smartTagT('smartTag.unknownError', 'unknown error'), extra: failedErrorSuffix + setSuffix }))
                 : isWarning
                     ? fill(smartTagT('smartTag.finishedWarningsToast', 'Smart Tag finished with warnings: {ok} ok, {fail} failed{extra}.'),
-                        { ok, fail, extra: noiseSuffix + skippedSuffix + smartTagDescriptionNote(snap) + errorSuffix })
+                        { ok, fail, extra: noiseSuffix + skippedSuffix + smartTagDescriptionNote(snap) + errorSuffix + setSuffix })
                     : fill(smartTagT('smartTag.finishedToast', 'Smart Tag finished: {ok} ok, {fail} failed{extra}.'),
-                        { ok, fail, extra: noiseSuffix + skippedSuffix });
+                        { ok, fail, extra: noiseSuffix + skippedSuffix + setSuffix });
         const toastType = status === 'failed'
             ? 'error'
             : status === 'cancelled'

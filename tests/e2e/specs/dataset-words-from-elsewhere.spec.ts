@@ -83,6 +83,7 @@ test('a run of another training set ends: the open one shows the new words, and 
 
   await addTag(page, 'red_ball')
   snap = { ...snap, status: 'completed', active: false, processed: 3, succeeded: 3, failed: 0, settings: { merge_strategy: 'replace', enable_wd14: true } }
+  await expect(page.locator('#toast-container')).toContainText(/3 ok, 0 failed · training set “All \d+”/)
   await expect.poll(() => words(page)).toContain('red ball')
   await page.evaluate(() => (window as any).DatasetMaker._setPipelineTab('workbench'))
   await expect(page.locator('#dataset-tag-pills-wrap')).toContainText('red ball')

@@ -541,6 +541,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **训练集：“所有标签”列表跟着打开的那一套走**：以前打开另一套后列表还是上一套的，按类别排除标签时用的也是上一套的标签。
 - **Training set: the progress of an export names its set**: the bar and its Cancel button are seen whichever set is open, and did not say which export they were about. In Chinese the line is Chinese now.
   - **训练集：导出进度会写明是哪一套**：进度条和“取消”在打开别的训练集时也看得到，以前没写是哪一套的导出。中文界面里这一行现在也是中文。
+- **Smart Tag: the message at the end names the training set** when another one is open by then.
+  - **Smart Tag：打标结束时会写明是哪一套训练集**：打标期间打开了别的训练集时，结束的提示会带上训练集的名字。
 
 ## [3.11.0] - 2026-11-16
 

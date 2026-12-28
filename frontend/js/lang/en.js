@@ -5012,6 +5012,7 @@ window.I18nLang_en = {
     'smartTag.existingInclude': 'Process those {count} too (re-tag)',
     'smartTag.skippedSuffix': ' · {count} skipped (already had tags)',
     'smartTag.noiseSuffix': ' · {count} noise tags removed',
+    'smartTag.ofSetSuffix': ' · training set “{name}”',
     'smartTag.finishedToast': 'Smart Tag finished: {ok} ok, {fail} failed{extra}.',
     'smartTag.finishedWarningsToast': 'Smart Tag finished with warnings: {ok} ok, {fail} failed{extra}.',
     'smartTag.cancelledToast': 'Smart Tag cancelled at {done}/{total}{extra}',

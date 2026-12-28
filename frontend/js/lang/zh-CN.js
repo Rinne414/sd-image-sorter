@@ -5012,6 +5012,7 @@ window.I18nLang_zhCN = {
     'smartTag.existingInclude': '这 {count} 张也处理（重新打标）',
     'smartTag.skippedSuffix': ' · 跳过 {count} 张已有标签的图',
     'smartTag.noiseSuffix': ' · 去掉 {count} 个噪声标签',
+    'smartTag.ofSetSuffix': ' · 训练集“{name}”',
     'smartTag.finishedToast': '智能打标完成：成功 {ok} 张，失败 {fail} 张{extra}。',
     'smartTag.finishedWarningsToast': '智能打标完成，但有问题：成功 {ok} 张，失败 {fail} 张{extra}。',
     'smartTag.cancelledToast': '智能打标已停止，处理到 {done}/{total}{extra}',
