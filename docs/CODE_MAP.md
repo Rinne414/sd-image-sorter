@@ -14,7 +14,8 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `aesthetic_backbone.py`: Where the aesthetic predictor's CLIP ViT-L/14 backbone lives in a cache.
 - `ai_runtime_guard.py`: Shared guardrails for heavy local AI runtimes. (tests: `test_ai_runtime_guard.py`)
 - `anime_aesthetic.py`: deepghs anime_aesthetic: an optional seven-grade anime aesthetic score (ONNX). (tests: `test_anime_aesthetic.py`, `test_anime_aesthetic_filter.py`, `test_anime_aesthetic_scoring.py`)
-- `anime_censor_models.py`: deepghs anime censor + face detectors (MIT): files, health and setup. (tests: `test_anime_censor_models.py`)
+- `anime_censor_models.py`: The anime censor models: the pair that finds the parts, and the face guard's; files, health and setup. (tests: `test_anime_censor_models.py`)
+- `anime_pair.py`: The anime pair: one model draws the parts, the other boxes the whole area around them. (tests: `test_anime_pair.py`)
 - `app_diagnostics.py`: Support diagnostics and log-file opening helpers.
 - `app_info.py`: Application metadata shared by runtime services and release tooling.
 - `app_lifecycle.py`: Stopping and restarting the running server.
@@ -24,7 +25,8 @@ Single modules first (the `db_*` files are the SQLite layer behind `database.py`
 - `birefnet_matting.py`: BiRefNet: cuts the subject out of a picture (ONNX), for "Remove background" and training masks. (tests: `test_birefnet_matting.py`)
 - `caption_format.py`: One place that answers "is this caption text tags, prose, or both?". (tests: `test_caption_format_detection.py`, `test_caption_format_detector_boundaries.py`)
 - `ccip.py`: CCIP anime-character embedding + comparator (deepghs/ccip_onnx).
-- `censor.py`: SD Image Sorter - Censor Module (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 10 more)
+- `censor.py`: SD Image Sorter - Censor Module (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 11 more)
+- `censor_scale.py`: One confidence slider for every detector: its middle is each detector's own best limit. (tests: `test_censor_scale.py`)
 - `censor_transforms.py`: SD Image Sorter - Censor Transforms
 - `checked_session.py`: Never trust one answer of the graphics card where a wrong one leaves a picture uncovered. (tests: `test_checked_session.py`)
 - `civitai_extractor.py`: Civitai Resources Extractor (tests: `test_civitai_extractor.py`)
@@ -201,7 +203,7 @@ Format: module, URL prefix, number of route handlers. A module with no prefix of
 - `batches.py`: `/api/batches`, 19 routes; V4 batches: saved, ordered, per-library groups of images with steps. (tests: `test_batches_censored_atomic.py`, `test_batches_censored_upload.py`, `test_batches_crud.py` and 8 more)
 - `browser_extension.py`: `/api/browser-extension`, `/api/ext`, 11 routes; Browser extension endpoints. (tests: `test_browser_extension.py`)
 - `caption_tokens.py`: `/api`, 3 routes; Exact caption token counts for the dataset Check step, per base model.
-- `censor.py`: `/api/censor`, 12 routes; Censor endpoints for SD Image Sorter. (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 10 more)
+- `censor.py`: `/api/censor`, 12 routes; Censor endpoints for SD Image Sorter. (tests: `test_routers/test_censor_media.py`, `test_censor_auto_block_size.py`, `test_censor_detect_upright.py` and 11 more)
 - `censor_media.py`: `/api/censor/media`, 6 routes; Auto-censor for moving pictures: list a folder's GIFs / videos, run a job, follow it. (tests: `test_routers/test_censor_media.py`)
 - `collect.py`: `/api/collect`, 3 routes; Collect pictures from inside the program: paste a picture, paste a picture (tests: `test_collect_download_errors.py`)
 - `collections.py`: `/api/collections`, 15 routes; Collections & Favorites API router (v3.3.0 FEAT-COLLECTIONS). (tests: `test_routers/test_collections.py`, `test_collections_bulk.py`)
@@ -694,8 +696,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `state-constants.js`: autosep/state-constants.js — autosep.js decomposition (the base).
 - `summary-chips.js`: autosep/summary-chips.js - the conditions of "By rule": what each one says, its x, and the way to change it.
 
-### `frontend/js/censor/` (tests: `censor-auto-block-size.spec.ts`, `censor-batch-stops.spec.ts`, `censor-detect-review.spec.ts` and 13 more)
+### `frontend/js/censor/` (tests: `censor-anime-pair.spec.ts`, `censor-auto-block-size.spec.ts`, `censor-batch-stops.spec.ts` and 14 more)
 
+- `anime-pair.js`: Censor Editor - the anime pair: the detector that leaves out the least, offered where a detection starts.
 - `canvas-loader.js`: Censor Editor - canvas loading (split VERBATIM from censor-edit.js; god-file decomposition).
 - `detect-models.js`: Censor Editor - detection model UI (split VERBATIM from censor-edit.js; god-file decomposition).
 - `detect.js`: Censor Editor - detection flows (split VERBATIM from censor-edit.js; god-file decomposition).
@@ -1081,9 +1084,9 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 ## Where tests live
 
-- `backend/tests/test_*.py`: 599 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
+- `backend/tests/test_*.py`: 601 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 278 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 279 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

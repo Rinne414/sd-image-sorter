@@ -8,8 +8,8 @@
  * - "/" puts the cursor in the gallery search box.
  * - An arrow key with no picture in focus focuses the first picture on screen;
  *   from there the gallery's own arrow handling takes over.
- * - Ctrl+A (Cmd+A) in select mode presses "Select everything in this filter",
- *   the button that is already in the batch panel.
+ * - Ctrl+A (Cmd+A) presses "Select everything in this filter", the button that
+ *   is already in the batch panel; outside select mode it begins that first.
  *
  * Only on the gallery page, never while typing in a field, never while a
  * dialog is open, never during text composition. Classic script, no globals.
@@ -58,12 +58,19 @@
         }
 
         const selectAll = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'a';
-        if (selectAll && window.App?.AppState?.selectionMode) {
-            const button = document.getElementById('btn-select-all');
-            if (!button || button.disabled) return;
+        if (selectAll) {
             event.preventDefault();
-            button.click();
+            if (isAnythingShown()) pickEverything();
         }
+    }
+
+    // The pictures of the list, or those that match every word of a search (they stand in a part of their own).
+    const isAnythingShown = () => [...document.querySelectorAll('#view-gallery .gallery-item[data-id]')].some((tile) => tile.checkVisibility());
+
+    function pickEverything() {
+        if (!window.App.AppState.selectionMode) window.setSelectionMode(true);
+        const button = document.getElementById('btn-select-all');
+        if (!button.disabled) button.click();
     }
 
     document.addEventListener('keydown', onKeydown);

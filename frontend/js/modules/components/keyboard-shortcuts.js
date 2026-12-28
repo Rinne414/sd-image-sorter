@@ -14,7 +14,7 @@ const KeyboardShortcutsPanel = (function () {
             { key: 'Enter', descKey: 'shortcuts.gallery.open', fallback: 'Open the picture in focus.' },
             { key: 'Space', descKey: 'shortcuts.gallery.peek', fallback: 'Quick look: tap to open and close, hold to peek.' },
             { key: '/', descKey: 'shortcuts.gallery.search', fallback: 'Put the cursor in the search box.' },
-            { key: 'Ctrl+A', descKey: 'shortcuts.gallery.selectAll', fallback: 'In select mode: select everything in the current filter.' },
+            { key: 'Ctrl+A', descKey: 'shortcuts.gallery.selectAll', fallback: 'Select everything in the current filter.' },
             { key: 'Arrow Left/Right', descKey: 'shortcuts.gallery.navigate', fallback: 'Navigate images in the detail modal.' },
             { key: '1-5 / 0', descKey: 'shortcuts.gallery.rate', fallback: 'With a picture open: set the stars, 0 clears them.' },
             { key: 'S', descKey: 'shortcuts.gallery.selection', fallback: 'Toggle selection mode.' },

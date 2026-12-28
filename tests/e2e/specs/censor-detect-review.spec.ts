@@ -105,7 +105,7 @@ async function seedCensorQueue(page: Page) {
   await expect(page.locator('#view-censor.active')).toBeVisible()
   await expect(page.locator('#censor-queue-list .queue-thumb-v2')).toHaveCount(2)
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGES[0].id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
 }
 
 function activePixel(page: Page, x: number, y: number) {
@@ -236,7 +236,7 @@ test('partial detector warnings are deduplicated and malformed warning contracts
 
   await page.locator(`#censor-queue-list .queue-thumb-v2[data-id="${IMAGES[1].id}"]`).click()
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGES[1].id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
   await page.locator('#btn-auto-detect-current').click()
 
   await expect.poll(() => detectCalls).toBe(2)

@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures/click-ledger'
 
 /**
- * The anime censor detector + face guard card (deepghs, MIT) is an opt-in
+ * The card of the anime censor detectors and the face guard is an opt-in
  * Model Center download like Privacy YOLO: listed under Censor, not part of
  * "download all", and its status line is localized.
  */
@@ -24,6 +24,6 @@ test('the Model Center lists the anime censor card with a localized status', asy
 
   const rendered = page.locator('.model-card[data-model-id="censor-anime"]')
   await expect(rendered).toBeVisible()
-  await expect(rendered.locator('.model-card-title')).toHaveText('二次元打码 + 脸部保护（deepghs）')
-  await expect(rendered).toContainText('还没有下载。点击准备 / 下载（约 85 MB）。')
+  await expect(rendered.locator('.model-card-title')).toHaveText('二次元打码 + 脸部保护')
+  await expect(rendered).toContainText('还没有下载。点击准备 / 下载（约 106 MB）。')
 })

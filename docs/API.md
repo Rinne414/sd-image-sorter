@@ -1711,6 +1711,16 @@ Stop after the current frame; unfinished files are marked skipped.
 #### POST /api/censor/detect
 Run censor detection.
 
+`model_type: "legacy"` with an empty `model_path` takes the best privacy model on
+this computer: the anime pair (Model Center id `censor-anime`; two models that
+look together) before Wenaka and other local files.
+
+`confidence_threshold` (0.0-1.0, default 0.5) is a place on one scale for every
+known detector: 0.5 stands for the limit each class of each model was measured to
+work best at, lower finds more, higher covers less by mistake. The `confidence` of
+the returned regions is told on the same scale. A model file the program does not
+know keeps its own scores.
+
 `model_classes` in the answer lists what the chosen YOLO model can find (`legacy`
 only, otherwise `null`): a general object model finding nothing has not checked
 the picture.
@@ -1793,6 +1803,8 @@ Retrieve a cached mask image by reference.
 List available censor backends.
 
 Returns the installed legacy model files, whether they look like privacy-part detectors or fixed-class general object models, the capabilities the UI should explain to users, and the backend the UI should recommend by default.
+
+`has_anime_pair` says whether the anime pair is on this computer. Then `recommended_backend` is `legacy`, `default_model_path` names the pair, and its file in the list carries `is_anime_pair: true`.
 
 ### Similarity
 

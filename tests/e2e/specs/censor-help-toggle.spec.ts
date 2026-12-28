@@ -20,7 +20,7 @@ const VIEWPORTS = [
 ] as const
 
 const HELPS = [
-  { control: '#censor-model-type', help: '#censor-model-type-help', label: '检测器说明', text: '两个一起跑' },
+  { control: '#censor-model-type', help: '#censor-model-type-help', label: '检测器说明', text: '漏得最少' },
   { control: '#censor-mask-shape', help: '#censor-mask-shape-help', label: '遮罩形状说明', text: '精准' },
   { control: '#btn-sam3-refine-all-sidebar', help: '#censor-sam3-refine-help', label: 'SAM3 精修说明', text: '重新分割' },
 ] as const

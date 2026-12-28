@@ -264,6 +264,7 @@ async function resolveQuickAutoCensorExecutionPlan(options = {}) {
     if (!CensorState.backendModelStatus) {
         await loadCensorModelStatus();
     }
+    await window.offerAnimePairForDetection();
 
     const modelTypeSelect = document.getElementById('censor-model-type');
     let modelType = modelTypeSelect?.value || 'legacy';
@@ -635,11 +636,13 @@ async function detectImage(item, silent, executionPlan) {
             : rawRegions;
         item.regions = regions;
 
-        // Precise was requested but a seg-capable model returned only boxes
-        // (e.g. a plain detect-only YOLO file): nudge the user toward a -seg model.
+        // Precise was requested but the local model can only return boxes
+        // (a plain detect-only YOLO file): nudge the user toward a -seg model.
         const anyPolygon = regions.some((r) => Array.isArray(r.polygon) && r.polygon.length >= 3);
-        const segCapableModel = plan.modelType === 'legacy' || plan.modelType === 'both';
-        if (!silent && !useBoxShape && segCapableModel && regions.length > 0 && !anyPolygon) {
+        const localModel = getSelectedLegacyModelRecord();
+        const isBoxModel = (plan.modelType === 'legacy' || plan.modelType === 'both')
+            && !(localModel?.is_anime_pair || localModel?.capabilities?.supports_mask_output);
+        if (!silent && !useBoxShape && isBoxModel && regions.length > 0 && !anyPolygon) {
             window.App.showToast(
                 censorT('censor.maskShapeBoxOnly', null, 'This YOLO model only returns boxes. For precise shapes, use a -seg model such as Wenaka.'),
                 'info'

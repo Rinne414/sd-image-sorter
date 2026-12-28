@@ -7,7 +7,7 @@
 这些模型我们都知道，也读过它们的模型卡、源码或做过实测。暂时没加，不是因为不知道，而是出于下面写明的考量。
 如果你需要其中某一个，请开 issue 说明你的用途，我们会按新的需求重新评估。
 
-最后更新：2026-09-28。
+最后更新：2026-12-28。
 
 ### 美学评分
 
@@ -24,7 +24,19 @@
 
 ### 打码检测
 
-已经有的：Wenaka Privacy YOLO、NudeNet、SAM3；新增 **deepghs 二次元打码检测 + 脸部检测**（MIT，固定到仓库提交并校验 SHA-256）。
+已经有的：Wenaka Privacy YOLO、NudeNet、SAM3，以及 2026-12-28 换上的 **二次元打码**一组：`01miku/anime-nsfw-segm-yolo26`（画轮廓）和 `KiraCensora/censora-yolov-detection-models`（找范围）一起找，再用 `deepghs/anime_face_detection` 避开脸。三个文件约 106 MB，在模型中心下载，固定到仓库提交并校验 SHA-256，程序不重新分发。
+
+选它们之前，用 1,075 张生成的二次元图片量过（575 张有要打码的地方，500 张没有；以标签器很有把握的标签当答案，所以数字用来互相比较，不是绝对准确率）。每一栏是“图里有这个部位时，至少找到一处”的比例：
+
+| 检测方式（括号里是用的置信度） | 胸部 | 阴部 | 阴茎 | 没有要打码的图被误盖 |
+|---|---|---|---|---|
+| **二次元打码（一组两个，各部位用各自最合适的）** | 96% | 88% | 84% | 7% |
+| deepghs/anime_censor_detection（0.238，之前的二次元模型） | 95% | 79% | 72% | 4% |
+| Wenaka + NudeNet（都是 0.5，以前的默认） | 91% | 53% | 66% | 7% |
+| NudeNet（0.25，现在滑块中间的位置） | 83% | 35% | 11% | 1.4% |
+| NudeNet（0.5，以前新装好时就是这样） | 70% | 20% | 5% | 0.4% |
+
+同一系列里更大的模型和 1280 的输入尺寸也量过，没有好到值得更久的等待，所以没有采用。肛门的样本只有 20 张，不列出来。
 
 | 模型 | 它是什么 | 为什么暂时没加 | 什么情况下会加 |
 |---|---|---|---|
@@ -58,7 +70,7 @@
 We know these models and have read their model cards or source, or tested them. Leaving them out is not an oversight; the reasons are written below.
 If you need one of them, open an issue with your use case and we will look at it again.
 
-Last updated: 2026-09-28.
+Last updated: 2026-12-28.
 
 ### Aesthetic scoring
 
@@ -75,7 +87,19 @@ On 150 random pictures the three models' rankings correlate only 0.03–0.12, so
 
 ### Censor detection
 
-Already in the app: Wenaka Privacy YOLO, NudeNet, SAM3, plus the new **deepghs anime censor detector + face detector** (MIT, pinned to a repository commit and verified by SHA-256).
+Already in the app: Wenaka Privacy YOLO, NudeNet, SAM3, and since 2026-12-28 the **anime censor** set: `01miku/anime-nsfw-segm-yolo26` (draws the outlines) and `KiraCensora/censora-yolov-detection-models` (finds the areas) look together, and `deepghs/anime_face_detection` keeps the covers off faces. The three files are about 106 MB, downloaded from the Model Center, pinned to a repository commit, verified by SHA-256 and not redistributed.
+
+They were chosen after measuring on 1,075 generated anime pictures (575 with something to cover, 500 without; tags the tagger was very sure of served as the answer, so the numbers are for comparing with each other, not an absolute accuracy). Each column is the share of pictures with that part in which at least one was found:
+
+| Detector (its confidence limit) | Breasts | Vulva | Penis | Something covered on a picture with nothing to cover |
+|---|---|---|---|---|
+| **Anime censor (two together, the best limit for each part)** | 96% | 88% | 84% | 7% |
+| deepghs/anime_censor_detection (0.238, the anime model before) | 95% | 79% | 72% | 4% |
+| Wenaka + NudeNet (0.5 each, the default before) | 91% | 53% | 66% | 7% |
+| NudeNet (0.25, where the slider's middle is now) | 83% | 35% | 11% | 1.4% |
+| NudeNet (0.5, what a new installation had before) | 70% | 20% | 5% | 0.4% |
+
+The larger models of the same family and an input size of 1280 were measured too; they were not better enough to be worth the longer wait. The sample has only 20 pictures with an anus, so that part is not listed.
 
 | Model | What it is | Why not yet | When we would add it |
 |---|---|---|---|

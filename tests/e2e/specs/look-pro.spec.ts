@@ -996,7 +996,7 @@ test('viewer: Escape closes an open Tools menu first, the picture stays', async 
   await expect(page.locator('#image-modal')).not.toHaveClass(/visible/)
 })
 
-test('gallery keys: arrows start at the first picture, "/" reaches search, Ctrl+A selects in select mode', async ({ page }) => {
+test('gallery keys: arrows start at the first picture, "/" reaches search, Ctrl+A selects everything found', async ({ page }) => {
   await open(page, null)
   const tiles = page.locator('#gallery-grid .gallery-item')
   await expect.poll(() => tiles.count()).toBeGreaterThan(1)
@@ -1011,12 +1011,9 @@ test('gallery keys: arrows start at the first picture, "/" reaches search, Ctrl+
   await page.locator('#gallery-search-input').fill('')
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
 
-  // Outside select mode Ctrl+A is left to the browser.
+  // Without select mode the key begins it; the words of the page stay unmarked.
   await page.keyboard.press('Control+a')
-  expect(await page.evaluate(() => (window as any).App.AppState.selectionMode)).toBe(false)
-  await page.click('#btn-toggle-select')
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
-  await page.keyboard.press('Control+a')
+  expect(await page.evaluate(() => String(getSelection()))).toBe('')
   await expect.poll(() => page.locator('#gallery-grid .gallery-item.selected').count()).toBeGreaterThan(1)
 })
 

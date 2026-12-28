@@ -18,6 +18,7 @@
     const purposes = () => ({
         wd14: t('models.pick.wd14', 'Tags your pictures'),
         'censor-nudenet': t('models.pick.nudenet', 'Finds the parts to censor'),
+        'censor-anime': t('models.pick.censorAnime', 'Finds the parts to censor in anime pictures, and keeps faces clear'),
         clip: t('models.pick.clip', 'Finds similar pictures'),
         'clip-multilingual': t('models.pick.clipMultilingual', 'Finds pictures you describe in Chinese or 50 other languages'),
         siglip2: t('models.pick.siglip2', 'Lets the search look at the pictures, not only at tags and prompts'),

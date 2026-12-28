@@ -27,6 +27,15 @@ function markRecommendedDetectorMode() {
     });
 }
 
+let followedCensorBackend = '';
+
+// A model set up in the Model Center counts at once, not only after the page is opened anew.
+document.addEventListener('model-status-changed', () => {
+    if (!CensorState.backendModelStatus) return;
+    CensorState.backendModelStatus = null;
+    loadCensorModelStatus();
+});
+
 async function loadCensorModelStatus() {
     if (CensorState.backendModelStatus) {
         return CensorState.backendModelStatus;
@@ -47,8 +56,10 @@ async function loadCensorModelStatus() {
             const legacy = (result.models || []).find(model => model.id === 'legacy');
             CensorState.availableLegacyModels = legacy?.files || [];
             const modelTypeSelect = document.getElementById('censor-model-type');
-            if (modelTypeSelect && result.recommended_backend) {
+            // Only a new recommendation moves the choice; the same one again leaves what was picked.
+            if (modelTypeSelect && result.recommended_backend && result.recommended_backend !== followedCensorBackend) {
                 modelTypeSelect.value = result.recommended_backend;
+                followedCensorBackend = result.recommended_backend;
             }
         } catch (e) {
             CensorState.modelStatusError = e?.message || censorT('censor.modelReadinessLoadFailed', null, 'Model readiness could not be loaded right now.');
@@ -56,6 +67,7 @@ async function loadCensorModelStatus() {
             CensorState.modelStatusLoading = false;
             censorModelStatusPromise = null;
         }
+        if (CensorState.backendModelStatus?.has_anime_pair) useAnimePairFromNowOn();
         // After the loading mark is off, or a failure would read "Checking…" for good.
         showCensorModelStatus();
         return CensorState.backendModelStatus;
@@ -91,6 +103,12 @@ function getSelectedLegacyModelRecord() {
 /** What a local model is for: a word for its badge and one sentence, by the kind the server found. */
 function describeLocalDetector(model) {
     const caps = model?.capabilities || {};
+    if (model?.is_anime_pair) {
+        return {
+            kind: censorT('censor.detectorPrivacy', null, 'Private parts only'),
+            note: censorT('censor.detectorAnimePair', null, 'Two models for anime pictures that look together; they leave out the least. Outlines where they can draw one, boxes elsewhere. Nothing to type.'),
+        };
+    }
     switch (model?.profile) {
         case 'privacy-censor':
             return {
@@ -207,8 +225,8 @@ function renderCensorCapabilityPanel(options = {}) {
         cards.push(buildCapabilityCardHtml(
             nudenet.name,
             nudenet.available ? censorT('common.ready', null, 'Ready') : censorT('censor.downloadsOnFirstUse', null, 'Downloads on first detect'),
-            censorT('censor.detectorNudenetNote', null, 'Another model that finds private parts, with boxes. Together with the local one it misses the least.'),
-            { recommended: Boolean(nudenet.recommended) }
+            censorT('censor.detectorNudenetNote', null, 'Another model that finds private parts, with boxes. It helps an older local model; the anime pair does not need it.'),
+            { recommended: Boolean(nudenet.recommended) && !CensorState.backendModelStatus?.has_anime_pair }
         ));
     }
 

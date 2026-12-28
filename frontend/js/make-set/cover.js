@@ -189,6 +189,11 @@
         return el('div', { class: 'ms-notice', role: 'status' },
             window.UiIcon.svg('i-alert'),
             el('span', {}, t('detectorDown', 'Pictures that could not be checked: {n}. The censoring model may not be installed.', { n: count })),
+            button(t('getDetector', 'Download the model'), async () => {
+                if (!(await window.offerAnimePair({ isWanted: true }))) return;
+                S.forgetFailed();
+                hooks.render();
+            }),
             button(t('openModels', 'Open the Model Center'), () => window.EntryCatalog.openSettingsTab('models')),
             button(t('checkAgain', 'Check again'), () => { S.forgetFailed(); hooks.render(); }));
     }

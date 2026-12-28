@@ -3087,7 +3087,7 @@
                                             title="About the detectors" aria-label="About the detectors"
                                             data-i18n-title="censor.modelTypeHelpToggle" data-i18n-aria="censor.modelTypeHelpToggle"><span aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></span></button>
                                 </div>
-                                <small class="helper-text" id="censor-model-type-help" hidden data-i18n="censor.modelTypeHelp">YOLO + NudeNet (recommended) runs the two together for the widest coverage. YOLO alone uses the local file below; NudeNet and SAM3 need their own models. The app picks the best detector you have installed.</small>
+                                <small class="helper-text" id="censor-model-type-help" hidden data-i18n="censor.modelTypeHelp">The app picks the best detector you have. For anime pictures that is the anime pair (Model Center): it runs under Local YOLO Files and leaves out the least. YOLO + NudeNet helps an older local file. SAM3 finds what you type.</small>
                                 <small class="helper-text" id="censor-model-type-status" aria-live="polite"></small>
                                 <div class="censor-detect-actions-inline">
                                     <button class="btn btn-primary btn-small censor-detect-action" id="btn-auto-detect-current" title="Detect Current (D)" data-i18n-title="censor.detectCurrent"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg> <span class="censor-detect-label" data-i18n="censor.detectThisLabel">This picture</span> <kbd>D</kbd></button>
@@ -3095,7 +3095,7 @@
                                 </div>
                             </div>
                             <div class="censor-side-row" id="censor-quick-auto-censor-row">
-                                <button class="btn btn-primary btn-small" id="btn-run-auto-censor" style="flex:1;" title="For everyday privacy censoring, use Wenaka / NudeNet." data-i18n-title="censor.quickAutoCensorHelp"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> <span data-i18n="censor.quickAutoCensor">Quick Auto Censor</span></button>
+                                <button class="btn btn-primary btn-small" id="btn-run-auto-censor" style="flex:1;" title="Finds the private parts in every picture of the queue and covers them." data-i18n-title="censor.quickAutoCensorHelp"><svg class="icon" aria-hidden="true"><use href="#i-zap"/></svg> <span data-i18n="censor.quickAutoCensor">Quick Auto Censor</span></button>
                             </div>
                             <div class="censor-side-row" id="censor-media-row">
                                 <button class="btn btn-secondary btn-small" id="btn-media-censor-open" type="button" style="flex:1;"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> <span data-i18n="mediaCensor.open">GIFs &amp; videos…</span></button>
@@ -3106,7 +3106,7 @@
                             </div>
                             <div class="censor-side-row">
                                 <label class="censor-side-inline-label"><span data-i18n="censor.confidenceThreshold">Conf</span>: <span class="censor-side-value" id="censor-confidence-value-sidebar">0.50</span></label>
-                                <input type="range" id="censor-confidence-sidebar" class="slider-v2" min="0.0" max="1.0" step="0.05" value="0.5">
+                                <input type="range" id="censor-confidence-sidebar" class="slider-v2" min="0.0" max="1.0" step="0.05" value="0.5" title="0.50 is the value each model works best at. Lower finds more, higher covers less by mistake." data-i18n-title="censor.confidenceHelp">
                             </div>
                             <div class="censor-side-row" id="censor-mask-shape-row">
                                 <label class="censor-side-inline-label" data-i18n="censor.maskShape">Shape</label>
@@ -3314,7 +3314,8 @@
                             <!-- Confidence + Actions -->
                             <div class="form-group" style="margin-top:8px;">
                                 <label><span data-i18n="censor.confidenceThreshold">Confidence</span>: <span id="censor-confidence-value">0.50</span></label>
-                                <input type="range" id="censor-confidence" min="0.0" max="1.0" step="0.05" value="0.5">
+                                <input type="range" id="censor-confidence" min="0.0" max="1.0" step="0.05" value="0.5" aria-describedby="censor-confidence-help">
+                                <small class="helper-text" id="censor-confidence-help" data-i18n="censor.confidenceHelp">0.50 is the value each model works best at. Lower finds more, higher covers less by mistake.</small>
                             </div>
 
                             <div class="modal-actions censor-detect-actions">
@@ -9232,6 +9233,7 @@
     <script src="/static/js/censor/queue.js"></script>
     <script src="/static/js/censor/canvas-loader.js"></script>
     <script src="/static/js/censor/detect-models.js"></script>
+    <script src="/static/js/censor/anime-pair.js"></script>
     <script src="/static/js/censor/events.js"></script>
     <script src="/static/js/censor/queue-render.js"></script>
     <script src="/static/js/censor/ops-engine.js"></script>

@@ -208,6 +208,8 @@
         let boxes = [];
         let failed = false;
         try {
+            // Without an answer the detector that is there looks at the picture.
+            await window.offerAnimePair?.();
             const answer = await api().post('/api/censor/detect', {
                 image_id: id, model_type: 'legacy', shape: 'box', upright: true, confidence_threshold: DETECT_CONFIDENCE,
             });

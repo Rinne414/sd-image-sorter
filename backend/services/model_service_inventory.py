@@ -735,25 +735,26 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
         },
         {
             "id": "censor-anime",
-            "name": "Anime Censor + Face Guard (deepghs)",
+            "name": "Anime Censor + Face Guard",
             "group": "Censor",
             "group_key": "models.group.censor",
             "available": bool(censor_anime.get("available")),
             **with_status(
                 is_ready=bool(censor_anime.get("available")),
-                is_downloaded=bool(censor_anime.get("censor_model_path") and censor_anime.get("face_model_path")),
+                is_downloaded=bool(censor_anime.get("available")),
             ),
             "message": censor_anime.get("message") or "Not downloaded yet.",
             "message_key": censor_anime.get("message_key") or "models.censorAnime.missing",
-            "path": censor_anime.get("censor_model_path") or censor_anime.get("expected_censor_path", ""),
+            "path": censor_anime.get("outline_model_path") or censor_anime.get("expected_outline_path", ""),
             "download_supported": True,
             "external_links": [
-                {"label": "Censor model", "url": "https://huggingface.co/deepghs/anime_censor_detection"},
+                {"label": "Outline model", "url": "https://huggingface.co/01miku/anime-nsfw-segm-yolo26"},
+                {"label": "Area model", "url": "https://huggingface.co/KiraCensora/censora-yolov-detection-models"},
                 {"label": "Face model", "url": "https://huggingface.co/deepghs/anime_face_detection"},
             ],
             "setup_steps": [
-                "Click Prepare / Download to get both MIT-licensed models (~85 MB).",
-                "The censor model appears in the Censor page's YOLO list; the face model powers Face guard.",
+                "Click Prepare / Download to get the three models (~106 MB). Two find the parts together, the third powers Face guard.",
+                "Censoring uses them by itself from then on. Licences: outline model MIT (trained with Ultralytics YOLO, AGPL-3.0), area model AGPL-3.0, face model MIT.",
             ],
         },
         {

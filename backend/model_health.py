@@ -539,7 +539,13 @@ def get_model_health() -> Dict[str, Any]:
     yolo_files = _list_yolo_model_files(Path(get_yolo_model_dir()))
     legacy_source = model_external.source_for_path(
         "censor-legacy", None, legacy_model_path
-    ) or model_external.source_for_path("censor-anime", "censor", legacy_model_path)
+    ) or next(
+        filter(
+            None,
+            (model_external.source_for_path("censor-anime", key, legacy_model_path) for key in ("outline", "censor")),
+        ),
+        None,
+    )
     if legacy_source:
         yolo_files.append(describe_external_yolo(legacy_model_path, legacy_source["size_bytes"]))
     yolo_names = {file_info["name"].lower() for file_info in yolo_files}

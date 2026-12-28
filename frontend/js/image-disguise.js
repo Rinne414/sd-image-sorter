@@ -311,6 +311,7 @@
         },
 
         async _ensureDetector() {
+            await window.offerAnimePairForDetection?.();
             const { modelType } = this._detectorSettings();
             if ((modelType === 'nudenet' || modelType === 'both') && typeof window.ensureFeatureModel === 'function') {
                 // A missing detector is not fatal: those items come back as "needs a cover".

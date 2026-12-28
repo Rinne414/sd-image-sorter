@@ -111,7 +111,7 @@ test('a large rotated JPEG in proxy mode is censored where the box was when save
   await page.waitForFunction(() => typeof (window as any).App?.addToCensorQueue === 'function')
   await page.evaluate((id) => (window as any).App.addToCensorQueue([id]), seeded.id)
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(seeded.id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
   expect(await page.evaluate(() => (window as any).__CENSOR_STATE__?.proxyEditMode)).toBe(true)
   // Stored 80 x 40, shown 40 x 80.
   expect(await page.evaluate(() => {

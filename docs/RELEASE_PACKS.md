@@ -23,7 +23,7 @@ That package is meant to cover the common workflows:
 
 - Gallery
 - WD14 tagging with the default `wd-swinv2` model
-- Censor Edit with Wenaka privacy YOLO + NudeNet
+- Censor Edit with the anime censor pair, Wenaka privacy YOLO and NudeNet
 - Similar search with local CLIP
 
 ## All Release Packages

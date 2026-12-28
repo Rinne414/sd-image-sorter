@@ -58,7 +58,7 @@ async function openCensor(page: Page): Promise<void> {
 
 async function waitForActive(page: Page, id: number): Promise<void> {
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
 }
 
 function queueIds(page: Page): Promise<number[]> {

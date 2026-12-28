@@ -101,7 +101,7 @@ async function seedCensorQueue(page: Page) {
   await expect(page.locator('#censor-queue-list .queue-thumb-v2')).toHaveCount(2)
   // The first queue item auto-loads onto the canvas (100ms defer + RAF swap).
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGES[0].id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
 }
 
 /** RGBA of one pixel on the ACTIVE (double-buffered) canvas. */

@@ -33,13 +33,24 @@ interface LedgerEntry {
 
 export * from '@playwright/test'
 
-export const test = base.extend({
-    context: async ({ context }, use, testInfo) => {
+export const test = base.extend<{ animePairAnswer: string | null }>({
+    /** What the offer of the anime detector was answered with before the page opens; null: nobody was asked yet. */
+    animePairAnswer: ['no', { option: true }],
+    context: async ({ context, animePairAnswer }, use, testInfo) => {
         const entries: LedgerEntry[] = []
         await context.exposeBinding('__pwLedgerRecord', (_source, entry: LedgerEntry) => {
             if (entry && typeof entry.key === 'string') entries.push(entry)
         })
         await context.addInitScript({ path: CONTROL_KEY_SCRIPT })
+        // The test server has no detector on disk. The offer to download one has its own spec
+        // (censor-anime-pair.spec.ts); everywhere else it is answered already.
+        if (animePairAnswer !== null) await context.addInitScript((answer) => {
+            try {
+                if (localStorage.getItem('sd-censor-anime-pair') === null) localStorage.setItem('sd-censor-anime-pair', answer)
+            } catch {
+                // about:blank has no storage.
+            }
+        }, animePairAnswer)
         await context.addInitScript(() => {
             const w = window as unknown as {
                 __pwLedgerBound?: boolean

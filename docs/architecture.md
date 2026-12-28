@@ -157,7 +157,8 @@ The core app starts without AI weights. Using a feature downloads that feature's
 |-------|---------|--------|--------------------|-------|
 | WD14 SwinV2 | Default auto-tagging | ONNX | ~446MB | Preferred out-of-box tagger |
 | WD14 EVA02 | Optional high-quality tagging | ONNX | ~1.2GB | Heavier optional pack; confirm before first-use download |
-| Wenaka privacy YOLO | Privacy-part censor detection | ONNX/.pt | ~46MB / ~23MB | Recommended legacy censor model; app positions it as the fast fixed-class privacy detector |
+| Anime censor pair (`anime_pair.py`) | Privacy-part censor detection in anime pictures | ONNX | ~48MB + ~19MB, face guard ~45MB | Two models that look together, the default where they are installed; `censor_scale.py` gives every detector its own best limit behind one slider |
+| Wenaka privacy YOLO | Privacy-part censor detection | ONNX/.pt | ~46MB / ~23MB | Fixed-class privacy detector; next to the anime pair it only draws the outlines |
 | YOLO26 / YOLOv8s | Compatibility object segmentation | ONNX/.pt | ~40-45MB / ~22MB | Verified; current packaged files are fixed-class COCO models rather than open-text detectors |
 | NudeNet | Body part detection | ONNX | ~12MB | Works without manual path selection |
 | Kaloscope2.0 | Artist/style classification (39,261 classes) | `.pth` | ~2.8GB | Requires LSNet runtime + class_mapping.csv |

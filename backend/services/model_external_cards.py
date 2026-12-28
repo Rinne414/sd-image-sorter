@@ -22,7 +22,7 @@ _CARD_MODELS: Dict[str, Tuple[str, Optional[str]]] = {
     "artist": ("artist", "kaloscope2.0"),
     "tipo": ("tipo", "v2.1"),
     "censor-legacy": ("censor-legacy", None),
-    "censor-anime": ("censor-anime", "censor"),
+    "censor-anime": ("censor-anime", "outline"),
     "aesthetic-waifu": ("aesthetic-waifu", None),
     "csd": ("csd", None),
     "aesthetic-anime": ("aesthetic-anime", None),

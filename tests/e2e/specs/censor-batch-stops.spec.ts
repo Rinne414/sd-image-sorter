@@ -70,7 +70,7 @@ async function openCensorWithUnreadableRest(page: Page): Promise<() => number> {
   await page.locator('#btn-send-to-censor').click()
   await expect(page.locator('#view-censor.active')).toBeVisible()
   await expect(page.locator('#censor-queue-list .queue-thumb-v2')).toHaveCount(2)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
   await page.evaluate(() => {
     (window as any).__CENSOR_STATE__.tokenQueueSource = { selectionToken: 'unreadable-rest', hasMore: true, nextOffset: 2 }
   })

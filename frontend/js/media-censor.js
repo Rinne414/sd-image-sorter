@@ -227,6 +227,7 @@
                 this._toast(this._t('mediaCensor.nothingToDo', 'Nothing to censor in this folder.'), 'warning');
                 return;
             }
+            await window.offerAnimePairForDetection?.();
             const detection = this._detection();
             if (['nudenet', 'both'].includes(detection.model_type) && typeof window.ensureFeatureModel === 'function') {
                 await window.ensureFeatureModel('censor-nudenet', { label: 'NudeNet', sizeHint: '~12 MB', confirmBytes: 0 });

@@ -537,6 +537,7 @@ run.bat
 | danbooru-tag-query-b16 | ~370 MB | 2025 年的 danbooru 标签，体积和 SwinV2 相当（基于 DINOv3） |
 | danbooru-tag-query-l16 | ~1.2 GB | 同一套标签的大号版本（基于 DINOv3） |
 | CLIP ViT-B/32 vision + text | ~600 MB | 相似图搜索（FastEmbed 成对估计） |
+| 二次元打码 + 脸部保护（三个文件） | ~106 MB | 打码检测，二次元图片漏得最少；第一次检测时会问要不要下载 |
 | wenaka_yolov8s-seg | ~46 MB | 打码检测 |
 | NudeNet 320n | ~12 MB | 打码检测 |
 | Kaloscope 2.0 | ~2.8 GB | 画师识别 |
@@ -583,6 +584,8 @@ sd-image-sorter/
 | [CL Tagger v2](https://huggingface.co/cella110n/cl_tagger_v2) | CL Tagger v2 打标模型（需接受 Hub 条款） |
 | [ToriiGate](https://huggingface.co/Minthy/ToriiGate-0.5) | ToriiGate 多模态 VLM Tagger |
 | [Wenaka2004](https://github.com/Wenaka2004/auto-censor) | 自动打码思路与 YOLO 隐私检测模型 |
+| [01miku](https://huggingface.co/01miku/anime-nsfw-segm-yolo26)、[KiraCensora](https://huggingface.co/KiraCensora/censora-yolov-detection-models) | 二次元打码检测的两个模型（前者标 MIT、用 Ultralytics YOLO 训练，后者 AGPL-3.0；你点下载时从原作者处取得，不随程序附带） |
+| [deepghs](https://huggingface.co/deepghs/anime_face_detection) | 打码时避开脸部的二次元脸部检测模型 |
 | [NudeNet](https://github.com/notAI-tech/NudeNet) | NudeNet NSFW 检测模型 |
 | [SAM3 / Segment Anything](https://github.com/facebookresearch/sam3) | SAM3 文本引导分割精修 |
 | [Spawner1145](https://github.com/spawner1145/comfyui-lsnet)、DraconicDragon、[Heathcliff02](https://www.modelscope.cn/models/Heathcliff02/Kaloscope-2.0/summary) | LSNet / Kaloscope 画师识别模型 |
@@ -908,6 +911,8 @@ Practical rule:
 | [CL Tagger v2](https://huggingface.co/cella110n/cl_tagger_v2) | CL Tagger v2 (gated Hub terms) |
 | [ToriiGate](https://huggingface.co/Minthy/ToriiGate-0.5) | ToriiGate multimodal VLM tagger |
 | [Wenaka2004](https://github.com/Wenaka2004/auto-censor) | Auto-censor concept & YOLO privacy detection model |
+| [01miku](https://huggingface.co/01miku/anime-nsfw-segm-yolo26), [KiraCensora](https://huggingface.co/KiraCensora/censora-yolov-detection-models) | The two anime censor detectors (the first is marked MIT and trained with Ultralytics YOLO, the second is AGPL-3.0; downloaded from their authors when you ask for them, not shipped with the program) |
+| [deepghs](https://huggingface.co/deepghs/anime_face_detection) | Anime face detector that keeps faces clear of covers |
 | [NudeNet](https://github.com/notAI-tech/NudeNet) | NudeNet NSFW detection model |
 | [SAM3 / Segment Anything](https://github.com/facebookresearch/sam3) | SAM3 text-guided segmentation refinement |
 | [Spawner1145](https://github.com/spawner1145/comfyui-lsnet), DraconicDragon, [Heathcliff02](https://www.modelscope.cn/models/Heathcliff02/Kaloscope-2.0/summary) | LSNet / Kaloscope artist identification model |

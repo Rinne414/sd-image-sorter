@@ -50,7 +50,7 @@ async function openAdjustTab(page: Page): Promise<void> {
   await page.locator('#btn-send-to-censor').click()
   await expect(page.locator('#view-censor.active')).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGE.id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
   await page.locator('#view-censor [data-censor-tab="adjust"]').click()
   await expect(page.locator('#filter-saturation')).toBeVisible()
 }
@@ -99,7 +99,7 @@ test('Apply to Current bakes the preview into the pixels and clears the live fil
   await expect.poll(() => paintedFilter(page)).toContain('saturate(0)')
   await page.locator('#btn-apply-filters').click()
 
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
   await expect(page.locator('#filter-saturation')).toHaveValue('0')
   expect(await paintedFilter(page)).not.toContain('saturate(0)')
   const pixel = await page.evaluate(() => {

@@ -79,7 +79,7 @@ async function openInEditor(page: Page) {
   await page.locator('#btn-send-to-censor').click()
   await expect(page.locator('#view-censor.active')).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGE.id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
 }
 
 test('a box for a JPEG turned by EXIF orientation lands on the upright picture', async ({ page }) => {

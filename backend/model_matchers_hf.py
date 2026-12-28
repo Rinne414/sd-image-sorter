@@ -162,7 +162,7 @@ def _pinned_file_specs() -> List[_HfSpec]:
             any_of=aesthetic_backbone.BACKBONE_SNAPSHOT_FILENAMES,
         ),
     ]
-    for pinned in (anime_censor_models.CENSOR_FILE, anime_censor_models.FACE_FILE):
+    for pinned in (*anime_censor_models.DOWNLOADS, anime_censor_models.CENSOR_FILE):
         specs.append(
             _HfSpec(
                 "censor-anime",

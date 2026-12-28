@@ -72,6 +72,7 @@ def test_loader_materializes_official_package_model_into_app_directory(tmp_path,
     class FakeNudeDetector:
         def __init__(self, model_path, providers=None, inference_resolution=320):
             captured_paths.append(model_path)
+            self.onnx_session = None
 
     monkeypatch.setattr(detector_module, "get_nudenet_model_dir", lambda: str(app_dir))
     monkeypatch.setattr(detector_module, "_detector", None)
@@ -115,3 +116,38 @@ def test_loader_rejects_installed_runtime_without_model_artifact(tmp_path, monke
         raise AssertionError("Expected a missing NudeNet model error")
 
     assert "official 320n.onnx artifact is missing" in message
+
+
+def test_the_lower_half_of_the_slider_finds_more(monkeypatch):
+    """The library drops what scores under 0.25 by itself, and 0.25 is the slider's middle."""
+    import numpy as np
+    import nudenet_detector as detector_module
+    from nudenet import nudenet as library
+
+    # Two finds far from each other, as the model gives them: x, y, w, h and 18 classes.
+    rows = np.zeros((1, 22, 2100), dtype=np.float32)
+    rows[0, :4, 0], rows[0, 4 + 3, 0] = (80, 80, 40, 40), 0.6  # FEMALE_BREAST_EXPOSED
+    rows[0, :4, 1], rows[0, 4 + 4, 1] = (240, 240, 40, 40), 0.12  # FEMALE_GENITALIA_EXPOSED
+
+    class FakeSession:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def get_inputs(self):
+            return [SimpleNamespace(name="images")]
+
+        def run(self, _names, _feeds):
+            return [rows]
+
+    monkeypatch.setattr(library.onnxruntime, "InferenceSession", FakeSession)
+    monkeypatch.setattr(detector_module, "_resolve_app_model_path", lambda _module: "320n.onnx")
+    monkeypatch.setattr(detector_module, "_detector", None)
+    detector = detector_module.NudeNetDetector()
+    picture = Image.new("RGB", (320, 320))
+
+    def found(strength):
+        return {each["class"]: each["confidence"] for each in detector.detect_from_pil(picture, strength)}
+
+    assert found(0.5) == {"breasts": 0.7333}
+    assert found(0.2) == {"breasts": 0.7333, "pussy": 0.24}
+    assert rows[0, 4 + 3, 0] == np.float32(0.6)

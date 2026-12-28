@@ -353,12 +353,29 @@ def _get_fastembed_local_model_path(
     return None
 
 
+WENAKA_NAMES = ("wenaka_yolov8s-seg.onnx", "wenaka_yolov8s-seg.pt")
+
+
+def get_wenaka_model_path() -> Optional[str]:
+    """The Wenaka model, the program's own or a trusted copy; None when it is not here."""
+    yolo_root = Path(_svc().get_yolo_model_dir())
+    for name in WENAKA_NAMES:
+        if is_nonempty_model_file(yolo_root / name):
+            return str((yolo_root / name).resolve())
+    return model_external.usable_path("censor-legacy")
+
+
 def get_default_legacy_model_path() -> Optional[str]:
     """Return the best local legacy YOLO model path for censor detection."""
+    import anime_censor_models
+
     yolo_root = Path(_svc().get_yolo_model_dir())
+    # The outline model stands for the anime pair, which misses the least (anime_pair.py).
+    pair_path = anime_censor_models.pair_path(yolo_root)
+    if pair_path:
+        return pair_path
     preferred_names = [
-        "wenaka_yolov8s-seg.onnx",
-        "wenaka_yolov8s-seg.pt",
+        *WENAKA_NAMES,
         # Privacy detector before the general COCO models below.
         "deepghs_anime_censor_v1.0_s.onnx",
         "yolo26s-seg.onnx",

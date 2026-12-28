@@ -83,8 +83,7 @@ function initBootListenersGallery() {
     });
 
 
-    // Confirm modal
-    $('#btn-confirm-cancel').addEventListener('click', () => hideModal('confirm-modal'));
+    // The confirm modal's buttons belong to showConfirm: closing it from here as well made "Cancel" look like a question left open.
 
     // Note: #btn-select-checkpoints and #btn-select-loras removed - now handled in filter modal
     // Model selection modal handlers (for when opened from filter modal)

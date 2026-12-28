@@ -49,7 +49,7 @@ async function openCensorWithBothImages(page: Page): Promise<void> {
   await page.locator('#btn-send-to-censor').click()
   await expect(page.locator('#view-censor.active')).toBeVisible()
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGES[0].id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
 }
 
 /** The mosaic cell the brush and new operations use for the picture being edited. */

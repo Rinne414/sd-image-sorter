@@ -540,6 +540,10 @@ class _DetectionMixin:
         legacy = health["legacy"]
         nudenet = health["nudenet"]
         sam3 = health["sam3"]
+        import anime_censor_models
+
+        # The anime pair finds what NudeNet finds and more, so NudeNet beside it only costs time.
+        has_pair = anime_censor_models.area_model_for(legacy["default_model_path"]) is not None
 
         models = [
             {
@@ -551,7 +555,10 @@ class _DetectionMixin:
                 "recommended": legacy["available"] and legacy.get("privacy_model_count", 0) > 0,
                 "default_model_path": legacy["default_model_path"],
                 "message": legacy["message"],
-                "files": legacy["files"],
+                "files": [
+                    {**file, "is_anime_pair": has_pair and file["path"] == legacy["default_model_path"]}
+                    for file in legacy["files"]
+                ],
                 "has_yolo26": legacy["has_yolo26"],
                 "has_yolov8s": legacy["has_yolov8s"],
                 "privacy_model_count": legacy.get("privacy_model_count", 0),
@@ -601,8 +608,11 @@ class _DetectionMixin:
         return {
             "status": "ok",
             "models": models,
+            "has_anime_pair": has_pair,
             "recommended_backend": (
-                "both"
+                "legacy"
+                if has_pair
+                else "both"
                 if nudenet["available"] and legacy["available"] and legacy.get("privacy_model_count", 0) > 0
                 else ("nudenet" if nudenet["available"] else ("legacy" if legacy["available"] else None))
             ),

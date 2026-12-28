@@ -70,6 +70,14 @@ def own(tmp_path, monkeypatch) -> Path:
         lambda: dirs["get_yolo_model_dir"] / "censor.onnx",
     )
     monkeypatch.setattr(
+        anime_censor_models,
+        "outline_model_path",
+        lambda: dirs["get_yolo_model_dir"] / "outline.onnx",
+    )
+    monkeypatch.setattr(
+        anime_censor_models, "area_model_path", lambda: base / "area" / "area.onnx"
+    )
+    monkeypatch.setattr(
         anime_censor_models, "face_model_path", lambda: base / "face" / "face.onnx"
     )
     monkeypatch.setattr(model_health, "_probe_torch_runtime", lambda: dict(TORCH_OFF))
@@ -590,15 +598,21 @@ def test_anime_grade_needs_the_whole_trusted_pair(world, own):
 
 def test_anime_censor_detector_and_face_guard_use_trusted_copies(world, own):
     import anime_censor_models
+    import censor_scale
 
-    censor = world.add_file("censor-anime", "censor", "hub/censor.onnx", b"c" * 8)
+    outline = world.add_file("censor-anime", "outline", "hub/outline.onnx", b"o" * 8)
+    area = world.add_file("censor-anime", "area", "hub/area.onnx", b"a" * 8)
     face = world.add_file("censor-anime", "face", "hub/face.onnx", b"f" * 8)
 
     report = anime_censor_models.health()
 
     assert report["available"] is True
-    assert report["censor_model_path"] == str(censor)
+    assert report["outline_model_path"] == str(outline)
+    assert report["area_model_path"] == str(area)
     assert report["face_model_path"] == str(face)
+    # A trusted copy has its owner's file name; it is still read with its own limits.
+    assert anime_censor_models.area_model_for(str(outline)) == area
+    assert censor_scale.for_file(str(area)) is censor_scale.ANIME_AREA
     assert anime_censor_models.face_model_in_use() == face
     assert anime_censor_models._prepare_one(
         anime_censor_models.FACE_FILE, lambda *a, **k: pytest.fail("downloaded")

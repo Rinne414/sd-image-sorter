@@ -23,6 +23,7 @@ from config import (
     CENSOR_DEFAULT_BLOCK_SIZE,
     CENSOR_DEFAULT_BLUR_RADIUS,
 )
+import censor_scale
 from ai_runtime_guard import PRIORITY_NORMAL, exclusive_ai_runtime
 
 logger = logging.getLogger(__name__)
@@ -143,6 +144,15 @@ class CensorDetector:
         self.raw_classes = list(classes) if classes else list(CENSOR_DEFAULT_CLASSES)
         self.classes = list(classes) if classes else list(CENSOR_DEFAULT_CLASSES)
         self.input_size = YOLO_INPUT_SIZE
+        # The slider's scale of the file and the file it was looked up for: once, not for every frame.
+        self._scale: Tuple[Optional[str], Optional[censor_scale.Scale]] = (None, None)
+
+    def _slider_scale(self) -> censor_scale.Scale:
+        path, scale = self._scale
+        if scale is None or path != self.model_path:
+            scale = censor_scale.for_file(self.model_path)
+            self._scale = (self.model_path, scale)
+        return scale
 
     @staticmethod
     def _canonicalize_class_name(class_name: str) -> str:
@@ -509,8 +519,12 @@ class CensorDetector:
         conf_threshold: float = CENSOR_CONFIDENCE_THRESHOLD,
         iou_threshold: float = CENSOR_IOU_THRESHOLD,
         proto: Optional[np.ndarray] = None,
+        class_limits: Optional[List[float]] = None,
     ) -> List[Dict]:
         """Postprocess YOLOv8 outputs to detection boxes.
+
+        ``class_limits`` holds the score each class has to reach. A box counts for the
+        best class that reaches its own, so what is not reported hides nothing that is.
 
         When ``proto`` (the YOLOv8-seg mask-prototype output) is provided, each
         kept detection also gets a pixel-accurate ``polygon`` traced from its
@@ -530,12 +544,16 @@ class CensorDetector:
         else:
             scores = predictions[:, 4:]
         
+        if class_limits is not None:
+            limits = np.asarray(class_limits[:scores.shape[1]])
+            scores = np.where(scores >= limits, scores, 0.0)
+
         # Get max class score and class id for each box
         class_ids = np.argmax(scores, axis=1)
         confidences = np.max(scores, axis=1)
         
         # Filter by confidence
-        mask = confidences >= conf_threshold
+        mask = (confidences >= conf_threshold) & (confidences > 0)
         boxes = boxes[mask]
         confidences = confidences[mask]
         class_ids = class_ids[mask]
@@ -576,9 +594,14 @@ class CensorDetector:
         x2 = np.clip(x2, 0, orig_w)
         y2 = np.clip(y2, 0, orig_h)
         
-        # NMS
+        # NMS, each class for itself as Ultralytics does it: whoever covers only one
+        # part must get it, also where the model is surer of another in the same place.
         boxes_xyxy = np.stack([x1, y1, x2, y2], axis=1)
-        indices = self._nms(boxes_xyxy, confidences, iou_threshold)
+        indices = []
+        for class_id in np.unique(class_ids):
+            own = np.flatnonzero(class_ids == class_id)
+            indices.extend(own[self._nms(boxes_xyxy[own], confidences[own], iou_threshold)])
+        indices.sort(key=lambda i: -confidences[i])
         
         detections = []
         for i in indices:
@@ -710,6 +733,9 @@ class CensorDetector:
     ) -> List[Dict]:
         """Run detection on an image file.
 
+        ``conf_threshold`` is told on the slider's scale (``censor_scale.py``), and so is
+        the confidence of every region.
+
         ``priority`` defaults to the normal lane; the single-image detect service
         raises it to ``PRIORITY_INTERACTIVE``. Any bulk caller added later gets
         the normal lane by simply not asking, which is the behaviour that keeps
@@ -718,32 +744,16 @@ class CensorDetector:
         if self.session is None:
             raise RuntimeError("Model not loaded. Call load() first.")
 
+        scale = self._slider_scale()
         if self.runtime_backend == "ultralytics":
-            return self._detect_with_ultralytics(image_path, conf_threshold, priority)
+            return scale.read(
+                self._detect_with_ultralytics(image_path, scale.lowest(conf_threshold), priority), conf_threshold
+            )
 
         # Load and preprocess image
         with Image.open(image_path) as source_image:
             image = source_image.convert('RGB')
-        original_size = image.size
-
-        img_array, scale_info, pad_info = self.preprocess(image)
-
-        # Run inference
-        with exclusive_ai_runtime("censor-onnx-inference", priority=priority):
-            outputs = self.session.run(None, {self.input_name: img_array})
-
-        # Postprocess
-        proto = outputs[1] if (self._onnx_segmentation and len(outputs) > 1) else None
-        detections = self.postprocess(
-            outputs[0],
-            original_size,
-            scale_info,
-            pad_info,
-            conf_threshold,
-            proto=proto,
-        )
-
-        return detections
+        return self._detect_with_onnx(image, scale, conf_threshold, priority)
 
     def detect_from_image(
         self,
@@ -751,30 +761,38 @@ class CensorDetector:
         conf_threshold: float = CENSOR_CONFIDENCE_THRESHOLD,
         priority: int = PRIORITY_NORMAL,
     ) -> List[Dict]:
-        """Run detection on a PIL Image."""
+        """Run detection on a PIL Image; the scale of :meth:`detect`."""
         if self.session is None:
             raise RuntimeError("Model not loaded. Call load() first.")
 
+        scale = self._slider_scale()
         if self.runtime_backend == "ultralytics":
-            return self._detect_with_ultralytics(image, conf_threshold, priority)
+            return scale.read(
+                self._detect_with_ultralytics(image, scale.lowest(conf_threshold), priority), conf_threshold
+            )
         
-        original_size = image.size
+        return self._detect_with_onnx(image, scale, conf_threshold, priority)
+
+    def _detect_with_onnx(
+        self, image: Image.Image, scale: censor_scale.Scale, conf_threshold: float, priority: int
+    ) -> List[Dict]:
+        """One picture through the ONNX model, read on the slider's scale."""
         img_array, scale_info, pad_info = self.preprocess(image)
-        
+
         with exclusive_ai_runtime("censor-onnx-inference", priority=priority):
             outputs = self.session.run(None, {self.input_name: img_array})
-        
+
         proto = outputs[1] if (self._onnx_segmentation and len(outputs) > 1) else None
         detections = self.postprocess(
             outputs[0],
-            original_size,
+            image.size,
             scale_info,
             pad_info,
-            conf_threshold,
+            scale.lowest(conf_threshold),
             proto=proto,
+            class_limits=[scale.limit_of(name, conf_threshold) for name in self.classes],
         )
-        
-        return detections
+        return scale.read(detections, conf_threshold)
 
 
 # The Pillow censoring transforms were split out to censor_transforms.py
@@ -791,6 +809,30 @@ _detector: Optional[CensorDetector] = None
 _detector_lock = threading.Lock()
 
 
+def _open_outline_drawer() -> Optional[CensorDetector]:
+    """The Wenaka model, loaded, for the outlines of what the anime pair found."""
+    from model_health_paths import get_wenaka_model_path
+
+    path = get_wenaka_model_path()
+    if path is None:
+        return None
+    drawer = CensorDetector(path)
+    drawer.load()
+    return drawer
+
+
+def _new_detector(model_path: Optional[str]):
+    """The detector of a file; the anime outline model brings the area model it works with."""
+    import anime_censor_models
+
+    area_path = anime_censor_models.area_model_for(model_path)
+    if area_path is None:
+        return CensorDetector(model_path)
+    from anime_pair import AnimePair
+
+    return AnimePair(CensorDetector(model_path), CensorDetector(str(area_path)), _open_outline_drawer)
+
+
 def _detector_requires_reload(
     detector: Optional[CensorDetector],
     model_path: Optional[str],
@@ -800,7 +842,19 @@ def _detector_requires_reload(
         return True
     if not model_path:
         return False
-    return detector.model_path != model_path or detector.session is None
+    if detector.model_path != model_path or detector.session is None:
+        return True
+    return _is_missing_its_partner(detector)
+
+
+def _is_missing_its_partner(detector: "CensorDetector") -> bool:
+    """The anime outline model was opened alone, and the area model it works with has come since."""
+    import anime_censor_models
+    from anime_pair import AnimePair
+
+    if isinstance(detector, AnimePair):
+        return False
+    return anime_censor_models.area_model_for(detector.model_path) is not None
 
 
 def get_detector(model_path: Optional[str] = None) -> CensorDetector:
@@ -822,7 +876,7 @@ def get_detector(model_path: Optional[str] = None) -> CensorDetector:
         ):
             return current_detector
 
-        detector = CensorDetector(model_path)
+        detector = _new_detector(model_path)
         if model_path:
             # Publish only after load succeeds so a failed replacement cannot
             # displace the previous healthy detector.

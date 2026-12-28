@@ -49,7 +49,7 @@ async function openCensor(page: Page, dropped: number): Promise<Array<Record<str
   await expect(page.locator('#view-censor.active')).toBeVisible()
   // isLoadingImage is also false before the first load starts: wait for the image itself
   await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.activeId)).toBe(IMAGE.id)
-  await expect.poll(() => page.evaluate(() => (window as any).__CENSOR_STATE__?.isLoadingImage)).toBe(false)
+  await expect.poll(() => page.evaluate(() => { const state = (window as any).__CENSOR_STATE__; return state?.activeId ? state.isLoadingImage : 'nothing chosen' })).toBe(false)
   await page.evaluate(() => { (window as any).ensureFeatureModel = async () => ({ ok: true }) })
   return calls
 }

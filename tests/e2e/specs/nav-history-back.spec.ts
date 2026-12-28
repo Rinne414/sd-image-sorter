@@ -23,6 +23,11 @@ async function openApp(page: Page, { skipEntry = true } = {}) {
       await route.fallback()
     }
   })
+  // With an empty library the entry page's Gallery tile opens the import window too, and Back closes that first.
+  await page.route('**/api/entry/summary**', async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({ response, json: { ...(await response.json()), library_total: images.length } })
+  })
   await page.addInitScript((skip) => {
     if (skip) localStorage.setItem('aurora-entry-skip', '1')
     else localStorage.removeItem('aurora-entry-skip')
@@ -35,6 +40,8 @@ async function openApp(page: Page, { skipEntry = true } = {}) {
 
 const currentView = (page: Page) => page.evaluate(() => (window as any).App.AppState.currentView)
 const stillInApp = (page: Page) => page.evaluate(() => Boolean((window as any).App?.showModal))
+
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: 'ignoreErrors' }) })
 
 test('Back closes the image preview and stays in the app', async ({ page }) => {
   await openApp(page)

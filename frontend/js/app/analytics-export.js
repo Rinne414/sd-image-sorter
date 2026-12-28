@@ -15,6 +15,8 @@ let _confirmAbort = null;
 // options.okKey: the words of the confirm button ('answer.delete'): it names what
 // happens. options.okLabel: the same as a finished text ("Remove 12"). Every
 // question has one of the two (test_questions_name_their_answer.py).
+// options.onDismiss: closed without an answer (Escape, backdrop, a newer question),
+// for a question that remembers its answer; without it that counts as Cancel.
 function showConfirm(title, message, onOk, onCancel, options = {}) {
     // A question still open is answered "Cancel" first: what it puts back
     // (the button's own words) must not land on this one.
@@ -46,12 +48,14 @@ function showConfirm(title, message, onOk, onCancel, options = {}) {
     const signal = _confirmAbort.signal;
     const modal = $('#confirm-modal');
     let answered = false;
-    const answer = (confirmed, { hide = true } = {}) => {
+    const answer = (confirmed, { hide = true, isDismissed = false } = {}) => {
         if (answered) return;
         answered = true;
         if (hide) hideModal('confirm-modal');
         if (confirmed) {
             if (onOk) onOk();
+        } else if (isDismissed && options.onDismiss) {
+            options.onDismiss();
         } else if (onCancel) {
             onCancel();
         }
@@ -62,13 +66,13 @@ function showConfirm(title, message, onOk, onCancel, options = {}) {
 
     // Closed some other way (backdrop, Escape): the dialog is already hidden.
     const closeWatcher = new MutationObserver(() => {
-        if (!modal.classList.contains('visible')) answer(false, { hide: false });
+        if (!modal.classList.contains('visible')) answer(false, { hide: false, isDismissed: true });
     });
     closeWatcher.observe(modal, { attributes: true, attributeFilter: ['class'] });
     // Replaced by a newer dialog: cancel this one without hiding the new one.
     signal.addEventListener('abort', () => {
         closeWatcher.disconnect();
-        answer(false, { hide: false });
+        answer(false, { hide: false, isDismissed: true });
     });
 
     // It has no close button: start on Cancel, the safe answer, unless the

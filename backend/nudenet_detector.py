@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Dict, List
 
 from PIL import Image
+import censor_scale
 from config import get_nudenet_model_dir
 from ai_runtime_guard import PRIORITY_NORMAL, exclusive_ai_runtime
 from model_download_sources import is_nonempty_model_file
@@ -89,6 +90,38 @@ def _resolve_app_model_path(package_module: object) -> str:
     return str(target)
 
 
+# The library drops every find under 0.25 by itself, which is where the slider's middle stands
+# (censor_scale.py). It is shown scores this many times higher, so that lower ones come through.
+SCORE_LIFT = 10.0
+
+
+class _LiftedSession:
+    """The model's session, with its class scores multiplied by ``SCORE_LIFT``."""
+
+    def __init__(self, session):
+        self._session = session
+
+    def run(self, names, feeds):
+        found, *others = self._session.run(names, feeds)
+        found = found.copy()
+        found[:, 4:] *= SCORE_LIFT
+        return [found, *others]
+
+
+def _with_quiet_finds(detector_class):
+    """The library's detector, which tells the finds it would drop for their score as well."""
+
+    class QuietFindsToo(detector_class):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.onnx_session = _LiftedSession(self.onnx_session)
+
+        def detect(self, image):
+            return [{**find, "score": find["score"] / SCORE_LIFT} for find in super().detect(image)]
+
+    return QuietFindsToo
+
+
 def _get_nudenet():
     """Get or create NudeNet detector (singleton, thread-safe)."""
     global _detector
@@ -106,7 +139,7 @@ def _get_nudenet():
                 logger.info("[NudeNet] Loading detector...")
                 local_model = _resolve_app_model_path(nudenet_module)
                 with exclusive_ai_runtime("nudenet-load"):
-                    _detector = NudeDetector(model_path=local_model)
+                    _detector = _with_quiet_finds(NudeDetector)(model_path=local_model)
                 logger.info("[NudeNet] Detector loaded")
     return _detector
 
@@ -186,7 +219,7 @@ class NudeNetDetector:
 
         Args:
             image_path: Path to image file.
-            conf_threshold: Minimum confidence threshold.
+            conf_threshold: Where the confidence slider stands (``censor_scale.py``).
             exposed_only: If True, only return exposed body parts.
             priority: AI-runtime admission lane. Left at the normal lane unless
                 the caller knows a user is waiting; the single-image detect
@@ -252,9 +285,6 @@ class NudeNetDetector:
             label = det.get("class", "")
             score = det.get("score", 0.0)
 
-            if score < conf_threshold:
-                continue
-
             if exposed_only and label not in EXPOSED_CLASSES:
                 continue
 
@@ -271,7 +301,7 @@ class NudeNetDetector:
                 "label": label,  # Original NudeNet label
             })
 
-        return results
+        return censor_scale.NUDENET.read(results, conf_threshold)
 
 
 # Singleton

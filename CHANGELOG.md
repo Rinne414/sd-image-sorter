@@ -187,6 +187,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **筛选窗口一次看到更多**：最上面一排名称可以点，直接跳到那一段，也写着那一段设了什么；日期、星级和输入的文字以前没算进去，会写成“没有限制”。在小笔记本上，窗口 720 像素里有 530 像素用来放筛选条件，以前只有 380。
 - **The detection settings are easier to read**: each detector says in a line or two what it finds and what it is good for, the sliders say their range, and the boxes for what to cover stand in even columns.
   - **检测设置更好懂**：每个检测模型用一两句话说明能找出什么、适合什么图，滑杆写出范围，要遮的部位排成整齐的几列。
+- **Automatic covers miss far less in anime pictures**: two detectors made for them now look together (one download of about 106 MB, offered once where a detection starts, or "Anime Censor + Face Guard" in the Model Center). On 1,075 generated anime pictures, 575 with something to cover, they found 96% of the breasts, 88% of the vulvas and 84% of the penises. The detector a new installation had until now (NudeNet) found 70%, 20% and 5%, Wenaka and NudeNet together 91%, 53% and 66%. On the pictures without anything to cover they marked something in 7%, as Wenaka did. Wherever one of the models knows the outline, the cover follows it; the rest are boxes.
+  - **二次元图片的自动打码漏得少多了**：现在由两个专门的模型一起找（下载一次，约 106 MB；第一次开始检测时会问一次，也可以在模型中心下载“二次元打码 + 脸部保护”）。在 1,075 张生成的二次元图片上（其中 575 张有要打码的地方），找到了 96% 的胸部、88% 的阴部、84% 的阴茎。以前新装好时用的 NudeNet 只找到 70%、20%、5%；Wenaka 加 NudeNet 是 91%、53%、66%。没有要打码的图里，误盖的有 7%，和 Wenaka 一样多。只要有一个模型知道轮廓，就沿轮廓打码，其余用方框。
+- **The middle of the confidence slider is the best place for every detector**: the detectors count differently, so one number was too strict for some and too loose for others, and half of what a careful one had found was thrown away. Lower now also finds more with NudeNet, which used to drop everything under its own limit.
+  - **置信度滑块的中间，对每个检测模型都是效果最好的位置**：每个模型打分的尺度不一样，同一个数字对有的太严、对有的太松，谨慎的那个找到的东西有一半被丢掉。现在用 NudeNet 时调低也真的会找到更多；以前它自己就把低分的全扔了。
+- **Ctrl+A in the Gallery works without select mode**: it marked the words of the page. It now selects everything in the current filter.
+  - **图库里不进选择模式，按 Ctrl+A 也有用了**：以前会把整页的文字选起来，现在选中当前筛选的全部图片。
 
 ### Fixed / 修复
 
@@ -495,6 +501,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **看图库时画面不再乱跳**：以前监看的文件夹一有新图，正在看的图就会移位；往下看得比较深时，画面会先变空，再跳到别的位置。现在列表不动，上方的按钮会告诉你新到了几张；点它，或回到最上面，新图才会进来。去别的页面再回来，即使中间有新图进来，也还是停在刚才看的那张。
 - **A double click opens an image once and does nothing else**: the second click used to land in the view that had just opened, so it could put the cursor into the note (the arrow keys then no longer changed the image) or press a button there.
   - **双击图片只会打开它，不会误按别的东西**：以前第二下会落在刚打开的大图窗口里，光标可能跑进备注栏（方向键就不能换图了），或误按到那里的按钮。
+- **The censor editor notices a detector set up in the Model Center**: it was only used after the page was opened anew, and the detector somebody had picked jumped back after every check of NudeNet.
+  - **打码编辑器认得刚在模型中心装好的检测模型**：以前要重新打开页面才会用上；而且每次检查 NudeNet 之后，你选的检测模型又会跳回去。
+- **Two parts in the same place are both covered**: the detector kept only the stronger of two finds that lie over each other, also when they were different parts, and the weaker one stayed uncovered.
+  - **叠在一起的两个部位都会打码**：检测时两处重叠只留下把握大的那个，哪怕它们是不同的部位，另一个就没有打码。
+- **A key pressed before the first picture is there judges nothing**: in "Keep / Reject" and "A/B Showdown" a key pressed right after Start decided about a picture nobody had seen yet.
+  - **第一张图还没显示时按键不算数**：在“留 / 汰”和“A/B 对决”里，刚按开始就按键，会替你对一张还没看到的图做决定。
 
 ## [3.11.0] - 2026-11-16
 
