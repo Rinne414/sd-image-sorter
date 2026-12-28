@@ -303,7 +303,9 @@ function endManualSort(finish) {
 
 function isManualSortPressIgnored() {
     const isBusy = ManualSortState.isProcessing || manualSortWaiting > 0 || isManualSortLeaving;
-    if (!isBusy && !isManualSortInCooldown()) return false;
+    // The page of the sort is up a moment before its first picture: nobody has seen that one yet.
+    const isNoneShown = !ManualSortState.currentImage;
+    if (!isBusy && !isNoneShown && !isManualSortInCooldown()) return false;
     flashManualSortBusy();
     return true;
 }

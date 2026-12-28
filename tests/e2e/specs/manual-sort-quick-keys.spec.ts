@@ -161,3 +161,42 @@ test('a press the program refuses shows the picture again, and the Z waiting beh
   expect(await shown(page)).toBe(ids[1])
   expect(filesIn(folders.w)).toEqual([name(0)])
 })
+
+for (const [mode, key] of [['slot', 'w'], ['cull', 'd'], ['bracket', 'ArrowLeft']] as const) {
+  test(`a key pressed before the first picture stands there sorts nothing (${mode})`, async ({ page }) => {
+    await page.request.delete('/api/sort/session')
+    await page.addInitScript(() => {
+      localStorage.setItem('aurora-entry-skip', '1')
+      localStorage.setItem('sd-image-sorter-lang', 'en')
+    })
+    await page.goto('/')
+    await page.waitForFunction(() => document.documentElement.dataset.appReady === '1' && typeof (window as any)._switchSortingSub === 'function')
+    await page.evaluate(() => {
+      (window as any).App.switchView('sorting');
+      (window as any)._switchSortingSub('manual')
+    })
+    const sent: string[] = []
+    // Nothing is really sorted: what is asked is whether the page sends the press.
+    await page.route('**/api/sort/action?**', (route) => { sent.push(pressOf(route)); return route.abort() })
+    let arrive: () => void = () => {}
+    const pictures = new Promise<void>((resolve) => { arrive = resolve })
+    let hasStarted = false
+    await page.route('**/api/sort/start**', (route) => { hasStarted = true; return route.continue() })
+    // Before the start the page asks here whether a sort is still open.
+    await page.route('**/api/sort/current**', async (route) => { if (hasStarted) await pictures; await route.continue().catch(() => {}) })
+
+    await page.locator(`.sort-mode-btn[data-sort-mode="${mode}"]`).click()
+    if (mode === 'slot') {
+      await page.locator('input[name="manual-sort-operation"][value="copy"]').check({ force: true })
+      await page.locator('.folder-path-input[data-key="w"]').fill(folders.w)
+    }
+    await page.locator('#btn-start-sorting').click()
+    await expect.poll(() => page.evaluate('ManualSortState.active')).toBe(true)
+    await page.keyboard.press(key)
+    arrive()
+    await expect.poll(() => shown(page)).not.toBeNull()
+    expect(sent).toEqual([])
+    await page.keyboard.press(key)
+    await expect.poll(() => sent.length).toBe(1)
+  })
+}
