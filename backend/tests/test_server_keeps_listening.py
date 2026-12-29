@@ -2,6 +2,7 @@
 
 import socket
 import struct
+import sys
 import threading
 import time
 import urllib.request
@@ -13,6 +14,8 @@ import main
 
 CUTS = 400
 STARTS_WITHIN_SECONDS = 10
+# On, with no time to linger: two shorts on Windows, two ints elsewhere.
+CLOSE_WITH_A_RESET = struct.pack("hh" if sys.platform == "win32" else "ii", 1, 0)
 
 
 async def tiny_program(scope, _receive, send):
@@ -43,7 +46,7 @@ def cut_a_connection(port: int) -> None:
     caller = socket.socket()
     caller.setblocking(False)
     # Closed with a reset, as a browser that is ended does it.
-    caller.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))
+    caller.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, CLOSE_WITH_A_RESET)
     caller.connect_ex(("127.0.0.1", port))
     caller.close()
 

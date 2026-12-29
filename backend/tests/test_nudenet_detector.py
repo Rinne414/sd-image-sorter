@@ -2,6 +2,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from PIL import Image
 
 
@@ -122,6 +123,8 @@ def test_the_lower_half_of_the_slider_finds_more(monkeypatch):
     """The library drops what scores under 0.25 by itself, and 0.25 is the slider's middle."""
     import numpy as np
     import nudenet_detector as detector_module
+
+    pytest.importorskip("nudenet")
     from nudenet import nudenet as library
 
     # Two finds far from each other, as the model gives them: x, y, w, h and 18 classes.

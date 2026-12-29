@@ -30,8 +30,20 @@ def files(tmp_path, monkeypatch):
     return tmp_path
 
 
+@pytest.fixture
+def word_reader(monkeypatch):
+    """The package that reads words counts as installed, also where only the core packages are."""
+    real = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util,
+        "find_spec",
+        lambda name, *rest: object() if name == "tokenizers" else real(name, *rest),
+    )
+    monkeypatch.setattr(optional_dependencies, "ensure_imports", lambda names: None)
+
+
 # ------------------------------------------------------------------- files
-def test_it_counts_as_there_only_when_every_file_has_its_exact_size(files):
+def test_it_counts_as_there_only_when_every_file_has_its_exact_size(files, word_reader):
     assert siglip2.is_installed() is True
     assert siglip2.health()["message_key"] == "models.siglip2.ready"
 
@@ -67,7 +79,7 @@ def test_prepare_also_installs_the_package_that_reads_words(tmp_path, monkeypatc
     assert asked == [["tokenizers"]]
 
 
-def test_prepare_fetches_the_three_pinned_files(tmp_path, monkeypatch):
+def test_prepare_fetches_the_three_pinned_files(tmp_path, monkeypatch, word_reader):
     monkeypatch.setattr(siglip2, "models_dir", lambda: tmp_path)
     fetched = []
     monkeypatch.setattr(
@@ -102,6 +114,7 @@ class FakeTextSession:
 @pytest.fixture
 def text_side(files, monkeypatch):
     """A small tokenizer of the real library that pads and cuts, as the model's own file says to."""
+    pytest.importorskip("tokenizers")
     from tokenizers import Tokenizer, models, pre_tokenizers
 
     letters = {letter: 10 + n for n, letter in enumerate("abcdefghijklmnopqrstuvwxyz")}
