@@ -14,8 +14,8 @@
     "dist:linux": "electron-builder --linux dir"
   },
   "devDependencies": {
-    "electron": "44.7.0",
-    "electron-builder": "26.15.3"
+    "electron": "44.13.3",
+    "electron-builder": "26.18.0"
   },
   "build": {
     "appId": "io.github.rinne414.sd-image-sorter",
