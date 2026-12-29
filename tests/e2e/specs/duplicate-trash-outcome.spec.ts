@@ -73,6 +73,39 @@ test('a favorite is never checked, nor thrown away by "Keep best", for one group
   await expect.poll(() => asked).toEqual([[95002]])
 })
 
+test('"Keep best" for all groups touches no other library that is opened while the list is read', async ({ page, request }) => {
+  const other = (await (await request.post('/api/libraries', { data: { name: `trash-other-${Date.now()}` } })).json()).library.id
+  try {
+    const asked: number[][] = []
+    await page.route('**/api/images/delete-selected', (route) => {
+      asked.push(route.request().postDataJSON().image_ids)
+      return route.fulfill({ json: { deleted: 2, failed: [], permanent_delete: false, trash_used: true } })
+    })
+    await openCleanup(page, null)
+    let isAsked = false
+    let letGo: () => void = () => {}
+    const gate = new Promise<void>((resolve) => { letGo = resolve })
+    await page.route(/\/api\/duplicates\/groups\?.*limit=200/, async (route) => {
+      isAsked = true
+      await gate
+      await route.fulfill({ json: groupsAnswer() })
+    })
+    await page.locator('#btn-dup-apply-all').click()
+    await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
+    await expect.poll(() => isAsked).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#dup-cleaner-modal.visible')).toHaveCount(0)
+    await page.evaluate((id) => { void (window as any).LibraryWorkspace.setCurrentLibraryId(id) }, other)
+    await expect.poll(() => page.evaluate(() => (window as any).LibraryWorkspace.getCurrentLibraryId())).toBe(other)
+    letGo()
+
+    await expect(page.locator('.toast').filter({ hasText: 'Nothing was started' })).toBeVisible()
+    expect(asked).toEqual([])
+  } finally {
+    await request.delete(`/api/libraries/${other}`)
+  }
+})
+
 test('a trash run that moved only some pictures says how many and why, and keeps the group', async ({ page }) => {
   await openCleanup(page, {
     deleted: 1,

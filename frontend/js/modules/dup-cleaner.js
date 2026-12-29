@@ -410,7 +410,8 @@
         if (!confirmed) return;
 
         // Collect losers across ALL groups from the persisted scan (not just
-        // the rendered page).
+        // the rendered page). All of them of the library the question was about.
+        const own = window.LibraryWorkspace?.getCurrentLibraryId?.();
         const ids = [];
         try {
             let offset = 0;
@@ -418,6 +419,7 @@
                 const r = await fetch(`/api/duplicates/groups?offset=${offset}&limit=200&kind=${kind}`);
                 if (!r.ok) throw new Error(`groups ${r.status}`);
                 const data = await r.json();
+                if (window.LibraryWorkspace && !window.LibraryWorkspace.isStillIn(own)) return;
                 (data.groups || []).forEach((g) => g.members.forEach((m) => {
                     if (!m.suggested_keep && !m.kept) ids.push(m.id);
                 }));
