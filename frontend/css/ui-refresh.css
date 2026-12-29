@@ -1260,6 +1260,11 @@ textarea:focus,
     list-style: none;
 }
 
+/* In a small dialog the hint broke onto a second line in a wider font. */
+.modal-small .guided-advanced-summary {
+    gap: 8px;
+}
+
 /* The panel cuts off what stands over its edge: outside, only one side of the ring was left, a line through the text. */
 .guided-advanced-panel > .guided-advanced-summary:focus-visible {
     outline-offset: -2px;
@@ -11674,6 +11679,10 @@ html.lang-zh #view-censor .queue-action-btn span {
     width: auto;
     flex-shrink: 0;
 }
+/* "v2.1 (recommended, ~1.1 GB)" was cut off in a wider font (DejaVu Sans, Linux). */
+#view-dataset .sepcon-health-bar .dataset-custom-dropdown-display {
+    font-size: 12px;
+}
 .sepcon-health-results {
     margin-top: 8px;
     display: flex;
@@ -12109,8 +12118,8 @@ html.lang-zh #view-censor .queue-action-btn span {
 /* The box takes what the other parts leave, from 200px up to 480px. */
 .gallery-search-box {
     position: relative;
-    flex: 1 1 200px;
-    min-width: 200px;
+    flex: 1 1 192px;
+    min-width: 192px;
     max-width: 480px;
 }
 
@@ -14092,8 +14101,8 @@ html:not([data-look-variant="b"]) #pro-library-views {
    still shows; longer typed text scrolls inside it). */
 @container gallery-search (max-width: 1020px) {
     .gallery-search-row.has-media-toggle .gallery-search-box {
-        flex-basis: 120px;
-        min-width: 120px;
+        flex-basis: 112px;
+        min-width: 112px;
     }
 }
 

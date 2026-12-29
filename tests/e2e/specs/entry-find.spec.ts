@@ -67,6 +67,27 @@ for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080], [2560, 14
   })
 }
 
+for (const lang of ['en', 'zh-CN'] as const) {
+  // The tallest the column gets: pictures to tag, and no tagger yet (its tile then says "Start here").
+  test(`the Home column fits 1280x720 with pictures and no tagger yet (${lang})`, async ({ page }) => {
+    await mockGallery(page)
+    await page.addInitScript((l) => localStorage.setItem('sd-image-sorter-lang', l), lang)
+    await page.route(/\/api\/entry\/summary/, async (route) => {
+      const answer = await route.fetch()
+      await route.fulfill({ response: answer, json: { ...(await answer.json()), library_total: 12 } })
+    })
+    const models = Array.from({ length: 23 }, (_, index) => ({ id: index ? `model-${index}` : 'wd14', status: 'missing' }))
+    await page.route('**/api/models/status', (route) => route.fulfill({ json: { models } }))
+    await page.setViewportSize({ width: 1280, height: 720 })
+    await page.goto('/')
+    await expect(page.locator('#entry-models-badge')).toBeVisible()
+    const last = await page.locator('#entry-fn-models').boundingBox()
+    expect(last!.y + last!.height).toBeLessThanOrEqual(720)
+    const head = page.locator('#entry-fn-models .fn-head')
+    expect(await head.evaluate((row) => row.scrollWidth - row.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
+
 test('the Pixiv mission opens the Gallery ready to pick', async ({ page }) => {
   await mockGallery(page)
   await page.setViewportSize({ width: 1366, height: 768 })

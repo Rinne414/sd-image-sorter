@@ -20,8 +20,8 @@ Fixes several ways to lose data. New: Make a Set, everyday-word search.
   - “全部保留最佳”以前可能把你打过星或收藏过的图放进回收站，留下另一份。现在收藏的图不会替你勾上。
 - **"Overwrite" never costs an original / 选“覆盖”不会再盖掉原图**: an export could write over a picture of the same name in the folder, also over an original of your library. Originals are left alone now, and other replaced files go to the Recycle Bin first.
   - 导出时选“覆盖”，以前会直接盖掉同名的图，连图库的原图也一样。现在原图不动，其他被换掉的文件先进回收站。
-- **An action stays with the library and the picture it was started on / 在哪个图库、哪张图上按的，就只动那里**: after switching the library, or going on to the next picture, "Select all matching", Auto-Separate, tagging and late results could still land on the wrong ones.
-  - 换了图库或切到下一张之后，“全选符合的图”、自动分类、打标和晚到的结果，以前可能落到别的图库或别的图上。
+- **An action stays with the library and the picture it was started on / 在哪个图库、哪张图上按的，就只动那里**: after switching the library, or going on to the next picture, "Select all matching", "Keep best everywhere", Auto-Separate, tagging and late results could still land on the wrong ones.
+  - 换了图库或切到下一张之后，“全选符合的图”、“全部保留最佳”、自动分类、打标和晚到的结果，以前可能落到别的图库或别的图上。
 - **The desktop window asks before unsaved work is lost / 桌面窗口关闭前会先问**: Quit closed the page without a word, and a cover that was not saved was gone.
   - 以前按退出会直接关掉页面，没存的打码就没了。
 

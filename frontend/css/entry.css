@@ -876,6 +876,12 @@ body.entry-active {
 /* model-center tile — the new-user starting point (owner FB 2026-07-06).
    Blue = next action: the attention ring shows while the core booru tagger
    is missing, then the tile settles into a normal tool card. */
+/* Name and badge stay on one line: broken in two (DejaVu Sans, Linux) they pushed
+   the last row under the edge of a 1280x720 window. */
+.entry-fn-models :is(.fn-title, .fn-models-badge) {
+    white-space: nowrap;
+}
+
 .entry-fn-models .fn-models-badge {
     margin-left: auto;
     font-family: var(--font-mono);
@@ -1287,6 +1293,11 @@ body.entry-active {
 @media (max-height: 740px) {
     .entry-mosaic {
         gap: 4px;
+    }
+
+    .entry-fn-models .fn-models-badge {
+        padding-inline: 6px;
+        letter-spacing: 0;
     }
 
     .entry-find-input,

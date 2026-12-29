@@ -268,6 +268,12 @@
     font-weight: 650;
 }
 
+/* Level with the first line when the words take two (wider fonts, English). */
+#smart-tag-modal .smart-tag-inline-toggle > input[type="checkbox"] {
+    align-self: flex-start;
+    margin-top: 1px;
+}
+
 #smart-tag-modal .smart-tag-section-note {
     color: var(--text-secondary, #D6D6D6);
     font-size: 12px;
