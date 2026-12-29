@@ -60,8 +60,10 @@ About 250 smaller changes are in [CHANGELOG.md](https://github.com/Rinne414/sd-i
 
 ## Upgrading / 升级注意
 
-- Your library, settings and pictures stay as they are, and the database format is the same as in 3.11.0. After the update the program reads the information of every picture once more; in a large library this takes some minutes, and you can keep working.
-  - 图库、设置和图片都不变，数据库格式和 3.11.0 相同。更新后程序会把每张图的信息重读一次；图库大的话需要几分钟，期间可以照常使用。
+- Your library, settings and pictures stay as they are, and the database format is the same as in 3.11.0. The information of every picture is read once more: for folders that take in new pictures by themselves right at the first start, for the others at their next import or rescan. That one time takes longer; you can go on working.
+  - 图库、设置和图片都不变，数据库格式和 3.11.0 相同。每张图片的信息会重读一次：会自动收新图的文件夹在第一次启动时就读，其他文件夹等下次导入或重新扫描时读。只有那一次比较久，期间可以照常使用。
+- After "Check Update" the program opens again by itself; give it about half a minute. (Started with `run-portable.bat`, earlier versions closed for an update and stayed closed.)
+  - 按“检查更新”后，程序会自己重新打开，大约要半分钟。（以前用 `run-portable.bat` 启动时，更新后关掉就没再打开。）
 - "Check Update" brings everything except the new desktop window. For Electron 44.13.3, download the Windows package.
   - “检查更新”会带来除了桌面窗口以外的全部内容。想要新的 Electron 44.13.3，请下载 Windows 完整包。
 - Not tried on real hardware: AMD and Intel graphics cards, and an NVIDIA card with 8 GB.
