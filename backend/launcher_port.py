@@ -15,6 +15,7 @@ import os
 import shlex
 import socket
 from dataclasses import dataclass
+from pathlib import Path
 
 
 DEFAULT_HOST = "127.0.0.1"
@@ -237,7 +238,22 @@ def main() -> int:
         action="store_true",
         help="Probe the configured/default port without selecting a replacement.",
     )
+    parser.add_argument(
+        "--output",
+        help="Write the answer to this file. Windows launchers need it: started by the updater they "
+        "have no console, and what Python prints does not reach a \"> file\" there.",
+    )
     args = parser.parse_args()
+    exit_code, answer = _answer(args)
+    if args.output:
+        Path(args.output).write_text(answer + "\n", encoding="utf-8")
+    else:
+        print(answer)
+    return exit_code
+
+
+def _answer(args: argparse.Namespace) -> tuple[int, str]:
+    """Return the exit code and the text for the launcher."""
 
     try:
         if args.diagnose:
@@ -246,23 +262,20 @@ def main() -> int:
             selection = choose_port(host=args.host, raw_port=os.environ.get("SD_IMAGE_SORTER_PORT"))
     except PortSelectionError as exc:
         if args.format == "cmd":
-            print("SD_IMAGE_SORTER_PORT_STATUS=error")
-            print(f"SD_IMAGE_SORTER_PORT_MESSAGE={exc}")
-        elif args.format == "sh":
-            print("export SD_IMAGE_SORTER_PORT_STATUS=error")
-            print(f"export SD_IMAGE_SORTER_PORT_MESSAGE={shlex.quote(str(exc))}")
-        else:
-            print(f"[ERROR] {exc}")
-        return 1
+            return 1, f"SD_IMAGE_SORTER_PORT_STATUS=error\nSD_IMAGE_SORTER_PORT_MESSAGE={exc}"
+        if args.format == "sh":
+            message = shlex.quote(str(exc))
+            return 1, (
+                "export SD_IMAGE_SORTER_PORT_STATUS=error\n"
+                f"export SD_IMAGE_SORTER_PORT_MESSAGE={message}"
+            )
+        return 1, f"[ERROR] {exc}"
 
     if args.format == "cmd":
-        print(_format_cmd(selection, host=args.host))
-    elif args.format == "sh":
-        print(_format_sh(selection, host=args.host))
-    else:
-        print(selection.message)
-        print(selection.port)
-    return 0
+        return 0, _format_cmd(selection, host=args.host)
+    if args.format == "sh":
+        return 0, _format_sh(selection, host=args.host)
+    return 0, f"{selection.message}\n{selection.port}"
 
 
 if __name__ == "__main__":

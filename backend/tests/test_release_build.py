@@ -66,7 +66,7 @@ def test_write_portable_launcher_uses_clean_crlf_endings(tmp_path):
     assert b"backend\\launcher_pip.py install setuptools wheel" in launcher_bytes
     assert b"Installing lightweight core dependencies" in launcher_bytes
     assert b"-m pip install -r backend\\requirements.txt" not in launcher_bytes
-    assert b"backend\\launcher_port.py --format cmd > \"!PORT_ENV_FILE!\"" in launcher_bytes
+    assert b"backend\\launcher_port.py --format cmd --output \"!PORT_ENV_FILE!\"" in launcher_bytes
     assert b"SD_IMAGE_SORTER_PORT_STATUS" in launcher_bytes
     assert b"SD_IMAGE_SORTER_URL_HOST" in launcher_bytes
     assert b"PORT_CHECK_EXIT" in launcher_bytes

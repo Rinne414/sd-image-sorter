@@ -324,7 +324,7 @@ REM -- Honor SD_IMAGE_SORTER_PORT override for the browser URL; default 8487.
 set "APP_PORT=!SD_IMAGE_SORTER_PORT!"
 if "!APP_PORT!"=="" set "APP_PORT=8487"
 set "PORT_ENV_FILE=!TEMP!\sd-image-sorter-port-!RANDOM!.tmp"
-backend\venv\Scripts\python.exe backend\launcher_port.py --format cmd > "!PORT_ENV_FILE!"
+backend\venv\Scripts\python.exe backend\launcher_port.py --format cmd --output "!PORT_ENV_FILE!"
 set "PORT_CHECK_EXIT=!ERRORLEVEL!"
 for /f "usebackq tokens=1,* delims==" %%A in ("!PORT_ENV_FILE!") do (
     set "%%A=%%B"

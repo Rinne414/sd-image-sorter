@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import io
 import json
+import re
+import sys
 import tarfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -617,3 +620,38 @@ def test_apply_update_replaces_an_older_v4_build_without_leaving_its_hashed_asse
     installed_manifest = json.loads((update_root / "installed-manifest.json").read_text(encoding="utf-8"))
     assert V4_NEW_ASSET in installed_manifest["managed_paths"]
     assert V4_OLD_ASSET not in installed_manifest["managed_paths"]
+
+
+def _launcher_text(name: str) -> str:
+    root = Path(update_worker.__file__).resolve().parent.parent
+    source = root / ("run.bat" if name == "run.bat" else "scripts/build_release_packages.py")
+    text = source.read_text(encoding="utf-8")
+    # The portable launcher is a list of quoted lines inside the package builder.
+    return text if name == "run.bat" else text.replace('\\"', '"').replace("\\\\", "\\")
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows launchers")
+@pytest.mark.parametrize("name", ["run.bat", "run-portable.bat"])
+def test_a_launcher_started_by_the_updater_learns_its_port(name, tmp_path):
+    """The updater starts the launcher without a console. Up to 3.11.0 the port
+    came back through "> file", which stays empty there: the program closed for
+    the update and never opened again."""
+    call = re.search(r"backend\\launcher_port\.py (--format cmd [^\n]*?!PORT_ENV_FILE!\")", _launcher_text(name))
+    assert call, f"{name} does not ask for its port"
+    answer = tmp_path / "port.tmp"
+    script = Path(update_worker.__file__).resolve().parent / "launcher_port.py"
+    batch = tmp_path / "launcher.bat"
+    batch.write_text(
+        "@echo off\nsetlocal enabledelayedexpansion\n"
+        f'set "PORT_ENV_FILE={answer}"\n'
+        f'"{sys.executable}" "{script}" {call.group(1)}\n'
+        f'echo done> "{tmp_path / "finished"}"\n',
+        encoding="utf-8",
+    )
+
+    update_worker._relaunch(batch, log_path=None)
+    deadline = time.monotonic() + 30
+    while not (tmp_path / "finished").exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+
+    assert "SD_IMAGE_SORTER_PORT_STATUS=" in answer.read_text(encoding="utf-8")

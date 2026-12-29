@@ -397,6 +397,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快约七倍。每张图会在显卡上检测两次，两次结果不一致时改由处理器重算，显卡出错也不会让图片漏掉打码。
 - **No usage reports from the libraries either**: the library that runs `.pt` detection models told Google Analytics each time it was used (an id made from this computer's network card, the processor name and version numbers; no pictures, names or settings), and the official Windows build of ONNX Runtime reports usage events to Microsoft through Windows. The README said there was no telemetry, so both are switched off now, together with the same switch of the Hugging Face library.
   - **第三方套件也不再送统计**：运行 `.pt` 检测模型的套件，每次使用都会向 Google Analytics 报告（一个由网卡算出的编号、处理器名称和版本号，没有图片、名称或设置）；ONNX Runtime 的官方 Windows 版会通过 Windows 向微软报告使用情况。README 一直写着“没有统计或遥测”，所以现在两者都关掉，Hugging Face 套件的同类开关也一起关掉。
+- **The program opens again after "Check Update" on Windows**: started with `run-portable.bat` or `run.bat`, it closed for the update and never came back, because the start script could not read which port to use. Updating from 3.11.0 to this version already uses the repaired script.
+  - **Windows 上“检查更新”后程序会自己重新打开**：以前用 `run-portable.bat` 或 `run.bat` 启动时，更新会关掉程序，然后再也没打开，因为启动脚本读不到要用哪个端口。从 3.11.0 更新到这一版时，用的已经是修好的脚本。
+
 - **Safer desktop window**: the desktop program of the Windows package uses Electron 44.13.3, which fixes the advisories published for 44.7.0. "Check Update" does not replace this part; the new Windows package has it.
   - **更安全的桌面窗口**：Windows 完整包里的桌面程序改用 Electron 44.13.3，修正了 44.7.0 已公布的安全公告。“检查更新”不会替换这一部分，新的 Windows 完整包才有。
 

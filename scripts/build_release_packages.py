@@ -909,7 +909,7 @@ def write_portable_launcher(stage_dir: Path) -> Path:
             "set \"APP_PORT=!SD_IMAGE_SORTER_PORT!\"\n"
             "if \"!APP_PORT!\"==\"\" set \"APP_PORT=8487\"\n"
             "set \"PORT_ENV_FILE=!TEMP!\\sd-image-sorter-port-!RANDOM!.tmp\"\n"
-            "\"!PYTHON_CMD!\" backend\\launcher_port.py --format cmd > \"!PORT_ENV_FILE!\"\n"
+            "\"!PYTHON_CMD!\" backend\\launcher_port.py --format cmd --output \"!PORT_ENV_FILE!\"\n"
             "set \"PORT_CHECK_EXIT=!ERRORLEVEL!\"\n"
             "for /f \"usebackq tokens=1,* delims==\" %%A in (\"!PORT_ENV_FILE!\") do (\n"
             "    set \"%%A=%%B\"\n"
