@@ -22,7 +22,7 @@ On NVIDIA machines, the first ONNX Runtime check may install CUDA / cuDNN runtim
 That package is meant to cover the common workflows:
 
 - Gallery
-- WD14 tagging with the default `wd-swinv2` model
+- Tagging with the preselected `haruka-tagger` model
 - Censor Edit with the anime censor pair, Wenaka privacy YOLO and NudeNet
 - Similar search with local CLIP
 

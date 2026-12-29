@@ -51,16 +51,13 @@
 
 **SD Image Sorter：把“AI 图满盘爆炸、参数到处失踪、好图根本挑不出来、发出去前还得重新打码”的崩溃现场，硬生生压成“扫描、读取、打标、分拣、查重、炼词、识别、打码、加扰、评分”一套打完的本地工作流。**
 
-### v3.11.0
+### v3.12.0
 
-- **新图片与留 / 汰**：首页的“新图片”只看上次挑选之后生成的图；留 / 汰结束后可以直接把保留的移走、把剔除的送进回收站，上一次的结果会留着。
-- **文件夹**：侧栏里可以给文件夹重命名（图片的标签、评分都保留，可撤销）、把选中的图移到新文件夹、把图拖到文件夹上；“最近的移动”里每一次移动都能撤销。
-- **找图**：搜索读得懂中文和日文标签名；任何词语搜索旁边都能“改用含义搜索”；可以按姿势或镜头角度找图。
-- **重用**：看图窗口写出和上一张相比改了什么；两张图并排比较；图片备注；参考图浮窗。
-- **内置助手**：用一句话让它搜索、显示、选图；改动数据前先确认，不会移动或删除文件。
-- **带入 Eagle 资源库**（尚未在真实的 Eagle 资源库上试过）、合集里的合集、同批合并、漫游。
-- **大图库更快**：10 万张图时搜索快约十倍，空闲内存从 880 MB 降到 147 MB。
-- **只保留一套界面**：V Opus 和试验界面已停用，旧地址会直接打开程序。
+- **资料安全**：改图片信息不再清掉种子和负面提示词，审核通过的打码不会消失，移动文件不丢收藏，导出时覆盖不会盖掉原图；没存档的打码关掉程序也还在。
+- **做一套图**：从新图片到能发布的一套，都在一页里做完：挑图、打码、排顺序、导出，提示词和参数会去掉。
+- **用平常的话搜索**：“下雨天撑伞的女孩”“昨天的”“用 NovelAI 生成的”都看得懂，不需要模型；多装一个模型后也会看画面本身。
+- **更准的模型**：打标预选认得角色的 Haruka-Tagger；二次元图片的自动打码漏得少多了；“去除背景”真的能用了。
+- **特制的图片**不能再在程序里执行代码，也不能让它卡死。
 
 更早的版本见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -639,16 +636,13 @@ Eagle and Billfish are general asset managers and are not in this SD-workflow ta
 
 **SD Image Sorter turns “my AI image folder is a landfill” into a fast local workflow for finding, filtering, tagging, sorting, comparing, and cleaning your best shots.**
 
-### v3.11.0
+### v3.12.0
 
-- **New Pictures and Keep / Reject**: New Pictures on Home shows only what was made since your last cull; when a Keep / Reject session ends you can move the kept and send the rejected to the recycle bin from one line, and the last result is remembered.
-- **Folders**: rename a folder from the sidebar (its pictures keep their tags and ratings, with Undo), move the selection into a new folder, drag pictures onto a folder; Recent moves can undo each move.
-- **Finding**: the search reads Chinese and Japanese tag names; "Search by meaning instead" sits beside every word search; find by pose or camera angle.
-- **Reuse**: the viewer says what changed from the picture before; compare two pictures; notes on pictures; a floating reference window.
-- **A built-in assistant**: ask it to search, show and select; it asks before it changes data and never moves or deletes a file.
-- **Bring an Eagle library in** (not yet tried on a real Eagle library), collections inside collections, Group runs, Wander.
-- **Faster in a large library**: at 100,000 pictures the search is about ten times faster, and idle memory went from 880 MB to 147 MB.
-- **One interface**: V Opus and the trial interface are retired; the old addresses open the program.
+- **Data safety**: changing a picture's info keeps its seed and negative prompt, covers you approved stay, favorites go along when a file moves, "overwrite" never costs an original, and covers that are not saved survive closing the program.
+- **Make a set**: from new pictures to a finished set on one page: pick, cover, order and export, without prompts or settings.
+- **Search with everyday words**: "girl reading under a tree", "yesterday" or "made with NovelAI" work without a model; with one more model the search looks at the pictures themselves.
+- **Better models**: the preselected Haruka-Tagger knows characters, automatic covers miss far less in anime pictures, and Remove background works.
+- **A crafted picture** can no longer run code in the program or freeze it.
 
 Earlier versions: [CHANGELOG.md](CHANGELOG.md).
 

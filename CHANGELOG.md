@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.12.0] - 2026-12-29
+
 ### Added / 新增
 
 - **Make a set**: from new pictures to a finished set on one page. Pictures of the same prompt are shown side by side as one batch, so you keep the best of a roll with a click or a number key and go on with Enter; the large view flips between them in place. Then the program covers what it finds and you fix what it missed, drag the order, and export into a new dated folder without prompts or settings. It continues where you stopped, and pictures you did not keep are only left out: no file is deleted. On Home, in the More menu and in the function catalog.
@@ -395,6 +397,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **自动打码用上显卡**：在 Windows 上，自带的检测模型几乎全在处理器上运行，每张约 2 秒。现在用 NVIDIA 显卡运行，快约七倍。每张图会在显卡上检测两次，两次结果不一致时改由处理器重算，显卡出错也不会让图片漏掉打码。
 - **No usage reports from the libraries either**: the library that runs `.pt` detection models told Google Analytics each time it was used (an id made from this computer's network card, the processor name and version numbers; no pictures, names or settings), and the official Windows build of ONNX Runtime reports usage events to Microsoft through Windows. The README said there was no telemetry, so both are switched off now, together with the same switch of the Hugging Face library.
   - **第三方套件也不再送统计**：运行 `.pt` 检测模型的套件，每次使用都会向 Google Analytics 报告（一个由网卡算出的编号、处理器名称和版本号，没有图片、名称或设置）；ONNX Runtime 的官方 Windows 版会通过 Windows 向微软报告使用情况。README 一直写着“没有统计或遥测”，所以现在两者都关掉，Hugging Face 套件的同类开关也一起关掉。
+- **Safer desktop window**: the desktop program of the Windows package uses Electron 44.13.3, which fixes the advisories published for 44.7.0. "Check Update" does not replace this part; the new Windows package has it.
+  - **更安全的桌面窗口**：Windows 完整包里的桌面程序改用 Electron 44.13.3，修正了 44.7.0 已公布的安全公告。“检查更新”不会替换这一部分，新的 Windows 完整包才有。
+
 - **Safer web framework**: Starlette 0.52 has five published advisories that are only fixed in its 1.x line. FastAPI runs on that line now, so the program uses 1.3.1. The library that locks files during model downloads (filelock) moves to 4.7.0 for the same reason.
   - **更安全的网页框架**：Starlette 0.52 有五个已公开的安全漏洞，只在 1.x 版本里修好。FastAPI 现在支持 1.x，程序改用 1.3.1。下载模型时锁定文件的套件（filelock）也因同样原因升到 4.7.0。
 - **A web page can no longer make the program look on another computer**: an address of the program that named a network share made Windows look for the file there, and Windows signs in with your account when it does. Any page open in your browser could have asked for such an address. It is refused now before anything is looked up.
