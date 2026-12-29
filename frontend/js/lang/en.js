@@ -5139,7 +5139,7 @@ window.I18nLang_en = {
     'smartTag.progressCheckFailed': 'Smart Tag progress check failed',
     'smartTag.run': 'Run Smart Tag',
     'dataset.bulkSection': 'Bulk caption operations',
-    'dataset.commonTagsLabel': 'Common tags (added to every caption)',
+    'dataset.commonTagsLabel': 'Common tags (in every caption)',
     'dataset.commonTagsPlaceholder': 'masterpiece, best_quality',
     'dataset.blacklistLabel': 'Blacklist tags (removed from every caption)',
     'dataset.blacklistPlaceholder': 'bad_anatomy, watermark',

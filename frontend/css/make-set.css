@@ -106,7 +106,9 @@
 .ms-check.needs-look { border-color: var(--warning); }
 .ms-check.needs-look > div > span { color: var(--warning); font-weight: 600; }
 .ms-check canvas { display: block; height: calc(var(--ms-height) * 0.42); border-radius: 9px; background: var(--stage); }
-.ms-check > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; white-space: nowrap; }
+/* The picture sets the width: the words that come after the check go on a second line before they widen the card. */
+.ms-check > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; margin-top: 10px; white-space: nowrap; }
+.ms-check > div .btn { padding-inline: 12px; }
 .ms-notice { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--warning); }
 
 .ms-one { display: flex; flex-direction: column; gap: 12px; height: calc(var(--ms-height) - var(--ms-bar) - 24px); }

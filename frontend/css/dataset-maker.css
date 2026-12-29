@@ -35,6 +35,11 @@
     position: relative;
 }
 
+/* A place to scroll to, not a row: it takes back the gap it would add. */
+#view-dataset .dataset-maker > .dataset-step-anchor {
+    margin-top: -12px;
+}
+
 /* ---------------- Header + toolbar ---------------- */
 #view-dataset .dataset-header {
     flex: 0 0 auto;
@@ -187,6 +192,13 @@
     display: none;
 }
 
+@media (min-width: 641px) {
+    /* The room is beside the project buttons: they give way, not the three steps. */
+    #view-dataset .dataset-tabs {
+        flex: none;
+    }
+}
+
 @media (max-width: 640px) {
     #view-dataset .dataset-header {
         flex-wrap: wrap;
@@ -333,7 +345,9 @@
 
 #view-dataset .dataset-maker[data-active-tab="workbench"] #btn-dataset-smart-tag {
     min-height: 36px;
-    padding: 8px 10px;
+    padding: 4px 10px;
+    white-space: normal; /* two lines where the font is wide, not past the edge */
+    line-height: 1.2;
     margin-top: 0 !important;
 }
 
@@ -1126,8 +1140,15 @@
 }
 #view-dataset .dataset-caption-type-bulk {
     display: inline-flex;
+    flex-wrap: wrap;
     gap: 4px;
     margin-left: auto;
+}
+@media (max-width: 1365px) {
+    #view-dataset .dataset-caption-type-bulk .btn {
+        padding-inline: 7px;
+        gap: 6px;
+    }
 }
 #view-dataset .dataset-box-label {
     display: block;
@@ -1350,7 +1371,7 @@
 #view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-card .dataset-field-hint {
     display: none;
 }
-#view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-card .dataset-target-model-field .dataset-field-hint {
+#view-dataset .dataset-maker[data-active-tab="workbench"] .dataset-card .dataset-target-model-field .dataset-field-hint:not(:empty) {
     display: block;
 }
 #view-dataset .dataset-card textarea.form-input {

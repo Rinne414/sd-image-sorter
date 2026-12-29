@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import net from 'node:net'
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
-import type { Request, Response } from '@playwright/test'
+import type { Page, Request, Response } from '@playwright/test'
 
 import { expect, test } from '../fixtures/click-ledger'
 import { resizeAndSettleUiScale } from '../fixtures/ui-scale'
@@ -334,6 +334,19 @@ test('isolated backend cleanup preserves its data root when the port remains occ
 
 test.describe.configure({ mode: 'serial' })
 
+/**
+ * Into the gallery of a library that has pictures, whichever spec ran before.
+ * On an empty one the same button opens the import window, and that window
+ * owns ESC.
+ */
+async function enterLibraryWithPictures(page: Page) {
+  const summary = await (await page.request.get('/api/entry/summary')).json()
+  await page.route('**/api/entry/summary**', (route) => route.fulfill({ json: { ...summary, library_total: 12 } }))
+  await page.reload()
+  await expect(page.locator('#entry-fn-gallery')).toHaveText('Enter library')
+  await page.click('#entry-fn-gallery')
+}
+
 test.describe('Entry page (opted in)', () => {
   test.beforeEach(async ({ page }) => {
     // One-shot opt-in: clear the suite-wide skip flag on the FIRST load only
@@ -570,7 +583,7 @@ test.describe('Entry page (opted in)', () => {
   })
 
   test('top-level ESC returns to the entry overlay', async ({ page }) => {
-    await page.click('#entry-fn-gallery')
+    await enterLibraryWithPictures(page)
     await expect(page.locator('#entry-page')).toBeHidden()
     await page.keyboard.press('Escape')
     await expect(page.locator('#entry-page')).toBeVisible()
@@ -580,7 +593,7 @@ test.describe('Entry page (opted in)', () => {
   })
 
   test('ESC with a modal open closes the modal, not the view', async ({ page }) => {
-    await page.click('#entry-fn-gallery')
+    await enterLibraryWithPictures(page)
     await page.click('#btn-scan')
     await expect(page.locator('#scan-modal')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -588,7 +601,7 @@ test.describe('Entry page (opted in)', () => {
   })
 
   test('ESC with a menu open closes the menu, not the view', async ({ page }) => {
-    await page.click('#entry-fn-gallery')
+    await enterLibraryWithPictures(page)
     await page.evaluate(() => (window as any).CollectionsUI.openAddToCollectionPicker([1]))
     const menu = page.locator('.collections-picker-menu')
     await expect(menu).toBeVisible()

@@ -333,7 +333,7 @@ test('a drawn cover is seen before it is made, on the first picture and while it
   await expect.poll(pixel).toEqual([96, 64, 0, 0, 255])
 
   // Characters no font has are named here, not after making.
-  await page.locator('#disguise-text-input').fill('\u05d0')
+  await page.locator('#disguise-text-input').fill('\u0378')
   await expect(page.locator('#disguise-cover-preview-note')).toHaveClass(/is-problem/)
   await expect(picture).toBeHidden()
 
