@@ -567,6 +567,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **等模型下载时换了图库，打标、评分、认画师和建索引不会再跑到新打开的图库里**：下载可能要几分钟，以前下载完就在当时打开的图库里开始。现在不会开始，并会告诉你。“识别全部”读取图片清单时换图库也会停下，不会把两个图库混在一起。
 - **A run that ends while another library is open names its own library**: "Tagged 3 images. What next?" stood over the pictures of the other one.
   - **在别的图库里收到完成消息时，会写明是哪个图库的**：以前“已打标 3 张，接下来做什么？”会出现在另一个图库的图片上面。
+- **Auto-Separate never moves the pictures of a library you opened while it was still counting**: the question named the number of the library before, and the move then went through the one that was open.
+  - **自动分类数图时换了图库，不会再搬到另一个图库的文件**：以前问你的是上一个图库的张数，按下去搬的却是当时打开的图库。
+- **When the progress of tagging, an import or a search for moved files gets no answer, the page asks once a second again**: a lost answer had turned into three quick questions each time.
+  - **读不到打标、导入或寻找文件的进度时，页面重新每秒问一次**：之前每丢一次回答就会连问三次。
 
 ## [3.11.0] - 2026-11-16
 

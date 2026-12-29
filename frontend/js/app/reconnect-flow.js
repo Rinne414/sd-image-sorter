@@ -492,7 +492,7 @@ async function requestStopReconnectMissing() {
 async function pollReconnectProgress(retryCount = 0) {
     _clearReconnectPollTimer();
     try {
-        const progress = await API.getReconnectProgress();
+        const progress = await API.getReconnectProgress({ isAskedOnce: true });
         _updateReconnectProgressUi(progress);
         _updateBgReconnectProgress(progress);
 

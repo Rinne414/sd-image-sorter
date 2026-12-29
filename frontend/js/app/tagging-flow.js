@@ -596,7 +596,7 @@ async function pollTagProgress(retryCount = 0) {
     if (!_tagPollingActive) return;
 
     try {
-        const progress = await API.getTagProgress();
+        const progress = await API.getTagProgress({ isAskedOnce: true });
         // A queue-only cancellation can finish while this request is in flight.
         // Do not let that stale response restore queued state or re-arm a timer.
         if (!_tagPollingActive) return;

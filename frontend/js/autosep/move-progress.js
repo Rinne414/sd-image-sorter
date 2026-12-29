@@ -571,12 +571,16 @@ async function executeAutoSeparateWithProgress() {
         return;
     }
 
+    // Counting the pictures and their folders takes a while; the move goes through whichever library is open.
+    const library = window.LibraryWorkspace.getCurrentLibraryId();
+    const isStillHere = () => window.LibraryWorkspace.isStillIn(library);
     const filters = getAutoSepFilters();
     const currentSignature = getAutoSepFilterSignature(filters);
     if (AutoSepState.previewSignature !== currentSignature) {
         // The preview is out of date: refresh it, then go on to the confirm,
         // which shows the fresh count, instead of making the user click again.
         await updateAutoSepPreview();
+        if (!isStillHere()) return;
         if (AutoSepState.previewSignature !== getAutoSepFilterSignature(getAutoSepFilters())) return;
     }
 
@@ -600,6 +604,7 @@ async function executeAutoSeparateWithProgress() {
         });
 
     const executeMove = async () => {
+            if (!isStillHere()) return;
             let hasStarted = false;
             showAutosepMoveProgress(total);
 
@@ -650,6 +655,7 @@ async function executeAutoSeparateWithProgress() {
 
     if (AutoSepState.settings.confirmBeforeMove) {
         const list = await window.AutoSepSplit.questionRows();
+        if (!isStillHere()) return;
         const allWarn = AutoSepState.allImagesMode
             ? (window.I18n?.getLang?.() === 'zh-CN'
                 ? '\n⚠️ 当前没有设置任何筛选条件，将操作图库中的全部图片！\n'

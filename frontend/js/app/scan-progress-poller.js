@@ -81,7 +81,7 @@ async function runScanProgressPoll(consumer, retryCount, identity, pollToken, ow
     };
 
     try {
-        const progress = await API.getScanProgress();
+        const progress = await API.getScanProgress({ isAskedOnce: true });
         if (_scanPollersByIdentity.get(pollKey) !== pollToken) return;
         const currentIdentity = readScanIdentity(progress);
         if (currentIdentity && !scanIdentitiesMatch(identity, currentIdentity)) {

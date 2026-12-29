@@ -23,6 +23,35 @@ test.beforeAll(async ({ request }) => {
 
 test.afterAll(({ request }) => removeWordLibrary(request, library))
 
+test('a run asked for in one library is not asked about, and moves nothing, in the library that was opened meanwhile', async ({ page }) => {
+  await openWordLibrary(page, library!, 'en')
+  let letGo: () => void = () => {}
+  const isOpen = new Promise<void>((resolve) => { letGo = resolve })
+  let asked = 0
+  let moved = 0
+  await page.route('**/api/batch-move', (route) => { moved += 1; return route.fulfill({ status: 500, json: { detail: 'not in this test' } }) })
+  await page.route('**/api/batch-move/folders', async (route) => { asked += 1; await isOpen; await route.continue() })
+  await page.evaluate(() => {
+    const w = window as any
+    w.App.switchView('sorting')
+    w._switchSortingSub('autosep')
+    w.setAutoSepFilters({ ...w.FilterStore.createDefaultFilterState(), tags: ['1girl'] })
+    w.updateAutoSepPreview()
+  })
+  await expect(page.locator('#autosep-preview .stat-number')).toHaveText('12')
+  await page.locator('#autosep-destination').fill('L:\\nowhere\\sorted')
+  await page.locator('#autosep-split-by').selectOption('generator')
+  await page.locator('#btn-execute-autosep').click()
+  await expect.poll(() => asked).toBeGreaterThan(0)
+  await page.evaluate(() => { void (window as any).LibraryWorkspace.setCurrentLibraryId('main') })
+  await expect.poll(() => page.evaluate(() => (window as any).LibraryWorkspace.getCurrentLibraryId())).toBe('main')
+  letGo()
+  await expect(page.locator('.toast', { hasText: 'Nothing was started: another library was opened' })).toBeVisible()
+  await expect(page.locator('#confirm-modal')).toBeHidden()
+  expect(moved).toBe(0)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('the page and the question before a run name the folders, their pictures and the conditions', async ({ page }) => {
   await openWordLibrary(page, library!, 'en')
   await page.evaluate(() => {

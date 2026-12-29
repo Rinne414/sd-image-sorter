@@ -238,8 +238,9 @@ Object.assign(API, {
         });
     },
 
-    async getScanProgress() {
-        return this.get('/api/scan/progress');
+    /** options.isAskedOnce: for who asks again and again and counts the misses (app/api.js). The two below, too. */
+    async getScanProgress(options) {
+        return this.get('/api/scan/progress', options);
     },
 
     async getSupportDiagnostics(lines = 200) {
@@ -265,8 +266,8 @@ Object.assign(API, {
         });
     },
 
-    async getReconnectProgress() {
-        return this.get('/api/images/reconnect-missing/progress');
+    async getReconnectProgress(options) {
+        return this.get('/api/images/reconnect-missing/progress', options);
     },
 
     async cancelReconnectMissing() {
@@ -293,8 +294,8 @@ Object.assign(API, {
         });
     },
 
-    async getTagProgress() {
-        return this.get('/api/tag/progress');
+    async getTagProgress(options) {
+        return this.get('/api/tag/progress', options);
     },
 
     async cancelTagging() {
