@@ -73,8 +73,11 @@ About 250 smaller changes are in [CHANGELOG.md](https://github.com/Rinne414/sd-i
 
 ## Validation / 验证
 
-The full test suites run on GitHub (Linux, Windows and macOS) for this version: see the [CI runs](https://github.com/Rinne414/sd-image-sorter/actions/workflows/ci.yml).
-  - 完整测试在 GitHub 上运行（Linux、Windows、macOS），见 [CI 记录](https://github.com/Rinne414/sd-image-sorter/actions/workflows/ci.yml)。
+The full test suites run on GitHub for this version (Linux with every browser test, Windows and macOS): see the [CI runs](https://github.com/Rinne414/sd-image-sorter/actions/workflows/ci.yml). By hand, on Windows with an NVIDIA RTX 3090: a 3.11.0 library was updated by the program's own updater and kept every picture, star, favorite and prompt; a fresh install was opened page by page, empty and with pictures.
+
+Not tried by hand: AMD and Intel cards, NVIDIA cards with 8 GB, and a complete training run with an exported set.
+  - 完整测试在 GitHub 上运行（Linux 含全部浏览器测试，另有 Windows 和 macOS），见 [CI 记录](https://github.com/Rinne414/sd-image-sorter/actions/workflows/ci.yml)。在 Windows 和 NVIDIA RTX 3090 上亲手试过：用程序自己的更新功能把 3.11.0 的图库升级上来，图片、星级、收藏和提示词都在；全新安装后，空图库和有图片时每一页都打开过。
+  - 没有亲手试过：AMD 和 Intel 显卡、8 GB 的 NVIDIA 显卡，以及用导出的训练集跑完一次训练。
 
 ---
 
