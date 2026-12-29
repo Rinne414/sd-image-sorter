@@ -99,4 +99,11 @@ Not tried by hand: AMD and Intel cards, NVIDIA cards with 8 GB, and a complete t
 
 ## Checksums
 
-The checksums are on the [release page](https://github.com/Rinne414/sd-image-sorter/releases/tag/v3.12.0) and in the release manifest. / 校验和见发布页和 release manifest。
+| File | SHA-256 |
+| --- | --- |
+| `sd-image-sorter-v3.12.0-windows-portable.zip` | `b7e47b5406c8a52798114184199f08473ef0d074b78ce87765fffeea20ead202` |
+| `sd-image-sorter-v3.12.0-linux-portable-x86_64.tar.gz` | `58db6c2e56dec6bdca1e0fc65c8948052f6bca1bd8a8faefe643e887523f341c` |
+| `sd-image-sorter-v3.12.0-linux-portable-aarch64.tar.gz` | `abc4284ae53122b5c0b7fb317b41aced3014a0322b6679d2a14db7eb69c716de` |
+| `sd-image-sorter-v3.12.0-linux.tar.gz` | `bf47e947dbacc980f82e67010555e280070aaf03dd1ecd72a5a9496ff43df503` |
+| `sd-image-sorter-v3.12.0-app-patch.zip` | `9c134099c3b22c801e46de50666c4175785c2181ec62e1824388c55ed20983cf` |
+| `sd-image-sorter-v3.12.0-release-manifest.json` | `abece88b8575fdf17402f5ab7707b8384165f67b6129544c5e35f7741f040297` |
