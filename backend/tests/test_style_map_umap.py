@@ -346,6 +346,11 @@ class TestLayoutJob:
         keys = [_fake_key(str(i)) for i in range(40)]
         for index, key in enumerate(keys):
             service._umap_state(key, _fake_inputs(30, index), retry=False)
+            if index == 0:  # on a slow computer the others would push it out of the queue
+                ends = time.monotonic() + 10
+                while not fake_umap["fits"] and time.monotonic() < ends:
+                    time.sleep(0.01)
+                assert fake_umap["fits"] == 1
         assert len(service._umap_queue) <= style_map_service._QUEUE_LIMIT
         fake_umap["block"].set()
         service._umap_thread.join(10)

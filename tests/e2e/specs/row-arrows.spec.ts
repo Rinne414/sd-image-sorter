@@ -47,8 +47,9 @@ async function press(page: Page, arrow: Locator) {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 }
 
+/** Three presses with Segoe UI, four with the wider DejaVu Sans of Linux. */
 async function pressToTheEnd(page: Page, arrow: Locator) {
-  for (let presses = 0; presses < 3 && await arrow.isVisible(); presses += 1) {
+  for (let presses = 0; presses < 5 && await arrow.isVisible(); presses += 1) {
     await press(page, arrow)
     await page.waitForTimeout(600)
   }
@@ -95,6 +96,14 @@ test('no arrow where everything fits, and the keyboard needs none', async ({ pag
   }
   await page.setViewportSize({ width: 1280, height: 720 })
   await expect(row(page, '#generator-tabs-scroll').after).toBeVisible()
+  // The row takes its place first: right after the resize it still moves.
+  let last = ''
+  await expect.poll(async () => {
+    const now = JSON.stringify(await page.locator('#generator-tabs-scroll').evaluate((node) => [node.getBoundingClientRect().left, node.clientWidth, node.scrollWidth]))
+    const isStill = now === last
+    last = now
+    return isStill
+  }, { intervals: [250] }).toBe(true)
   // Tab goes from source to source and brings each one out from under the arrow.
   await page.locator('.gen-tab[data-gen="nai"]').focus()
   for (const source of ['comfyui', 'forge', 'webui', 'unknown', 'others']) {
