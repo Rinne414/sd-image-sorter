@@ -67,6 +67,25 @@ def test_the_next_start_puts_the_old_version_back(monkeypatch, update):
     assert update_worker.settle_before_start(update["package"]) is None
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such mark")
+def test_the_launchers_of_linux_can_be_run_after_an_update(update):
+    """The update is a zip: it does not carry the mark, and ./run.sh was refused after it."""
+    launchers = [update["package"] / name for name in ("run.sh", "run-portable.sh")]
+    for launcher in launchers:
+        launcher.write_text("#!/bin/bash\n", encoding="utf-8")
+        launcher.chmod(0o644)
+
+    # A checkout of the code is somebody's own: only the folder of a package is touched.
+    (update["package"] / "update" / "package-manifest.json").unlink(missing_ok=True)
+    update_worker.settle_before_start(update["package"])
+    assert [os.access(launcher, os.X_OK) for launcher in launchers] == [False, False]
+
+    (update["package"] / "update").mkdir(exist_ok=True)
+    (update["package"] / "update" / "package-manifest.json").write_text("{}", encoding="utf-8")
+    update_worker.settle_before_start(update["package"])
+    assert [os.access(launcher, os.X_OK) for launcher in launchers] == [True, True]
+
+
 def test_without_the_copies_of_the_old_files_nothing_is_taken_away(monkeypatch, update):
     """Somebody made room and emptied the folder of the backups."""
     _cut_the_power(monkeypatch, update)

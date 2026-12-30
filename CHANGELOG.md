@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Linux: the program opens again after an update**: an update inside the program took `run-portable.sh` away, so the portable program closed and could not be started any more, and `./run.sh` was refused because the file was no longer marked as one that may be run. If this happened to you, unpack the full package over the folder: your library, settings and models stay.
+  - Linux：在程序里更新会把 `run-portable.sh` 删掉，便携版关掉后就再也打不开；`./run.sh` 也会因为少了执行权限而被拒绝。现在都不会了。已经遇到的话，把完整包解压到原来的文件夹覆盖即可，图库、设置和模型都会留着。
 - **Updating in a browser**: the page that installed the update kept showing "Applying update and restarting..." although the new version was already running. It now loads the new version by itself, and while the files are replaced nothing asks you to open the program by hand. If the program does not come back within ten minutes, the page says so.
   - 在浏览器里更新：按了更新的那个页面会一直停在“正在应用更新并重启…”，其实新版本早就开好了。现在它会自己换成新版本；更新途中也不会再叫你手动打开程序。十分钟还没回来，页面会告诉你。
 - **An update is all or nothing**: when one file could not be written (a virus scanner held it, the disk was full), the update stopped half way: some files new, some old, the program stayed closed and nothing said why. Now a file in use is tried again for 15 seconds; when that does not help, every file goes back to the version you had, the program opens again, and the page says which file it was and offers another try. When the power goes off or somebody ends the updater in the middle, the next start puts the old files back, also after the folder was renamed or copied; when their copies are gone, nothing is taken away and the page says that the full package is needed.

@@ -17,6 +17,9 @@ A failed update now brings your old version back and says why. Recommended for e
 - **The old window after an update closes / 更新后留下的旧窗口会正常关闭**: a key pressed in it could run lines of the new launcher file, up to a window that never came to an end.
   - 以前按任意键后，可能会接着执行新启动文件里的内容，甚至一直停不下来。
 
+- **Linux: the program opens again after an update / Linux 更新后能再打开**: an update inside the program took `run-portable.sh` away, so the portable program closed and could not be started any more, and `./run.sh` was refused because it had lost its permission to run.
+  - 以前在程序里更新会把 `run-portable.sh` 删掉，便携版关掉后就再也打不开；`./run.sh` 也会因为少了执行权限而被拒绝。
+
 What 3.12.0 brought (data safety, Make a set, search with everyday words) is on [its page](https://github.com/Rinne414/sd-image-sorter/releases/tag/v3.12.0). / 3.12.0 的内容（资料安全、做一套图、用平常的话搜索）见[它的页面](https://github.com/Rinne414/sd-image-sorter/releases/tag/v3.12.0)。
 
 ---
@@ -25,6 +28,8 @@ What 3.12.0 brought (data safety, Make a set, search with everyday words) is on 
 
 - An update is done by the updater of the version you have now. So the step to 3.12.1 still runs the old way, and every update after it is protected. If the program does not open after this step, unpack the full package of 3.12.1 over the folder: your library, settings and models stay.
   - 更新是由你现在这个版本的更新器来做的。所以升级到 3.12.1 的这一次还是旧的做法，从下一次更新开始才有保护。万一这次更新后程序打不开，把 3.12.1 的完整包解压到原来的文件夹覆盖即可，图库、设置和模型都会留着。
+- Linux portable: if `run-portable.sh` is already gone after an earlier update, do the same: unpack the full package over the folder.
+  - Linux 便携版：如果之前更新后 `run-portable.sh` 已经不见了，同样把完整包解压到原来的文件夹覆盖。
 - Your library, settings and pictures stay as they are, and the database format is the same as in 3.12.0.
   - 图库、设置和图片都不变，数据库格式和 3.12.0 相同。
 

@@ -432,6 +432,13 @@ def should_skip_path(relative_path: Path) -> bool:
     return False
 
 
+def files_in_git() -> set[str]:
+    listed = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True)
+    if listed.returncode != 0:
+        raise RuntimeError("Release packages are built from a git checkout: only files in git go into them")
+    return set(listed.stdout.decode("utf-8").split("\0"))
+
+
 def iter_project_files() -> Iterable[tuple[Path, Path]]:
     stack = [ROOT]
     while stack:
@@ -470,10 +477,18 @@ def copy_tree(source_root: Path, destination_root: Path, target_relative_root: s
 
 
 def copy_project(destination_root: Path) -> None:
+    """Only what is in git: private notes and other loose files lie in the same folder."""
+    in_git = files_in_git()
+    left_out = []
     for item, relative in iter_project_files():
+        if relative.as_posix() not in in_git:
+            left_out.append(relative.as_posix())
+            continue
         destination = destination_root / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(item, destination)
+    if left_out:
+        print(f"[release] Not in git, left out: {', '.join(left_out)}")
 
 
 def _remove_windows_only_files(stage_dir: Path) -> None:
@@ -1456,7 +1471,10 @@ def build_release_assets(
     def populate_app_patch(stage_dir: Path) -> None:
         copy_project(stage_dir)
         write_release_notes(stage_dir, version)
+        # One update for every package: the updater takes away what it does not name,
+        # so the launchers of all of them have to be in it.
         write_portable_launcher(stage_dir)
+        write_linux_portable_launcher(stage_dir)
         write_package_manifest(stage_dir, version)
 
     assets.append(stage_archive("app-patch", version, seven_zip, populate=populate_app_patch))

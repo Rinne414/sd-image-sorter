@@ -67,6 +67,7 @@ LOCK_NAME = "update.lock"
 # What the launchers and the desktop program start the server again on (app_lifecycle.py).
 RESTART_EXIT_CODE = 75
 LAUNCHER_ENV = "SD_IMAGE_SORTER_LAUNCHER"
+LINUX_LAUNCHERS = ("run.sh", "run-portable.sh")
 TRIED_ENV = "SD_IMAGE_SORTER_UPDATE_TRIED"
 # cmd.exe reads the next line of a running .bat from the disk. The launchers of today are read to their
 # end before the program starts; those up to 3.12.0 have to be through before the file changes.
@@ -769,6 +770,7 @@ def apply_update(manifest_path: Path) -> int:
             shutil.rmtree(extracted_root, ignore_errors=True)
 
     # The new version stands: nothing from here on makes it a failure.
+    _let_launchers_run(Path(pending["package_root"]).resolve())
     _drop(update_root / "state" / LAST_FAILURE_NAME, log_path=log_path)
     _drop(manifest_path, log_path=log_path)
     _log(f"Update to {target_version} applied successfully", log_path=log_path)
@@ -858,6 +860,19 @@ def _batch_launcher(package_root: Path) -> str:
     return name if is_batch else ""
 
 
+def _let_launchers_run(package_root: Path) -> None:
+    """An update is a zip, which does not say that a file may be run: ``./run.sh`` was refused after one."""
+    if sys.platform == "win32" or not (package_root / PACKAGE_MANIFEST_RELATIVE_PATH).is_file():
+        return
+    for name in LINUX_LAUNCHERS:
+        launcher = package_root / name
+        try:
+            if launcher.is_file() and not os.access(launcher, os.X_OK):
+                launcher.chmod(launcher.stat().st_mode | 0o111)
+        except OSError as exc:
+            _log(f"Start it with: bash {name} ({exc})")
+
+
 def _start_again() -> int:
     if sys.platform != "win32":
         os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
@@ -871,6 +886,8 @@ def settle_before_start(package_root: Path) -> Optional[int]:
     program does not start beside it, and what a cut off update left is put back
     before the first module is read.
     """
+    # Here too, not only after an update: the updaters up to 3.12.0 do not do it.
+    _let_launchers_run(package_root)
     # Taken away, so that the updates this program starts later do not inherit it.
     if os.environ.pop(TRIED_ENV, None):
         return None

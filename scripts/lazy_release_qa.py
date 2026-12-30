@@ -296,6 +296,19 @@ def assert_shell_not_managed(read_member: Callable[[str], bytes], names: Iterabl
         raise LazyQaError(f"package-manifest.json manages desktop shell files: {', '.join(managed_shell[:5])}")
 
 
+def assert_update_keeps_every_file(managed: dict[str, set[str]]) -> None:
+    """The updater takes away what the update does not name: a launcher was lost that way on Linux."""
+    update = next((paths for name, paths in managed.items() if name.endswith("app-patch.zip")), set())
+    for name, paths in managed.items():
+        if missing := sorted(paths - update):
+            raise LazyQaError(f"The update would take away files of {name}: {', '.join(missing[:5])}")
+
+
+def _managed_paths(read_member: Callable[[str], bytes], names: Iterable[str]) -> set[str]:
+    member = next(name for name in names if normalize_archive_name(name) == "update/package-manifest.json")
+    return {str(path) for path in json.loads(read_member(member).decode("utf-8")).get("managed_paths") or []}
+
+
 def _check_package_archive(
     names: Iterable[str],
     read_member: Callable[[str], bytes],
@@ -347,6 +360,7 @@ def check_release_packages(artifact_root: Path, version: str | None) -> None:
         if not any(name.endswith(suffix) for name in seen_names):
             raise LazyQaError(f"Manifest missing asset ending with {suffix}")
 
+    managed: dict[str, set[str]] = {}
     for entry in entries:
         name = entry["name"]
         asset = artifact_root / name
@@ -368,6 +382,7 @@ def check_release_packages(artifact_root: Path, version: str | None) -> None:
                     _check_package_archive(archive.namelist(), archive.read, package_kind="windows-portable")
                 elif name.endswith("app-patch.zip"):
                     _check_package_archive(archive.namelist(), archive.read, package_kind="app-patch")
+                managed[name] = _managed_paths(archive.read, archive.namelist())
         elif name.endswith(".tar.gz"):
             with tarfile.open(asset, "r:gz") as archive:
                 package_kind = "linux-portable" if "-linux-portable-" in name else "linux"
@@ -376,6 +391,8 @@ def check_release_packages(artifact_root: Path, version: str | None) -> None:
                     lambda member_name: _read_tar_member(archive, member_name),
                     package_kind=package_kind,
                 )
+                managed[name] = _managed_paths(lambda member: _read_tar_member(archive, member), archive.getnames())
+    assert_update_keeps_every_file(managed)
 
 
 def find_free_port() -> int:

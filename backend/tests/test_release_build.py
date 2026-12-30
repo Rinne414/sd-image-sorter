@@ -5,6 +5,7 @@ import importlib.util
 import json
 import re
 import hashlib
+import subprocess
 import sys
 import tarfile
 from pathlib import Path
@@ -225,6 +226,40 @@ def test_release_skip_rules_drop_loose_root_level_images():
     assert release_builder.should_skip_path(Path("run.sh")) is False
 
 
+def _put_into_git(folder: Path) -> None:
+    """Everything in it, also what a .gitignore of the computer would leave out."""
+    for command in (["init", "-q"], ["add", "-A", "-f"]):
+        subprocess.run(["git", "-C", str(folder), *command], check=True, capture_output=True)
+
+
+def test_only_files_in_git_go_into_a_package(monkeypatch, tmp_path, capsys):
+    """Private notes lie beside the code (handoff.md, GOAL.md): they were in the first packages of 3.12.1."""
+    release_builder = load_release_builder()
+    checkout = tmp_path / "repo"
+    (checkout / "backend").mkdir(parents=True)
+    (checkout / "backend" / "main.py").write_text("pass\n", encoding="utf-8")
+    _put_into_git(checkout)
+    (checkout / "handoff.md").write_text("private\n", encoding="utf-8")
+    (checkout / "backend" / "forgotten.py").write_text("pass\n", encoding="utf-8")
+    monkeypatch.setattr(release_builder, "ROOT", checkout)
+
+    release_builder.copy_project(tmp_path / "stage")
+
+    packed = {p.relative_to(tmp_path / "stage").as_posix() for p in (tmp_path / "stage").rglob("*") if p.is_file()}
+    assert packed == {"backend/main.py"}
+    said = capsys.readouterr().out
+    assert "backend/forgotten.py" in said and "handoff.md" in said
+
+
+def test_without_git_no_package_is_built(monkeypatch, tmp_path):
+    release_builder = load_release_builder()
+    monkeypatch.setattr(release_builder, "ROOT", tmp_path)
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+
+    with pytest.raises(RuntimeError, match="git checkout"):
+        release_builder.copy_project(tmp_path / "stage")
+
+
 def test_release_copy_project_prunes_excluded_directory_trees(monkeypatch, tmp_path):
     release_builder = load_release_builder()
     fake_root = tmp_path / "repo"
@@ -248,12 +283,12 @@ def test_release_copy_project_prunes_excluded_directory_trees(monkeypatch, tmp_p
         "backend/images.db-journal": "must not copy\n",
         "htmlcov/index.html": "must not copy\n",
         "backend/htmlcov/index.html": "must not copy\n",
-        ".git/config": "must not copy\n",
     }
     for relative_path, content in files.items():
         target = fake_root / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
+    _put_into_git(fake_root)
 
     monkeypatch.setattr(release_builder, "ROOT", fake_root)
 
@@ -595,6 +630,22 @@ def test_all_five_release_archives_use_packaged_release_notes(monkeypatch, tmp_p
     assert packaged_notes == [expected] * 5
     assert all(b"deadbeef" not in notes for notes in packaged_notes)
 
+    # The updater takes away what the update does not name: every file of a full package has to be in it.
+    def managed(archive_path: Path) -> set[str]:
+        if archive_path.suffix == ".zip":
+            with release_builder.ZipFile(archive_path) as archive:
+                return set(json.loads(archive.read("update/package-manifest.json"))["managed_paths"])
+        with tarfile.open(archive_path, "r:gz") as archive:
+            manifest_file = archive.extractfile("sd-image-sorter/update/package-manifest.json")
+            assert manifest_file is not None
+            return set(json.loads(manifest_file.read())["managed_paths"])
+
+    patch = next(path for path in archive_paths if path.name.endswith("app-patch.zip"))
+    assert "run-portable.sh" in managed(patch)
+    assert {path.name: sorted(managed(path) - managed(patch)) for path in archive_paths} == {
+        path.name: [] for path in archive_paths
+    }
+
 
 def test_stable_release_notes_follow_in_app_summary_sop():
     app_version = _read_app_version()
@@ -770,6 +821,7 @@ def test_copy_project_then_manifest_excludes_all_protected_runtime_prefixes(monk
         target = source_root / relative_path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(content, encoding="utf-8")
+    _put_into_git(source_root)
 
     monkeypatch.setattr(release_builder, "ROOT", source_root)
 
@@ -1770,6 +1822,17 @@ def _load_lazy_release_qa_module(name: str):
     sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def test_lazy_release_qa_finds_a_file_that_an_update_would_take_away():
+    module = _load_lazy_release_qa_module("lazy_release_qa_update_keeps_files_for_test")
+    full = {"backend/main.py", "run-portable.sh"}
+
+    module.assert_update_keeps_every_file({"app-patch.zip": full, "linux-portable-x86_64.tar.gz": full})
+    with pytest.raises(module.LazyQaError, match="run-portable.sh"):
+        module.assert_update_keeps_every_file(
+            {"app-patch.zip": {"backend/main.py"}, "linux-portable-x86_64.tar.gz": full}
+        )
 
 
 def _lazy_release_common_archive_names():
