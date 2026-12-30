@@ -64,4 +64,11 @@ Not tried by hand: a real power cut, and an update on ARM Linux.
 
 ## Checksums
 
-The checksums are on the [release page](https://github.com/Rinne414/sd-image-sorter/releases/tag/v3.12.1) and in the release manifest. / 校验和见发布页和 release manifest。
+| File | SHA-256 |
+|---|---|
+| `sd-image-sorter-v3.12.1-app-patch.zip` | `5df7d3f35a236e0c316f275394859450a232ffc8dc6d568717f8f534fa358766` |
+| `sd-image-sorter-v3.12.1-linux-portable-aarch64.tar.gz` | `ad1932a2a58de173d9d8d32835748cebc1fa9642035141cbabe47ff47eaebe37` |
+| `sd-image-sorter-v3.12.1-linux-portable-x86_64.tar.gz` | `7e846ae8912542d406a16e0afc8580f2ada674a058144c0ee9fa0358b1ca9cb4` |
+| `sd-image-sorter-v3.12.1-linux.tar.gz` | `e95124c1221fbaa1915f3eaad3a710d984656be3e06bc093159d2d8572aa3792` |
+| `sd-image-sorter-v3.12.1-release-manifest.json` | `310bb9b246854fc27114fca9d27e07c41e3e8e3d15dbe6827eef30e886879024` |
+| `sd-image-sorter-v3.12.1-windows-portable.zip` | `2126d28d192546aca445840c0193f57da46140835679aa8e7c7d6d6d7dc50970` |
