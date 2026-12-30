@@ -51,6 +51,10 @@
 
 **SD Image Sorter：把“AI 图满盘爆炸、参数到处失踪、好图根本挑不出来、发出去前还得重新打码”的崩溃现场，硬生生压成“扫描、读取、打标、分拣、查重、炼词、识别、打码、加扰、评分”一套打完的本地工作流。**
 
+### v3.12.1
+
+- **更新更可靠**：更新失败、中途停电或更新器被关掉时，会换回原来的版本并说明原因，不再剩下一半新一半旧。
+
 ### v3.12.0
 
 - **资料安全**：改图片信息不再清掉种子和负面提示词，审核通过的打码不会消失，移动文件不丢收藏，导出时覆盖不会盖掉原图；没存档的打码关掉程序也还在。
@@ -635,6 +639,10 @@ Eagle and Billfish are general asset managers and are not in this SD-workflow ta
 ### Promo Line
 
 **SD Image Sorter turns “my AI image folder is a landfill” into a fast local workflow for finding, filtering, tagging, sorting, comparing, and cleaning your best shots.**
+
+### v3.12.1
+
+- **Safer updates**: when an update fails or is cut off, the version you had comes back and the page says why; no more half new, half old.
 
 ### v3.12.0
 

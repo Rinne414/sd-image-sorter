@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.12.1] - 2026-12-31
+
 ### Fixed / 修复
 
 - **Updating in a browser**: the page that installed the update kept showing "Applying update and restarting..." although the new version was already running. It now loads the new version by itself, and while the files are replaced nothing asks you to open the program by hand. If the program does not come back within ten minutes, the page says so.
