@@ -14,6 +14,7 @@ import ipaddress
 import os
 import shlex
 import socket
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -121,6 +122,10 @@ def probe_port(host: str, port: int) -> PortProbe:
     address = (host.strip("[]"), port, 0, 0) if family == socket.AF_INET6 else (host, port)
     try:
         with socket.socket(family, socket.SOCK_STREAM) as sock:
+            if sys.platform != "win32":
+                # As the server itself does: connections of the program that has just
+                # closed (an update) are no other program. On Windows it means "take it".
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
             sock.bind(address)
     except OSError as exc:
         reason, can_auto_fallback = classify_bind_error(exc)

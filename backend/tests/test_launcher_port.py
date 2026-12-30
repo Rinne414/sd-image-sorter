@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import errno
 import socket
+import sys
 
 import pytest
 
@@ -123,6 +124,21 @@ def test_probe_port_reports_in_use_port():
     assert probe.ok is False
     assert "using this port" in probe.reason
     assert probe.can_auto_fallback is False
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows frees the port at once")
+def test_probe_port_is_free_right_after_the_program_closed():
+    """An update closes the program and opens it again: Linux keeps the closed connections for a minute."""
+    server = socket.create_server(("127.0.0.1", 0))
+    port = server.getsockname()[1]
+    page = socket.create_connection(("127.0.0.1", port))
+    answered, _ = server.accept()
+    answered.close()
+    server.close()
+    page.recv(1)
+    page.close()
+
+    assert launcher_port.probe_port("127.0.0.1", port).ok
 
 
 def test_diagnose_port_reports_blocked_default_without_selecting_fallback(monkeypatch):

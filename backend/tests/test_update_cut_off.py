@@ -415,6 +415,41 @@ def test_a_bat_is_put_back_only_after_its_window_is_through(tmp_path):
     assert not (state / "unfinished-update.json").exists()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="there the launcher starts it again")
+def test_on_linux_the_program_goes_on_by_itself_after_the_updater(tmp_path):
+    root = tmp_path / "update"
+    (root / "state").mkdir(parents=True)
+    backend = Path(update_worker.__file__).parent
+    hold = (
+        "import sys, time; from pathlib import Path; import update_worker as w\n"
+        "with w._one_at_a_time(Path(sys.argv[1])): print('held', flush=True); time.sleep(2)"
+    )
+    program = tmp_path / "program.py"
+    program.write_text(
+        "import sys; from pathlib import Path\n"
+        f"sys.path.insert(0, {str(backend)!r})\n"
+        "from update_worker import settle_before_start\n"
+        "code = settle_before_start(Path(__file__).parent)\n"
+        "print('opened', code, sys.argv[1:])\n",
+        encoding="utf-8",
+    )
+    other = subprocess.Popen(
+        [sys.executable, "-c", hold, str(root)], cwd=backend, stdout=subprocess.PIPE
+    )
+    assert other.stdout.readline().strip() == b"held"
+
+    done = subprocess.run(
+        [sys.executable, str(program), "--port", "0"],
+        env={**os.environ, "SD_IMAGE_SORTER_UPDATE_DIR": str(root)},
+        capture_output=True,
+        timeout=60,
+    )
+
+    other.wait()
+    assert done.stdout.decode().splitlines()[-1] == "opened None ['--port', '0']"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="elsewhere the program goes on")
 def test_main_looks_before_it_reads_anything_else(tmp_path):
     """The launchers and the desktop program start again on 75."""
     root = tmp_path / "update"
@@ -447,6 +482,5 @@ def test_main_looks_before_it_reads_anything_else(tmp_path):
     )
 
     other.wait()
-    if sys.platform == "win32":
-        assert done.returncode == 75, done.stderr.decode("utf-8", "replace")[-2000:]
-        assert b"fastapi" not in done.stderr
+    assert done.returncode == 75, done.stderr.decode("utf-8", "replace")[-2000:]
+    assert b"fastapi" not in done.stderr
