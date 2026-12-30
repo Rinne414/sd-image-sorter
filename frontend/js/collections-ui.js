@@ -58,6 +58,7 @@
         _favoritesId: null,
         _activeId: null,
         _library: null, // whose collections these are; null until they were read once
+        _drawnFor: null, // the library the list on the screen speaks of
         _hasFailed: false,
         _initialized: false,
 
@@ -93,7 +94,8 @@
             const library = window.LibraryWorkspace.getCurrentLibraryId();
             const question = window.LibraryWorkspace.ask('collections');
             this._hasFailed = false;
-            if (!this._isRead()) this._renderList();
+            // Back in the library that was read last, the list still speaks of the one between.
+            if (!this._isRead() || this._drawnFor !== library) this._renderList();
             try {
                 const api = appRef().API;
                 const [result, deleted] = await Promise.all([api?.listCollections?.(), this._readDeleted()]);
@@ -115,8 +117,8 @@
                 if (!question.isLast()) return;
                 this._hasFailed = true;
                 if (this._isRead()) return;
-                // Nothing of another library stays behind.
-                Object.assign(this, { _collections: [], _deleted: [], _favoritesId: null, _activeId: null });
+                // Nothing of another library stays behind, and what is empty now was never read.
+                Object.assign(this, { _library: null, _collections: [], _deleted: [], _favoritesId: null, _activeId: null });
                 this._renderList();
             }
         },
@@ -184,8 +186,10 @@
         _renderList() {
             const list = document.getElementById('collections-list');
             if (!list) return;
+            this._drawnFor = window.LibraryWorkspace.getCurrentLibraryId();
             if (!this._isRead()) {
                 document.getElementById('collections-deleted')?.remove();
+                document.getElementById('collections-browsing')?.remove();
                 window.NotRead.show(list, {
                     className: 'collections-empty', failed: this._hasFailed ? 'collections.loadFailed' : null, retry: () => this.refresh(),
                 });

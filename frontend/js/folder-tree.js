@@ -91,6 +91,7 @@
         _library: null, // whose folders these are; null until they were read once
         _hasFailed: false,
         _areAllMissing: false,
+        _drawnFor: null, // the library the list on the screen speaks of
         _seeded: new Set(), // libraries whose first folders were unfolded
         _initialized: false,
 
@@ -119,7 +120,8 @@
             const library = currentLibrary();
             const question = window.LibraryWorkspace.ask('folders');
             this._hasFailed = false;
-            if (!this._isRead()) this._renderTree();
+            // Back in the library that was read last, the list still speaks of the one between.
+            if (!this._isRead() || this._drawnFor !== library) this._renderTree();
             try {
                 const result = await appRef().API?.listLibraryFolders?.();
                 if (!question.isNews()) return;
@@ -310,7 +312,9 @@
         _renderTree() {
             const container = document.getElementById('folder-tree');
             if (!container) return;
+            this._drawnFor = currentLibrary();
             if (!this._isRead()) {
+                document.getElementById('folder-tree-browsing')?.remove();
                 // The folders of another library are looked at from the first one on.
                 container.scrollTop = 0;
                 window.NotRead.show(container, {

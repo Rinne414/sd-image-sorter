@@ -49,6 +49,74 @@ const LISTS = [
   { name: 'collections', address: '/api/collections', box: '#collections-list', empty: 'No collections yet', failed: 'The collections could not be read.', row: '.collection-row' },
 ]
 
+/** The list belongs to the library that is open; `id` is opened and the list asked for. */
+const openLibrary = (page: Page, tree: string, id: string) => page.evaluate(async ({ tree, id }) => {
+  const w = window as any
+  w.LibraryWorkspace.getCurrentLibraryId = () => id
+  await w[tree].refresh()
+}, { tree, id })
+
+for (const { name, tree, address, box, answer, own } of [
+  { name: 'folders', tree: 'FolderTreeUI', address: '**/api/folders', box: '#folder-tree', answer: { folders: ['D:/first/rain'], counts: { 'D:/first/rain': 3 } }, own: 'rain' },
+  { name: 'collections', tree: 'CollectionsUI', address: '**/api/collections', box: '#collections-list', answer: { collections: [{ id: 5, name: 'Umbrellas', slug: 'umbrellas', item_count: 3 }] }, own: 'Umbrellas' },
+]) {
+  test(`${name}: what could not be read in one library is not said in the next one`, async ({ page }) => {
+    const server = { isBroken: false }
+    await page.route(address, (route) => (server.isBroken ? route.fulfill({ status: 500, json: { error: 'Internal server error' } }) : route.fulfill({ json: answer })))
+    await open(page)
+    const list = page.locator(box)
+    await openLibrary(page, tree, 'first')
+    await expect(list).toContainText(own)
+
+    server.isBroken = true
+    await openLibrary(page, tree, 'second')
+    await expect(list).toContainText('could not be read')
+    await expect(list).not.toContainText(own)
+
+    // Back in the first one, still without an answer: never "none yet", and its own rows when they are known.
+    await openLibrary(page, tree, 'first')
+    await expect(list).not.toContainText('No folders yet')
+    await expect(list).not.toContainText('No collections yet')
+    if (tree === 'FolderTreeUI') {
+      await expect(list).toContainText(own)
+      await expect(list).not.toContainText('could not be read')
+    }
+
+    // Left again while the second one is still being read.
+    server.isBroken = false
+    await openLibrary(page, tree, 'first')
+    await expect(list).toContainText(own)
+    await page.unroute(address)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => { release = resolve })
+    await page.route(address, async (route) => { await held; await route.fulfill({ status: 500, json: { error: 'Internal server error' } }).catch(() => {}) })
+    await page.evaluate(({ tree }) => {
+      const w = window as any
+      w.LibraryWorkspace.getCurrentLibraryId = () => 'second'
+      void w[tree].refresh()
+      w.LibraryWorkspace.getCurrentLibraryId = () => 'first'
+      void w[tree].refresh()
+    }, { tree })
+    await expect(list).toContainText(own)
+    await expect(list).not.toContainText('Loading')
+    release()
+  })
+}
+
+test('the folder that was open in one library is not named under the list of another', async ({ page }) => {
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders: ['D:/first/rain'], counts: { 'D:/first/rain': 3 } } }))
+  await open(page)
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1')
+  await page.evaluate(() => { (window as any).App.AppState.filters.folder = 'D:/first/rain' })
+  await openLibrary(page, 'FolderTreeUI', 'first')
+  await expect(page.locator('#folder-tree-browsing')).toBeVisible()
+  await page.unroute('**/api/folders')
+  await page.route('**/api/folders', (route) => route.fulfill({ status: 500, json: { error: 'Internal server error' } }))
+  await openLibrary(page, 'FolderTreeUI', 'second')
+  await expect(page.locator('#folder-tree')).toContainText('could not be read')
+  await expect(page.locator('#folder-tree-browsing')).toHaveCount(0)
+})
+
 test('the folders of pictures whose drive is away are not called "none yet"', async ({ page }) => {
   await page.route('**/api/folders', (route) => route.fulfill({ json: { folders: [], counts: {}, all_missing: true } }))
   await open(page)
