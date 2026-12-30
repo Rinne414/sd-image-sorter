@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **图库上方的标签不再显示 “undefined”**：图库很大时，图片会比统计数字先出来，在数完之前标签显示“…”。
 - **What could not be read is no longer called empty**: when an answer was late or failed, the program said "No folders yet", "No collections yet", "No images in the library yet" or "The library is empty" to people with a full library. It now says that it is loading, or that it could not be read, with a button to try again. A failed check of the similar search no longer says that its model is missing.
   - **读不到，不再说成“没有”**：以前程序回得慢或出错时，图片明明都在，却会显示“还没有文件夹”“还没有合集”“图库里还没有图片”“图库还是空的”。现在会说正在加载，或者说没能读到，并可以按“重试”。相似搜索的检查失败时，也不会再说缺少模型。
+- **A style file that got lost no longer restarts the page**: when the computer had no connection to spare while the page opened, the page loaded itself again a moment later, also when somebody had already begun something. A lost style file is now put back where it belongs and nothing starts again; only a lost program file still makes the page open again, once.
+  - **丢了样式文件，不再让整页重来**：打开页面时电脑一时连不上，页面过一会儿会自己重新加载，哪怕你已经开始做事。现在丢的是样式文件就原地补上，不会重来；只有丢了程序文件才会重新打开一次。
 - **Errors of the training editor in words**: when the training set could not be loaded, the message showed web addresses and raw data, partly in English on the Chinese page. It now says what did not work and why.
   - **训练集出错时说人话**：以前读不到训练集时，提示里是网址和一串原始数据，中文界面也夹着英文。现在只说哪件事没成、为什么。
 

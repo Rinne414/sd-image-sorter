@@ -5,8 +5,9 @@
  * wakes up) the browser drops every request that still waits for a connection,
  * also those to this computer. A page that was just opening then stood there
  * without some of its scripts or styles: buttons that did nothing, no word.
- * So the losses are noted while the page opens. Can the files be had now, the
- * page opens itself again, once; if not, error-fallback.js names them.
+ * So the losses are noted while the page opens. Can the files be had now, a
+ * stylesheet is put back in its place, and for a script the page opens itself
+ * again, once; if not, error-fallback.js names them.
  *
  * Classic script, the first thing in <head>: it has to hear of the stylesheets, too. window.PageFiles.
  */
@@ -18,7 +19,7 @@
     const ASK_AFTER_MS = [0, 500, 2000];
     const NAMED_AT_MOST = 3;
 
-    const lost = new Set();
+    const lost = new Map(); // address -> the node that asked for it
     let isSettled = false;
 
     /** The address of a script or a stylesheet, '' for anything else. */
@@ -30,7 +31,7 @@
 
     function noteLoss(event) {
         const file = fileOf(event.target);
-        if (file) lost.add(file);
+        if (file) lost.set(file, event.target);
     }
 
     async function canBeHad(file) {
@@ -41,6 +42,28 @@
             } catch (_noAnswer) { /* asked again after the next pause */ }
         }
         return false;
+    }
+
+    /** A stylesheet at the same place again: which one counts goes by their order. Says whether it came. */
+    const putBack = ([file, old]) => new Promise((resolve) => {
+        const fresh = old.cloneNode();
+        const address = new URL(file);
+        // For the same address the browser gives out the failure of the first one again.
+        address.searchParams.set('again', String(Date.now()));
+        fresh.href = address.href;
+        fresh.addEventListener('load', () => { old.remove(); resolve(true); }, { once: true });
+        fresh.addEventListener('error', () => { fresh.remove(); resolve(false); }, { once: true });
+        old.after(fresh);
+    });
+
+    /** Without a script the page has to start again; without a stylesheet it only looks wrong, and somebody may be at work in it. */
+    async function mend() {
+        const nodes = [...lost.values()];
+        if (!nodes.every((node) => node instanceof HTMLLinkElement && node.isConnected)) return false;
+        if (!(await Promise.all([...lost].map(putBack))).every(Boolean)) return false;
+        // Sizes that were measured without it are measured again.
+        window.dispatchEvent(new Event('resize'));
+        return true;
     }
 
     /** Whether the page may open itself now: not when it has just done so. */
@@ -63,10 +86,15 @@
 
     async function settle() {
         window.removeEventListener('error', noteLoss, true);
-        const files = [...lost];
+        const files = [...lost.keys()];
         if (files.length) {
             const answers = await Promise.all(files.map(canBeHad));
-            if (answers.every(Boolean) && mayOpenAgain()) {
+            const areThere = answers.every(Boolean);
+            if (areThere && await mend()) {
+                isSettled = true;
+                return;
+            }
+            if (areThere && mayOpenAgain()) {
                 console.warn('The page opens itself again: files were lost on their way.', files);
                 window.location.reload();
                 return;

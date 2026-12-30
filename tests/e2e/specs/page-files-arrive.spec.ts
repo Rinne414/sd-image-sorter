@@ -52,13 +52,39 @@ test('a page that lost some of its scripts opens itself again and is whole', asy
   expect(openings(), 'once is enough').toBe(2)
 })
 
-test('a page that lost a stylesheet opens itself again, too', async ({ page }) => {
-  const openings = await countOpenings(page)
-  await refuse(page, /\/static\/css\/tokens\.css/, 1)
+/** The stylesheets that work, in the order they count. */
+const sheets = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+  .filter((link) => link.sheet !== null).map((link) => new URL(link.href).pathname))
+
+test('a lost stylesheet is put back in its place, and what was begun meanwhile stays', async ({ page }) => {
   await page.goto('/')
-  await expect.poll(openings, OPENED).toBe(2)
-  await expect.poll(() => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every((link) => link.sheet !== null)), OPENED).toBe(true)
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1', OPENED)
+  const whole = await sheets(page)
+  expect(whole.length).toBeGreaterThan(20)
+
+  const openings = await countOpenings(page)
+  await refuse(page, /\/static\/css\/(tokens|image-obfuscate)\.css/, 1)
+  await page.goto('/')
+  await page.evaluate(() => { (window as any).begun = true })
+  await expect.poll(() => sheets(page), OPENED).toEqual(whole)
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1', OPENED)
+  await page.waitForTimeout(1500)
+  expect(openings()).toBe(1)
+  expect(await page.evaluate(() => (window as any).begun)).toBe(true)
   await expect(strip(page)).toHaveCount(0)
+})
+
+test('a stylesheet that cannot be put back is named after one more try of the whole page', async ({ page }) => {
+  const openings = await countOpenings(page)
+  await page.route(/\/static\/css\/tokens\.css/, async (route) => {
+    if (route.request().resourceType() === 'stylesheet') await route.abort('connectionreset')
+    else await route.fallback()
+  })
+  await page.goto('/')
+  await expect(strip(page)).toBeVisible(OPENED)
+  await expect(strip(page)).toContainText('tokens.css')
+  await page.waitForTimeout(1500)
+  expect(openings()).toBe(2)
 })
 
 test('a file that never comes is named, and the page does not open itself for ever', async ({ page }) => {
