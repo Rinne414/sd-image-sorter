@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed / 修复
+
+- **The tabs over the gallery no longer say "undefined"**: with a big library the first pictures are there before the library has been counted. The tabs show "…" until then.
+  - **图库上方的标签不再显示 “undefined”**：图库很大时，图片会比统计数字先出来，在数完之前标签显示“…”。
+
 ## [3.12.1] - 2026-12-31
 
 ### Fixed / 修复

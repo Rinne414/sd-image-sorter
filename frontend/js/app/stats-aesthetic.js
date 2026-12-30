@@ -120,6 +120,8 @@ const GENERATOR_TAB_RESOLVING_TITLE = 'Generator counts are still resolving whil
 let _lastGeneratorTabCounts = null;
 
 function renderGeneratorTabCounts(genCounts, total, { resolving = false, filtered = false, title = '' } = {}) {
+    // The library is not counted yet: the tabs keep the dots of the page.
+    if (total === undefined) return;
     _lastGeneratorTabCounts = { genCounts, total, state: { resolving, filtered, title } };
     // Pictures that match every typed word, listed under the exact results.
     const everyWord = window.GalleryClosest?.everyWordBySource() || {};

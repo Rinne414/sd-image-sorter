@@ -53,6 +53,23 @@ async function search(page: Page, text: string) {
   return counted
 }
 
+test('the tabs show no number before the library was counted', async ({ page }) => {
+  // A big library is counted after its first pictures are on the screen.
+  let countNow = () => {}
+  const counted = new Promise<void>((resolve) => { countNow = resolve })
+  await page.route('**/api/stats*', async (route) => {
+    await counted
+    await route.continue()
+  })
+  await openGallery(page, 'en')
+  await expect(page.locator('#gallery-grid .gallery-item[data-id]').first()).toBeVisible()
+  await expect(page.locator('.gen-tab .gen-count')).toHaveText(Array(7).fill('…'))
+
+  countNow()
+  await expect(page.locator('#count-all')).toHaveText(/^\d+$/)
+  await expect(page.locator('#count-webui')).toHaveText(/^\d+$/)
+})
+
 for (const run of [
   { lang: 'en' as const, viewport: { width: 1366, height: 768 }, filteredTitle: 'match the current filters' },
   { lang: 'zh-CN' as const, viewport: { width: 2560, height: 1440 }, filteredTitle: '当前筛选下' },
