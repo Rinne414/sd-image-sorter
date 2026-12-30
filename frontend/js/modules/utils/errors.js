@@ -27,6 +27,10 @@ const BILINGUAL_MIN_WORDS = 3;
 const CJK = /[\u3400-\u9fff]/g;
 const QUOTED_NAME = /'[^']*'|"[^"]*"|“[^”]*”/g;
 
+// What the server says when nothing better is known.
+const INSIDE_THE_PROGRAM = 'Internal server error';
+const INSIDE_THE_PROGRAM_EN = 'Something went wrong inside the program. Please try again.';
+
 const countOf = (text, what) => (text.match(what) || []).length;
 
 function halvesEnglishFirst(value, unnamed) {
@@ -55,6 +59,7 @@ function pickUiLanguageHalf(text) {
     const value = String(text ?? '');
     const refusal = isZhCn() && window.refusalInChinese?.(value);
     if (refusal) return refusal;
+    if (value === INSIDE_THE_PROGRAM) return INSIDE_THE_PROGRAM_EN;
     const unnamed = value.replace(QUOTED_NAME, (name) => '_'.repeat(name.length));
     if (unnamed.search(CJK) < 0) return value;
     const halves = halvesEnglishFirst(value, unnamed) || halvesChineseFirst(value, unnamed);
@@ -94,7 +99,7 @@ function getErrorMessageMap() {
         'Network request failed': localizeErrorText('Network request failed. Please try again.', '网络请求失败，请重试。'),
 
         // Server errors
-        'Internal server error': localizeErrorText('Something went wrong inside the program. Please try again.', '程序内部出错了，请再试一次。'),
+        [INSIDE_THE_PROGRAM]: localizeErrorText(INSIDE_THE_PROGRAM_EN, '程序内部出错了，请再试一次。'),
         'Internal Server Error': localizeErrorText('Server encountered an error. Please try again later.', '服务器发生错误，请稍后重试。'),
         'Service Unavailable': localizeErrorText('Service temporarily unavailable. Please wait and try again.', '服务暂时不可用，请稍后再试。'),
         'Bad Gateway': localizeErrorText('Server is temporarily unavailable. Please try again.', '服务器暂时不可用，请重试。'),

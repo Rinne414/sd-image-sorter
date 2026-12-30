@@ -377,7 +377,7 @@ test('contract HTTP errors keep plain export working and packages need an explic
 
   const state = page.getByTestId('dataset-trainer-contract-state')
   await expect(state).toHaveAttribute('data-state', 'error')
-  await expect(state).toContainText('503')
+  await expect(state).toContainText('contracts unavailable')
   // Only verified packages need the contracts. Plain export and the generic
   // mask formats stay usable while the package selector waits for Retry.
   await expect(page.getByTestId('dataset-trainer-package')).toBeDisabled()

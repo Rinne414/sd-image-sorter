@@ -49,6 +49,25 @@ const LISTS = [
   { name: 'collections', address: '/api/collections', box: '#collections-list', empty: 'No collections yet', failed: 'The collections could not be read.', row: '.collection-row' },
 ]
 
+test('an error inside the program is said in plain words, with one full stop', async ({ page }) => {
+  await open(page)
+  await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1')
+  const said = await page.evaluate(() => {
+    const w = window as any
+    return w.refusedAnswer({ status: 500 }, { error: 'Internal server error', type: 'InternalServerError', status_code: 500 }).message
+  })
+  expect(said).toBe('Something went wrong inside the program. Please try again.')
+
+  // Nothing caught it: the line over the page takes the same sentence into its own.
+  await page.evaluate((message) => { setTimeout(() => { throw new Error(message) }, 0) }, said)
+  const strip = page.locator('#app-error-strip')
+  await expect(strip).toContainText('Please try again. Reloading usually fixes it')
+  await page.evaluate(() => (window as any).I18n.setLang('zh-CN'))
+  await page.waitForTimeout(5200) // it is not said again sooner
+  await page.evaluate(() => { setTimeout(() => { throw new Error('程序内部出错了，请再试一次。') }, 0) })
+  await expect(strip).toContainText('请再试一次。重新载入')
+})
+
 for (const { name, address, box, empty, failed, row } of LISTS) {
   test(`the ${name} of the sidebar are being read, not missing, while the answer is on its way`, async ({ page }) => {
     const server = await control(page, address, 'late')
@@ -134,9 +153,9 @@ test('a check of the similar model that failed is no missing model', async ({ pa
 })
 
 for (const { lang, address, says } of [
-  { lang: 'en', address: '/api/dataset/projects', says: 'Could not load Dataset projects: Internal server error' },
+  { lang: 'en', address: '/api/dataset/projects', says: 'Could not load Dataset projects: Something went wrong inside the program. Please try again.' },
   { lang: 'zh-CN', address: '/api/dataset/projects', says: '无法加载数据集项目：程序内部出错了，请再试一次。' },
-  { lang: 'en', address: '/api/dataset/trainers', says: 'The settings of the training set could not be read: Internal server error' },
+  { lang: 'en', address: '/api/dataset/trainers', says: 'The settings of the training set could not be read: Something went wrong inside the program. Please try again.' },
   { lang: 'zh-CN', address: '/api/dataset/trainers', says: '没能读到训练集的设置：程序内部出错了，请再试一次。' },
 ]) {
   test(`the training editor says in words that ${address} was refused (${lang})`, async ({ page }) => {

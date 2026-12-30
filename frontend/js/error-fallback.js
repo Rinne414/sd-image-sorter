@@ -71,7 +71,7 @@
         var buttons = el.querySelectorAll('button');
         el.querySelector('.app-error-strip-text').textContent =
             t('errorFallback.message', 'Something went wrong: {reason}. Reloading usually fixes it; if files were being moved or saved just now, check how far that came.')
-                .replace('{reason}', hidePaths(reasonOf(error)));
+                .replace('{reason}', hidePaths(reasonOf(error)).replace(/[.。]+$/, ''));
         buttons[0].textContent = t('errorFallback.reload', 'Reload');
         buttons[1].textContent = t('errorFallback.copy', 'Copy the error');
         el.hidden = false;

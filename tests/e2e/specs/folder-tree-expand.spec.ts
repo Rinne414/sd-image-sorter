@@ -130,13 +130,13 @@ test('a folder that just came stands in view, also when the list was scrolled pa
   await page.evaluate(() => (window as any).FolderTreeUI.refresh())
   await expect(row('best')).toBeInViewport({ ratio: 0.9 })
 
-  // Another library has other folders: none of them came just now, and the list does not run to one of them.
+  // Another library has other folders: none of them came just now. Its list starts at the top and does not run to one of them.
   await page.evaluate(() => { document.getElementById('folder-tree')!.scrollTop = 120 })
-  folders = [`${ROOT}/another`, ...folders]
+  folders = [...folders, `${ROOT}/zz-another`]
   await page.evaluate(() => {
     ;(window as any).LibraryWorkspace.getCurrentLibraryId = () => 'another'
     return (window as any).FolderTreeUI.refresh()
   })
-  await expect(row('another')).toBeAttached()
-  expect(await scrolled()).toBe(120)
+  await expect(row('zz-another')).toBeAttached()
+  expect(await scrolled()).toBe(0)
 })
