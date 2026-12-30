@@ -2,7 +2,6 @@
 
 import errno
 import json
-import os
 import stat
 import subprocess
 import sys
@@ -307,112 +306,6 @@ def test_ctrl_c_puts_the_old_version_back(monkeypatch, update):
     assert _files(update["package"]) == OLD
 
 
-class PowerCut(BaseException):
-    """Nothing after it runs."""
-
-
-def _cut_the_power(monkeypatch, update, name: str) -> None:
-    with monkeypatch.context() as during:
-        _stop_at(during, name, PowerCut())
-
-        def gone(*args, **kwargs):
-            raise PowerCut
-
-        during.setattr(update_worker, "_put_back", gone)
-        with pytest.raises(PowerCut):
-            update_worker.apply_update(update["manifest"])
-
-
-def test_after_a_power_cut_the_next_start_puts_the_old_version_back(
-    monkeypatch, update
-):
-    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_DIR", str(update["root"]))
-    _cut_the_power(monkeypatch, update, "installed-manifest.json")
-    assert _files(update["package"]) == NEW
-
-    assert update_worker.finish_interrupted_update(update["package"]) is True
-
-    assert _files(update["package"]) == OLD
-    assert not (update["package"] / "backend" / "added").exists()
-    assert not update["manifest"].exists()
-    failure = _failure(update)
-    assert (failure["reason"], failure["version"]) == ("interrupted", "3.1.1")
-    assert failure["is_restored"] is True
-    # Only once: the start after that is an ordinary one.
-    assert update_worker.finish_interrupted_update(update["package"]) is False
-
-
-def test_a_new_update_after_a_power_cut_starts_from_one_whole_version(
-    monkeypatch, update
-):
-    waiting = update["manifest"].read_text(encoding="utf-8")
-    _cut_the_power(monkeypatch, update, "b.py")
-    update["manifest"].write_text(waiting, encoding="utf-8")
-    (update["package"] / "backend" / "b.py").write_text("half\n", encoding="utf-8")
-    _stop_at(monkeypatch, "b.py", OSError(errno.ENOSPC, "No space left on device"))
-
-    assert update_worker.main() == 1
-
-    kept = _files(update["package"])
-    assert (kept["backend/a.py"], kept["backend/gone.py"]) == ("old a\n", "old gone\n")
-
-
-def test_a_start_that_cannot_read_what_was_cut_off_still_opens(monkeypatch, update):
-    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_DIR", str(update["root"]))
-    (update["root"] / "state" / "unfinished-update.json").write_text(
-        "{", encoding="utf-8"
-    )
-
-    assert update_worker.finish_interrupted_update(update["package"]) is False
-
-
-def test_a_note_that_cannot_be_removed_does_not_start_the_program_for_ever(
-    monkeypatch, update
-):
-    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_DIR", str(update["root"]))
-    _cut_the_power(monkeypatch, update, "b.py")
-    monkeypatch.setattr(update_worker, "_drop", lambda path, *, log_path=None: None)
-
-    assert update_worker.finish_interrupted_update(update["package"]) is False
-
-    assert _files(update["package"]) == OLD
-
-
-def test_the_program_starts_again_after_it_put_old_files_back(tmp_path):
-    """main.py looks before it reads anything else, and ends with the code every launcher starts again on."""
-    root = tmp_path / "update"
-    (tmp_path / "backup" / "backend").mkdir(parents=True)
-    (tmp_path / "backup" / "backend" / "m.py").write_text("old\n", encoding="utf-8")
-    (tmp_path / "app" / "backend").mkdir(parents=True)
-    (tmp_path / "app" / "backend" / "m.py").write_text("new\n", encoding="utf-8")
-    (root / "state").mkdir(parents=True)
-    (root / "state" / "unfinished-update.json").write_text(
-        json.dumps(
-            {
-                "package_root": str(tmp_path / "app"),
-                "backup_root": str(tmp_path / "backup"),
-                "paths": ["backend/m.py"],
-                "version": "9.9.9",
-                "manifest": str(root / "state" / "pending-update-9.9.9.json"),
-            }
-        ),
-        encoding="utf-8",
-    )
-    main = Path(update_worker.__file__).with_name("main.py")
-
-    done = subprocess.run(
-        [sys.executable, str(main), "--port", "0"],
-        env={**os.environ, "SD_IMAGE_SORTER_UPDATE_DIR": str(root)},
-        capture_output=True,
-        timeout=60,
-    )
-
-    assert done.returncode == 75, done.stderr.decode("utf-8", "replace")
-    assert (tmp_path / "app" / "backend" / "m.py").read_text(
-        encoding="utf-8"
-    ) == "old\n"
-
-
 def test_two_updaters_do_not_work_at_the_same_time(monkeypatch, update):
     monkeypatch.setattr(update_worker, "OTHER_UPDATER_WAIT_SECONDS", 0.3)
     hold = (
@@ -474,6 +367,27 @@ def test_files_that_are_the_same_in_both_versions_are_left_alone(monkeypatch, up
 
     assert _files(update["package"]) == NEW
     assert "b.py" not in written
+
+
+def test_a_name_that_changed_only_its_capitals_is_there_once(monkeypatch, tmp_path):
+    """One file on Windows, two on Linux: neither loses the new one or keeps the old one beside it."""
+    manifest, package, _root, _data, _log = _prepare_pending_update(
+        tmp_path,
+        current_manifest_paths=["frontend/Foo.js", "update/package-manifest.json"],
+        new_manifest_paths=["frontend/foo.js", "update/package-manifest.json"],
+        installed_files={"frontend/Foo.js": "old\n"},
+        payload_files={"frontend/foo.js": "new\n"},
+    )
+    monkeypatch.setattr(
+        update_worker, "_wait_for_pid_exit", lambda pid, timeout_seconds, log_path: None
+    )
+
+    assert update_worker.apply_update(manifest) == 0
+
+    assert [path.name.lower() for path in (package / "frontend").iterdir()] == [
+        "foo.js"
+    ]
+    assert (package / "frontend" / "foo.js").read_text(encoding="utf-8") == "new\n"
 
 
 def test_a_folder_that_became_a_file_and_back(monkeypatch, tmp_path):

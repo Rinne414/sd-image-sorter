@@ -93,20 +93,20 @@ echo [Info] Close any running SD Image Sorter window before applying an update.
 echo [Info] Use update.bat --check-only to check without downloading or applying.
 echo [Info] It will check GitHub, download a verified package, apply it, then relaunch when possible.
 echo.
-"!PYTHON_CMD!" backend\update_cli.py %*
-set "UPDATE_EXIT=!ERRORLEVEL!"
+REM -- One block, so that cmd.exe has read it to its end before the program starts:
+REM -- an update replaces this file while the window is still open.
+(
+    "!PYTHON_CMD!" backend\update_cli.py %*
+    set "UPDATE_EXIT=!ERRORLEVEL!"
 
-echo.
-if not "!UPDATE_EXIT!"=="0" (
+    echo.
     echo ==========================================
-    echo   Update failed. Error output above.
+    if "!UPDATE_EXIT!"=="0" (
+        echo   Update finished.
+    ) else (
+        echo   Update failed. Error output above.
+    )
     echo ==========================================
     pause
     exit /b !UPDATE_EXIT!
 )
-
-echo ==========================================
-echo   Update finished.
-echo ==========================================
-pause
-exit /b 0

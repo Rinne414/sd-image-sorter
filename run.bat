@@ -379,22 +379,27 @@ set "SD_IMAGE_SORTER_RESTART_LOOP=1"
 
 cd backend
 call venv\Scripts\activate.bat 2>nul
+REM -- One block, so that cmd.exe has read it to its end before the program starts:
+REM -- an update replaces this file while the window is still open.
 :serve
-python main.py --port !APP_PORT!
-set "SERVER_EXIT_CODE=!ERRORLEVEL!"
-if "!SERVER_EXIT_CODE!"=="75" (
-    echo.
-    echo [INFO] Restarting SD Image Sorter...
-    set "SD_IMAGE_SORTER_OPEN_BROWSER=0"
-    goto serve
-)
+(
+    python main.py --port !APP_PORT!
+    set "SERVER_EXIT_CODE=!ERRORLEVEL!"
+    if "!SERVER_EXIT_CODE!"=="75" (
+        echo.
+        echo [INFO] Restarting SD Image Sorter...
+        set "SD_IMAGE_SORTER_OPEN_BROWSER=0"
+        goto serve
+    )
 
-echo.
-if "!SERVER_EXIT_CODE!"=="0" (
-    echo Server stopped normally.
-) else (
-    echo [ERROR] Server exited with code !SERVER_EXIT_CODE!.
-    echo         If startup failed immediately, check whether another SD Image Sorter window is already using port !APP_PORT!.
-    echo         You can run fix.bat for port/runtime diagnostics.
+    echo.
+    if "!SERVER_EXIT_CODE!"=="0" (
+        echo Server stopped normally.
+    ) else (
+        echo [ERROR] Server exited with code !SERVER_EXIT_CODE!.
+        echo         If startup failed immediately, check whether another SD Image Sorter window is already using port !APP_PORT!.
+        echo         You can run fix.bat for port/runtime diagnostics.
+    )
+    pause
+    exit /b !SERVER_EXIT_CODE!
 )
-pause

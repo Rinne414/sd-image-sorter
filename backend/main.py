@@ -27,12 +27,12 @@ if TYPE_CHECKING:
 sys.path.insert(0, os.path.dirname(__file__))
 
 if __name__ == "__main__":
-    # Before anything else is read: an update that was cut off left files of two
-    # versions. The launchers and the desktop program start again on this code.
-    from update_worker import finish_interrupted_update
+    # Before anything else is read: an update that was cut off left files of two versions.
+    from update_worker import settle_before_start
 
-    if finish_interrupted_update(Path(__file__).resolve().parent.parent):
-        sys.exit(75)
+    _exit_code = settle_before_start(Path(__file__).resolve().parent.parent)
+    if _exit_code is not None:
+        sys.exit(_exit_code)
 
 from runtime_env import prepare_onnxruntime_environment
 

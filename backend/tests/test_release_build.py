@@ -75,7 +75,7 @@ def test_write_portable_launcher_uses_clean_crlf_endings(tmp_path):
     assert b"main.py --port !APP_PORT!" in launcher_bytes
     assert b"Server exited with code !SERVER_EXIT_CODE!" in launcher_bytes
     assert b"Error output above" not in launcher_bytes
-    assert launcher_bytes.endswith(b"pause\r\n")
+    assert launcher_bytes.endswith(b"    pause\r\n    exit /b !SERVER_EXIT_CODE!\r\n)\r\n")
 
 
 def test_portable_launcher_runs_onnx_repair_unconditionally(tmp_path):

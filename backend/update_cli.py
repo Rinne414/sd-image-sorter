@@ -17,7 +17,7 @@ from app_info import APP_VERSION
 from config import ensure_directories
 from launcher_port import DEFAULT_HOST, DEFAULT_PORT
 from services.update_service import UpdateService
-from update_worker import apply_update
+from update_worker import UpdateUndone, apply_update
 
 
 def _print_status_line(message: str, *, stdout: TextIO) -> None:
@@ -132,6 +132,9 @@ def apply_external_update(
         return 0
     except Exception as exc:
         print(f"[ERROR] {exc}", file=stderr, flush=True)
+        if isinstance(exc, UpdateUndone):
+            whole = "The version you had was put back." if not exc.left else "Unpack the full package over this folder."
+            print(f"        {whole}", file=stderr, flush=True)
         return 1
 
 
