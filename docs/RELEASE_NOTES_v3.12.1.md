@@ -16,7 +16,6 @@ A failed update now brings your old version back and says why. Recommended for e
   - 在浏览器里，那个页面以前会一直停在“正在应用更新并重启…”，其实新版本早就开好了。十分钟还没回来，页面会告诉你。
 - **The old window after an update closes / 更新后留下的旧窗口会正常关闭**: a key pressed in it could run lines of the new launcher file, up to a window that never came to an end.
   - 以前按任意键后，可能会接着执行新启动文件里的内容，甚至一直停不下来。
-
 - **Linux: the program opens again after an update / Linux 更新后能再打开**: an update inside the program took `run-portable.sh` away, so the portable program closed and could not be started any more, and `./run.sh` was refused because it had lost its permission to run. Started with `run.sh`, the program said right after an update that its port was in use, and stayed closed.
   - 以前在程序里更新会把 `run-portable.sh` 删掉，便携版关掉后就再也打不开；`./run.sh` 也会因为少了执行权限而被拒绝；用 `run.sh` 打开的，更新后还会说端口被占用而打不开。
 
@@ -38,6 +37,12 @@ What 3.12.0 brought (data safety, Make a set, search with everyday words) is on 
 ## Validation / 验证
 
 The full test suites run on GitHub for this version (Linux with every browser test, Windows and macOS): see the [CI runs](https://github.com/Rinne414/sd-image-sorter/actions/workflows/ci.yml).
+
+By hand, with the real packages: the desktop program and `run-portable.bat` on Windows, and both Linux packages on Ubuntu, were updated from 3.12.0 to this version and from this version to a later test version. An update was ended in the middle, and a file was kept from being written: each time the old version came back whole, opened again, and the page said why.
+
+Not tried by hand: a real power cut, and an update on ARM Linux.
+  - 完整测试在 GitHub 上运行（Linux 含全部浏览器测试，另有 Windows 和 macOS），见 [CI 记录](https://github.com/Rinne414/sd-image-sorter/actions/workflows/ci.yml)。用真正的安装包亲手试过：Windows 的桌面程序和 `run-portable.bat`，以及 Ubuntu 上的两种 Linux 包，都从 3.12.0 更新到这个版本，再从这个版本更新到之后的测试版本。更新到一半强制关掉、让一个文件写不进去，每次都完整换回旧版本、重新打开，页面也说明了原因。
+  - 没有亲手试过：真的停电，以及在 ARM Linux 上更新。
 
 ---
 
