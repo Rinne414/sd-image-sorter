@@ -13,8 +13,9 @@ let _appRestartInFlight = false;
 
 // The launcher starts the server again in its own window; this tab reloads as
 // soon as a server answers with a different boot id, so the user stays here.
-async function reloadWhenServerRestarts(previousBootId) {
-    const deadline = Date.now() + RESTART_WAIT_LIMIT_MS;
+async function reloadWhenServerRestarts(previousBootId, limitMs = RESTART_WAIT_LIMIT_MS) {
+    const deadline = Date.now() + limitMs;
+    window.ServerWatch.expectStop(true);
     while (Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, RESTART_POLL_INTERVAL_MS));
         try {
@@ -29,7 +30,24 @@ async function reloadWhenServerRestarts(previousBootId) {
             // The old server has stopped and the new one is not up yet.
         }
     }
+    window.ServerWatch.expectStop(false);
     return false;
+}
+
+function sayRestartTakesLong() {
+    hideGlobalLoading();
+    showToast(
+        _prepareRestartT(
+            'models.restartTakingLong',
+            'The restart is taking longer than usual. Check the launcher window for errors, then reload this page.',
+        ),
+        'warning',
+        {
+            duration: 15000,
+            actionLabel: _prepareRestartT('models.restartReloadPage', 'Reload'),
+            onAction: () => window.location.reload(),
+        },
+    );
 }
 
 function prepareResultNeedsRestart(result) {
@@ -284,21 +302,7 @@ async function requestAppRestartAndContinue({ reason, items } = {}) {
                 document.getElementById(PREPARE_RESUME_BANNER_ID)
                     ?.querySelectorAll('button[data-action]')
                     .forEach((button) => { button.disabled = false; });
-                if (typeof hideGlobalLoading === 'function') hideGlobalLoading();
-                if (typeof showToast === 'function') {
-                    showToast(
-                        _prepareRestartT(
-                            'models.restartTakingLong',
-                            'The restart is taking longer than usual. Check the launcher window for errors, then reload this page.',
-                        ),
-                        'warning',
-                        {
-                            duration: 15000,
-                            actionLabel: _prepareRestartT('models.restartReloadPage', 'Reload'),
-                            onAction: () => window.location.reload(),
-                        },
-                    );
-                }
+                sayRestartTakesLong();
             });
             return result;
         }

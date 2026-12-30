@@ -135,6 +135,8 @@ function _confirmInstallWhileBusy(jobs) {
     });
 }
 
+const UPDATE_WAIT_LIMIT_MS = 600000;
+
 async function applyAppUpdate(status = AppState.update.status) {
     if (!status?.has_update) {
         return null;
@@ -165,6 +167,12 @@ async function applyAppUpdate(status = AppState.update.status) {
             appT('update.restartSoon', 'Update downloaded. Restarting the app now...'),
             'info'
         );
+        // The new version may install packages before it answers.
+        reloadWhenServerRestarts(result.boot_id, UPDATE_WAIT_LIMIT_MS).then((isBack) => {
+            if (isBack) return;
+            setUpdateButtonState(status, false);
+            sayRestartTakesLong();
+        });
         return result;
     } catch (error) {
         hideGlobalLoading();

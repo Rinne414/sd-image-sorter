@@ -15,8 +15,10 @@
  * understands, in the language of the page, the browser's error as its cause.
  *
  * Public: ServerWatch.isNetworkFailure(error), ServerWatch.reasonOf(error),
- * ServerWatch.report(), ServerWatch.isAnswering(), and the document event
- * "server-watch:back" once the server answers again.
+ * ServerWatch.report(), ServerWatch.isAnswering(), ServerWatch.expectStop(isExpected)
+ * for a restart the program does itself (no banner: "open the program again" would
+ * be wrong then), and the document event "server-watch:back" once the server
+ * answers again.
  */
 (function () {
     'use strict';
@@ -29,6 +31,7 @@
     const nativeFetch = window.fetch.bind(window);
     let checking = null; // the check that is on its way
     let isDown = false;
+    let isStopExpected = false;
     let retryTimer = 0;
 
     function t(key, fallback) {
@@ -134,7 +137,11 @@
 
     /** A request just failed to connect: find out whether the server is really gone. */
     function report() {
-        if (!isDown) void check(false);
+        if (!isDown && !isStopExpected) void check(false);
+    }
+
+    function expectStop(isExpected) {
+        isStopExpected = isExpected;
     }
 
     /** For who got no answer and wants to know why. False: "server-watch:back" follows when it is back. */
@@ -155,5 +162,5 @@
         if (document.getElementById(BANNER_ID)) renderBanner();
     });
 
-    window.ServerWatch = { isNetworkFailure, reasonOf, report, isAnswering };
+    window.ServerWatch = { isNetworkFailure, reasonOf, report, isAnswering, expectStop };
 })();

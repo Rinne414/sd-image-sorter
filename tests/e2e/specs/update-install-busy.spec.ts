@@ -55,6 +55,40 @@ test('install anyway sends the install without the busy check', async ({ page })
   expect(bodies[1]).toEqual({ force_check: true, relaunch: true, check_busy: false })
 })
 
+test('the page that installed the update loads the new version when the program is back', async ({ page }) => {
+  let answers: 'old' | 'none' | 'new' = 'old'
+  let asked = 0
+  await page.route('**/api/updates/boot-id', (route) => {
+    asked += 1
+    return answers === 'none' ? route.abort('connectionrefused') : route.fulfill({ json: { boot_id: answers === 'new' ? 'boot-2' : 'boot-1' } })
+  })
+  await startInstall(page, { status: 'scheduled', boot_id: 'boot-1' })
+  await expect(page.locator('#global-loading')).toContainText('正在应用更新并重启')
+  await page.evaluate(() => { (window as any).__before = true })
+
+  // The program is away while its files are replaced: nobody is told to open it by hand.
+  answers = 'none'
+  const before = asked
+  await expect.poll(() => asked).toBeGreaterThan(before + 2)
+  await expect(page.locator('#server-gone-banner')).toHaveCount(0)
+  await expect(page.locator('#global-loading')).toBeVisible()
+
+  answers = 'new'
+  await expect.poll(() => page.evaluate(() => (window as any).__before ?? null).catch(() => true)).toBeNull()
+  await expect(page.locator('#global-loading')).toBeHidden()
+})
+
+test('an update that does not come back says so and lets go of the page', async ({ page }) => {
+  await page.clock.install()
+  await page.route('**/api/updates/boot-id', (route) => route.fulfill({ json: { boot_id: 'boot-1' } }))
+  const waiting = page.waitForRequest('**/api/updates/boot-id')
+  await startInstall(page, { status: 'scheduled', boot_id: 'boot-1' })
+  await waiting
+  await page.clock.fastForward('10:05')
+  await expect(page.locator('#toast-container')).toContainText('重启比平时久')
+  await expect(page.locator('#global-loading')).toBeHidden()
+})
+
 test('with nothing running the install goes ahead without a question', async ({ page }) => {
   const bodies = await startInstall(page, { status: 'scheduled', boot_id: 'boot-1' })
 

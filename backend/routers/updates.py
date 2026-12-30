@@ -175,4 +175,5 @@ def apply_update(payload: ApplyUpdateRequest) -> dict:
     if result.get("status") == "scheduled":
         _schedule_process_exit()
 
-    return result
+    # The page that asked waits for a server with another id and then loads the new version.
+    return {**result, "boot_id": app_lifecycle.BOOT_ID}

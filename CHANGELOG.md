@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed / 修复
+
+- **Updating in a browser**: the page that installed the update kept showing "Applying update and restarting..." although the new version was already running. It now loads the new version by itself, and while the files are replaced nothing asks you to open the program by hand. If the program does not come back within ten minutes, the page says so.
+  - 在浏览器里更新：按了更新的那个页面会一直停在“正在应用更新并重启…”，其实新版本早就开好了。现在它会自己换成新版本；更新途中也不会再叫你手动打开程序。十分钟还没回来，页面会告诉你。
+
 ## [3.12.0] - 2026-12-29
 
 ### Added / 新增

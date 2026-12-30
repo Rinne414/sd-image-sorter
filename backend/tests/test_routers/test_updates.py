@@ -91,6 +91,8 @@ def test_get_update_status(test_client):
 
 
 def test_apply_update_returns_scheduled_payload(test_client):
+    import app_lifecycle
+
     fake = FakeUpdateService(
         apply_payload={
             "status": "scheduled",
@@ -105,6 +107,8 @@ def test_apply_update_returns_scheduled_payload(test_client):
 
     assert response.status_code == 200
     assert response.json()["status"] == "scheduled"
+    # The page waits for a server with another id.
+    assert response.json()["boot_id"] == app_lifecycle.BOOT_ID
     assert fake.apply_calls == [(True, True)]
 
 
@@ -295,6 +299,6 @@ def test_apply_update_without_check_busy_installs_as_before_while_jobs_run(test_
 
         response = test_client.post("/api/updates/apply", json=body)
 
-        assert response.json() == {"status": "scheduled", "latest_version": "3.1.1"}
+        assert response.json() == {"status": "scheduled", "latest_version": "3.1.1", "boot_id": updates.app_lifecycle.BOOT_ID}
         assert fake.apply_calls == [(True, True)]
     assert looked == []
