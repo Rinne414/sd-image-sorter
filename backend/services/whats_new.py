@@ -4,7 +4,8 @@ Every package carries the release notes of its own version as
 ``release-notes.md`` at its root. They open with a title line and a short
 bilingual summary (Chinese first) before the first ``---`` (the release SOP
 keeps it under 200 characters for the in-app update popup). That summary is
-what the page shows once after the program was updated.
+what the page shows once after the program was updated. An update that could
+not be installed is told in the same place.
 """
 
 from __future__ import annotations
@@ -15,6 +16,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from app_info import GITHUB_REPOSITORY_URL
+from services.update_service_delivery import _version_is_newer
+from update_worker import LAST_FAILURE_NAME
 
 NOTES_NAME = "release-notes.md"
 STATE_NAME = "last-run-version.json"
@@ -59,6 +62,23 @@ def read_whats_new(package_root: Path, version: str) -> dict[str, Any]:
         "summary_en": (found or {}).get("en", ""),
         "notes_url": f"{GITHUB_REPOSITORY_URL}/releases/tag/v{version}",
     }
+
+
+def read_failed_update(update_dir: Path, version: str) -> dict[str, Any] | None:
+    """The last update that could not be installed, unless ``version`` already has it."""
+    path = Path(update_dir) / "state" / LAST_FAILURE_NAME
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        failed = {
+            "version": str(record["version"]),
+            "at": float(record["at"]),
+            "reason": str(record["reason"]),
+            "file": str(record["file"]),
+            "is_restored": bool(record["is_restored"]),
+        }
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return failed if _version_is_newer(failed["version"], version) else None
 
 
 # One answer per process: the first call records the running version, later

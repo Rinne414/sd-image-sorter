@@ -174,8 +174,13 @@ def test_shell_update_is_not_relaunched_through_a_launcher(monkeypatch, tmp_path
 
 def test_browser_update_still_relaunches(monkeypatch, tmp_path):
     monkeypatch.delenv(SHELL_VERSION_ENV, raising=False)
+    failure = tmp_path / "last-update-failure.json"
+    failure.write_text("{}", encoding="utf-8")
 
     payload = _pending(monkeypatch, tmp_path, relaunch=True)
+
+    # A new try starts: the failure of the last one is no longer told.
+    assert not failure.exists()
 
     assert payload["shell_managed"] is False
     assert payload["relaunch"] is True

@@ -10,7 +10,11 @@ import json
 
 
 from services import whats_new
-from services.whats_new import note_running_version, read_whats_new
+from services.whats_new import (
+    note_running_version,
+    read_failed_update,
+    read_whats_new,
+)
 
 NOTES = (
     "## v9.1.0 — 新标题 / New Title\n\n"
@@ -40,6 +44,27 @@ def test_notes_of_another_version_or_none_say_nothing(tmp_path):
     assert read_whats_new(tmp_path, "9.1.1")["available"] is False
     assert read_whats_new(tmp_path, "9.1")["available"] is False
     assert read_whats_new(tmp_path / "missing", "9.1.0")["available"] is False
+
+
+def test_an_update_that_failed_is_told_until_that_version_runs(tmp_path):
+    record = {
+        "version": "9.1.0",
+        "at": 12.5,
+        "reason": "file_locked",
+        "file": "backend/main.py",
+        "is_restored": True,
+    }
+    (tmp_path / "state").mkdir()
+    path = tmp_path / "state" / "last-update-failure.json"
+    assert read_failed_update(tmp_path, "9.0.0") is None
+
+    path.write_text(json.dumps(record), encoding="utf-8")
+    assert read_failed_update(tmp_path, "9.0.0") == record
+    assert read_failed_update(tmp_path, "9.1.0") is None
+    assert read_failed_update(tmp_path, "9.2.0") is None
+
+    path.write_text("{", encoding="utf-8")
+    assert read_failed_update(tmp_path, "9.0.0") is None
 
 
 def test_a_new_version_after_a_recorded_one_counts_as_updated(tmp_path):
@@ -95,4 +120,6 @@ def test_the_endpoint_answers_for_the_running_install(
         "notes_url",
         "updated",
         "previous_version",
+        "failed_update",
     }
+    assert body["failed_update"] is None

@@ -6,7 +6,7 @@ import { expect, test, type Page } from '../fixtures/click-ledger'
 const SUMMARY_ZH = '读图能直接粘贴 QQ 里的图片。'
 const SUMMARY_EN = 'Reader takes pictures from QQ.'
 
-async function serveWhatsNew(page: Page, updated: boolean) {
+async function serveWhatsNew(page: Page, updated: boolean, failed: Record<string, unknown> | null = null) {
   await page.route('**/api/updates/whats-new', (route) =>
     route.fulfill({
       json: {
@@ -18,6 +18,7 @@ async function serveWhatsNew(page: Page, updated: boolean) {
         notes_url: 'https://github.com/Rinne414/sd-image-sorter/releases/tag/v9.9.9',
         updated,
         previous_version: updated ? '9.9.8' : null,
+        failed_update: failed,
       },
     }),
   )
@@ -28,6 +29,47 @@ const toast = (page: Page) => page.locator('#toast-container .toast', { hasText:
 // Automated browsers skip the notice unless a test opts in (whats-new.js).
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('sd-whats-new-in-automation', '1'))
+})
+
+const FAILED = { version: '10.0.0', at: 1750000000.5, reason: 'file_locked', file: 'backend/main.py', is_restored: true }
+
+test('an update that could not be installed is told once, with the reason and another try', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.addInitScript(() => localStorage.setItem('sd-image-sorter-lang', 'zh-CN'))
+  await serveWhatsNew(page, false, FAILED)
+  const asked: string[] = []
+  await page.route('**/api/updates/status**', (route) => {
+    asked.push('status')
+    return route.fulfill({ json: { current_version: '9.9.9', latest_version: '10.0.0', has_update: true } })
+  })
+  await page.route('**/api/updates/apply', (route) => {
+    asked.push('apply')
+    return route.fulfill({ status: 503, json: { error: 'not now', type: 'HTTPException', status_code: 503 } })
+  })
+  await page.goto('/')
+  const told = page.locator('#toast-container .toast.error')
+  await expect(told).toContainText('没能更新到 10.0.0：backend/main.py 正被别的程序占用，常见的是杀毒软件。原来的版本已经恢复，可以照常使用。', { timeout: 10000 })
+  await expect(told.locator('.toast-close-btn')).toBeInViewport()
+
+  await told.locator('.toast-action-btn', { hasText: '再试一次' }).click()
+  await expect.poll(() => asked).toEqual(['status', 'apply'])
+
+  await page.reload()
+  await page.waitForTimeout(3500)
+  await expect(page.locator('#toast-container .toast', { hasText: '没能更新到' })).toHaveCount(0)
+})
+
+test('an update that left old files missing leads to the full package', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sd-image-sorter-lang', 'en')
+    ;(window as any).open = (url: string) => { (window as any).__opened = url }
+  })
+  await serveWhatsNew(page, false, { ...FAILED, reason: 'disk_full', file: '', is_restored: false })
+  await page.goto('/')
+  const told = page.locator('#toast-container .toast.error')
+  await expect(told).toContainText('Version 10.0.0 could not be installed: the disk is full. Some of the old files could not be put back either.', { timeout: 10000 })
+  await told.locator('.toast-action-btn').click()
+  expect(await page.evaluate(() => (window as any).__opened)).toBe('https://github.com/Rinne414/sd-image-sorter/releases/latest')
 })
 
 test('a fresh install says nothing and remembers the version', async ({ page }) => {

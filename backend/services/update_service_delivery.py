@@ -41,7 +41,7 @@ from app_info import (
 )
 from config import DATA_DIR
 from services.shell_compat import running_shell_version, shell_requirement
-from update_worker import PACKAGE_MANIFEST_RELATIVE_PATH
+from update_worker import LAST_FAILURE_NAME, PACKAGE_MANIFEST_RELATIVE_PATH
 
 
 logger = logging.getLogger("services.update_service")  # historical channel preserved (campaign rule)
@@ -521,6 +521,8 @@ class _UpdateDeliveryMixin:
         }
         manifest_path = self._pending_manifest_path(version)
         manifest_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        # A new try: what went wrong the last time is no longer the answer.
+        (self._state_dir() / LAST_FAILURE_NAME).unlink(missing_ok=True)
         return manifest_path
 
     def _worker_command(self, manifest_path: Path, *, restart_only: bool = False) -> list[str]:
