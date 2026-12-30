@@ -35,8 +35,10 @@ const SimilarImages = {
     isCheckingEmbeddingStatus: false,
     embedProgress: { processed: 0, total: 0, errors: 0 },
     embedProgressTracker: null,
-    modelStatus: null,
-    stats: null,
+    modelStatus: null, // null while nobody knows
+    hasModelCheckFailed: false,
+    stats: null, // null until they were read once
+    hasStatsFailed: false,
     searchResults: [],
     duplicateResults: [],
     currentSearchId: null,

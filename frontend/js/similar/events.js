@@ -27,6 +27,7 @@ Object.assign(window.SimilarImages, {
             // Collections belong to their library.
             this.collectionId = null;
             this.loadScopeOptions();
+            this.stats = null;
             this.loadStats();
             // What was found belongs to the other library: an answer on its way is dropped too.
             this.beginSearchRequest();
@@ -42,7 +43,7 @@ Object.assign(window.SimilarImages, {
         // Embed button
         const btnEmbed = document.getElementById('btn-similar-embed');
         btnEmbed?.addEventListener('click', () => this.startEmbedding());
-        document.getElementById('btn-similar-status-embed')?.addEventListener('click', () => this.startEmbedding());
+        document.getElementById('btn-similar-status-embed')?.addEventListener('click', () => (this.hasStatsFailed ? this.readAgain() : this.startEmbedding()));
 
         // Semantic text search (CLIP text tower over the same embeddings).
         const semanticSearchInput = document.getElementById('similar-search-text');

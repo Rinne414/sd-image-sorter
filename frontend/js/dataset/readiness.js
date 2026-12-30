@@ -268,11 +268,7 @@
 
     async function readJsonResponse(response, operation) {
         const responseBody = await response.text();
-        if (!response.ok) {
-            const error = new Error(`${operation} failed: status=${response.status}, body=${responseBody.slice(0, 800)}`);
-            error.status = response.status;
-            throw error;
-        }
+        if (!response.ok) throw window.refusedAnswer(response, responseBody);
         try {
             return JSON.parse(responseBody);
         } catch (error) {

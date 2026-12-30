@@ -611,7 +611,7 @@
                     this._t(
                         'dataset.annotationLoadFailed',
                         'Could not load caption versions: {error}',
-                        { error: String(error) },
+                        { error: error.message },
                     ),
                     'error',
                     6000,
@@ -746,7 +746,7 @@
                     this._t(
                         'dataset.annotationSaveFailed',
                         'Could not save caption version: {error}',
-                        { error: String(error) },
+                        { error: error.message },
                     ),
                     'error',
                     6000,
@@ -919,7 +919,7 @@
                     this._t(
                         'dataset.annotationRestoreFailed',
                         'Could not restore caption version: {error}',
-                        { error: String(error) },
+                        { error: error.message },
                     ),
                     'error',
                     6000,
@@ -1121,7 +1121,7 @@
                         window.Logger?.error?.('dataset_annotation_history_failed', {
                             error: String(error),
                         });
-                        DM._toast(String(error), 'error', 6000);
+                        DM._toast(DM._t('dataset.annotationLoadFailed', 'Could not load caption versions: {error}', { error: error.message }), 'error', 6000);
                     }
                 }
             });

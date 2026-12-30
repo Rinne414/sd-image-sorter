@@ -202,10 +202,9 @@
         if (credit) credit.textContent = t('entry.heroUnavailable', {}, 'Cover images are missing from disk. Rescan to refresh the library');
     }
 
+    /** The pictures a cover can be; null when they could not be read, and the next one who asks tries again. */
     async function ensureHeroPool() {
-        if (state.heroPool) return state.heroPool;
-        const pool = await api('/api/entry/hero-pool?limit=60');
-        state.heroPool = (pool && Array.isArray(pool.ids)) ? pool : { ids: [], starred: 0, total: 0 };
+        if (!state.heroPool) state.heroPool = await api('/api/entry/hero-pool?limit=60');
         return state.heroPool;
     }
 
@@ -223,18 +222,23 @@
         });
     }
 
-    function poolEmptyCredit(credit) {
+    function noPoolCredit(credit, pool) {
+        if (!credit) return;
+        if (!pool) {
+            credit.textContent = t('entry.heroPoolFailed', {}, 'The cover pictures could not be read');
+            return;
+        }
         // An empty pool means an empty library — "rate ★5" would be wrong
         // advice here; the actual next step is scanning a folder.
-        if (credit) credit.textContent = t('entry.heroPoolEmpty', {}, 'The library is empty. Scan a folder and images show up here');
+        credit.textContent = t('entry.heroPoolEmpty', {}, 'The library is empty. Scan a folder and images show up here');
     }
 
     function renderSlideshow(token) {
         ensureHeroPool().then((pool) => {
             if (token !== state.heroToken || !state.visible) return;
             const credit = el('entry-hero-credit');
-            if (!pool.ids.length) {
-                poolEmptyCredit(credit);
+            if (!pool?.ids.length) {
+                noPoolCredit(credit, pool);
                 return;
             }
             const advance = () => {
@@ -261,8 +265,8 @@
             const bg = el('entry-hero');
             const credit = el('entry-hero-credit');
             if (!bg) return;
-            if (!pool.ids.length) {
-                poolEmptyCredit(credit);
+            if (!pool?.ids.length) {
+                noPoolCredit(credit, pool);
                 return;
             }
             clearHeroLayers();
@@ -366,9 +370,9 @@
     function renderSingleFallback(credit, swap, token) {
         ensureHeroPool().then((pool) => {
             if (token !== state.heroToken || !state.visible) return;
-            if (!pool.ids.length) {
+            if (!pool?.ids.length) {
                 clearHeroLayers();
-                poolEmptyCredit(credit);
+                noPoolCredit(credit, pool);
                 return;
             }
             const start = state.slideshowIndex % pool.ids.length;

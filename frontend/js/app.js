@@ -23,6 +23,8 @@ function initEventListeners() {
     initBootListenersGallery();
 }
 
+const LONGEST_START_MS = 5000;
+
 document.addEventListener('DOMContentLoaded', () => {
     initMissingFilterMarkup();
     initEventListeners();
@@ -120,7 +122,9 @@ document.addEventListener('DOMContentLoaded', () => {
     updateNavigationOverflowState();
     window.addEventListener('load', updateNavigationOverflowState, { once: true });
     document.fonts?.ready?.then?.(() => updateNavigationOverflowState()).catch?.(() => {});
-    Promise.resolve(aestheticStatusReady).finally(() => {
+    // One answer that does not come is no reason to never have started.
+    const longEnough = new Promise((resolve) => { setTimeout(resolve, LONGEST_START_MS); });
+    Promise.race([aestheticStatusReady, longEnough]).finally(() => {
         document.documentElement.dataset.appReady = '1';
         window.dispatchEvent(new Event('sd-image-sorter-ready'));
     });

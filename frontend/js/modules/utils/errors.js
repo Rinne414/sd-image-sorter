@@ -94,6 +94,7 @@ function getErrorMessageMap() {
         'Network request failed': localizeErrorText('Network request failed. Please try again.', '网络请求失败，请重试。'),
 
         // Server errors
+        'Internal server error': localizeErrorText('Something went wrong inside the program. Please try again.', '程序内部出错了，请再试一次。'),
         'Internal Server Error': localizeErrorText('Server encountered an error. Please try again later.', '服务器发生错误，请稍后重试。'),
         'Service Unavailable': localizeErrorText('Service temporarily unavailable. Please wait and try again.', '服务暂时不可用，请稍后再试。'),
         'Bad Gateway': localizeErrorText('Server is temporarily unavailable. Please try again.', '服务器暂时不可用，请重试。'),
@@ -176,6 +177,8 @@ function formatUserError(error, context = '') {
     const withContext = (msg) => {
         if (!context) return msg;
         if (String(msg).trim().toLowerCase() === String(context).trim().toLowerCase()) return String(msg);
+        // A context that is a sentence of its own is followed by the next one.
+        if (/[.!?。！？]$/.test(context)) return `${context}${isZhCn() ? '' : ' '}${msg}`;
         return `${context}${isZhCn() ? '：' : ': '}${msg}`;
     };
 

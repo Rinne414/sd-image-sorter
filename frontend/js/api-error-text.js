@@ -40,6 +40,25 @@
         return text && text !== key ? text : english;
     }
 
+    /**
+     * The error of an answer that was refused: `message` for people, `status` and `apiData` for the code.
+     * @param {Response} response
+     * @param {object|string} body  What came with it, read as JSON or as text.
+     */
+    function refusedAnswer(response, body) {
+        let data = body;
+        if (typeof body === 'string') {
+            try {
+                data = JSON.parse(body);
+            } catch (_error) {
+                data = {};
+            }
+        }
+        const error = new Error(apiErrorText(data, `HTTP ${response.status}`));
+        return Object.assign(error, { status: response.status, apiData: data });
+    }
+
     window.apiErrorText = apiErrorText;
+    window.refusedAnswer = refusedAnswer;
     window.serverWords = serverWords;
 })();

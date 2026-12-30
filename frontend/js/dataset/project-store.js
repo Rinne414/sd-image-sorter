@@ -172,16 +172,7 @@
             );
         }
         if (response.ok) return body;
-        const detail = isRecord(body) && isRecord(body.detail)
-            ? body.detail
-            : (isRecord(body) ? body : null);
-        const detailMessage = isRecord(detail) && typeof detail.message === 'string'
-            ? detail.message
-            : (typeof detail === 'string' ? detail : `HTTP ${response.status}`);
-        const requestError = new Error(
-            `Dataset project request ${requestPath} failed with HTTP ${response.status}: ${detailMessage}`,
-        );
-        requestError.status = response.status;
+        const requestError = window.refusedAnswer(response, isRecord(body?.detail) ? body.detail : body);
         requestError.body = body;
         throw requestError;
     }
@@ -717,7 +708,7 @@
                 this._t(
                     'dataset.projectLoadFailed',
                     'Could not load Dataset projects: {error}',
-                    { error: String(error) },
+                    { error: error.message },
                 ),
                 'error',
                 6000,
@@ -739,7 +730,7 @@
                     this._t(
                         'dataset.projectLoadFailed',
                         'Could not load Dataset projects: {error}',
-                        { error: String(error) },
+                        { error: error.message },
                     ),
                     'error',
                     6000,

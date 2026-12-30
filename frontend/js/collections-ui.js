@@ -57,6 +57,8 @@
         _deleted: [],
         _favoritesId: null,
         _activeId: null,
+        _library: null, // whose collections these are; null until they were read once
+        _hasFailed: false,
         _initialized: false,
 
         async init() {
@@ -88,11 +90,15 @@
         },
 
         async refresh() {
+            const library = window.LibraryWorkspace.getCurrentLibraryId();
             const question = window.LibraryWorkspace.ask('collections');
+            this._hasFailed = false;
+            if (!this._isRead()) this._renderList();
             try {
                 const api = appRef().API;
                 const [result, deleted] = await Promise.all([api?.listCollections?.(), this._readDeleted()]);
                 if (!question.isNews()) return;
+                this._library = library;
                 const collections = Array.isArray(result?.collections) ? result.collections : [];
                 this._collections = collections;
                 this._deleted = deleted;
@@ -106,7 +112,18 @@
                 this._renderList();
             } catch (error) {
                 log('warn', 'Failed to load collections', error);
+                if (!question.isLast()) return;
+                this._hasFailed = true;
+                if (this._isRead()) return;
+                // Nothing of another library stays behind.
+                Object.assign(this, { _collections: [], _deleted: [], _favoritesId: null, _activeId: null });
+                this._renderList();
             }
+        },
+
+        /** The collections in the list are those of the library that is open. */
+        _isRead() {
+            return this._library === window.LibraryWorkspace.getCurrentLibraryId();
         },
 
         notifyChanged() {
@@ -167,6 +184,13 @@
         _renderList() {
             const list = document.getElementById('collections-list');
             if (!list) return;
+            if (!this._isRead()) {
+                document.getElementById('collections-deleted')?.remove();
+                window.NotRead.show(list, {
+                    className: 'collections-empty', failed: this._hasFailed ? 'collections.loadFailed' : null, retry: () => this.refresh(),
+                });
+                return;
+            }
             this._renderDeleted(list);
 
             const rows = this._treeRows();

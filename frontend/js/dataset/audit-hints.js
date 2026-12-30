@@ -61,7 +61,7 @@
 
     async function readJson(response) {
         const body = await response.text();
-        if (!response.ok) throw new Error(`HTTP ${response.status}${body ? `: ${body.slice(0, 200)}` : ''}`);
+        if (!response.ok) throw window.refusedAnswer(response, body);
         return JSON.parse(body);
     }
 

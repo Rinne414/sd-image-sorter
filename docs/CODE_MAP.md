@@ -896,6 +896,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 - `key-guard.js`: Keys that belong to the browser. A single-letter shortcut must not fire while
 - `library-words.js`: library-words.js: the words of library pictures (tags, descriptions) were changed somewhere.
 - `local-picture.js`: SD Image Sorter - pictures that arrive as a file location.
+- `not-read.js`: modules/core/not-read.js - what a list says while nobody knows yet what is in it: it is being read, or it...
 - `path-input.js`: Pasted Windows paths: Explorer's "Copy as path" wraps them in quotes, which
 - `request-manager.js`
 - `storage-utils.js`
@@ -1089,7 +1090,7 @@ Classic scripts loaded by `frontend/index.html`: no bundler, one shared global s
 
 - `backend/tests/test_*.py`: 605 pytest files, flat, named after the module or the rule they pin (`*_pins.py` pin a facade's names; `test_*_contract.py` and `test_public_docs_contract.py` pin docs and release files).
 - `backend/tests/test_routers/`: 19 pytest files that call one router through the app.
-- `tests/e2e/specs/*.spec.ts`: 285 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
+- `tests/e2e/specs/*.spec.ts`: 286 Playwright specs, named after the feature; run with `tests/e2e`'s own `package.json`.
 - `desktop/test/`: 4 files for the Electron shell.
 - `tests/e2e-smoke.js`: one quick browser smoke run.
 - Full gate: `python scripts/run_ci.py`. A focused backend run: `python -m pytest backend/tests/<file> -q`.

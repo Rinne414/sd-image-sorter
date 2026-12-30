@@ -10139,6 +10139,14 @@ html.lang-zh #view-censor .queue-action-btn span {
     font-size: var(--fs-label);
     margin: 2px 0;
 }
+/* A list that could not be read (modules/core/not-read.js): an ordinary button under the sentence. */
+.not-read-retry {
+    align-self: flex-start;
+    justify-self: start;
+}
+.collections-empty + .not-read-retry {
+    margin-left: 8px;
+}
 .folder-row {
     align-items: center;
     border-radius: 8px;

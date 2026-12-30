@@ -80,13 +80,16 @@
         return String(raw ?? '').replace(/\\/g, '/').replace(/\/+$/, '');
     }
 
+    const currentLibrary = () => window.LibraryWorkspace?.getCurrentLibraryId?.() || 'default';
+
     const FolderTreeUI = {
         _folders: [],
         _libraryDirs: new Set(),
         _tree: null,
         _expanded: new Set(),
         _active: null,
-        _library: null, // whose folders these are
+        _library: null, // whose folders these are; null until they were read once
+        _hasFailed: false,
         _seeded: new Set(), // libraries whose first folders were unfolded
         _initialized: false,
 
@@ -112,9 +115,13 @@
         },
 
         async refresh(options = {}) {
+            const library = currentLibrary();
+            const question = window.LibraryWorkspace.ask('folders');
+            this._hasFailed = false;
+            if (!this._isRead()) this._renderTree();
             try {
-                const library = window.LibraryWorkspace?.getCurrentLibraryId?.() || 'default';
                 const result = await appRef().API?.listLibraryFolders?.();
+                if (!question.isNews()) return;
                 const listed = Array.isArray(result?.folders) ? result.folders : [];
                 const { folders, counts } = collapseEagleItemFolders(listed, result?.counts);
                 const previous = new Set(this._folders.map((path) => normalizePath(path)));
@@ -139,19 +146,29 @@
                     come.forEach((path) => this._expandAncestors(path));
                 }
                 if (this._active) this._expandAncestors(this._active);
+                const wasThisLibrary = this._library === library;
+                this._library = library;
                 this._renderTree();
                 // The folders of another library did not come just now.
-                if (come.length && this._library === library) this._showInList(come[0]);
-                this._library = library;
+                if (come.length && wasThisLibrary) this._showInList(come[0]);
                 this._scheduleActiveVisibility({ isNew: this._active !== wasActive });
             } catch (error) {
                 log('warn', 'Failed to load library folders', error);
+                if (!question.isLast()) return;
+                this._hasFailed = true;
+                if (!this._isRead()) this._renderTree();
                 if (options.manual) this._explainRefreshFailure(error);
             }
         },
 
+        /** The folders in the list are those of the library that is open. */
+        _isRead() {
+            return this._library === currentLibrary();
+        },
+
         /** The library's folders that hold pictures, with how many (Move / Copy dialog). */
         libraryFolders() {
+            if (!this._isRead()) return [];
             // Inside an Eagle library every folder is Eagle's own: not a place to move pictures to.
             return this._folders.filter((path) => !EAGLE_LIBRARY_PATH.test(path)).map((path) => {
                 const count = Number(this._counts?.[path]);
@@ -291,6 +308,12 @@
         _renderTree() {
             const container = document.getElementById('folder-tree');
             if (!container) return;
+            if (!this._isRead()) {
+                window.NotRead.show(container, {
+                    className: 'folder-tree-empty', failed: this._hasFailed ? 'folders.loadFailed' : null, retry: () => this.refresh(),
+                });
+                return;
+            }
             const top = this._tree ? [...this._tree.children.values()] : [];
             if (top.length === 0) {
                 container.innerHTML = `<p class="folder-tree-empty">${escapeHtml(t('folders.empty', 'No folders yet. Scan one to filter by it here.'))}</p>`;

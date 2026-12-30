@@ -979,7 +979,7 @@
         await loadPromise;
         if (dm._trainerContractState?.status !== 'ready') {
             const reason = dm._trainerContractState?.errorMessage || 'trainer contracts are unavailable';
-            throw new Error(`Dataset Project settings cannot be restored: ${reason}.`);
+            throw new Error(reason);
         }
         validateTrainerContract(dm, settings);
         return Object.freeze({

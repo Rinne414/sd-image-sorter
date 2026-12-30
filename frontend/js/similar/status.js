@@ -111,7 +111,8 @@ Object.assign(window.SimilarImages, {
 
         // Health banner only while CLIP is not ready (single setup CTA).
         if (healthBanner) {
-            healthBanner.hidden = modelReady;
+            // The card says already that nothing could be read, and its button asks for both.
+            healthBanner.hidden = modelReady && !(this.hasModelCheckFailed && this.stats);
             healthBanner.classList.toggle('similar-health-primary', !modelReady);
         }
 
@@ -142,6 +143,20 @@ Object.assign(window.SimilarImages, {
         }
     },
 
+    /** The numbers of the index are not known: they are being read, or could not be read. Nothing is said about the library then. */
+    showUnknownStatus({ badge, meta, detail, cta, card }) {
+        card.classList.remove('is-warning', 'is-synced');
+        meta.textContent = '';
+        detail.textContent = '';
+        badge.textContent = this.hasStatsFailed
+            ? this._t('similar.statsFailed', 'The state of the index could not be read')
+            : this._t('common.loading', 'Loading...');
+        cta.hidden = !this.hasStatsFailed;
+        cta.disabled = false;
+        cta.textContent = this._t('common.retry', 'Retry');
+        this.refreshContentVisibility();
+    },
+
     refreshWorkflowStatus() {
         const card = document.getElementById('similar-workflow-status');
         const badge = document.getElementById('similar-workflow-badge');
@@ -149,6 +164,10 @@ Object.assign(window.SimilarImages, {
         const detail = document.getElementById('similar-workflow-detail');
         const cta = document.getElementById('btn-similar-status-embed');
         if (!card || !badge || !meta || !detail || !cta) return;
+        if (!this.stats && !this.isEmbedding && !this.embedProgress?.running) {
+            this.showUnknownStatus({ card, badge, meta, detail, cta });
+            return;
+        }
 
         const { total, embedded, pending, unreadable } = this.getEmbeddingStats();
         const progress = this.embedProgress || {};
@@ -337,6 +356,7 @@ Object.assign(window.SimilarImages, {
         try {
             const result = await window.App.API.get('/api/similarity/model-status');
             this.modelStatus = result;
+            this.hasModelCheckFailed = false;
 
             const classes = ['model-health-banner', 'is-visible'];
             if (!result.available) {
@@ -391,20 +411,17 @@ Object.assign(window.SimilarImages, {
             this.updateActionAvailability();
             this.refreshWorkflowStatus();
         } catch (e) {
+            // Not known is not missing: what the index holds stays usable.
+            this.modelStatus = null;
+            this.hasModelCheckFailed = true;
             banner.className = 'model-health-banner is-visible model-health-banner-warning';
             banner.innerHTML = `
                 <div class="model-health-copy">
-                    <span class="model-health-title">${escapeHtml(this._t('similar.setupNeedsTitle', 'Similarity setup needs one more step'))}</span>
-                    <span>${escapeHtml(this._t('similar.statusLoadFailed', 'Similarity setup could not be checked right now.'))}</span>
-                    <button type="button" class="btn btn-secondary btn-small model-health-setup-btn" data-action="open-model-guidance">
-                        <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg> ${escapeHtml(this._t('models.openSetup', 'Open Model Center'))}
-                    </button>
+                    <span class="model-health-title">${escapeHtml(this._t('similar.statusLoadFailed', 'Similarity setup could not be checked right now.'))}</span>
+                    <button type="button" class="btn btn-secondary btn-small model-health-setup-btn model-health-retry">${escapeHtml(this._t('common.retry', 'Retry'))}</button>
                 </div>
             `;
-            this.modelStatus = {
-                available: false,
-                message: this._t('similar.statusLoadFailed', 'Similarity setup could not be checked right now.'),
-            };
+            banner.querySelector('.model-health-retry').addEventListener('click', () => this.loadModelStatus());
             this.updateActionAvailability();
             this.refreshWorkflowStatus();
         }
@@ -412,17 +429,25 @@ Object.assign(window.SimilarImages, {
 
     // ============== Data Loading ==============
 
+    /** The button of the card while the numbers could not be read. */
+    readAgain() {
+        if (this.hasModelCheckFailed) this.loadModelStatus();
+        return this.loadStats();
+    },
+
     async loadStats() {
         const statsEl = document.getElementById('similar-stats');
         if (!statsEl) return;
 
+        const question = window.LibraryWorkspace.ask('similar-stats');
+        this.hasStatsFailed = false;
+        if (!this.stats) this.refreshWorkflowStatus();
         try {
             const app = window.App;
             if (!app?.API?.get) {
                 throw new Error('App API is not ready yet');
             }
 
-            const question = window.LibraryWorkspace.ask('similar-stats');
             const result = await app.API.get('/api/similarity/stats');
             if (!question.isNews()) return;
             this.stats = result;
@@ -451,7 +476,9 @@ Object.assign(window.SimilarImages, {
                 setTimeout(() => this.loadStats(), 100);
                 return;
             }
-            this.stats = null;
+            // Numbers read before are still the best there are.
+            if (this.stats || !question.isLast()) return;
+            this.hasStatsFailed = true;
             statsEl.innerHTML = `<div class="stat-card"><span class="stat-label">${escapeHtml(this._t('similar.statusLoadFailed', 'Failed to load stats'))}</span></div>`;
             this.updateActionAvailability();
             this.refreshWorkflowStatus();

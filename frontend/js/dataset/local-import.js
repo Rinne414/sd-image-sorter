@@ -455,11 +455,7 @@
                 `Folder manifest ${scanToken} returned invalid JSON: ${String(error)}`,
             );
         }
-        if (!response.ok) {
-            throw new Error(
-                `Folder manifest ${scanToken} failed with HTTP ${response.status}: ${JSON.stringify(data)}`,
-            );
-        }
+        if (!response.ok) throw window.refusedAnswer(response, data);
         return requireManifestPage(data, scanToken, offset, expectedTotal);
     }
 

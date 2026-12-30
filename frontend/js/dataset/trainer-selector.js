@@ -342,12 +342,7 @@
             headers: { Accept: 'application/json' },
         });
         const body = await response.text();
-        if (!response.ok) {
-            throw new Error(
-                `Trainer contract request failed: status=${response.status}, ` +
-                `response_body=${responseSnippet(body)}`,
-            );
-        }
+        if (!response.ok) throw window.refusedAnswer(response, body);
         let parsed;
         try {
             parsed = JSON.parse(body);

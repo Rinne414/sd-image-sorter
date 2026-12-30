@@ -473,7 +473,7 @@
                     message: error instanceof Error ? error.message : String(error),
                 });
                 this._toast(
-                    `Dataset draft could not be restored: ${error instanceof Error ? error.message : String(error)}`,
+                    this._t('dataset.draftRestoreFailed', 'What was not saved could not be brought back: {reason}', { reason: error.message }),
                     'error',
                 );
                 return false;
@@ -563,7 +563,7 @@
                     message: error instanceof Error ? error.message : String(error),
                 });
                 this._toast(
-                    `Dataset settings could not be restored: ${error instanceof Error ? error.message : String(error)}`,
+                    this._t('dataset.settingsRestoreFailed', 'The settings of the training set could not be read: {reason}', { reason: error.message }),
                     'error',
                 );
             });
