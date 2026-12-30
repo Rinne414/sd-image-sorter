@@ -93,8 +93,32 @@ echo [Info] Close any running SD Image Sorter window before applying an update.
 echo [Info] Use update.bat --check-only to check without downloading or applying.
 echo [Info] It will check GitHub, download a verified package, apply it, then relaunch when possible.
 echo.
-REM -- One block, so that cmd.exe has read it to its end before the program starts:
-REM -- an update replaces this file while the window is still open.
+goto apply
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+pause
+exit /b
+
+REM -- The empty lines are for the window of an older version: after an update it goes on
+REM -- reading this file where its own call of the updater stood, and must not call it again.
+REM -- One block, read to its end before the program starts: an update replaces this file.
+:apply
 (
     "!PYTHON_CMD!" backend\update_cli.py %*
     set "UPDATE_EXIT=!ERRORLEVEL!"

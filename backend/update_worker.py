@@ -34,6 +34,7 @@ from typing import BinaryIO, Callable, Iterable, Iterator, NamedTuple, Optional
 
 PACKAGE_MANIFEST_RELATIVE_PATH = Path("update") / "package-manifest.json"
 INSTALLED_MANIFEST_RELATIVE_PATH = Path("update") / "installed-manifest.json"
+INSTALLED_MANIFEST_NAME = INSTALLED_MANIFEST_RELATIVE_PATH.as_posix()
 # The in-app updater is only allowed to touch release-managed application files.
 # User and runtime state must survive every update attempt, even if a future
 # release manifest is built incorrectly. `data/` holds the database, favorites,
@@ -52,7 +53,7 @@ PROTECTED_RUNTIME_PREFIXES = (
 )
 ALLOWED_UPDATE_MANAGED_PATHS = {
     PACKAGE_MANIFEST_RELATIVE_PATH.as_posix(),
-    INSTALLED_MANIFEST_RELATIVE_PATH.as_posix(),
+    INSTALLED_MANIFEST_NAME,
 }
 LAST_FAILURE_NAME = "last-update-failure.json"
 UNFINISHED_NAME = "unfinished-update.json"
@@ -60,6 +61,8 @@ UNFINISHED_NAME = "unfinished-update.json"
 LOCKED_FILE_WAIT_SECONDS = 15.0
 _WINDOWS_DISK_FULL = {39, 112}
 OTHER_UPDATER_WAIT_SECONDS = 300.0
+# Shorter than the desktop program waits for the server (desktop/src/backend.js), so that it can say why.
+START_WAIT_SECONDS = 120.0
 LOCK_NAME = "update.lock"
 # What the launchers and the desktop program start the server again on (app_lifecycle.py).
 RESTART_EXIT_CODE = 75
@@ -91,6 +94,10 @@ class Backup(NamedTuple):
     """Files the old version had; each has its copy in ``folder``."""
     added: list[str]
     """Files only the new version has."""
+
+
+class UpdaterAtWork(TimeoutError):
+    """Another updater did not finish in time."""
 
 
 class UpdateUndone(Exception):
@@ -600,14 +607,14 @@ def _is_updater_at_work(update_root: Path) -> bool:
 
 
 @contextmanager
-def _one_at_a_time(update_root: Path) -> Iterator[None]:
+def _one_at_a_time(update_root: Path, *, seconds: Optional[float] = None) -> Iterator[None]:
     path = update_root / "state" / LOCK_NAME
     path.parent.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + OTHER_UPDATER_WAIT_SECONDS
+    deadline = time.monotonic() + (OTHER_UPDATER_WAIT_SECONDS if seconds is None else seconds)
     with path.open("a+b") as handle:
         while not _try_lock(handle):
             if time.monotonic() >= deadline:
-                raise TimeoutError("Another update is still at work")
+                raise UpdaterAtWork("Another update is still at work")
             time.sleep(0.2)
         yield
 
@@ -693,7 +700,7 @@ def _install(pending: dict, manifest_path: Path, extracted_root: Path, *, log_pa
         if not _is_one_file(package_root / path, package_root / new_names.get(path.casefold(), ""))
     }
     differing = {path for path in new_paths if not _is_same(payload_root / path, package_root / path)}
-    touched = obsolete | differing | {INSTALLED_MANIFEST_RELATIVE_PATH.as_posix()}
+    touched = obsolete | differing | {INSTALLED_MANIFEST_NAME}
     backup_folder = _new_backup_folder(update_root, str(pending.get("target_version") or "latest"))
     backup = _back_up(package_root, touched, backup_folder, log_path=log_path)
 
@@ -780,7 +787,11 @@ class CutOffUpdate:
         self.own = own
         try:
             self.note = _read_json(self.state / UNFINISHED_NAME)
-            self.backup = Backup(update_root / self.note["backup"], self.note["replaced"], self.note["added"])
+            for path in [*self.note["replaced"], *self.note["added"]]:
+                if _is_protected_runtime_path(_safe_relative_path(path)) and path != INSTALLED_MANIFEST_NAME:
+                    raise ValueError(f"{path} is no file of the program")
+            folder = update_root / "backups" / Path(self.note["backup"]).name
+            self.backup = Backup(folder, self.note["replaced"], self.note["added"])
         except FileNotFoundError:
             self.note = None
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -800,6 +811,7 @@ class CutOffUpdate:
             self._forget()
             return False
         if not _still_new(self.package_root, self.backup):
+            _sweep(self.package_root, [*self.backup.replaced, *self.backup.added], log_path=self.log_path)
             self._tell(is_restored=True, is_news=False)
             self._forget()
             return False
@@ -859,7 +871,8 @@ def settle_before_start(package_root: Path) -> Optional[int]:
     program does not start beside it, and what a cut off update left is put back
     before the first module is read.
     """
-    if os.environ.get(TRIED_ENV):
+    # Taken away, so that the updates this program starts later do not inherit it.
+    if os.environ.pop(TRIED_ENV, None):
         return None
     update_root = Path(os.environ.get("SD_IMAGE_SORTER_UPDATE_DIR") or package_root / "update")
     log_path = update_root / "logs" / "update.log"
@@ -869,7 +882,7 @@ def settle_before_start(package_root: Path) -> Optional[int]:
             _log("An update is being installed. The program opens by itself when it is done.")
             if launcher:
                 return 0
-            with _one_at_a_time(update_root):
+            with _one_at_a_time(update_root, seconds=START_WAIT_SECONDS):
                 pass
             return _start_again()
         cut_off = CutOffUpdate(package_root, update_root, log_path)
@@ -880,10 +893,13 @@ def settle_before_start(package_root: Path) -> Optional[int]:
             _finish_in_own_process(package_root, launcher)
             return 0
         before = len(_still_new(package_root, cut_off.backup))
-        with _one_at_a_time(update_root):
+        with _one_at_a_time(update_root, seconds=START_WAIT_SECONDS):
             left = cut_off.repair()
         # Only after something changed: a file that stays in use must not start the program for ever.
         return _start_again() if len(left) < before else None
+    except UpdaterAtWork:
+        _log("The update is still being installed. Start the program again in a few minutes.", log_path=log_path)
+        return 1
     except (OSError, ValueError, KeyError, TypeError) as exc:
         # The program still opens: half of it may work, and the page can lead to the full package.
         _log(f"Could not finish the update that was cut off: {exc}", log_path=log_path)

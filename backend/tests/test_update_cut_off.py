@@ -215,6 +215,44 @@ def test_a_new_update_starts_from_one_whole_version(monkeypatch, update):
     assert update["started"] == ["run.sh"]
 
 
+def test_a_copy_left_before_the_first_file_was_replaced_goes_too(monkeypatch, update):
+    _cut_the_power(monkeypatch, update, "a.py")
+    (update["package"] / "backend" / "gone.py").write_text(
+        OLD["backend/gone.py"], encoding="utf-8"
+    )
+    (update["package"] / "backend" / "a.py.updating").write_text("ne", encoding="utf-8")
+
+    assert update_worker.settle_before_start(update["package"]) is None
+
+    assert _files(update["package"]) == OLD
+
+
+@pytest.mark.parametrize(
+    "name", ["data/images.db", "../beside.txt", "update/state/update.lock"]
+)
+def test_a_note_never_takes_away_what_is_no_file_of_the_program(
+    monkeypatch, update, name
+):
+    _cut_the_power(monkeypatch, update)
+    beside = update["package"].parent / "beside.txt"
+    beside.write_text("mine", encoding="utf-8")
+    note = json.loads(_note(update).read_text(encoding="utf-8"))
+    _note(update).write_text(json.dumps({**note, "added": [name]}), encoding="utf-8")
+
+    assert update_worker.settle_before_start(update["package"]) is None
+
+    assert beside.read_text(encoding="utf-8") == "mine"
+    assert (update["data"] / "images.db").exists()
+
+
+def test_the_note_that_it_was_tried_is_not_handed_on(monkeypatch, update):
+    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_TRIED", "1")
+
+    assert update_worker.settle_before_start(update["package"]) is None
+
+    assert "SD_IMAGE_SORTER_UPDATE_TRIED" not in os.environ
+
+
 def test_a_note_that_cannot_be_read_does_not_keep_the_program_closed(update):
     _note(update).write_text("{", encoding="utf-8")
 
@@ -250,6 +288,19 @@ def test_the_program_does_not_start_beside_an_updater_at_work(update, busy_updat
     assert time.monotonic() - began > 1
     other.wait()
     assert update_worker.settle_before_start(update["package"]) is None
+
+
+def test_an_updater_that_takes_very_long_is_not_joined_by_the_program(
+    monkeypatch, update, busy_updater, capsys
+):
+    monkeypatch.setattr(update_worker, "START_WAIT_SECONDS", 0.5)
+    other = busy_updater(60)
+    try:
+        assert update_worker.settle_before_start(update["package"]) == 1
+    finally:
+        other.kill()
+        other.wait()
+    assert "Start the program again in a few minutes" in capsys.readouterr().out
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason=".bat only")
