@@ -151,6 +151,14 @@ def get_library_folder_counts() -> Dict[str, int]:
     return dict(sorted(counts.items()))
 
 
+def has_unreadable_images() -> bool:
+    """Whether the open library holds pictures whose file does not open (moved, renamed, an unplugged drive)."""
+    lib_sql, lib_params = _library_clause()
+    with get_db() as conn:
+        row = conn.execute(f"SELECT 1 FROM images WHERE is_readable = 0 AND {lib_sql} LIMIT 1", lib_params).fetchone()
+    return row is not None
+
+
 def count_images_under(folders: Sequence[str]) -> List[int]:
     """How many readable pictures of the open library lie in each folder's subtree.
 

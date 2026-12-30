@@ -655,6 +655,7 @@ window.I18nLang_en = {
     'folders.refresh': 'Refresh folder list',
     'folders.toggle': 'Expand / collapse',
     'folders.empty': 'No folders yet. Scan one to filter by it here.',
+    'folders.allMissing': 'The folders of these images cannot be found: they were moved or renamed, or their drive is not connected.',
     'folders.loadFailed': 'The folders could not be read.',
     'folders.scoped': 'Folder: {name}',
     'folders.clearScope': 'Show all folders',

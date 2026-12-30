@@ -308,6 +308,7 @@ from db_images_read import (
     count_prompt_coverage_in_folder_scope,
     count_images_under,
     get_library_folder_counts,
+    has_unreadable_images,
     get_library_folders,
     get_missing_image_reconnect_candidates,
     get_images,

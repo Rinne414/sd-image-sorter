@@ -696,9 +696,15 @@ class GalleryMixin:
 
         ``counts`` maps each directory to the images directly inside it, so the
         tree can show how many pictures a folder (with its sub-folders) holds.
+        ``all_missing``: no folder is listed although the library has pictures,
+        because none of their files opens.
         """
         counts = db.get_library_folder_counts()
-        return {"folders": list(counts), "counts": counts}
+        return {
+            "folders": list(counts),
+            "counts": counts,
+            "all_missing": not counts and db.has_unreadable_images(),
+        }
 
     def get_library_roots(self) -> Dict[str, Any]:
         """List registered library roots, each with a live indexed-image count (v3.3.2).

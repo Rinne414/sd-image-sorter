@@ -90,6 +90,7 @@
         _active: null,
         _library: null, // whose folders these are; null until they were read once
         _hasFailed: false,
+        _areAllMissing: false,
         _seeded: new Set(), // libraries whose first folders were unfolded
         _initialized: false,
 
@@ -127,6 +128,7 @@
                 const previous = new Set(this._folders.map((path) => normalizePath(path)));
                 this._folders = folders;
                 this._libraryDirs = new Set(folders.map((path) => normalizePath(path)));
+                this._areAllMissing = Boolean(result?.all_missing);
                 this._tree = this._buildTree(folders);
                 this._counts = counts;
                 this._addCounts(this._tree, counts);
@@ -318,7 +320,10 @@
             }
             const top = this._tree ? [...this._tree.children.values()] : [];
             if (top.length === 0) {
-                container.innerHTML = `<p class="folder-tree-empty">${escapeHtml(t('folders.empty', 'No folders yet. Scan one to filter by it here.'))}</p>`;
+                const words = this._areAllMissing
+                    ? t('folders.allMissing', 'The folders of these images cannot be found.')
+                    : t('folders.empty', 'No folders yet. Scan one to filter by it here.');
+                container.innerHTML = `<p class="folder-tree-empty">${escapeHtml(words)}</p>`;
                 this._renderBrowsingIndicator();
                 return;
             }

@@ -223,9 +223,13 @@ Example response:
     "D:/Pictures/SD/with prompt",
     "D:/Pictures/SD/with prompt/NSFW",
     "D:/Pictures/SD/with prompt/SFW"
-  ]
+  ],
+  "counts": { "D:/Pictures/SD/with prompt": 12, "D:/Pictures/SD/with prompt/NSFW": 40, "D:/Pictures/SD/with prompt/SFW": 208 },
+  "all_missing": false
 }
 ```
+
+`counts` holds the pictures directly inside each folder. `all_missing` is `true` when no folder is listed although the library has pictures, because none of their files opens (moved, renamed, an unplugged drive).
 
 #### GET /api/library-roots
 List registered library roots — folders the user added as image sources — each with a live recursive indexed-image count (v3.3.2 Library Navigation). Roots are auto-registered when a folder is scanned and persist independently of the images currently under them, providing the target list for multi-root management and idle auto-refresh.

@@ -657,6 +657,7 @@ window.I18nLang_zhCN = {
     'folders.refresh': '刷新文件夹列表',
     'folders.toggle': '展开 / 收起',
     'folders.empty': '还没有文件夹。扫描一个后就能在这里筛选。',
+    'folders.allMissing': '这些图的文件夹找不到了：可能搬走了、改了名，或硬盘没接上。',
     'folders.loadFailed': '没能读到文件夹。',
     'folders.scoped': '文件夹：{name}',
     'folders.clearScope': '显示全部文件夹',

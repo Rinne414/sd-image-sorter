@@ -49,6 +49,16 @@ const LISTS = [
   { name: 'collections', address: '/api/collections', box: '#collections-list', empty: 'No collections yet', failed: 'The collections could not be read.', row: '.collection-row' },
 ]
 
+test('the folders of pictures whose drive is away are not called "none yet"', async ({ page }) => {
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders: [], counts: {}, all_missing: true } }))
+  await open(page)
+  const box = page.locator('#folder-tree')
+  await expect(box).toContainText('cannot be found')
+  await expect(box).not.toContainText('No folders yet')
+  await page.evaluate(() => (window as any).I18n.setLang('zh-CN'))
+  await expect(box).toContainText('找不到')
+})
+
 test('an error inside the program is said in plain words, with one full stop', async ({ page }) => {
   await open(page)
   await expect(page.locator('html')).toHaveAttribute('data-app-ready', '1')
