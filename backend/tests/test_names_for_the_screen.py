@@ -67,8 +67,8 @@ def test_the_program_has_one_name_in_chinese() -> None:
     """It is \u7a0b\u5e8f: not \u8f6f\u4ef6, not \u5e94\u7528 (that word is only the verb "apply")."""
     pack = (ROOT / "frontend/js/lang/zh-CN.js").read_text(encoding="utf-8")
     texts = re.findall(r"^\s*'([\w.-]+)'\s*:\s*['\"](.*)['\"],?\s*$", pack, re.MULTILINE)
-    # Chat programs, a package manager, "some programs": other people's software.
-    others = re.compile("\u804a\u5929\u8f6f\u4ef6|\u8f6f\u4ef6\u5305|\u90e8\u5206\u8f6f\u4ef6")
+    # Chat programs, virus scanners, a package manager, "some programs": other people's software.
+    others = re.compile("\u804a\u5929\u8f6f\u4ef6|\u6740\u6bd2\u8f6f\u4ef6|\u8f6f\u4ef6\u5305|\u90e8\u5206\u8f6f\u4ef6")
     other_name = re.compile(
         "\u8f6f\u4ef6|(?:\u91cd\u542f|\u5173\u95ed|\u6253\u5f00|\u9000\u51fa)\u5e94\u7528|"
         "\u5e94\u7528(?:\u6b63\u5728|\u81ea\u5df1|\u4f1a|\u91cc|\u4e0d\u662f|\u63d0\u793a|\u7a0b\u5e8f)"
