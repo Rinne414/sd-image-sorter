@@ -6,7 +6,12 @@ while the application files are being replaced.
 
 An update is all or nothing: when a file cannot be written, the files replaced
 so far are put back from the backup, the old version is opened again, and
-``update/state/last-update-failure.json`` says why (the page reads it).
+``update/state/last-update-failure.json`` says why (the page reads it). When the
+power goes off in the middle, ``update/state/unfinished-update.json`` stays and
+the next start of the program puts the old files back (``main.py``).
+
+One file on purpose, whatever its length: it has to work while the files beside
+it are of two versions.
 """
 
 from __future__ import annotations
@@ -16,13 +21,15 @@ import errno
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
 import time
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
-from typing import Callable, Optional
+from typing import BinaryIO, Callable, Iterator, Optional
 
 PACKAGE_MANIFEST_RELATIVE_PATH = Path("update") / "package-manifest.json"
 INSTALLED_MANIFEST_RELATIVE_PATH = Path("update") / "installed-manifest.json"
@@ -47,9 +54,11 @@ ALLOWED_UPDATE_MANAGED_PATHS = {
     INSTALLED_MANIFEST_RELATIVE_PATH.as_posix(),
 }
 LAST_FAILURE_NAME = "last-update-failure.json"
+UNFINISHED_NAME = "unfinished-update.json"
 # A virus scanner holds a file it has just seen for a few seconds.
 LOCKED_FILE_WAIT_SECONDS = 15.0
 _WINDOWS_DISK_FULL = {39, 112}
+OTHER_UPDATER_WAIT_SECONDS = 300.0
 
 
 class AppStillRunning(TimeoutError):
@@ -75,14 +84,21 @@ class UpdateUndone(Exception):
 
 
 def _log(message: str, *, log_path: Optional[Path] = None) -> None:
+    """Never raises: a full disk or a console without the letters of a path must not stop an update."""
     timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
     line = f"[{timestamp}] {message}"
-    print(line)
+    try:
+        print(line)
+    except (OSError, ValueError):
+        pass
     if log_path is None:
         return
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("a", encoding="utf-8") as handle:
-        handle.write(line + "\n")
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8", errors="backslashreplace") as handle:
+            handle.write(line + "\n")
+    except OSError:
+        pass
 
 
 def _read_json(path: Path) -> dict:
@@ -299,6 +315,38 @@ def _wait_while_locked(action: Callable[[], None]) -> None:
             time.sleep(0.1)
 
 
+def _drop(path: Path, *, log_path: Optional[Path] = None) -> None:
+    """Remove a file that is no longer needed; one that cannot be removed is only noted."""
+    try:
+        _wait_while_locked(lambda: _remove(path))
+    except OSError as exc:
+        _log(f"Could not remove {path}: {exc}", log_path=log_path)
+
+
+def _is_same(one: Path, other: Path) -> bool:
+    try:
+        return one.stat().st_size == other.stat().st_size and one.read_bytes() == other.read_bytes()
+    except OSError:
+        return False
+
+
+def _let_write(path: Path) -> None:
+    """Windows neither replaces nor removes a file marked read-only; the update brings its own mark."""
+    if sys.platform == "win32" and path.is_file() and not os.access(path, os.W_OK):
+        path.chmod(path.stat().st_mode | stat.S_IWRITE)
+
+
+def _remove(path: Path) -> None:
+    _let_write(path)
+    path.unlink(missing_ok=True)
+
+
+def _to_disk(path: Path) -> None:
+    """Out of the memory of the system: a power cut must not leave an empty file under this name."""
+    with path.open("r+b") as handle:
+        os.fsync(handle.fileno())
+
+
 def _overwrite(src: Path, dst: Path) -> None:
     """Write into the file as it stands; when that fails half way it holds its old text again."""
     with dst.open("r+b") as out:
@@ -313,10 +361,14 @@ def _overwrite(src: Path, dst: Path) -> None:
             out.write(before)
             out.truncate()
             raise
-    shutil.copystat(src, dst)
+    try:
+        shutil.copystat(src, dst)
+    except OSError as exc:
+        _log(f"Could not set the date of {dst}: {exc}")
 
 
 def _swap(unfinished: Path, dst: Path) -> None:
+    _let_write(dst)
     try:
         os.replace(unfinished, dst)
     except PermissionError:
@@ -324,7 +376,8 @@ def _swap(unfinished: Path, dst: Path) -> None:
         if not dst.is_file():
             raise
         _overwrite(unfinished, dst)
-        unfinished.unlink()
+        # The new text stands; whoever still reads this copy does not undo that.
+        _drop(unfinished)
 
 
 def _copy_file(src: Path, dst: Path) -> None:
@@ -332,14 +385,22 @@ def _copy_file(src: Path, dst: Path) -> None:
     dst.parent.mkdir(parents=True, exist_ok=True)
     unfinished = dst.with_name(dst.name + ".updating")
     try:
-        shutil.copy2(src, unfinished)
+        _let_write(unfinished)
+        shutil.copyfile(src, unfinished)
+        _wait_while_locked(lambda: _to_disk(unfinished))
+        shutil.copystat(src, unfinished)
         _wait_while_locked(lambda: _swap(unfinished, dst))
     except BaseException:
-        try:
-            unfinished.unlink(missing_ok=True)
-        except OSError as problem:
-            _log(f"Could not remove {unfinished}: {problem}")
+        _drop(unfinished)
         raise
+
+
+def _write_whole(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    unfinished = path.with_name(path.name + ".updating")
+    unfinished.write_text(text, encoding="utf-8")
+    _wait_while_locked(lambda: _to_disk(unfinished))
+    _wait_while_locked(lambda: _swap(unfinished, path))
 
 
 def _copy_managed_files(src_root: Path, dst_root: Path, managed_paths: set[str], changed: list[str]) -> int:
@@ -363,10 +424,23 @@ def _prune_empty_dirs(path: Path, *, stop_at: Path) -> None:
     current = path
     while current != stop_at and current.exists():
         try:
+            # What Python compiled from files that are gone.
+            if [entry.name for entry in current.iterdir()] == ["__pycache__"]:
+                shutil.rmtree(current / "__pycache__")
             current.rmdir()
         except OSError:
             return
         current = current.parent
+
+
+def _new_backup_folder(update_root: Path, version: str) -> Path:
+    """A folder nothing was backed up into before, also within one second."""
+    base = update_root / "backups" / f"{int(time.time())}-{version}"
+    folder, number = base, 2
+    while folder.exists():
+        folder, number = base.with_name(f"{base.name}-{number}"), number + 1
+    folder.mkdir(parents=True)
+    return folder
 
 
 def _backup_existing_files(package_root: Path, managed_paths: set[str], backup_root: Path, *, log_path: Optional[Path]) -> None:
@@ -387,15 +461,15 @@ def _backup_existing_files(package_root: Path, managed_paths: set[str], backup_r
 
 
 def _remove_obsolete_files(
-    package_root: Path, old_paths: set[str], new_paths: set[str], changed: list[str], *, log_path: Optional[Path]
+    package_root: Path, obsolete: set[str], changed: list[str], *, log_path: Optional[Path]
 ) -> None:
     removed = 0
-    for relative_text in sorted(old_paths - new_paths):
+    for relative_text in sorted(obsolete):
         relative = Path(relative_text)
         target = package_root / relative
         if target.is_file():
             try:
-                _wait_while_locked(target.unlink)
+                _wait_while_locked(lambda: _remove(target))
             except OSError as exc:
                 raise FileNotReplaced(relative_text, exc) from exc
             changed.append(relative_text)
@@ -405,38 +479,71 @@ def _remove_obsolete_files(
         _log(f"Removed {removed} obsolete file(s)", log_path=log_path)
 
 
-def _put_back(package_root: Path, backup_root: Path, changed: list[str], *, log_path: Optional[Path]) -> list[str]:
-    """Undo ``changed``, the last one first; returns what could not be put back."""
+def _put_back(package_root: Path, backup_root: Path, paths: list[str], *, log_path: Optional[Path]) -> list[str]:
+    """Make ``paths`` what they were before the backup; returns those that could not be put back."""
     left: list[str] = []
-    for relative_text in reversed(changed):
-        relative = Path(relative_text)
-        target = package_root / relative
-        backup = backup_root / relative
+
+    def one(relative_text: str, action: Callable[[], None]) -> None:
         try:
-            if backup.is_file():
-                _copy_file(backup, target)
-            else:
-                _wait_while_locked(lambda: target.unlink(missing_ok=True))
-                _prune_empty_dirs(target.parent, stop_at=package_root)
+            action()
         except OSError as exc:
             left.append(relative_text)
             _log(f"Could not put back {relative_text}: {exc}", log_path=log_path)
-    if changed:
-        _log(f"Put back {len(changed) - len(left)} of {len(changed)} file(s) from {backup_root}", log_path=log_path)
+
+    def take_away(target: Path) -> None:
+        _wait_while_locked(lambda: _remove(target))
+        _prune_empty_dirs(target.parent, stop_at=package_root)
+
+    # What the old version did not have goes first: it may stand where an old file or folder was.
+    for relative_text in sorted(paths, reverse=True):
+        target = package_root / relative_text
+        if not (backup_root / relative_text).is_file() and target.is_file():
+            one(relative_text, lambda: take_away(target))
+    for relative_text in sorted(paths):
+        backup, target = backup_root / relative_text, package_root / relative_text
+        if backup.is_file() and not _is_same(backup, target):
+            one(relative_text, lambda: _copy_file(backup, target))
+    if paths:
+        _log(f"Put back {len(paths) - len(left)} of {len(paths)} file(s) from {backup_root}", log_path=log_path)
     return left
 
 
-def _write_installed_manifest(package_root: Path, manifest: dict) -> None:
-    target = package_root / INSTALLED_MANIFEST_RELATIVE_PATH
-    target.parent.mkdir(parents=True, exist_ok=True)
-    unfinished = target.with_name(target.name + ".updating")
-    unfinished.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    _wait_while_locked(lambda: _swap(unfinished, target))
+def _try_lock(handle: BinaryIO) -> bool:
+    """The lock belongs to the process: it is gone when the process is, however it ended."""
+    try:
+        if sys.platform == "win32":
+            import msvcrt
+
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except (PermissionError, BlockingIOError):
+        return False
+    except OSError as exc:
+        _log(f"This disk knows no locks ({exc}); going on without one")
+    return True
+
+
+@contextmanager
+def _one_at_a_time(update_root: Path) -> Iterator[None]:
+    path = update_root / "state" / "update.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + OTHER_UPDATER_WAIT_SECONDS
+    with path.open("a+b") as handle:
+        while not _try_lock(handle):
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Another update is still at work")
+            time.sleep(0.2)
+        yield
 
 
 def _relaunch(launcher_path: Path, *, log_path: Optional[Path]) -> None:
     if sys.platform == "win32":
-        command = ["cmd.exe", "/c", str(launcher_path)]
+        # By its bare name: cmd reads "&" and "^" in the name of a folder as commands.
+        command = ["cmd.exe", "/c", f".\\{launcher_path.name}"]
         creationflags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         subprocess.Popen(
             command,
@@ -460,27 +567,10 @@ def _relaunch(launcher_path: Path, *, log_path: Optional[Path]) -> None:
     _log(f"Relaunch requested via {launcher_path.name}", log_path=log_path)
 
 
-def apply_update(manifest_path: Path) -> int:
-    pending = _read_json(manifest_path)
+def _unpack(pending: dict, extracted_root: Path, *, log_path: Optional[Path]) -> tuple[Path, dict, set[str], set[str]]:
+    """Unpack the download: its folder, its manifest, and the files the old and the new version manage."""
     package_root = Path(pending["package_root"]).resolve()
-    update_root = Path(pending["update_root"]).resolve()
     archive_path = Path(pending["archive_path"]).resolve()
-    launcher_path = Path(pending["launcher_path"]).resolve()
-    current_pid = int(pending["current_pid"])
-    target_version = str(pending.get("target_version") or "latest")
-    relaunch = bool(pending.get("relaunch", True))
-    log_path = Path(str(pending.get("log_path") or update_root / "logs" / "update.log"))
-
-    work_root = update_root / "worker"
-    extracted_root = work_root / f"extract-{int(time.time())}"
-    backup_root = update_root / "backups" / f"{int(time.time())}-{target_version}"
-
-    if current_pid > 0:
-        _log(f"Waiting for process {current_pid} to exit", log_path=log_path)
-        _wait_for_pid_exit(current_pid, timeout_seconds=180, log_path=log_path)
-    else:
-        _log("No running app process was provided; applying update immediately", log_path=log_path)
-
     if extracted_root.exists():
         shutil.rmtree(extracted_root, ignore_errors=True)
     extracted_root.mkdir(parents=True, exist_ok=True)
@@ -494,7 +584,6 @@ def apply_update(manifest_path: Path) -> int:
     current_manifest = _load_manifest(package_root / INSTALLED_MANIFEST_RELATIVE_PATH)
     if not current_manifest["managed_paths"]:
         current_manifest = _load_manifest(package_root / PACKAGE_MANIFEST_RELATIVE_PATH)
-
     new_manifest = _load_manifest(payload_root / PACKAGE_MANIFEST_RELATIVE_PATH)
     # Old manifests may contain stale or buggy entries from previous versions.
     # Ignore invalid/protected paths there so an update never deletes runtime
@@ -515,30 +604,123 @@ def apply_update(manifest_path: Path) -> int:
         reject_invalid=True,
         log_path=log_path,
     )
+    return payload_root, new_manifest, old_paths, new_paths
 
-    _backup_existing_files(package_root, old_paths | new_paths, backup_root, log_path=log_path)
+
+def _install(pending: dict, manifest_path: Path, extracted_root: Path, *, log_path: Optional[Path]) -> None:
+    """Bring the program folder to the new version, or leave it as it was and raise."""
+    package_root = Path(pending["package_root"]).resolve()
+    update_root = Path(pending["update_root"]).resolve()
+    payload_root, new_manifest, old_paths, new_paths = _unpack(pending, extracted_root, log_path=log_path)
+
+    # A name that changed only its capitals is the same file on Windows: written, never removed.
+    kept = {path.casefold() for path in new_paths}
+    obsolete = {path for path in old_paths - new_paths if path.casefold() not in kept}
+    differing = {path for path in new_paths if not _is_same(payload_root / path, package_root / path)}
+    touched = obsolete | differing | {INSTALLED_MANIFEST_RELATIVE_PATH.as_posix()}
+    backup_root = _new_backup_folder(update_root, str(pending.get("target_version") or "latest"))
+    _backup_existing_files(package_root, touched, backup_root, log_path=log_path)
+
     changed: list[str] = []
+    _write_whole(
+        update_root / "state" / UNFINISHED_NAME,
+        json.dumps({
+            "package_root": str(package_root),
+            "backup_root": str(backup_root),
+            "paths": sorted(touched),
+            "version": str(pending.get("target_version") or ""),
+            "manifest": str(manifest_path),
+        }),
+    )
     try:
-        _remove_obsolete_files(package_root, old_paths, new_paths, changed, log_path=log_path)
+        _remove_obsolete_files(package_root, obsolete, changed, log_path=log_path)
         _log("Copying updated application files into package root", log_path=log_path)
-        copied_files = _copy_managed_files(payload_root, package_root, new_paths, changed)
+        copied_files = _copy_managed_files(payload_root, package_root, differing, changed)
         _log(f"Copied {copied_files} managed file(s) into package root", log_path=log_path)
         if new_manifest.get("managed_paths"):
-            _write_installed_manifest(package_root, new_manifest)
-    except Exception as exc:
+            _write_whole(package_root / INSTALLED_MANIFEST_RELATIVE_PATH, json.dumps(new_manifest, indent=2))
+    except BaseException as exc:
         _log(f"Stopped half way: {exc}", log_path=log_path)
         # A full disk needs the room to put the old files back.
         shutil.rmtree(extracted_root, ignore_errors=True)
-        raise UpdateUndone(exc, _put_back(package_root, backup_root, changed, log_path=log_path)) from exc
+        # Ctrl+C can come between a file and its note in the list: then all of them are looked at.
+        is_cut_off = not isinstance(exc, Exception)
+        left = _put_back(package_root, backup_root, sorted(touched) if is_cut_off else changed, log_path=log_path)
+        _drop(update_root / "state" / UNFINISHED_NAME, log_path=log_path)
+        if is_cut_off:
+            raise
+        raise UpdateUndone(exc, left) from exc
+    _drop(update_root / "state" / UNFINISHED_NAME, log_path=log_path)
 
-    _forget_failure(update_root)
-    manifest_path.unlink(missing_ok=True)
-    shutil.rmtree(extracted_root, ignore_errors=True)
 
+def apply_update(manifest_path: Path) -> int:
+    pending = _read_json(manifest_path)
+    update_root = Path(pending["update_root"]).resolve()
+    launcher_path = Path(pending["launcher_path"]).resolve()
+    current_pid = int(pending["current_pid"])
+    target_version = str(pending.get("target_version") or "latest")
+    log_path = Path(str(pending.get("log_path") or update_root / "logs" / "update.log"))
+    extracted_root = update_root / "worker" / f"extract-{int(time.time())}"
+
+    if current_pid > 0:
+        _log(f"Waiting for process {current_pid} to exit", log_path=log_path)
+        _wait_for_pid_exit(current_pid, timeout_seconds=180, log_path=log_path)
+    else:
+        _log("No running app process was provided; applying update immediately", log_path=log_path)
+
+    with _one_at_a_time(update_root):
+        # A run before this one may have been cut off: the backup has to be of one whole version.
+        _repair_unfinished(update_root, log_path=log_path)
+        try:
+            _install(pending, manifest_path, extracted_root, log_path=log_path)
+        finally:
+            shutil.rmtree(extracted_root, ignore_errors=True)
+
+    # The new version stands: nothing from here on makes it a failure.
+    _drop(update_root / "state" / LAST_FAILURE_NAME, log_path=log_path)
+    _drop(manifest_path, log_path=log_path)
     _log(f"Update to {target_version} applied successfully", log_path=log_path)
-    if relaunch and launcher_path.exists():
+    if bool(pending.get("relaunch", True)) and launcher_path.exists():
         _relaunch(launcher_path, log_path=log_path)
     return 0
+
+
+def _repair_unfinished(update_root: Path, *, log_path: Optional[Path]) -> bool:
+    """Put the old version back after an update that was cut off (power, a killed process)."""
+    journal_path = update_root / "state" / UNFINISHED_NAME
+    try:
+        journal = _read_json(journal_path)
+    except FileNotFoundError:
+        return False
+    _log(f"An update to {journal['version']} was cut off; putting the old files back", log_path=log_path)
+    left = _put_back(
+        Path(journal["package_root"]), Path(journal["backup_root"]), journal["paths"], log_path=log_path
+    )
+    _write_failure(update_root, version=journal["version"], reason="interrupted", is_restored=not left)
+    _drop(Path(journal["manifest"]), log_path=log_path)
+    _drop(journal_path, log_path=log_path)
+    return True
+
+
+def finish_interrupted_update(package_root: Path) -> bool:
+    """For the start of the program: True when files changed under it, so it has to be started again.
+
+    The power went off, or somebody stopped the updater, while it replaced files.
+    When an updater is still at work, this waits for it.
+    """
+    update_root = Path(os.environ.get("SD_IMAGE_SORTER_UPDATE_DIR") or package_root / "update")
+    if not (update_root / "state" / UNFINISHED_NAME).exists():
+        return False
+    log_path = update_root / "logs" / "update.log"
+    try:
+        with _one_at_a_time(update_root):
+            _repair_unfinished(update_root, log_path=log_path)
+        # A note that cannot be removed must not start the program again and again.
+        return not (update_root / "state" / UNFINISHED_NAME).exists()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        # The program still opens: half of it may work, and the page can lead to the full package.
+        _log(f"Could not finish the update that was cut off: {exc}", log_path=log_path)
+        return False
 
 
 def restart_only(manifest_path: Path) -> int:
@@ -577,10 +759,6 @@ def restart_only(manifest_path: Path) -> int:
     return 0
 
 
-def _forget_failure(update_root: Path) -> None:
-    (update_root / "state" / LAST_FAILURE_NAME).unlink(missing_ok=True)
-
-
 def _reason(exc: BaseException) -> tuple[str, str]:
     """The kind of failure in a word the page knows, and the file it was about."""
     if isinstance(exc, UpdateUndone):
@@ -597,19 +775,21 @@ def _reason(exc: BaseException) -> tuple[str, str]:
     return "other", ""
 
 
-def _keep_failure(pending: dict, exc: Exception) -> None:
+def _write_failure(update_root: Path, *, version: str, reason: str, is_restored: bool, file: str = "") -> None:
     """Leave the reason for the page: this worker has no window of its own."""
+    record = {"version": version, "at": time.time(), "reason": reason, "file": file, "is_restored": is_restored}
+    _write_whole(update_root / "state" / LAST_FAILURE_NAME, json.dumps(record, indent=2))
+
+
+def _keep_failure(pending: dict, exc: Exception) -> None:
     reason, name = _reason(exc)
-    record = {
-        "version": str(pending.get("target_version") or ""),
-        "at": time.time(),
-        "reason": reason,
-        "file": name,
-        "is_restored": not (isinstance(exc, UpdateUndone) and exc.left),
-    }
-    target = Path(pending["update_root"]) / "state" / LAST_FAILURE_NAME
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    _write_failure(
+        Path(pending["update_root"]),
+        version=str(pending.get("target_version") or ""),
+        reason=reason,
+        file=name,
+        is_restored=not (isinstance(exc, UpdateUndone) and exc.left),
+    )
 
 
 def _open_old_version(pending: dict, exc: Exception, *, log_path: Optional[Path]) -> None:

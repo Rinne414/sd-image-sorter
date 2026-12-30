@@ -377,6 +377,7 @@ window.I18nLang_en = {
     'update.whyLocked': '{file} is in use by another program, often a virus scanner',
     'update.whyDiskFull': 'the disk is full',
     'update.whyStillRunning': 'the program did not close in time',
+    'update.whyInterrupted': 'the update was cut off half way',
     'update.whyOther': 'the reason is written in the folder update/logs',
     'update.aFile': 'a file',
     'update.tryAgain': 'Try again',

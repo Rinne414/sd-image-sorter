@@ -380,6 +380,7 @@ window.I18nLang_zhCN = {
     'update.whyLocked': '{file} 正被别的程序占用，常见的是杀毒软件',
     'update.whyDiskFull': '硬盘满了',
     'update.whyStillRunning': '程序没有及时关闭',
+    'update.whyInterrupted': '更新到一半被中断了',
     'update.whyOther': '原因写在 update/logs 文件夹里',
     'update.aFile': '有个文件',
     'update.tryAgain': '再试一次',

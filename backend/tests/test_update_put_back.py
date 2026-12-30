@@ -2,7 +2,11 @@
 
 import errno
 import json
+import os
+import stat
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -135,16 +139,25 @@ def test_a_file_locked_only_for_a_moment_is_tried_again(monkeypatch, update):
     assert not (update["root"] / "state" / "last-update-failure.json").exists()
 
 
-def test_a_full_disk_leaves_no_half_written_file(monkeypatch, update):
-    real = update_worker.shutil.copy2
+@pytest.mark.parametrize("is_log_full", [False, True])
+def test_a_full_disk_leaves_no_half_written_file(monkeypatch, update, is_log_full):
+    real, real_open = update_worker.shutil.copyfile, Path.open
+    full: list[int] = []
 
-    def copy2(source, target):
+    def copyfile(source, target):
         if Path(source).name == "b.py" and "worker" in Path(source).parts:
+            full.append(1)
             Path(target).write_text("ne", encoding="utf-8")
             raise OSError(errno.ENOSPC, "No space left on device")
         return real(source, target)
 
-    monkeypatch.setattr(update_worker.shutil, "copy2", copy2)
+    def open_path(self, *args, **kwargs):
+        if is_log_full and full and self == update["log"]:
+            raise OSError(errno.ENOSPC, "No space left on device")
+        return real_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(update_worker.shutil, "copyfile", copyfile)
+    monkeypatch.setattr(Path, "open", open_path)
 
     assert update_worker.main() == 1
 
@@ -244,6 +257,272 @@ def test_a_file_really_locked_by_windows_puts_the_old_version_back(update):
     assert _files(update["package"]) == OLD
     assert _failure(update)["reason"] == "file_locked"
     assert _failure(update)["file"] == "backend/b.py"
+
+
+def test_a_scanner_that_keeps_the_new_copy_open_does_not_make_two_versions(
+    monkeypatch, update
+):
+    """The new text is written into the file, and only the copy beside it cannot be removed."""
+    real_replace, real_remove = update_worker.os.replace, update_worker._remove
+
+    def replace(source, target):
+        if Path(target).name == "b.py" and "backups" not in Path(target).parts:
+            raise PermissionError(errno.EACCES, "used by another process")
+        real_replace(source, target)
+
+    def remove(path):
+        if path.name == "b.py.updating":
+            raise PermissionError(errno.EACCES, "used by another process")
+        real_remove(path)
+
+    monkeypatch.setattr(update_worker.os, "replace", replace)
+    monkeypatch.setattr(update_worker, "_remove", remove)
+
+    assert update_worker.main() == 0
+
+    assert _files(update["package"]) == {
+        **NEW,
+        "backend/b.py.updating": NEW["backend/b.py"],
+    }
+    assert update["started"] == ["run.sh"]
+
+
+def _stop_at(monkeypatch, name: str, error: BaseException) -> None:
+    real = update_worker._swap
+
+    def swap(source, target):
+        if target.name == name and "backups" not in target.parts:
+            raise error
+        real(source, target)
+
+    monkeypatch.setattr(update_worker, "_swap", swap)
+
+
+def test_ctrl_c_puts_the_old_version_back(monkeypatch, update):
+    _stop_at(monkeypatch, "b.py", KeyboardInterrupt())
+
+    with pytest.raises(KeyboardInterrupt):
+        update_worker.apply_update(update["manifest"])
+
+    assert _files(update["package"]) == OLD
+
+
+class PowerCut(BaseException):
+    """Nothing after it runs."""
+
+
+def _cut_the_power(monkeypatch, update, name: str) -> None:
+    with monkeypatch.context() as during:
+        _stop_at(during, name, PowerCut())
+
+        def gone(*args, **kwargs):
+            raise PowerCut
+
+        during.setattr(update_worker, "_put_back", gone)
+        with pytest.raises(PowerCut):
+            update_worker.apply_update(update["manifest"])
+
+
+def test_after_a_power_cut_the_next_start_puts_the_old_version_back(
+    monkeypatch, update
+):
+    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_DIR", str(update["root"]))
+    _cut_the_power(monkeypatch, update, "installed-manifest.json")
+    assert _files(update["package"]) == NEW
+
+    assert update_worker.finish_interrupted_update(update["package"]) is True
+
+    assert _files(update["package"]) == OLD
+    assert not (update["package"] / "backend" / "added").exists()
+    assert not update["manifest"].exists()
+    failure = _failure(update)
+    assert (failure["reason"], failure["version"]) == ("interrupted", "3.1.1")
+    assert failure["is_restored"] is True
+    # Only once: the start after that is an ordinary one.
+    assert update_worker.finish_interrupted_update(update["package"]) is False
+
+
+def test_a_new_update_after_a_power_cut_starts_from_one_whole_version(
+    monkeypatch, update
+):
+    waiting = update["manifest"].read_text(encoding="utf-8")
+    _cut_the_power(monkeypatch, update, "b.py")
+    update["manifest"].write_text(waiting, encoding="utf-8")
+    (update["package"] / "backend" / "b.py").write_text("half\n", encoding="utf-8")
+    _stop_at(monkeypatch, "b.py", OSError(errno.ENOSPC, "No space left on device"))
+
+    assert update_worker.main() == 1
+
+    kept = _files(update["package"])
+    assert (kept["backend/a.py"], kept["backend/gone.py"]) == ("old a\n", "old gone\n")
+
+
+def test_a_start_that_cannot_read_what_was_cut_off_still_opens(monkeypatch, update):
+    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_DIR", str(update["root"]))
+    (update["root"] / "state" / "unfinished-update.json").write_text(
+        "{", encoding="utf-8"
+    )
+
+    assert update_worker.finish_interrupted_update(update["package"]) is False
+
+
+def test_a_note_that_cannot_be_removed_does_not_start_the_program_for_ever(
+    monkeypatch, update
+):
+    monkeypatch.setenv("SD_IMAGE_SORTER_UPDATE_DIR", str(update["root"]))
+    _cut_the_power(monkeypatch, update, "b.py")
+    monkeypatch.setattr(update_worker, "_drop", lambda path, *, log_path=None: None)
+
+    assert update_worker.finish_interrupted_update(update["package"]) is False
+
+    assert _files(update["package"]) == OLD
+
+
+def test_the_program_starts_again_after_it_put_old_files_back(tmp_path):
+    """main.py looks before it reads anything else, and ends with the code every launcher starts again on."""
+    root = tmp_path / "update"
+    (tmp_path / "backup" / "backend").mkdir(parents=True)
+    (tmp_path / "backup" / "backend" / "m.py").write_text("old\n", encoding="utf-8")
+    (tmp_path / "app" / "backend").mkdir(parents=True)
+    (tmp_path / "app" / "backend" / "m.py").write_text("new\n", encoding="utf-8")
+    (root / "state").mkdir(parents=True)
+    (root / "state" / "unfinished-update.json").write_text(
+        json.dumps(
+            {
+                "package_root": str(tmp_path / "app"),
+                "backup_root": str(tmp_path / "backup"),
+                "paths": ["backend/m.py"],
+                "version": "9.9.9",
+                "manifest": str(root / "state" / "pending-update-9.9.9.json"),
+            }
+        ),
+        encoding="utf-8",
+    )
+    main = Path(update_worker.__file__).with_name("main.py")
+
+    done = subprocess.run(
+        [sys.executable, str(main), "--port", "0"],
+        env={**os.environ, "SD_IMAGE_SORTER_UPDATE_DIR": str(root)},
+        capture_output=True,
+        timeout=60,
+    )
+
+    assert done.returncode == 75, done.stderr.decode("utf-8", "replace")
+    assert (tmp_path / "app" / "backend" / "m.py").read_text(
+        encoding="utf-8"
+    ) == "old\n"
+
+
+def test_two_updaters_do_not_work_at_the_same_time(monkeypatch, update):
+    monkeypatch.setattr(update_worker, "OTHER_UPDATER_WAIT_SECONDS", 0.3)
+    hold = (
+        "import sys, time; from pathlib import Path; import update_worker as w\n"
+        "with w._one_at_a_time(Path(sys.argv[1])): print('held', flush=True); time.sleep(60)"
+    )
+    other = subprocess.Popen(
+        [sys.executable, "-c", hold, str(update["root"])],
+        cwd=Path(update_worker.__file__).parent,
+        stdout=subprocess.PIPE,
+    )
+    try:
+        assert other.stdout.readline().strip() == b"held"
+        assert update_worker.main() == 1
+        assert _files(update["package"]) == OLD
+    finally:
+        other.kill()
+        other.wait()
+
+    # A lock never outlives the process that had it.
+    assert update_worker.main() == 0
+    assert _files(update["package"]) == NEW
+
+
+def test_a_console_without_the_letters_of_a_path_does_not_stop_the_update(
+    monkeypatch, update
+):
+    def narrow(line):
+        raise UnicodeEncodeError("charmap", line, 0, 1, "character maps to <undefined>")
+
+    monkeypatch.setattr("builtins.print", narrow)
+
+    assert update_worker.main() == 0
+    assert _files(update["package"]) == NEW
+
+
+def test_a_read_only_file_is_replaced(update):
+    path = update["package"] / "backend" / "b.py"
+    path.chmod(stat.S_IREAD)
+
+    assert update_worker.main() == 0
+
+    assert _files(update["package"]) == NEW
+
+
+def test_files_that_are_the_same_in_both_versions_are_left_alone(monkeypatch, update):
+    (update["package"] / "backend" / "b.py").write_text(
+        NEW["backend/b.py"], encoding="utf-8"
+    )
+    written: list[str] = []
+    real = update_worker._swap
+    monkeypatch.setattr(
+        update_worker,
+        "_swap",
+        lambda source, target: (written.append(target.name), real(source, target)),
+    )
+
+    assert update_worker.main() == 0
+
+    assert _files(update["package"]) == NEW
+    assert "b.py" not in written
+
+
+def test_a_folder_that_became_a_file_and_back(monkeypatch, tmp_path):
+    old = {"backend/svc/__init__.py": "old\n", "backend/tool": "old tool\n"}
+    new = {"backend/svc": "new\n", "backend/tool/__init__.py": "new tool\n"}
+    manifest, package, _root, _data, _log = _prepare_pending_update(
+        tmp_path,
+        current_manifest_paths=[*old, "update/package-manifest.json"],
+        new_manifest_paths=[*new, "update/package-manifest.json"],
+        installed_files=old,
+        payload_files=new,
+    )
+    compiled = package / "backend" / "svc" / "__pycache__" / "__init__.cpython-311.pyc"
+    compiled.parent.mkdir()
+    compiled.write_bytes(b"compiled")
+    monkeypatch.setattr(
+        update_worker, "_wait_for_pid_exit", lambda pid, timeout_seconds, log_path: None
+    )
+    waiting = manifest.read_text(encoding="utf-8")
+
+    with monkeypatch.context() as during:
+        _stop_at(
+            during,
+            "installed-manifest.json",
+            OSError(errno.ENOSPC, "No space left on device"),
+        )
+        with pytest.raises(update_worker.UpdateUndone) as undone:
+            update_worker.apply_update(manifest)
+        assert undone.value.left == []
+        assert _files(package) == old
+
+    manifest.write_text(waiting, encoding="utf-8")
+    assert update_worker.apply_update(manifest) == 0
+    assert _files(package) == new
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe only")
+@pytest.mark.parametrize("folder", ["AI&tools", "a^b", "my app (new)", "圖片 앱"])
+def test_the_program_opens_again_from_a_folder_of_any_name(tmp_path, folder):
+    launcher = tmp_path / folder / "run-portable.bat"
+    launcher.parent.mkdir()
+    launcher.write_text('@echo off\r\necho x> "%~dp0opened.txt"\r\n', encoding="utf-8")
+
+    update_worker._relaunch(launcher, log_path=None)
+
+    deadline = time.monotonic() + 20
+    while not (launcher.parent / "opened.txt").exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    assert (launcher.parent / "opened.txt").exists()
 
 
 def test_the_desktop_program_is_told_and_starts_the_server_itself(monkeypatch, update):

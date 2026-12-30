@@ -14,6 +14,7 @@
         file_locked: ['update.whyLocked', '{file} is in use by another program, often a virus scanner'],
         disk_full: ['update.whyDiskFull', 'the disk is full'],
         still_running: ['update.whyStillRunning', 'the program did not close in time'],
+        interrupted: ['update.whyInterrupted', 'the update was cut off half way'],
         other: ['update.whyOther', 'the reason is written in the folder update/logs'],
     };
     // Automated browsers (browser tests) never get the notice unless a test asks

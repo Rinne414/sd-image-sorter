@@ -11,8 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Updating in a browser**: the page that installed the update kept showing "Applying update and restarting..." although the new version was already running. It now loads the new version by itself, and while the files are replaced nothing asks you to open the program by hand. If the program does not come back within ten minutes, the page says so.
   - 在浏览器里更新：按了更新的那个页面会一直停在“正在应用更新并重启…”，其实新版本早就开好了。现在它会自己换成新版本；更新途中也不会再叫你手动打开程序。十分钟还没回来，页面会告诉你。
-- **An update is all or nothing**: when one file could not be written (a virus scanner held it, the disk was full), the update stopped half way: some files new, some old, the program stayed closed and nothing said why. Now a file in use is tried again for 15 seconds; when that does not help, every file goes back to the version you had, the program opens again, and the page says which file it was and offers another try.
-  - 更新不会再停在一半：以前只要有一个文件写不进去（被杀毒软件占用、硬盘满了），就会剩下一半新一半旧，程序也不会再打开，更不说原因。现在被占用的文件会等 15 秒再试；还是不行，就把所有文件换回原来的版本、重新打开程序，并在页面上说明是哪个文件，也可以再试一次。
+- **An update is all or nothing**: when one file could not be written (a virus scanner held it, the disk was full), the update stopped half way: some files new, some old, the program stayed closed and nothing said why. Now a file in use is tried again for 15 seconds; when that does not help, every file goes back to the version you had, the program opens again, and the page says which file it was and offers another try. When the power goes off or somebody ends the updater in the middle, the next start puts the old files back.
+  - 更新不会再停在一半：以前只要有一个文件写不进去（被杀毒软件占用、硬盘满了），就会剩下一半新一半旧，程序也不会再打开，更不说原因。现在被占用的文件会等 15 秒再试；还是不行，就把所有文件换回原来的版本、重新打开程序，并在页面上说明是哪个文件，也可以再试一次。更新途中停电或更新器被关掉，下次打开程序时会先把旧文件换回来。
+- **Updating from a folder with an unusual name**: with "&" or "^" in the name of the folder the program updated but did not open again, and on a Windows without Unicode as its default a folder with Chinese, Japanese or Korean letters could stop every update.
+  - 程序所在的文件夹名字里有“&”或“^”时，更新完不会自己打开；有些 Windows 上，文件夹名含中文、日文或韩文会让每次更新都失败。两个问题都修好了。
 
 ## [3.12.0] - 2026-12-29
 
