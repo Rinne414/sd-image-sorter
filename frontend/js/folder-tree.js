@@ -309,6 +309,8 @@
             const container = document.getElementById('folder-tree');
             if (!container) return;
             if (!this._isRead()) {
+                // The folders of another library are looked at from the first one on.
+                container.scrollTop = 0;
                 window.NotRead.show(container, {
                     className: 'folder-tree-empty', failed: this._hasFailed ? 'folders.loadFailed' : null, retry: () => this.refresh(),
                 });
