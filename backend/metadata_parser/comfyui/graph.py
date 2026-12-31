@@ -4,7 +4,7 @@
 # Source line ranges (original file): 3168-3186, 3472-3485, 3486-3494, 3495-3550.
 # Mixin: ComfyUI graph walk: activity roots, upstream distances, input-ref/key-path helpers.
 # self.* calls and class-constant lookups resolve via MRO exactly as before.
-# Patched seams (Image / open / _MAX_* / _sidecar_directory_cache): the readers
+# Patched seams (Image / open / _MAX_*): the readers
 # live in metadata_parser/_runtime.py behind the package get/set proxy in
 # __init__.py (stage 3); see tests/test_metadata_parser_pins.py.
 import json

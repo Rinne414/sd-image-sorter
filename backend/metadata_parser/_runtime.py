@@ -3,12 +3,11 @@
 # Extracted VERBATIM from metadata_parser/__init__.py @ 42de5d3 (1,390 lines);
 # source line ranges (stage-1+2 __init__): 207-594, 657-799, 841-892, 1246-1362,
 # 1381-1390. Mixin: image loaders + PNG/WebP fast paths and chunk decoders +
-# sidecar loading/caching + C2PA byte scan + EXIF-from-bytes + JPEG/WebP XMP,
+# sidecar loading + C2PA byte scan + EXIF-from-bytes + JPEG/WebP XMP,
 # plus module function verify_image_readable.
 # self.* calls and class-constant lookups resolve via MRO exactly as before.
-# THE SEAM MODULE: every bare-name runtime READER of the four monkeypatched
-# globals (Image / open / _MAX_DECOMPRESSED_BYTES /
-# _MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES) lives here (parse() in __init__.py
+# THE SEAM MODULE: every bare-name runtime READER of the three monkeypatched
+# globals (Image / open / _MAX_DECOMPRESSED_BYTES) lives here (parse() in __init__.py
 # also reads Image); the _MetadataParserPackage proxy in __init__.py forwards
 # package-level get/set/del of those names to THIS namespace so historical
 # monkeypatches on `metadata_parser` keep landing where the readers resolve
@@ -40,11 +39,8 @@ from .constants import (
     _MAX_JPEG_SEGMENT_BYTES,
     _MAX_XMP_CHUNK_BYTES,
     _MAX_SIDECAR_BYTES,
-    _MAX_SIDECAR_DIRECTORY_CACHE_ENTRIES,
-    _MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES,
     SIDECAR_CAPTION_METADATA_KEY,
     SIDECAR_EXTENSIONS,
-    _sidecar_directory_cache,
     WEBP_SIGNATURE,
     WEBP_FOURCC,
     _MAX_WEBP_CHUNK_BYTES,
@@ -703,52 +699,19 @@ class ParserRuntimeMixin:
             if candidate_key in seen:
                 continue
             seen.add(candidate_key)
-            if not self._sidecar_candidate_exists(candidate):
-                continue
             loaded = self._load_one_sidecar(candidate)
             if loaded:
                 metadata.update(loaded)
 
         return metadata
 
-    def _sidecar_candidate_exists(self, sidecar_path: Path) -> bool:
-        """Check sidecar existence with a lightweight per-directory listing cache."""
-        try:
-            directory = sidecar_path.parent
-            stat_result = directory.stat()
-            cache_key = os.path.abspath(os.fspath(directory))
-            fingerprint = (int(stat_result.st_mtime_ns), int(stat_result.st_size))
-            cached = _sidecar_directory_cache.get(cache_key)
-            if cached is None or cached[0] != fingerprint:
-                sidecar_names: Set[str] = set()
-                candidate_name = sidecar_path.name
-                candidate_found = False
-                too_many_sidecars = False
-                for entry in os.scandir(directory):
-                    if not entry.is_file(follow_symlinks=False) or Path(entry.name).suffix.lower() not in SIDECAR_EXTENSIONS:
-                        continue
-                    if entry.name == candidate_name:
-                        candidate_found = True
-                    if not too_many_sidecars:
-                        sidecar_names.add(entry.name)
-                        if len(sidecar_names) >= _MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES:
-                            too_many_sidecars = True
-                if len(_sidecar_directory_cache) >= _MAX_SIDECAR_DIRECTORY_CACHE_ENTRIES:
-                    _sidecar_directory_cache.clear()
-                if too_many_sidecars:
-                    _sidecar_directory_cache[cache_key] = (fingerprint, None)
-                    return candidate_found
-                _sidecar_directory_cache[cache_key] = (fingerprint, sidecar_names)
-            else:
-                sidecar_names = cached[1]
-            if sidecar_names is None:
-                return sidecar_path.is_file() and not sidecar_path.is_symlink()
-            return sidecar_path.name in sidecar_names
-        except OSError:
-            return False
-
     def _load_one_sidecar(self, sidecar_path: Path) -> Dict[str, Any]:
-        """Load a supported sidecar if it is small and local to the image."""
+        """Load a supported sidecar if it is there, small and local to the image.
+
+        The file itself is asked for each time. A kept listing of the folder can only be
+        told apart by the time of the folder, which moves in steps of milliseconds: a text
+        written just after the listing was never found. It cost as much as asking, too.
+        """
         try:
             if not sidecar_path.is_file() or sidecar_path.is_symlink():
                 return {}

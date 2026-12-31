@@ -2367,22 +2367,21 @@ class TestEdgeCases:
         assert result["generator"] == "unknown"
         assert result["prompt"] is None
 
-    def test_huge_sidecar_directory_cache_does_not_keep_filename_set(self, tmp_path: Path, monkeypatch):
-        """Huge sidecar directories should not leave a massive filename set in memory."""
+    def test_a_sidecar_is_found_when_the_time_of_its_folder_did_not_move(self, tmp_path: Path):
+        """The time of a folder moves in steps of milliseconds: a text written right after the picture was read
+        leaves it as it was, and was then never found again (seen on Linux)."""
         from PIL import Image
 
-        image_path = tmp_path / "huge-dir.jpg"
-        sidecar_path = tmp_path / "huge-dir.jpg.txt"
+        image_path = tmp_path / "just-made.jpg"
         Image.new("RGB", (64, 64), color="white").save(image_path, "JPEG")
-        sidecar_path.write_text("cached caption", encoding="utf-8")
+        before = tmp_path.stat()
+        assert parse_image(str(image_path))["sidecar_caption"] is None
 
-        metadata_parser_module._sidecar_directory_cache.clear()
-        monkeypatch.setattr(metadata_parser_module, "_MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES", 1)
+        (tmp_path / "just-made.txt").write_text("a red umbrella", encoding="utf-8")
+        os.utime(tmp_path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        assert tmp_path.stat().st_mtime_ns == before.st_mtime_ns
 
-        result = parse_image(str(image_path))
-
-        assert result["sidecar_caption"] == "cached caption"
-        assert any(value[1] is None for value in metadata_parser_module._sidecar_directory_cache.values())
+        assert parse_image(str(image_path))["sidecar_caption"] == "a red umbrella"
 
     def test_parse_webp(self, tmp_path: Path):
         """WebP images should be handled."""

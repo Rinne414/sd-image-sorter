@@ -4,10 +4,9 @@
 # Source line ranges (original file): 28-44, 48-206.
 # Module constants + the MetadataParser class vocabulary (ParserVocabularyMixin).
 # self.* calls and class-constant lookups resolve via MRO exactly as before.
-# Patched seams (Image / open / _MAX_* / _sidecar_directory_cache): the readers
+# Patched seams (Image / open / _MAX_*): the readers
 # live in metadata_parser/_runtime.py behind the package get/set proxy in
 # __init__.py (stage 3); see tests/test_metadata_parser_pins.py.
-from typing import Optional, Dict, Tuple, Set
 
 PARSED_METADATA_VERSION = 13
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
@@ -18,8 +17,6 @@ JPEG_SIGNATURE = b"\xff\xd8"
 _MAX_JPEG_SEGMENT_BYTES = 64 * 1024 * 1024
 _MAX_XMP_CHUNK_BYTES = 8 * 1024 * 1024
 _MAX_SIDECAR_BYTES = 256 * 1024
-_MAX_SIDECAR_DIRECTORY_CACHE_ENTRIES = 4096
-_MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES = 50_000
 SIDECAR_EXTENSIONS = (".txt", ".json", ".xmp")
 # Metadata key a sidecar loader uses for plain caption text (a Danbooru-style
 # tag list or a written description). Deliberately NOT "prompt": no generator
@@ -31,7 +28,6 @@ SIDECAR_CAPTION_METADATA_KEY = "sidecar_caption"
 # key above encodes: provenance cannot be derived from the text, format can.
 # Never a metadata key — nothing in a file claims this; the parser derives it.
 SIDECAR_CAPTION_FORMAT_RESULT_KEY = "sidecar_caption_format"
-_sidecar_directory_cache: Dict[str, Tuple[Tuple[int, int], Optional[Set[str]]]] = {}
 WEBP_SIGNATURE = b"RIFF"
 WEBP_FOURCC = b"WEBP"
 _MAX_WEBP_CHUNK_BYTES = 64 * 1024 * 1024

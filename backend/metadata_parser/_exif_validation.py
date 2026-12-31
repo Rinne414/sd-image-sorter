@@ -3,10 +3,9 @@
 # Extracted VERBATIM from metadata_parser/_runtime.py @ d4a1b50 (914 lines),
 # source lines 46-170: the pure TIFF/EXIF structural validator
 # _validate_webp_exif_payload plus its private _TIFF_* / _MAX_TIFF_* lookup
-# tables. AST-verified seam-free: it reads NONE of the four monkeypatched
-# package globals (Image / open / _MAX_DECOMPRESSED_BYTES /
-# _MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES); its only module-global reads are
-# the co-moved tables plus struct and typing names. _runtime.py re-imports
+# tables. AST-verified seam-free: it reads NONE of the three monkeypatched
+# package globals (Image / open / _MAX_DECOMPRESSED_BYTES); its only
+# module-global reads are the co-moved tables plus struct and typing names. _runtime.py re-imports
 # _validate_webp_exif_payload, so the package proxy's GET fallthrough and
 # SET/DEL routing for that name keep resolving in _runtime, where its sole
 # reader (_parse_webp_exif_chunk) lives.

@@ -101,8 +101,7 @@ def test_public_api_names_importable_from_top_module():
 def test_module_global_patch_seams_present():
     """Existing tests monkeypatch these module globals on the top module.
 
-    test_metadata_parser.py patches `metadata_parser_module.Image.open` and
-    `metadata_parser_module._MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES`;
+    test_metadata_parser.py patches `metadata_parser_module.Image.open`;
     test_metadata_parser_errors.py patches
     `metadata_parser_module._MAX_DECOMPRESSED_BYTES`. If the split moves these
     off the top module, those suites break silently at patch time — pin the
@@ -111,7 +110,6 @@ def test_module_global_patch_seams_present():
     for name in (
         "Image",  # `from PIL import Image` at module scope; patched as .Image.open
         "_MAX_DECOMPRESSED_BYTES",
-        "_MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES",
         "_MAX_XMP_CHUNK_BYTES",
     ):
         assert hasattr(metadata_parser_module, name), f"missing patch seam: {name}"

@@ -4,7 +4,7 @@
 # Source line ranges (original file): 4551-4590, 4601-4646, 4656-4695, 4706-4796.
 # Mixin: EXIF / XMP / GIF / TIFF SD-metadata extraction (pure format parsing).
 # self.* calls and class-constant lookups resolve via MRO exactly as before.
-# Patched seams (Image / open / _MAX_* / _sidecar_directory_cache): the readers
+# Patched seams (Image / open / _MAX_*): the readers
 # live in metadata_parser/_runtime.py behind the package get/set proxy in
 # __init__.py (stage 3); see tests/test_metadata_parser_pins.py.
 import json

@@ -18,7 +18,7 @@ Supports:
 # to metadata_parser/_runtime.py (ParserRuntimeMixin + verify_image_readable);
 # this module keeps parse()/dispatch, the pure text/serialize helpers, the
 # singleton and every historical re-export. MRO resolves self.* as before.
-# Patched seams (Image / open / _MAX_* / _sidecar_directory_cache): the
+# Patched seams (Image / open / _MAX_*): the
 # bare-name READERS live in _runtime.py (parse() below also reads Image); the
 # _MetadataParserPackage proxy at the bottom of this file forwards
 # package-level get/set/del so monkeypatching `metadata_parser.<seam>` still
@@ -380,8 +380,6 @@ class MetadataParser(
                 raw_key_origins: dict[str, tuple[int, Path]] = {}
                 loaded_sidecar = False
                 for candidate_order, candidate in enumerate(_sidecar_candidates(image_path)):
-                    if not self._sidecar_candidate_exists(candidate):
-                        continue
                     loaded = self._load_one_sidecar(candidate)
                     if not loaded:
                         continue
@@ -1255,7 +1253,6 @@ def parse_image(image_path: str, validate_image_data: bool = False) -> Dict[str,
 #
 #     monkeypatch.setattr(metadata_parser_module, "open", fake, raising=False)
 #     monkeypatch.setattr(metadata_parser_module, "_MAX_DECOMPRESSED_BYTES", 64)
-#     monkeypatch.setattr(metadata_parser_module, "_MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES", 1)
 #     monkeypatch.setattr(metadata_parser_module.Image, "open", fake)
 #
 # Bare-name reads inside _runtime resolve from _runtime's own globals, so a
@@ -1268,23 +1265,20 @@ def parse_image(image_path: str, validate_image_data: bool = False) -> Dict[str,
 #     'absent' and tears down via delattr); while set, the moved readers
 #     resolve the patched callable; after delattr they fall back to the
 #     real builtin.
-#   * _MAX_DECOMPRESSED_BYTES / _MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES --
-#     no longer bound in this namespace; get/set/del forward to _runtime,
-#     whose bindings the moved readers use.
+#   * _MAX_DECOMPRESSED_BYTES -- no longer bound in this namespace;
+#     get/set/del forward to _runtime, whose binding the moved readers use.
 #   * Image -- read at call time BOTH by parse() (this module) and by the
 #     moved loaders/verify (_runtime), so a rebind fans out to both
 #     namespaces. (.Image.open patches mutate the shared PIL.Image module
 #     in place and need no forwarding.)
 #
 # Every other attribute missing here falls through to _runtime on GET
-# (PNG_SIGNATURE, _sidecar_directory_cache, struct, ... -- names that moved
+# (PNG_SIGNATURE, struct, ... -- names that moved
 # with the mass), and a SET of a name _runtime owns rebinds it there so the
 # patch stays effective for its readers; names owned here (logger, _parser,
 # parse_image, ...) keep native module behavior.
 # ---------------------------------------------------------------------------
-_RUNTIME_SEAM_NAMES = frozenset(
-    {"open", "_MAX_DECOMPRESSED_BYTES", "_MAX_SIDECAR_DIRECTORY_CACHE_FILENAMES"}
-)
+_RUNTIME_SEAM_NAMES = frozenset({"open", "_MAX_DECOMPRESSED_BYTES"})
 
 
 class _MetadataParserPackage(ModuleType):
