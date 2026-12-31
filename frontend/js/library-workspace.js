@@ -357,6 +357,7 @@
         const nameEl = document.getElementById('entry-library-name');
         if (nameEl) {
             nameEl.textContent = current.name;
+            nameEl.title = current.name;
             // The i18n re-apply would put the static 主图库 back over a chosen
             // name; only the untouched default keeps following the language.
             if (current.name === _t('library.defaultName', DEFAULT_LIBRARY_SEED_NAME)) {

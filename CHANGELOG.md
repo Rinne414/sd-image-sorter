@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **硬盘没接上，不再说成“还没有文件夹”**：原文件一个都找不到时，文件夹栏会叫你先去扫描。现在会说这些图的文件夹找不到了，以及可能的原因。
 - **Two quick presses on Back no longer leave the program**: when the computer was busy and Back closed a window, a second press right after it could skip the page before and leave the program. It now goes one step at a time.
   - **快速连按两次“返回”，不会再离开程序**：电脑忙的时候，第一次“返回”刚关掉一个窗口，紧接着再按一次，以前可能跳过前一页、直接离开程序。现在每按一次只退一步。
+- **Nothing is cut in wide letters**: on computers with wider letters, as on many Linux systems, the colour shares beside the large picture stood out of their frames and a sentence of the style map lost its end.
+  - **字体较宽时也不再切字**：在字体较宽的电脑上（很多 Linux 都是），大图旁边的颜色占比会超出方框，画风地图上的一句说明会少掉后半段。
 - **A text file written right after its picture is found**: when the program had just read a picture and its caption file (`.txt`, `.json`, `.xmp`) appeared in the same few milliseconds, the caption stayed unseen until something else changed in the folder.
   - **图片刚读完就写进来的说明文件，不再被漏掉**：程序刚读过一张图，它的说明文件（`.txt`、`.json`、`.xmp`）在几毫秒内才出现时，以前会一直读不到，要等文件夹里又有别的变动才会读。
 - **A style file that got lost no longer restarts the page**: when the computer had no connection to spare while the page opened, the page loaded itself again a moment later, also when somebody had already begun something. A lost style file is now put back where it belongs and nothing starts again; only a lost program file still makes the page open again, once.

@@ -155,6 +155,7 @@
         name.className = 'pro-inspector-name';
         name.textContent = window.LibraryWorkspace?.getCurrentLibrary?.()?.name
             || t('library.defaultName', 'Main library');
+        name.title = name.textContent;
         section.append(name, translated('p', 'pro-inspector-empty', 'inspector.empty',
             'Point at a picture to see its details here.', t));
 

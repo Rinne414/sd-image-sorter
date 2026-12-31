@@ -304,9 +304,6 @@
     margin: 0;
     font-size: 13px;
     color: var(--muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     min-width: 0;
 }
 
