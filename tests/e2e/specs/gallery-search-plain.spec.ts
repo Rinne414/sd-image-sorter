@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../fixtures/click-ledger'
+import { cleanupImages, seedImages } from '../fixtures/seed-images'
 
 /**
  * When, which shape and from which program, said in plain words.
@@ -11,6 +12,12 @@ import { expect, test, type Page } from '../fixtures/click-ledger'
 
 // A Friday.
 const TODAY = '2026-12-25T10:00:00'
+
+// An empty library has no search box: the pictures are this file's own, not what another one left behind.
+const PREFIX = 'searchplain-'
+const DIR = 'gallery-search-plain'
+test.beforeAll(() => seedImages({ prefix: PREFIX, token: 'searchplaintoken', count: 2, dir: DIR }))
+test.afterAll(() => cleanupImages(PREFIX, [DIR]))
 
 async function open(page: Page) {
   await page.clock.setFixedTime(new Date(TODAY))
