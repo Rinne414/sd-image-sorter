@@ -11,6 +11,10 @@
  * The first screen is the root. Back there would leave the program, so the
  * first press only says so and a second one within a few seconds leaves.
  *
+ * While the page answers one Back, the browser does not know yet that the entry
+ * is put back: a second press then goes one place too far, to the bottom. From
+ * there the first screen is stepped onto, and that counts as the Back it was.
+ *
  * History entries are only added after the first key or click, so the browser
  * treats them as the user's own and does not skip them on Back.
  */
@@ -24,7 +28,10 @@
     let current = null;
     let lastRootBackAt = 0;
 
-    const stateFor = (screen) => ({ [MARK]: 'app', screen });
+    // The place of the entry on show, counted from the first screen.
+    let at = 0;
+
+    const stateFor = (screen) => ({ [MARK]: 'app', screen, at });
 
     function entryVisible() {
         return document.body.classList.contains('entry-active');
@@ -41,6 +48,7 @@
         current = screenNow();
         // After a reload the entry is already ours; refresh what it says.
         if (history.state?.[MARK] === 'app') {
+            at = history.state.at || 0;
             history.replaceState(stateFor(current), '');
             return;
         }
@@ -54,6 +62,7 @@
         const screen = screenNow();
         if (screen === current) return;
         current = screen;
+        at += 1;
         history.pushState(stateFor(screen), '');
     }
 
@@ -101,6 +110,10 @@
     function onPopState(event) {
         const state = event.state;
         if (!armed || !state || !state[MARK]) return;
+        if (state[MARK] === 'base' && at > 0) {
+            history.forward();
+            return;
+        }
         if (window.EntryPage?.hasOverlay?.()) {
             history.pushState(stateFor(current), '');
             closeTopOverlay();
@@ -110,6 +123,7 @@
             onRootBack();
             return;
         }
+        at = state.at || 0;
         showScreen(state.screen);
     }
 

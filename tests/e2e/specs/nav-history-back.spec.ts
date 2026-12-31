@@ -80,6 +80,22 @@ test('Back closes a dialog before it leaves the page', async ({ page }) => {
   await expect.poll(() => currentView(page)).toBe('gallery')
 })
 
+test('a second press on Back that comes before the first is done goes one step too, not past the first screen', async ({ page }) => {
+  await openApp(page)
+  await page.locator('#nav-tab-sorting').click()
+  await expect.poll(() => currentView(page)).toBe('sorting')
+  await page.evaluate(() => (window as any).App.showModal('autosep-settings-modal'))
+  await expect(page.locator('#autosep-settings-modal')).toHaveClass(/visible/)
+  // On a busy computer the browser does not know yet that the page stayed, and goes one place too far.
+  const tooFar = () => page.evaluate(() => window.history.go(-2))
+  await tooFar()
+  await expect(page.locator('#autosep-settings-modal')).not.toHaveClass(/visible/)
+  expect(await currentView(page)).toBe('sorting')
+  await tooFar()
+  await expect.poll(() => currentView(page)).toBe('gallery')
+  await expect(page.locator('.toast').filter({ hasText: 'Press Back again to leave' })).toHaveCount(0)
+})
+
 test('Back on the first screen stays in the app', async ({ page }) => {
   await openApp(page)
   await page.locator('#gallery-grid .gallery-item').nth(0).hover()

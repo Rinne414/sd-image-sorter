@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **读不到，不再说成“没有”**：以前程序回得慢或出错时，图片明明都在，却会显示“还没有文件夹”“还没有合集”“图库里还没有图片”“图库还是空的”。现在会说正在加载，或者说没能读到，并可以按“重试”。相似搜索的检查失败时，也不会再说缺少模型。
 - **An unplugged drive is no longer "no folders yet"**: when none of the original files could be found, the folder list told people to scan a folder first. It now says that the folders of these images cannot be found, and why.
   - **硬盘没接上，不再说成“还没有文件夹”**：原文件一个都找不到时，文件夹栏会叫你先去扫描。现在会说这些图的文件夹找不到了，以及可能的原因。
+- **Two quick presses on Back no longer leave the program**: when the computer was busy and Back closed a window, a second press right after it could skip the page before and leave the program. It now goes one step at a time.
+  - **快速连按两次“返回”，不会再离开程序**：电脑忙的时候，第一次“返回”刚关掉一个窗口，紧接着再按一次，以前可能跳过前一页、直接离开程序。现在每按一次只退一步。
 - **A text file written right after its picture is found**: when the program had just read a picture and its caption file (`.txt`, `.json`, `.xmp`) appeared in the same few milliseconds, the caption stayed unseen until something else changed in the folder.
   - **图片刚读完就写进来的说明文件，不再被漏掉**：程序刚读过一张图，它的说明文件（`.txt`、`.json`、`.xmp`）在几毫秒内才出现时，以前会一直读不到，要等文件夹里又有别的变动才会读。
 - **A style file that got lost no longer restarts the page**: when the computer had no connection to spare while the page opened, the page loaded itself again a moment later, also when somebody had already begun something. A lost style file is now put back where it belongs and nothing starts again; only a lost program file still makes the page open again, once.
