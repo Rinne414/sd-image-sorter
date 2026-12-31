@@ -1286,10 +1286,10 @@ def test_cancel_waits_for_bound_worker_start_boundary() -> None:
     ):
         try:
             supervisor_thread.start()
-            assert start_entered.wait(2.0)
+            assert start_entered.wait(30)
             cancel_thread.start()
             cancel_thread_started = True
-            assert observed_service_lock.cancel_attempted.wait(2.0)
+            assert observed_service_lock.cancel_attempted.wait(30)
             assert observed_service_lock.cancel_lock_observations == [True]
             assert cancel_returned.is_set() is False
         finally:

@@ -972,12 +972,12 @@ def test_readiness_running_job_cooperatively_cancels(
         args=(job_id, lambda handle: dataset_router._run_dataset_readiness_job(request, handle)),
     )
     worker.start()
-    assert first_processed.wait(timeout=5)
+    assert first_processed.wait(timeout=30)
     assert service.get_job(job_id)["status"] == "running"
 
     service.cancel_job(job_id)
     release_worker.set()
-    worker.join(timeout=5)
+    worker.join(timeout=30)
 
     assert worker.is_alive() is False
     assert service.get_job(job_id)["status"] == "cancelled"

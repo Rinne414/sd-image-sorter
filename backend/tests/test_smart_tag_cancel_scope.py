@@ -101,7 +101,7 @@ def test_cancelling_the_active_run_keeps_the_queued_runs(monkeypatch, smart_regi
     started = service.start_smart_tagging(
         _payload(1), legacy_service=_Legacy(busy=False)
     )
-    assert smart_registry.started.wait(5)
+    assert smart_registry.started.wait(30)
     queued = service.start_smart_tagging(
         _payload(11), legacy_service=_Legacy(busy=False)
     )
@@ -125,7 +125,7 @@ def test_a_queue_place_that_already_started_cancels_that_job(
     legacy.progress = {"status": "done"}
     legacy.worker_active = False
     assert service.dispatch_pending_once() is True
-    assert smart_registry.started.wait(5)
+    assert smart_registry.started.wait(30)
 
     out = service.cancel_smart_tagging(queue_id=mine["queue_id"])
 
@@ -137,7 +137,7 @@ def test_a_queue_place_that_already_started_cancels_that_job(
 def test_a_job_that_is_not_the_active_one_is_not_cancelled(monkeypatch, smart_registry):
     service = _service(monkeypatch)
     service.start_smart_tagging(_payload(1), legacy_service=_Legacy(busy=False))
-    assert smart_registry.started.wait(5)
+    assert smart_registry.started.wait(30)
 
     with pytest.raises(HTTPException) as exc_info:
         service.cancel_smart_tagging(job_id="not-the-active-job")

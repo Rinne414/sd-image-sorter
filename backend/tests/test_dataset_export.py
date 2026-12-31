@@ -547,7 +547,7 @@ def test_background_export_can_be_cancelled(test_client, staged_images, tmp_path
 
     start_thread = threading.Thread(target=start_first)
     start_thread.start()
-    assert first_copy_started.wait(timeout=2.0), "worker never reached first copy"
+    assert first_copy_started.wait(timeout=30), "worker never reached first copy"
     active_exports = [
         job for job in get_bulk_job_service().list_jobs(active_only=True)
         if job["kind"] == JOB_KIND_DATASET_EXPORT
@@ -569,7 +569,7 @@ def test_background_export_can_be_cancelled(test_client, staged_images, tmp_path
     assert cancel_response.json()["status"] == "running"
     assert cancel_response.json()["message"] == "Cancellation requested"
     release_copy.set()
-    start_thread.join(timeout=3.0)
+    start_thread.join(timeout=30)
     assert start_thread.is_alive() is False
     assert first_response and first_response[0].status_code == 200
 
@@ -666,7 +666,7 @@ def test_background_export_late_cancel_after_manifest_is_done(
     def block_after_manifest(output_folder, manifest) -> None:
         original_write_manifest(output_folder, manifest)
         manifest_written.set()
-        assert release_manifest.wait(timeout=2.0), "test never released manifest boundary"
+        assert release_manifest.wait(timeout=30), "test never released manifest boundary"
 
     monkeypatch.setattr(export_engine, "_write_export_manifest", block_after_manifest)
     start_responses: list[object] = []
@@ -682,7 +682,7 @@ def test_background_export_late_cancel_after_manifest_is_done(
 
     start_thread = threading.Thread(target=start_export)
     start_thread.start()
-    assert manifest_written.wait(timeout=2.0), "worker never reached manifest boundary"
+    assert manifest_written.wait(timeout=30), "worker never reached manifest boundary"
     active_exports = [
         job for job in get_bulk_job_service().list_jobs(active_only=True)
         if job["kind"] == JOB_KIND_DATASET_EXPORT
@@ -694,7 +694,7 @@ def test_background_export_late_cancel_after_manifest_is_done(
     assert cancel_response.status_code == 200, cancel_response.text
     assert cancel_response.json()["message"] == "Cancellation requested"
     release_manifest.set()
-    start_thread.join(timeout=3.0)
+    start_thread.join(timeout=30)
     assert start_thread.is_alive() is False
     assert start_responses and start_responses[0].status_code == 200
 

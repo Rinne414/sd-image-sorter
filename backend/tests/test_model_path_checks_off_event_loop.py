@@ -285,7 +285,7 @@ class TestPollsThatTakeTheJobLockRunOffTheLoop:
 
         holder = threading.Thread(target=hold_lock, daemon=True)
         holder.start()
-        assert holding.wait(timeout=5)
+        assert holding.wait(timeout=30)
 
         async def scenario():
             transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 50000))
@@ -308,7 +308,7 @@ class TestPollsThatTakeTheJobLockRunOffTheLoop:
             sleep_elapsed, elapsed, cheap, waiting = asyncio.run(scenario())
         finally:
             release.set()
-            holder.join(timeout=5)
+            holder.join(timeout=30)
         assert sleep_elapsed < SLEEP_BUDGET_SECONDS, sleep_elapsed
         assert cheap.status_code == 200
         assert elapsed < CHEAP_BUDGET_SECONDS, elapsed

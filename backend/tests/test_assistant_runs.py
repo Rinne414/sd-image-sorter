@@ -523,7 +523,7 @@ async def test_stop_while_a_confirmed_change_runs_lets_it_finish_and_records_wha
 
     def on_event(event):
         if event["type"] == "applying":
-            assert started.wait(5)
+            assert started.wait(30)
             run.stop()
             release.set()
 

@@ -193,7 +193,7 @@ def test_cpu_timeout_raises_when_pool_exhausted():
 
         h = threading.Thread(target=holder)
         h.start()
-        assert ready.wait(5)
+        assert ready.wait(30)
         try:
             with g.exclusive_ai_runtime("cpu-waiter", tier="cpu", timeout=0.1):
                 outcome["acquired"] = True

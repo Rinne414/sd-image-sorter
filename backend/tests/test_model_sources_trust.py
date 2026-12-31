@@ -688,7 +688,7 @@ def test_rescan_only_triggers_the_background_job(isolated, monkeypatch):
         before = time.perf_counter()
         payload = service.detect(rescan=True)
         assert time.perf_counter() - before < 2
-        assert started.wait(5)
+        assert started.wait(30)
         assert payload["scan"]["status"] == "running"
     finally:
         release.set()

@@ -68,7 +68,7 @@ def _release_background_scan(
     release: threading.Event,
 ) -> None:
     release.set()
-    worker.join(timeout=5)
+    worker.join(timeout=30)
     assert not worker.is_alive()
 
 

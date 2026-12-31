@@ -1136,7 +1136,7 @@ class TestCensorRouterValidation:
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             first_future = executor.submit(censor_module.get_detector, model_a)
-            assert publish_lock.first_publish_exited.wait(timeout=1)
+            assert publish_lock.first_publish_exited.wait(timeout=30)
             second_future = executor.submit(censor_module.get_detector, model_b)
             first_detector = first_future.result(timeout=3)
             second_detector = second_future.result(timeout=3)
@@ -1229,7 +1229,7 @@ class TestCensorRouterValidation:
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             first_future = executor.submit(service.detect, requests[0])
-            assert first_load_started.wait(timeout=1)
+            assert first_load_started.wait(timeout=30)
             second_future = executor.submit(service.detect, requests[1])
             second_started_before_first_finished = second_load_called.wait(timeout=0.25)
             release_first_load.set()

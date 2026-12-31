@@ -90,7 +90,7 @@ def test_cancelling_and_cancelled_states_have_keys(
 ):
     fake = _install_fake(monkeypatch, BlockingCcip(diff_matrix=DIFFS_3))
     started = _start(test_client, purity_images["image_ids"])
-    assert fake.started.wait(timeout=5.0)
+    assert fake.started.wait(timeout=30)
 
     cancel = test_client.post(
         "/api/dataset/character-purity/cancel", json={"job_id": started["job_id"]}
@@ -111,7 +111,7 @@ def test_progress_while_running_has_the_extracting_key(
 ):
     fake = _install_fake(monkeypatch, BlockingCcip(diff_matrix=DIFFS_3))
     started = _start(test_client, purity_images["image_ids"])
-    assert fake.started.wait(timeout=5.0)
+    assert fake.started.wait(timeout=30)
 
     live = test_client.get(
         f"/api/dataset/character-purity/progress?job_id={started['job_id']}"

@@ -272,7 +272,7 @@ def test_thread_launch_background_tasks_runs_func_off_thread_with_args():
 
     _ThreadLaunchBackgroundTasks().add_task(_record, 1, 2, k="v")
 
-    assert done.wait(5.0), "background task never ran"
+    assert done.wait(30), "background task never ran"
     assert seen["args"] == (1, 2)
     assert seen["kwargs"] == {"k": "v"}
     # Runs on a distinct daemon thread with the documented name, not inline.

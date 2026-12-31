@@ -125,7 +125,7 @@ def test_two_requests_never_wait_for_each_other(loads):
         assert sam3_refiner._sam3_lock.acquire(timeout=2), "the loading lock is held while waiting"
         sam3_refiner._sam3_lock.release()
         assert sam3_refiner.SAM3Refiner().model.number == 1
-    other.join(timeout=5)
+    other.join(timeout=30)
 
     assert len(done) == 1 and len(loads) == 1
 

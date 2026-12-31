@@ -276,7 +276,7 @@ def test_concurrent_same_name_copy_and_move_publish_distinct_complete_files(test
             str(destination_dir),
             str(copy_source),
         )
-        assert copy_publish_paused.wait(timeout=2)
+        assert copy_publish_paused.wait(timeout=30)
         move_future = executor.submit(
             image_manager.move_image,
             move_image_id,

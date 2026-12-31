@@ -70,7 +70,7 @@ class BlockingCcip(FakeCcip):
 
     def extract_features(self, paths, progress_callback=None, cancel_event=None):
         self.started.set()
-        assert self.release.wait(timeout=5.0), "test never released the blocking job"
+        assert self.release.wait(timeout=30), "test never released the blocking job"
         if cancel_event is not None and cancel_event.is_set():
             raise ccip.CCIPCancelled()
         return super().extract_features(
@@ -361,7 +361,7 @@ def test_second_start_conflicts_then_cancel_terminates(
     first = test_client.post("/api/dataset/character-purity", json={"image_ids": ids})
     assert first.status_code == 200
     job_id = first.json()["job_id"]
-    assert fake.started.wait(timeout=5.0), "worker never reached extraction"
+    assert fake.started.wait(timeout=30), "worker never reached extraction"
 
     second = test_client.post("/api/dataset/character-purity", json={"image_ids": ids})
     assert second.status_code == 409

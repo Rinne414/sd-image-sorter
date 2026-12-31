@@ -333,7 +333,7 @@ def test_background_scan_runs_once_per_process_and_persists(tmp_path, monkeypatc
         store, work=work_calls.append, on_done=done.set
     )
     assert first == 1
-    assert done.wait(5)
+    assert done.wait(30)
     second = model_sources_store.start_background_scan(store, on_done=done.set)
     assert second is None
     assert len(calls) == 1

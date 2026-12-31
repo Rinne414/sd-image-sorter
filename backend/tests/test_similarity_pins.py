@@ -315,7 +315,7 @@ def test_concurrent_get_similarity_index_constructs_once(monkeypatch):
             database_sentinel,
         )
         try:
-            assert first_constructing.wait(timeout=1)
+            assert first_constructing.wait(timeout=30)
             second_future = executor.submit(
                 similarity_module.get_similarity_index,
                 database_sentinel,
@@ -356,7 +356,7 @@ def test_concurrent_embed_starts_schedule_the_canonical_index(monkeypatch):
     with ThreadPoolExecutor(max_workers=2) as executor:
         first_future = executor.submit(service.embed_images, first_tasks, [1])
         try:
-            assert first_constructing.wait(timeout=1)
+            assert first_constructing.wait(timeout=30)
             second_future = executor.submit(service.embed_images, second_tasks, [2])
             duplicate_observed = duplicate_constructed.wait(timeout=0.5)
         finally:

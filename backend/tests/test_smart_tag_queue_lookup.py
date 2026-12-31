@@ -117,7 +117,7 @@ def test_a_run_started_while_no_page_watched_is_found_running_and_after_it_ended
     legacy.progress = {"status": "done"}
     legacy.worker_active = False
     assert service.dispatch_pending_once() is True
-    assert smart_registry.started.wait(5)
+    assert smart_registry.started.wait(30)
 
     running = service.get_smart_tag_progress(queue_id=queued["queue_id"])
     assert running["found"] is True

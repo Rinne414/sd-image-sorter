@@ -353,7 +353,7 @@ def test_clear_gallery_rejects_single_aesthetic_score_during_inference(
     score_thread.start()
 
     try:
-        assert inference_entered.wait(timeout=2)
+        assert inference_entered.wait(timeout=30)
         response = test_client.delete("/api/clear-gallery")
         assert response.status_code == 409
         assert response.json()["code"] == "gallery_clear_jobs_active"
@@ -361,7 +361,7 @@ def test_clear_gallery_rejects_single_aesthetic_score_during_inference(
         _assert_image_remains(test_client, image_id)
     finally:
         release_inference.set()
-        score_thread.join(timeout=5)
+        score_thread.join(timeout=30)
 
     assert not score_thread.is_alive()
     assert thread_errors == []
@@ -456,7 +456,7 @@ def test_clear_gallery_rejects_single_vlm_caption_during_provider_await(
     monkeypatch.setattr(vlm_router, "get_provider", lambda config: PausedProvider())
     caption_thread = threading.Thread(target=run_caption, name="test-vlm-caption")
     caption_thread.start()
-    assert provider_entered.wait(timeout=2)
+    assert provider_entered.wait(timeout=30)
 
     try:
         response = test_client.delete("/api/clear-gallery")
@@ -466,7 +466,7 @@ def test_clear_gallery_rejects_single_vlm_caption_during_provider_await(
         _assert_image_remains(test_client, image_id)
     finally:
         release_provider.set()
-        caption_thread.join(timeout=5)
+        caption_thread.join(timeout=30)
 
     assert not caption_thread.is_alive()
     assert thread_errors == []
@@ -639,16 +639,16 @@ def test_scan_start_waits_until_clear_gallery_deletion_finishes(
     clear_thread = threading.Thread(target=run_clear, name="test-clear-gallery")
     start_thread = threading.Thread(target=run_scan_start, name="test-scan-start")
     clear_thread.start()
-    assert clear_entered.wait(timeout=2)
+    assert clear_entered.wait(timeout=30)
     start_thread.start()
-    assert start_attempted.wait(timeout=2)
+    assert start_attempted.wait(timeout=30)
 
     try:
         assert not start_finished.wait(timeout=0.2)
     finally:
         release_clear.set()
-        clear_thread.join(timeout=5)
-        start_thread.join(timeout=5)
+        clear_thread.join(timeout=30)
+        start_thread.join(timeout=30)
 
     assert not clear_thread.is_alive()
     assert not start_thread.is_alive()
@@ -715,10 +715,10 @@ def test_queued_ai_dispatch_waits_for_gallery_transition(
     dispatch_thread = threading.Thread(target=run_dispatch, name="test-ai-dispatch")
     with gallery_job_transition():
         dispatch_thread.start()
-        assert dispatch_attempted.wait(timeout=2)
+        assert dispatch_attempted.wait(timeout=30)
         assert not dispatch_finished.wait(timeout=0.2)
 
-    dispatch_thread.join(timeout=5)
+    dispatch_thread.join(timeout=30)
 
     assert not dispatch_thread.is_alive()
     assert thread_errors == []

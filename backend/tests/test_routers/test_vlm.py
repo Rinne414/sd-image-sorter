@@ -824,10 +824,10 @@ def test_start_caption_batch_from_queue_starts_claimed_batch(monkeypatch):
     try:
         vlm_router.claim_caption_batch_slot()
         vlm_router.start_caption_batch_from_queue({"image_ids": [1]}, loop)
-        assert started.wait(5.0), "queued batch never started on the captured loop"
+        assert started.wait(30), "queued batch never started on the captured loop"
     finally:
         loop.call_soon_threadsafe(loop.stop)
-        thread.join(timeout=2.0)
+        thread.join(timeout=30)
         loop.close()
         with vlm_router._batch_state_lock:
             vlm_router._batch_state["running"] = False

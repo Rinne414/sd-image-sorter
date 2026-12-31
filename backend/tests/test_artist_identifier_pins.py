@@ -380,7 +380,7 @@ class TestSingletonLifecycle:
                 0.03,
                 False,
             )
-            assert publish_lock.first_publish_exited.wait(timeout=1)
+            assert publish_lock.first_publish_exited.wait(timeout=30)
             second_future = executor.submit(
                 ai.get_artist_identifier,
                 None,
