@@ -11,7 +11,7 @@ import { StyleMapPage } from '../pages/StyleMapPage'
  */
 
 // The entry page asks for a folder first while the library is empty, and an earlier spec may have emptied it.
-test.beforeAll(() => seedImages({ prefix: 'mapsel-', token: 'mapseltoken', count: 1, dir: 'style-map-select' }))
+test.beforeAll(() => seedImages({ prefix: 'mapsel-', token: 'mapseltoken', count: 2, dir: 'style-map-select' }))
 test.afterAll(() => cleanupImages('mapsel-', ['style-map-select']))
 
 const PNG_1PX = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
@@ -207,16 +207,22 @@ test.describe('Style Map box selection', () => {
     await openMap(page, 1366, 768)
     await dragBox(page, await boxOf(page, 0.55))
     await expect.poll(() => asked).toBe(1)
-    await page.evaluate(() => {
+    // Pictures the library has: the Gallery takes out of the picks what a reading does not bring any more.
+    const picked = await page.evaluate(async () => {
       const w = window as any
       w.App.switchView('gallery')
-      w.AppSelectionStore.setState({ selectionMode: true, selectedIds: new Set([901, 902]) })
+      const { images } = await w.App.API.get('/api/images?search=mapsel-&limit=5')
+      const ids = images.map((image: { id: number }) => Number(image.id))
+      w.AppSelectionStore.setState({ selectionMode: true, selectedIds: new Set(ids) })
+      await w.App.loadImages()
+      return ids
     })
+    expect(picked).toHaveLength(2)
     const back = page.waitForResponse('**/api/style-map/members**')
     answer()
     await back
     await page.waitForTimeout(200)
-    expect(await selectedIds(page)).toEqual([901, 902])
+    expect(sorted(await selectedIds(page))).toEqual(sorted(picked))
   })
 
   test('skips the members call when no picked dot is merged', async ({ page }) => {
