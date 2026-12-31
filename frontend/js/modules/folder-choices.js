@@ -82,6 +82,9 @@
 
     /** Shows the rows whose path contains what is typed (a full typed path shows all). */
     function narrow(list, input) {
+        // The list keeps its height: the buttons under it stay where the pointer goes.
+        const tall = parseFloat(getComputedStyle(list).height) || 0;
+        if (tall > (parseFloat(list.style.minHeight) || 0)) list.style.minHeight = `${tall}px`;
         const query = norm(input.value).toLowerCase();
         const rows = [...list.querySelectorAll('.folder-choice')];
         const exact = rows.some((node) => node.dataset.path.toLowerCase() === query);
@@ -89,6 +92,9 @@
             node.hidden = Boolean(query) && !exact && !node.dataset.path.toLowerCase().includes(query);
             node.classList.toggle('is-chosen', exact && node.dataset.path.toLowerCase() === query);
         });
+        const isNone = rows.every((node) => node.hidden);
+        list.querySelectorAll('.folder-choices-head').forEach((head) => { head.hidden = isNone; });
+        list.querySelector('.folder-choices-none').hidden = !isNone;
     }
 
     function clear(container) {
@@ -128,6 +134,9 @@
             list.appendChild(heading('folderChoices.library', 'Folders in this library'));
             library.forEach((choice) => list.appendChild(row(choice, parent, input, list)));
         }
+        const none = heading('folderChoices.none', 'No folder of this library matches. The folder you type is used.');
+        none.className = 'folder-choices-none';
+        list.appendChild(none);
         container.appendChild(list);
         container.hidden = false;
         const handler = () => narrow(list, input);

@@ -421,9 +421,7 @@
                     window.showToast(appT('missing.clearedNone', 'Nothing to clear.'), 'info');
                 }
             }
-            if (removed > 0 && typeof window.loadImages === 'function') {
-                window.loadImages(false, { keepPosition: true });
-            }
+            if (removed > 0) window.App.readLibraryAgain();
         } catch (e) {
             if (window.showToast) {
                 var reason = (window.formatUserError && window.formatUserError(e))

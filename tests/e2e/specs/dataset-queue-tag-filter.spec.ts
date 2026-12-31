@@ -288,6 +288,33 @@ test('clearing the dataset drops the queue filter before the next import', async
   await expectFiltersReset(page, [961, 962])
 })
 
+test('clearing the dataset clears its trigger word as well, and one press puts it back', async ({ page }) => {
+  await openDatasetWith(page, FILTER_CAPTIONS)
+  const trigger = page.locator('#dataset-trigger')
+  const common = page.locator('#dataset-common-tags')
+  await trigger.fill('momo_chan')
+  await common.evaluate((field: HTMLTextAreaElement) => {
+    field.value = 'momo_chan, masterpiece'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  const clear = async () => {
+    await page.locator('#btn-dataset-clear').click()
+    await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
+    await expect.poll(() => page.evaluate(() => (window as any).DatasetMaker.imageIds.length)).toBe(0)
+  }
+  await clear()
+  const said = page.locator('.toast').filter({ hasText: 'momo_chan' })
+  await expect(said).toBeVisible()
+  await expect(trigger).toHaveValue('')
+  await expect(common).toHaveValue('masterpiece')
+  // Neither the draft that a reload brings back has it.
+  expect(await page.evaluate(() => JSON.stringify((window as any).DatasetMaker._serializeDatasetDraftSettings()))).not.toContain('momo')
+
+  await said.locator('.toast-action-btn').click()
+  await expect(trigger).toHaveValue('momo_chan')
+  await expect(common).toHaveValue('momo_chan, masterpiece')
+})
+
 const selectionIds = (page: Page) => page.evaluate(() =>
   [...(window as any).DatasetMaker._queueSelection].map(Number).sort((a: number, b: number) => a - b))
 

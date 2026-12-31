@@ -13892,6 +13892,17 @@ html:not([data-look-variant="b"]) #pro-library-views {
     font-weight: 600;
 }
 
+.folder-choices-none {
+    padding: 6px 8px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.folder-choices-head[hidden],
+.folder-choices-none[hidden] {
+    display: none;
+}
+
 .folder-choice {
     display: flex;
     align-items: center;

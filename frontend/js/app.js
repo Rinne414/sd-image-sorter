@@ -206,6 +206,8 @@ function buildAppContext() {
         loadSelectionDataByToken,
         resetSelectionDataCache,
         markGalleryNeedsRefresh,
+        recountLibrary,
+        readLibraryAgain,
         openTagsLibrary,
         switchLibraryTab,
         filterLibraryContent,

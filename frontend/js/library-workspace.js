@@ -546,12 +546,7 @@
         const ids = (imageIds || []).map(Number).filter((n) => n > 0);
         if (!ids.length || !targetLibraryId) return null;
         const data = { moved: 0 };
-        const refreshAfterMove = async () => {
-            await refreshFromServer();
-            if (typeof window.loadImages === 'function') {
-                try { await window.loadImages(false, { coalesce: true, keepPosition: true }); } catch (_e) { /* ignore */ }
-            }
-        };
+        const refreshAfterMove = () => window.App.readLibraryAgain();
         try {
             for (let start = 0; start < ids.length; start += LIBRARY_BATCH_SIZE) {
                 const res = await apiFetch('/api/libraries/move-images', {
@@ -629,10 +624,7 @@
                 const batch = await res.json();
                 data.moved += Number(batch.moved || 0);
             }
-            await refreshFromServer();
-            if (typeof window.loadImages === 'function') {
-                try { await window.loadImages(false, { coalesce: true, keepPosition: true }); } catch (_e) { /* ignore */ }
-            }
+            await window.App.readLibraryAgain();
             if (typeof window.showToast === 'function') {
                 window.showToast(
                     _t(

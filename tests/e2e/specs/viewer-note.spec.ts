@@ -139,11 +139,15 @@ test('a note is saved from the viewer and belongs to its picture', async ({ page
   await page.locator('#modal-filename').click()
   await expect.poll(() => viewer.saved().at(-1)).toEqual({ id: 8002, note: 'for the winter book, page 3' })
 
-  // Esc on an unsaved edit gives the stored text back and the viewer stays open.
+  // Esc leaves the field like every other way out: what was typed is kept, and the viewer stays open.
   await note.click()
+  await page.keyboard.press('End')
   await page.keyboard.type(' and more')
   await page.keyboard.press('Escape')
-  await expect(note).toHaveValue('for the winter book, page 3')
+  await expect(page.locator('#modal-note-status')).toHaveText('Saved.')
+  await expect(note).toHaveValue('for the winter book, page 3 and more')
+  await expect(note).not.toBeFocused()
+  expect(viewer.saved().at(-1)).toEqual({ id: 8002, note: 'for the winter book, page 3 and more' })
   await expect(page.locator('#image-modal')).toHaveClass(/visible/)
 
   // Emptying the field removes the note.

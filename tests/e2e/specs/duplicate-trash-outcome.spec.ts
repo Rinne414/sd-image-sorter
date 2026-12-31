@@ -28,6 +28,8 @@ function groupsAnswer() {
   }
 }
 
+const noGroups = () => ({ ...groupsAnswer(), summary: { group_count: 0, redundant_count: 0, exact: true }, groups: [], total_groups: 0 })
+
 async function openCleanup(page: Page, deleteAnswer: unknown, status = 200, groups: unknown = groupsAnswer()) {
   await page.route(/\/api\/image-(thumbnail|file)\/\d+/, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: MOCK_IMAGE_SVG }))
   await page.route('**/api/duplicates/groups*', (route) => route.fulfill({ json: groups }))
@@ -125,6 +127,7 @@ test('a trash run that moved only some pictures says how many and why, and keeps
 
 test('a trash run that moved every picture says so and takes the group off the list', async ({ page }) => {
   await openCleanup(page, { deleted: 2, failed: [], permanent_delete: false, trash_used: true })
+  await page.route('**/api/duplicates/groups*', (route) => route.fulfill({ json: noGroups() }))
 
   await keepBest(page)
 

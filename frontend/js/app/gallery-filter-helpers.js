@@ -298,6 +298,26 @@ function markGalleryNeedsRefresh({ resetSelectionCache = true } = {}) {
     }
 }
 
+/** Pictures came or went: every number that counts them is read again. */
+function recountLibrary() {
+    return Promise.all([
+        loadStats(),
+        window.FolderTreeUI?.refresh?.(),
+        window.CollectionsUI?.refresh?.(),
+        window.LibraryWorkspace?.refreshFromServer?.(),
+    ]);
+}
+
+/** Another window took pictures out of the library: the list now or when it is looked at, the numbers at once. */
+function readLibraryAgain() {
+    markGalleryNeedsRefresh();
+    if (AppState.currentView === 'gallery') {
+        AppState.galleryNeedsRefresh = false;
+        loadImages(false, { coalesce: true, keepPosition: true });
+    }
+    return recountLibrary();
+}
+
 function commitFilterModalState(filterState) {
     const nextFilters = cloneFilterState(filterState);
     const hasExternalHandler = Boolean(FilterModalController.onApply || FilterModalController.onReset);

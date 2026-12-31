@@ -216,6 +216,7 @@
                 this.captionType?.clear?.();
                 this.activeId = null;
                 this._clearLocalDatasetState?.();
+                const trigger = this._takeTriggerOut();
                 this._removeDatasetSession?.(this._activeProject || null);
                 this._saveSession();
                 this._renderQueue();
@@ -228,6 +229,12 @@
                 // vocab/tag-zh caches) that the dataset membership
                 // changed so they don't serve stale entries.
                 window.dispatchEvent(new CustomEvent('dataset:changed'));
+                if (!trigger) return;
+                window.showToast(this._t('dataset.triggerCleared', 'The trigger word "{trigger}" was cleared too.', { trigger: trigger.word }), 'info', {
+                    duration: 10000,
+                    actionLabel: this._t('dataset.triggerKeep', 'Keep it'),
+                    onAction: trigger.putBack,
+                });
             };
             if (count === 0) {
                 doClear();

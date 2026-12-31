@@ -62,6 +62,8 @@ function clearGallerySelectionAfterBulkAction(begun = gallerySelectionNow()) {
         selection.selectionTotal = 0;
     });
     resetSelectionDataCache();
+    // The pictures under the results are not drawn again: their ticks go here.
+    window.Gallery?.syncSelectionState?.();
 }
 
 function getSelectedGalleryIds() {
@@ -124,7 +126,7 @@ async function deleteGalleryImagesByIds(imageIds, options = {}) {
                 // Stranded job cleared by the user; the reset control already
                 // reported it and there is no run result to summarize.
                 await loadImages(false, { keepPosition: true });
-                loadStats();
+                recountLibrary();
                 return;
             }
             if (result?.status === 'error') {
@@ -133,7 +135,7 @@ async function deleteGalleryImagesByIds(imageIds, options = {}) {
                     'error'
                 );
                 await loadImages(false, { keepPosition: true });
-                loadStats();
+                recountLibrary();
                 return;
             }
             const failed = Array.isArray(result.failed) ? result.failed : [];
@@ -155,7 +157,7 @@ async function deleteGalleryImagesByIds(imageIds, options = {}) {
             }
 
             await loadImages(false, { keepPosition: true });
-            loadStats();
+            recountLibrary();
 
             if (result?.status === 'cancelled') {
                 showToast(
@@ -245,7 +247,7 @@ async function removeGalleryImagesByIds(imageIds, options = {}) {
                 // Stranded job cleared by the user; the reset control already
                 // reported it and there is no run result to summarize.
                 await loadImages(false, { keepPosition: true });
-                await loadStats();
+                recountLibrary();
                 return;
             }
             if (result?.status === 'error') {
@@ -254,7 +256,7 @@ async function removeGalleryImagesByIds(imageIds, options = {}) {
                     'error'
                 );
                 await loadImages(false, { keepPosition: true });
-                await loadStats();
+                recountLibrary();
                 return;
             }
             if (selectionToken) {
@@ -272,7 +274,7 @@ async function removeGalleryImagesByIds(imageIds, options = {}) {
             }
 
             await loadImages(false, { keepPosition: true });
-            await loadStats();
+            recountLibrary();
 
             if (result?.status === 'cancelled') {
                 showToast(

@@ -1,7 +1,7 @@
 /**
  * The viewer's Note: a few words the user writes on a picture (why it was
- * kept, what to fix, whom it is for). It is saved when the field is left, or
- * with Ctrl+Enter, and the Gallery's search finds its words like a caption's.
+ * kept, what to fix, whom it is for). It is saved when the field is left (Esc
+ * too), or with Ctrl+Enter, and the Gallery's search finds its words like a caption's.
  *
  * PATCH /api/images/{id}/note stores it (routers/images_parts/note.py).
  */
@@ -93,13 +93,8 @@
                 event.preventDefault();
                 save();
             } else if (event.key === 'Escape') {
-                // Esc gives the field back as it was stored; a second Esc closes the viewer.
-                if (input.value !== stored) {
-                    input.value = stored;
-                    say(hint());
-                } else {
-                    input.blur();
-                }
+                // Esc leaves the field, which saves like every other way out of it; a second Esc closes the viewer.
+                input.blur();
             }
         });
         document.addEventListener('languageChanged', () => say(hint()));

@@ -177,11 +177,8 @@ async function clearCurrentLibraryInteractive() {
             try {
                 await API.clearGallery();
                 showToast(copy.success);
-                try {
-                    await window.LibraryWorkspace?.refreshFromServer?.();
-                } catch (_e) { /* ignore */ }
+                recountLibrary();
                 loadImages();
-                loadStats();
                 // The "N images can't open" banner reads a 60s-cached
                 // library-health count. Clearing emptied the library, so drop
                 // the cache and force an immediate recheck — otherwise the

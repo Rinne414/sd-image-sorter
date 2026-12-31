@@ -356,7 +356,7 @@ function _refreshScanDrivenViews(force = false, options = {}) {
             AppState.gallerySuppressNextAutoLoadMore = true;
         }
     }
-    loadStats();
+    recountLibrary();
     // Library state changed (scan / reconnect / clear). Drop any cached
     // unreadable count so the banner reflects the new reality next time
     // gallery is the active view.
@@ -364,10 +364,6 @@ function _refreshScanDrivenViews(force = false, options = {}) {
     if (AppState.currentView === 'gallery') {
         window.UnreadableBanner?.refresh?.(true);
     }
-    // P17: Refresh Folders tree after scan completes
-    window.FolderTreeUI?.refresh?.();
-    // The library chip ("Main library · N") counts images too.
-    window.LibraryWorkspace?.refreshFromServer?.();
 }
 
 // The first pictures of an import stay as they are until it is over, but the numbers of the library

@@ -284,6 +284,28 @@
             button.disabled = !canonicalDatasetTrigger(trigger.value);
         },
 
+        /** An emptied set gives up its trigger word: the next character has another. Answers with the word and the way back, or null. */
+        _takeTriggerOut() {
+            const trigger = document.getElementById('dataset-trigger');
+            const common = document.getElementById('dataset-common-tags');
+            const word = trigger.value.trim();
+            const managed = String(this._quickfilledTrigger || '').trim();
+            if (!word && !managed) return null;
+            const write = (state) => {
+                this._quickfilledTrigger = state.managed;
+                this._lastValidDatasetTrigger = state.valid;
+                for (const [field, value] of [[trigger, state.word], [common, state.common]]) {
+                    if (field.value === value) continue;
+                    field.value = value;
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+                this._syncTriggerQuickfillButton();
+            };
+            const before = { word: trigger.value, common: common.value, managed, valid: this._lastValidDatasetTrigger };
+            write({ word: '', common: removeCommonTag(removeCommonTag(common.value, managed), word), managed: '', valid: '' });
+            return { word: word || managed, putBack: () => write(before) };
+        },
+
         _bindEvents() {
             // Toolbar
             document.getElementById('btn-dataset-import-gallery')?.addEventListener('click', () => this._importFromGallery());

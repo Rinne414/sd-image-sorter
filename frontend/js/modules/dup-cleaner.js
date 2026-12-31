@@ -15,6 +15,8 @@
     'use strict';
 
     const PAGE_SIZE = 40;
+    // A group is looked for this many places before and after where it stood.
+    const PLACES_ROUND = 10;
     const POLL_MS = 1000;
     const BACKGROUND_DELETE_THRESHOLD = 500;
     const SAME = 'same';
@@ -378,13 +380,32 @@
         if (!(await window.App.confirmAsync({ message, okKey: 'answer.trash' }))) return;
         const outcome = await runDelete(ids);
         if (!reportTrashOutcome(outcome)) return;
-        window.App?.markGalleryNeedsRefresh?.();
-        if (outcome.moved === ids.length) {
+        window.App.readLibraryAgain();
+        // Some pictures are still there: show the groups as they are now.
+        if (outcome.moved === ids.length) await drawAgain(card, group);
+        else await loadGroups(true);
+    }
+
+    /** One group as it is now, or gone from the list, and the numbers over the list. */
+    async function drawAgain(card, group) {
+        const question = window.LibraryWorkspace.ask('duplicate-group-again');
+        const place = Array.from(card.parentNode?.children || []).indexOf(card);
+        try {
+            const r = await fetch(`/api/duplicates/groups?offset=${Math.max(0, place - PLACES_ROUND)}&limit=${2 * PLACES_ROUND}&kind=${STATE.kind}`);
+            if (!r.ok) throw new Error(`groups ${r.status}`);
+            const data = await r.json();
+            if (!card.isConnected) return;
+            const now = (data.groups || []).find((one) => one.group_id === group.group_id);
+            if (now) {
+                card.replaceWith(buildGroupCard(now));
+            } else {
+                card.remove();
+                STATE.offset = Math.max(0, STATE.offset - 1);
+            }
+            if (question.isLast()) renderSummary(data);
+        } catch {
             card.remove();
-            adjustSummaryAfterDelete(ids.length);
-        } else {
-            // Some pictures are still there: show the groups as they are now.
-            await loadGroups(true);
+            showToast(t('dup.loadFailed', 'Could not load duplicate groups'), 'error');
         }
     }
 
@@ -433,7 +454,7 @@
         if (ids.length === 0) return;
         const outcome = await runDelete(ids);
         if (reportTrashOutcome(outcome)) {
-            window.App?.markGalleryNeedsRefresh?.();
+            window.App.readLibraryAgain();
             await loadGroups(true);
         }
     }
@@ -569,16 +590,6 @@
             '{groups} groups · {redundant} redundant images · ~{bytes} reclaimable',
             summaryParams(s),
         );
-    }
-
-    function adjustSummaryAfterDelete(removedCount) {
-        if (!STATE.summary) return;
-        STATE.summary.group_count = Math.max(0, (STATE.summary.group_count || 0) - 1);
-        STATE.summary.redundant_count = Math.max(0, (STATE.summary.redundant_count || 0) - removedCount);
-        const own = `${STATE.kind}_count`;
-        STATE.summary[own] = Math.max(0, (STATE.summary[own] || 0) - 1);
-        writeSummaryText(STATE.summary);
-        writeKinds(STATE.summary);
     }
 
     // ------------------------------------------------------------------

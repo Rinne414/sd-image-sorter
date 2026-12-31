@@ -29,6 +29,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **丢了样式文件，不再让整页重来**：打开页面时电脑一时连不上，页面过一会儿会自己重新加载，哪怕你已经开始做事。现在丢的是样式文件就原地补上，不会重来；只有丢了程序文件才会重新打开一次。
 - **Messages call a button what it is called**: many told you to press "Prepare / Download" while the button said "Set Up Now", and some help texts named buttons that do not exist. They now use the name you see.
   - **说明里的按钮名和画面上一致**：很多提示叫你点“准备 / 下载”，按钮却写着“立即准备”；有些说明还提到了没有的按钮。现在说的就是画面上看到的名字。
+- **Every number follows when images leave**: after images were thrown away, removed, moved to another library or cleaned up as duplicates, the list was right but the folders, collections and tabs still showed the old numbers, and the duplicates window still promised the same space. They are all counted again now.
+  - **图片拿走后，每个数字都会跟着变**：删除、移除、移到别的图库或清理重复图片以后，以前图片列表是对的，文件夹、合集和上方标签却还是旧数字，清理重复图片的窗口也还写着同样的“可释放”大小。现在全部会重新计算。
+- **Clearing the dataset clears its trigger word**: the old one stayed and ended up in the captions of the next character. A message says so, and one press on it puts the word back.
+  - **清空数据集时，触发词也一起清空**：以前旧的触发词会留着，接着写进下一个角色的标注里。现在会有提示，按一下就能放回去。
+- **Esc in a note keeps your words**: it threw them away without a word. It now leaves the field and saves, like a click elsewhere.
+  - **写备注时按 Esc，不再丢字**：以前会直接把刚写的字扔掉。现在和点别处一样，离开输入框并保存。
+- **OK stays in its place**: in the Move and Copy window the folder list shrank while you typed, OK jumped up, and a click on its old place closed the window without copying anything.
+  - **“确定”不再跳位置**：在“移动”和“复制”窗口里输入路径时，文件夹列表会变短，“确定”往上跳，点在原来的位置就关掉了窗口，什么也没复制。
+- **Ticks go when a selection ends**: after sending the selected images on, those in the second part of a search kept their tick.
+  - **选择结束后，勾也会消失**：把选中的图片送去别的功能后，搜索结果第二部分的图片以前还留着勾。
 - **Errors of the training editor in words**: when the training set could not be loaded, the message showed web addresses and raw data, partly in English on the Chinese page. It now says what did not work and why.
   - **训练集出错时说人话**：以前读不到训练集时，提示里是网址和一串原始数据，中文界面也夹着英文。现在只说哪件事没成、为什么。
 
