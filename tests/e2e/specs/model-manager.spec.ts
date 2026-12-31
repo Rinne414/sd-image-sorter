@@ -219,10 +219,10 @@ test.describe('Model Manager', () => {
 
     // The download may show progress text (best_checkpoint.pth + MB) or
     // complete so fast (small fixture + 80ms chunk delay) that the button
-    // jumps straight to "Working..." → "Set Up Now". Either outcome is
+    // jumps straight to "Working..." → "Prepare / Download". Either outcome is
     // acceptable — the key assertion is that the UI remains responsive
     // (close button stays enabled) and the card reaches Ready.
-    await expect(prepareButton).not.toContainText(/Set Up Now|准备/, { timeout: 2_000 }).catch(() => {
+    await expect(prepareButton).not.toContainText(/Prepare|准备/, { timeout: 2_000 }).catch(() => {
       // Already finished — that's fine for a 32KB fixture.
     })
 

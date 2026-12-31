@@ -478,7 +478,7 @@ test.describe('model cards served from a trusted folder', () => {
     const lucida = page.locator('.model-card[data-model-id="lucida"]')
     await expect(lucida.locator('.model-card-message')).toHaveText(`缺失：ComfyUI 里的文件已不见：${COMFY}\\models\\lucida\\birefnet.py`)
     await expect(lucida.locator('.btn-prepare-model')).toHaveText('下载到程序文件夹')
-    await expect(page.locator('.model-card[data-model-id="tipo"] .btn-prepare-model')).toHaveText('立即准备')
+    await expect(page.locator('.model-card[data-model-id="tipo"] .btn-prepare-model')).toHaveText('准备 / 下载')
   })
 
   test('says the same in English', async ({ page }) => {

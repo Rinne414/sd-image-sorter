@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **图片刚读完就写进来的说明文件，不再被漏掉**：程序刚读过一张图，它的说明文件（`.txt`、`.json`、`.xmp`）在几毫秒内才出现时，以前会一直读不到，要等文件夹里又有别的变动才会读。
 - **A style file that got lost no longer restarts the page**: when the computer had no connection to spare while the page opened, the page loaded itself again a moment later, also when somebody had already begun something. A lost style file is now put back where it belongs and nothing starts again; only a lost program file still makes the page open again, once.
   - **丢了样式文件，不再让整页重来**：打开页面时电脑一时连不上，页面过一会儿会自己重新加载，哪怕你已经开始做事。现在丢的是样式文件就原地补上，不会重来；只有丢了程序文件才会重新打开一次。
+- **Messages call a button what it is called**: many told you to press "Prepare / Download" while the button said "Set Up Now", and some help texts named buttons that do not exist. They now use the name you see.
+  - **说明里的按钮名和画面上一致**：很多提示叫你点“准备 / 下载”，按钮却写着“立即准备”；有些说明还提到了没有的按钮。现在说的就是画面上看到的名字。
 - **Errors of the training editor in words**: when the training set could not be loaded, the message showed web addresses and raw data, partly in English on the Chinese page. It now says what did not work and why.
   - **训练集出错时说人话**：以前读不到训练集时，提示里是网址和一串原始数据，中文界面也夹着英文。现在只说哪件事没成、为什么。
 
