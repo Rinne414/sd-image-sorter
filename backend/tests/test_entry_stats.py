@@ -263,7 +263,12 @@ class TestHeroPool:
 
     def test_empty_library(self, test_db):
         pool = entry_stats_service.get_hero_pool()
-        assert pool == {"ids": [], "starred": 0, "total": 0}
+        assert pool == {
+            "ids": [],
+            "starred": 0,
+            "total": 0,
+            "all_missing": False,
+        }
 
     def test_unreadable_rows_are_excluded(self, test_db):
         """A library whose newest rows are all missing files must still
@@ -292,11 +297,22 @@ class TestHeroPool:
         assert pool["ids"] == [alive]
         assert pool["starred"] == 0
 
+    def test_no_file_found_is_not_the_same_as_no_picture(self, test_db):
+        assert entry_stats_service.get_hero_pool()["all_missing"] is False
+        gone = _add_image(test_db, "/lib/unplugged.png", "unplugged.png")
+        _mark_unreadable(test_db, gone)
+
+        pool = entry_stats_service.get_hero_pool()
+
+        assert (pool["ids"], pool["all_missing"]) == ([], True)
+        _add_image(test_db, "/lib/here.png", "here.png")
+        assert entry_stats_service.get_hero_pool()["all_missing"] is False
+
     def test_endpoint_shape_and_limit_validation(self, test_client):
         response = test_client.get("/api/entry/hero-pool?limit=5")
         assert response.status_code == 200
         body = response.json()
-        assert set(body.keys()) == {"ids", "starred", "total"}
+        assert set(body.keys()) == {"ids", "starred", "total", "all_missing"}
 
         # Global validation handler maps FastAPI 422s to 400.
         assert test_client.get("/api/entry/hero-pool?limit=0").status_code == 400

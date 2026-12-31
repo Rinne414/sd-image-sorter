@@ -666,7 +666,9 @@ Resolve one pending ambiguous-match review (v3.5.0, Roadmap-C). Body: `{ "review
 Returns `404` for an unknown review and `409` when a reconnect run is active, the review is already resolved, the found file no longer exists, or the found path is already indexed as a different row (the review is then marked `conflict` — a row is never silently duplicated).
 
 #### GET /api/images/missing-summary
-Group every unreadable row by the folder it claims to live in, and report whether that place is reachable right now. This completes the missing-file flow: reconnect handles files that **moved**, and this handles files that are **gone**.
+Pictures whose file is at its place again (a drive that was not connected for a while) come back first, with everything on them; `returned` says how many this request took back. `POST /api/images/missing/clear` does the same before it clears, so a record whose file is there is never removed.
+
+Then group every unreadable row by the folder it claims to live in, and report whether that place is reachable right now. This completes the missing-file flow: reconnect handles files that **moved**, and this handles files that are **gone**.
 
 `reason` per group:
 
@@ -695,6 +697,7 @@ Example response:
 
 ```json
 {
+  "returned": 0,
   "total": 1614,
   "clearable_total": 1614,
   "blocked_total": 0,
@@ -1312,7 +1315,7 @@ Export the batch for posting (Pixiv). Body: `{ "output_folder", "name_template":
 Aggregate stats for the v4.0 mission entry page in one call: `library_total` (every record), `missing_total` (records whose file does not open), `added_today` (first indexed today; moving, reconnecting or re-reading a picture does not count), `unviewed` (images indexed after the `last_seen` watermark the client stored from a previous call's `server_now`; `null` without a usable watermark, because nobody can say then), activity `streak_days` / `today_touched` (fed by the `activity_log` daily counters), and the deterministic daily ★5 `hero` pick (`hero_seed` query param offsets the pick for 换一张; `null` when no image is rated ★5).
 
 #### GET /api/entry/hero-pool
-Image ids for the entry page's slideshow / film-strip display modes (v3.5.0). Query: `limit` (1–200, default 60). Returns `{ids, starred, total}` — ★5-rated images first (the same pool the daily hero draws from), then the newest library images, so a fresh install with zero ratings still gets a living wall. The client renders them via the thumbnail endpoint.
+Image ids for the entry page's slideshow / film-strip display modes (v3.5.0). Query: `limit` (1–200, default 60). Returns `{ids, starred, total, all_missing}` (`all_missing`: no id, although the library has pictures, because none of their files opens) — ★5-rated images first (the same pool the daily hero draws from), then the newest library images, so a fresh install with zero ratings still gets a living wall. The client renders them via the thumbnail endpoint.
 
 ### Model Manager
 

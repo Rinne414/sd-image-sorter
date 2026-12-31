@@ -14,6 +14,10 @@
  * - The cost is stated before asking. How many of the affected images carry
  *   tags, ratings or collections is read from the summary, not assumed.
  *
+ * Files that are at their place again (a drive that was not connected) come
+ * back by themselves: the summary takes them back before it counts, and it is
+ * asked again when somebody comes back to the window while some are missing.
+ *
  * Design:
  * - Stays hidden when there are zero missing rows.
  * - Polls /api/images/missing-summary when the gallery becomes active, with a
@@ -28,6 +32,8 @@
     var SESSION_KEY = 'sd-image-sorter:unreadable-banner-dismissed';
     var CACHE_MS = 60 * 1000;
     var MAX_RENDERED_GROUPS = 6;
+    // Coming back to the window sends more than one event.
+    var LOOK_AGAIN_MS = 3000;
 
     var state = {
         cachedAt: 0,
@@ -37,6 +43,7 @@
         // Newest request / newest look: an answer from an older one is dropped.
         requestSeq: 0,
         refreshSeq: 0,
+        lookedAgainAt: 0,
         // A look asked for while the gallery was loading waits for that load.
         deferred: false,
         // The library the kept count belongs to.
@@ -103,13 +110,13 @@
         if (blocked > 0 && clearable === 0) {
             return appT(
                 'missing.detailAllBlocked',
-                'The app can\'t read that location right now, which is what an unplugged drive looks like. Reconnect it and re-scan; nothing needs clearing.'
+                'The app can\'t read that location right now, which is what an unplugged drive looks like. Plug it in and the images come back by themselves; nothing needs clearing.'
             );
         }
         if (blocked > 0) {
             return appT(
                 'missing.detailMixed',
-                '{blocked} are in a location the app can\'t read right now, so they are left alone; reconnect it and re-scan. The other {clearable} point at files that are really gone.',
+                '{blocked} are in a location the app can\'t read right now, so they are left alone and come back by themselves once it is there. The other {clearable} point at files that are really gone.',
                 { blocked: blocked, clearable: clearable }
             );
         }
@@ -322,6 +329,7 @@
                     state.cachedCount = summary.total;
                     state.cachedAt = Date.now();
                 }
+                if (summary.returned > 0) onReturned(summary.returned);
                 return summary;
             } catch (e) {
                 // Soft-fail: never break the gallery because the audit failed.
@@ -332,6 +340,30 @@
         })();
         state.inFlight = request;
         return request;
+    }
+
+    /** Pictures turned out to be away, or are back: what was counted before is old. */
+    function tellPages() {
+        window.dispatchEvent(new CustomEvent('library-files-changed'));
+    }
+
+    /** Files are at their place again: every page that shows pictures reads them anew. */
+    function onReturned(count) {
+        if (window.showToast) {
+            window.showToast(appT('missing.returned', '{count} images are back: their files are where they were again.', { count: count }), 'success');
+        }
+        tellPages();
+        if (typeof window._refreshScanDrivenViews === 'function') {
+            window._refreshScanDrivenViews(true, { refreshGallery: true });
+        }
+    }
+
+    /** Somebody comes back to the window, maybe after plugging the drive in. */
+    function onLookedAt() {
+        if (document.hidden || !(state.cachedCount > 0)) return;
+        if (Date.now() - state.lookedAgainAt < LOOK_AGAIN_MS) return;
+        state.lookedAgainAt = Date.now();
+        refresh(true);
     }
 
     function galleryIsLoading() {
@@ -377,7 +409,7 @@
                 if (status === 'refused') {
                     window.showToast(appT(
                         'missing.refused',
-                        'Left alone: the app can\'t read that location right now. If it\'s a removable drive, reconnect it and re-scan.'
+                        'Left alone: the app can\'t read that location right now. If it\'s a removable drive, plug it in and the images come back by themselves.'
                     ), 'info');
                 } else if (removed > 0) {
                     window.showToast(appT(
@@ -489,6 +521,8 @@
         bind();
         state.libraryId = (window.LibraryWorkspace && window.LibraryWorkspace.getCurrentLibraryId()) || null;
         window.addEventListener('library-workspace-changed', onLibraryChanged);
+        window.addEventListener('focus', onLookedAt);
+        document.addEventListener('visibilitychange', onLookedAt);
         // Initial check after first paint, with a small delay so we do not
         // contend with the first /api/images load.
         setTimeout(function () { refresh(false); }, 1500);
@@ -525,6 +559,7 @@
             invalidate();
             state.cachedCount = skipped;
             refresh(true);
+            tellPages();
         } else if (state.deferred) {
             // The load is still flagged as running until its caller returns.
             queueMicrotask(function () { refresh(false); });

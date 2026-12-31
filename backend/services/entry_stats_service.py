@@ -105,6 +105,8 @@ def get_hero_pool(limit: int = 60) -> Dict[str, Any]:
 
     Rows whose file no longer opens are excluded: the client turns each id
     straight into a background image, so a dead id renders as a black void.
+    ``all_missing``: there is none although the library has pictures, because
+    none of their files opens (an unplugged drive, a moved folder).
     """
     from library_context import current_library_sql
 
@@ -123,7 +125,12 @@ def get_hero_pool(limit: int = 60) -> Dict[str, Any]:
     ).fetchall()
     ids = [int(row[0]) for row in rows]
     starred = sum(1 for row in rows if row[1])
-    return {"ids": ids, "starred": starred, "total": len(ids)}
+    return {
+        "ids": ids,
+        "starred": starred,
+        "total": len(ids),
+        "all_missing": not ids and db.has_unreadable_images(),
+    }
 
 
 def get_entry_summary(

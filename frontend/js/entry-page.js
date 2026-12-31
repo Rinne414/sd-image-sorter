@@ -37,6 +37,7 @@
         summary: null,
         clockTimer: null,
         heroPool: null,
+        heroPoolLibrary: null,
         slideshowTimer: null,
         slideshowIndex: 0,
         activeSlideLayer: 0,
@@ -202,9 +203,16 @@
         if (credit) credit.textContent = t('entry.heroUnavailable', {}, 'Cover images are missing from disk. Rescan to refresh the library');
     }
 
-    /** The pictures a cover can be; null when they could not be read, and the next one who asks tries again. */
+    /**
+     * The pictures a cover can be; null when they could not be read. Only pictures are kept, and only for
+     * their library: "none" may be over the next time somebody asks (an import, a drive that is back).
+     */
     async function ensureHeroPool() {
-        if (!state.heroPool) state.heroPool = await api('/api/entry/hero-pool?limit=60');
+        const library = window.LibraryWorkspace?.getCurrentLibraryId?.() || null;
+        if (!state.heroPool?.ids.length || state.heroPoolLibrary !== library) {
+            state.heroPool = await api('/api/entry/hero-pool?limit=60');
+            state.heroPoolLibrary = library;
+        }
         return state.heroPool;
     }
 
@@ -226,6 +234,10 @@
         if (!credit) return;
         if (!pool) {
             credit.textContent = t('entry.heroPoolFailed', {}, 'The cover pictures could not be read');
+            return;
+        }
+        if (pool.all_missing) {
+            credit.textContent = t('entry.heroPoolMissing', {}, 'The files of your images cannot be found: the drive may be unplugged, or the folder was moved or renamed');
             return;
         }
         // An empty pool means an empty library — "rate ★5" would be wrong
@@ -1014,9 +1026,9 @@
         document.addEventListener('languageChanged', () => {
             if (state.visible) render();
         });
-        window.addEventListener('library-workspace-changed', () => {
+        ['library-workspace-changed', 'library-files-changed'].forEach((name) => window.addEventListener(name, () => {
             if (state.visible) render();
-        });
+        }));
 
         const swap = el('entry-hero-swap');
         if (swap) {

@@ -232,7 +232,7 @@ function _applyGalleryEmptyStateVariant(emptyState) {
             hintEl.dataset.i18nLocked = missing > 0 ? '1' : '';
             if (missing > 0) {
                 hintEl.textContent = I18n.format(t(hintKey,
-                    'The library has {count} images, but their files are not where they were: usually the folder was moved or renamed, or the drive is unplugged. Use Find Moved Files above to re-link them, or import a folder.'), {
+                    'The library has {count} images, but their files are not where they were. If the drive is unplugged, plug it in and they come back by themselves. If the folder was moved or renamed, use Find Moved Files above.'), {
                     count: missing.toLocaleString(),
                 });
             } else {
@@ -243,8 +243,9 @@ function _applyGalleryEmptyStateVariant(emptyState) {
             }
         }
         if (importBtn) importBtn.style.display = '';
-        if (onboardingSteps) onboardingSteps.style.display = '';
-        if (onboardingTip) onboardingTip.style.display = '';
+        // The first steps are for a library that never had a picture.
+        if (onboardingSteps) onboardingSteps.style.display = missing > 0 ? 'none' : '';
+        if (onboardingTip) onboardingTip.style.display = missing > 0 ? 'none' : '';
         if (clearFiltersBtn) clearFiltersBtn.style.display = 'none';
     }
     // v3.2.2: re-apply i18n to the empty state subtree so the new

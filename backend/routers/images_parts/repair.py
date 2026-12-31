@@ -170,7 +170,10 @@ def confirm_repair(
     "/images/missing-summary",
     summary="Describe gallery records whose image files are gone",
     description="""
-Group every unreadable row by the folder it claims to live in, and say for each
+Pictures whose files are at their place again (a drive that was not connected
+for a while) come back first; `returned` says how many.
+
+Then group every unreadable row by the folder it claims to live in, and say for each
 group whether that place is reachable right now:
 
 - `file_deleted` — the folder is readable and the file is not in it.
@@ -193,6 +196,7 @@ shadow it.
             "content": {
                 "application/json": {
                     "example": {
+                        "returned": 0,
                         "total": 1614,
                         "clearable_total": 1614,
                         "blocked_total": 0,

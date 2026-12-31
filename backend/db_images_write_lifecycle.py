@@ -5,7 +5,8 @@
 ``mark_pending_images_metadata_error``, ``update_image_path``, and the
 ``mark_image_unreadable`` / ``mark_image_unreadable_by_path`` /
 ``mark_image_readable`` transitions moved here verbatim in the 2026-07
-db_images_write split. Consumers keep importing through the ``database``
+db_images_write split; ``get_images_marked_missing`` and
+``mark_returned_images_readable`` take the "file not found" mark off again. Consumers keep importing through the ``database``
 facade (which re-exports these via ``db_images_write``); do not import this
 module directly from feature code — ``db_images_write`` itself imports this
 module at the end of its body, so a direct import that wins the race would
@@ -26,7 +27,7 @@ utils.reported_cause / db_images_write / stdlib; it must not import from
 """
 import os
 from datetime import datetime
-from typing import Dict, Optional, List
+from typing import Dict, Optional, List, Tuple
 
 from utils.reported_cause import normalize_reported_cause
 from utils.source_paths import build_indexed_image_lookup_candidates
@@ -285,6 +286,52 @@ def mark_images_unreadable(checked_paths: Dict[int, str], read_error: Optional[s
     if marked:
         _invalidate_tags_cache()
     return marked
+
+
+# Every caller that marks a file it could not find says so in these words; a
+# file that is there and cannot be decoded has another cause.
+_FILE_NOT_FOUND_SQL = "is_readable = 0 AND LOWER(COALESCE(read_error, '')) LIKE '%not found%'"
+
+
+def get_images_marked_missing() -> List[Tuple[int, str]]:
+    """``(id, path)`` of the open library's rows whose file was not found once."""
+    from library_context import current_library_sql
+
+    lib_sql, lib_params = current_library_sql()
+    with get_db() as conn:
+        rows = conn.execute(
+            f"SELECT id, path FROM images WHERE {_FILE_NOT_FOUND_SQL} AND {lib_sql} ORDER BY id",
+            lib_params,
+        ).fetchall()
+    return [(int(row[0]), str(row[1] or "")) for row in rows]
+
+
+def mark_returned_images_readable(found_paths: Dict[int, str]) -> int:
+    """Take the "file not found" mark off rows whose file is at its path again.
+
+    The counterpart of ``mark_images_unreadable``: a drive that was not
+    connected for a while. Marking cleared nothing, so the row comes back with
+    everything on it. A row whose path or cause changed since is left alone.
+    Returns how many came back.
+    """
+    if not found_paths:
+        return 0
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        cursor = conn.cursor()
+        cursor.executemany(
+            f"""
+            UPDATE images
+            SET is_readable = 1, read_error = NULL, metadata_status = 'complete'
+            WHERE id = ? AND path = ? AND {_FILE_NOT_FOUND_SQL}
+            """,
+            list(found_paths.items()),
+        )
+        returned = cursor.rowcount
+    if returned:
+        _invalidate_tags_cache()
+        _invalidate_facet_caches()
+    return returned
 
 
 def _mark_unreadable(cursor, image_id: int, stored_cause: Optional[str]) -> None:

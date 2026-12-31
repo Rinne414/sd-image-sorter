@@ -5,8 +5,14 @@ it offered was "Find Moved Files" — which relinks a file that *moved*. For a f
 that was deleted that finds nothing, and nothing anywhere let the user see or
 clear those rows, so the banner could only ever be hidden, not resolved.
 
-Clearing rows is the missing action and the only irreversible one here, so two
+Clearing rows is the missing action and the only irreversible one here, so three
 rules shape this module.
+
+**First take back what is there again.** The mark on a row says that its file
+was not found once, not that it is gone now. With the drive plugged in again the
+folder can be read, so its rows would be called deleted and offered for clearing
+while every file is there. Rows whose file is back come back before anything is
+counted or cleared.
 
 **Never offer to clear a location we cannot currently see.** An unplugged
 external drive marks every row on it unreadable while the files are perfectly
@@ -33,6 +39,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import database as db
+from utils.source_paths import normalize_indexed_image_path, resolve_existing_indexed_image_path
 
 logger = logging.getLogger("services.image_service")
 
@@ -89,6 +96,15 @@ def claimed_folder(raw_path: str) -> str:
     if os.name != "nt" and "\\" in text and ntpath.splitdrive(text)[0]:
         return ntpath.dirname(text)
     return str(Path(text).parent)
+
+
+def _names_in_folder(folder: str) -> frozenset:
+    """The file names in a folder as this system compares them; none when it cannot be read."""
+    try:
+        with os.scandir(folder) as entries:
+            return frozenset(os.path.normcase(entry.name) for entry in entries)
+    except OSError:
+        return frozenset()
 
 
 def classify_missing_location(raw_path: str) -> tuple:
@@ -197,6 +213,35 @@ def suggest_search_folder(location: str) -> str:
 class MissingFilesMixin:
     """Missing-file cleanup slice of ImageService (assembled in services/image_service.py)."""
 
+    def _bring_back_returned_images(self) -> int:
+        """Take back the rows whose file is at its place again; returns how many.
+
+        Each folder is listed once: a folder that is not there costs one look,
+        whatever number of pictures the library has in it.
+        """
+        names_in: Dict[str, frozenset] = {}
+        folder_realpaths: Dict[str, str] = {}
+        found: Dict[int, str] = {}
+        for image_id, raw_path in db.get_images_marked_missing():
+            folder, name = os.path.split(normalize_indexed_image_path(raw_path) or "")
+            if not folder or not name:
+                continue
+            if folder not in names_in:
+                names_in[folder] = _names_in_folder(folder)
+            if os.path.normcase(name) not in names_in[folder]:
+                continue
+            if resolve_existing_indexed_image_path(
+                raw_path, backend_file=__file__, folder_realpaths=folder_realpaths
+            ):
+                found[image_id] = raw_path
+        returned = db.mark_returned_images_readable(found)
+        if returned:
+            from services.sorting_service import invalidate_library_health_cache
+
+            invalidate_library_health_cache()
+            logger.info("%d picture(s) are at their place again and came back", returned)
+        return returned
+
     def _collect_missing_groups(self) -> Dict[str, Dict[str, Any]]:
         """Group every unreadable row by claimed folder, carrying ids and cost."""
         groups: Dict[str, Dict[str, Any]] = {}
@@ -253,9 +298,11 @@ class MissingFilesMixin:
     def summarize_missing_images(self) -> Dict[str, Any]:
         """Describe every gallery record whose file is not on disk.
 
+        Takes back the ones whose file is there again first (``returned``).
         Reports what can be cleared, what is only unreachable right now, and how
         many of the affected images carry work a rescan cannot restore.
         """
+        returned = self._bring_back_returned_images()
         groups = self._collect_missing_groups()
 
         total = sum(group["count"] for group in groups.values())
@@ -296,6 +343,7 @@ class MissingFilesMixin:
             suggested_search_folder = suggest_search_folder(ordered[0]["location"])
 
         return {
+            "returned": returned,
             "total": total,
             "clearable_total": clearable_total,
             "blocked_total": blocked_total,
@@ -316,6 +364,8 @@ class MissingFilesMixin:
         offline. Clearing a location we cannot read is refused rather than
         silently skipped, because the caller asked for that specific place.
         """
+        # The number the reader agreed to may be old: a drive can be back since.
+        self._bring_back_returned_images()
         groups = self._collect_missing_groups()
 
         if location is not None:
