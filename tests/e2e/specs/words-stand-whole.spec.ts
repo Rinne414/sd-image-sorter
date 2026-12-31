@@ -24,6 +24,9 @@ for (const lang of ['en', 'zh-CN']) for (const font of ['', 'Verdana']) test(`wo
   test.setTimeout(300_000)
   await page.addInitScript((to) => { localStorage.setItem('sd-image-sorter-lang', to) }, lang)
   await markModelsReady(page, [])
+  // Some originals are gone, and folders are deep and called by more than one word.
+  await page.route('**/api/images/missing-summary*', async (route) => route.fulfill({ json: { ...await (await route.fetch()).json(), total: 12 } }))
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders: ['src', 'pictures-of-the-evening/lighthouse', 'words-stand-whole'].map((folder) => `D:/pictures/.tmp/${folder}`) } }))
   const faults: string[] = []
   for (const [width, height] of [[1280, 720], [1920, 1080]] as const) {
     await page.setViewportSize({ width, height })

@@ -17,8 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **硬盘没接上，不再说成“还没有文件夹”**：原文件一个都找不到时，文件夹栏会叫你先去扫描。现在会说这些图的文件夹找不到了，以及可能的原因。
 - **Two quick presses on Back no longer leave the program**: when the computer was busy and Back closed a window, a second press right after it could skip the page before and leave the program. It now goes one step at a time.
   - **快速连按两次“返回”，不会再离开程序**：电脑忙的时候，第一次“返回”刚关掉一个窗口，紧接着再按一次，以前可能跳过前一页、直接离开程序。现在每按一次只退一步。
-- **Folders many levels down can be read**: each level moved the names further in, until only a letter or two was left in a narrow window. Many levels now share the room.
-  - **层数很多的文件夹也看得到名字**：以前每深一层，名字就往右缩一点，窗口较窄时最后只剩一两个字。现在层数多时缩进会变窄。
+- **Folders many levels down can be read**: each level moved the names further in, until only a letter or two was left in a narrow window. Many levels now share the room, and where a row also shows the folders before the name, those give way first. The line about missing originals above the gallery takes a second line instead of ending in "…".
+  - **层数很多的文件夹也看得到名字**：以前每深一层，名字就往右缩一点，窗口较窄时最后只剩一两个字。现在层数多时缩进会变窄；一行里还写着上层文件夹时，先缩短的是上层文件夹。图库上方「找不到原文件」那行字放不下时会换行，不再被截断。
 - **Nothing is cut in wide letters**: on computers with wider letters, as on many Linux systems, the colour shares beside the large picture stood out of their frames and a sentence of the style map lost its end.
   - **字体较宽时也不再切字**：在字体较宽的电脑上（很多 Linux 都是），大图旁边的颜色占比会超出方框，画风地图上的一句说明会少掉后半段。
 - **A text file written right after its picture is found**: when the program had just read a picture and its caption file (`.txt`, `.json`, `.xmp`) appeared in the same few milliseconds, the caption stayed unseen until something else changed in the folder.

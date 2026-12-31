@@ -2483,6 +2483,10 @@ li > .icon {
     color: var(--warning);
 }
 
+.gallery-banner.gallery-banner-warning .gallery-banner-title {
+    white-space: normal;
+}
+
 .gallery-banner {
     align-items: center;
     gap: 10px;

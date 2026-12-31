@@ -10248,12 +10248,22 @@ html.lang-zh #view-censor .queue-action-btn span {
     text-align: center;
 }
 .folder-row-name {
+    display: flex;
     flex: 1 1 auto;
     font-size: var(--fs-body);
     min-width: 0;
+    white-space: nowrap;
+}
+.folder-row-prefix,
+.folder-row-own {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+}
+/* Where there is little room, only the folders before the name give way. */
+.folder-row-own {
+    flex: 0 0 auto;
+    max-width: 100%;
 }
 .folder-row.is-active .folder-row-name {
     color: var(--accent-primary);

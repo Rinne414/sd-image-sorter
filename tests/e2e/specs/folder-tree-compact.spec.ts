@@ -33,9 +33,11 @@ test('two folders of one name say which is which, every other row only its own n
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
   const name = (folder: string) => page.locator(`#folder-tree .folder-row-open[data-path="D:/art/${folder}"] .folder-row-name`)
   // As it is seen: the part before the name is there and hidden in the others.
-  await expect(name('Forge/txt2img')).toHaveText('Forge/txt2img', { useInnerText: true })
-  await expect(name('WebUI/txt2img')).toHaveText('WebUI/txt2img', { useInnerText: true })
-  await expect(name('ComfyUI/output')).toHaveText('output', { useInnerText: true })
+  for (const [folder, before] of [['Forge/txt2img', 'Forge/'], ['WebUI/txt2img', 'WebUI/'], ['ComfyUI/output', null]] as const) {
+    await expect(name(folder).locator('.folder-row-own')).toHaveText(folder.split('/')[1]!)
+    if (before) await expect(name(folder).locator('.folder-row-prefix')).toHaveText(before)
+    await expect(name(folder).locator('.folder-row-prefix').filter({ visible: true })).toHaveCount(before ? 1 : 0)
+  }
 })
 
 test('the names of folders many levels down can still be read in a narrow window', async ({ page }) => {
@@ -49,14 +51,28 @@ test('the names of folders many levels down can still be read in a narrow window
     tree._renderTree()
   }, levels)
   const rows = await page.locator('#folder-tree .folder-row').evaluateAll((all) => all.map((row) => {
-    const name = row.querySelector<HTMLElement>('.folder-row-name')!
-    return { path: (row as HTMLElement).dataset.path!, start: name.getBoundingClientRect().left, width: name.clientWidth, whole: name.scrollWidth }
+    const name = row.querySelector<HTMLElement>('.folder-row-own')!
+    return { path: (row as HTMLElement).dataset.path!, start: name.parentElement!.getBoundingClientRect().left, width: name.clientWidth, whole: name.scrollWidth }
   }))
   expect(rows).toHaveLength(18)
   expect(rows.filter(({ width, whole }) => width < Math.min(whole, 80))).toEqual([])
   // Each level still starts further in than the one above it.
   const starts = levels.map((folder) => rows.find(({ path }) => path === folder)!.start)
   starts.slice(1).forEach((start, at) => expect(start - starts[at]!).toBeGreaterThanOrEqual(5))
+})
+
+test('the folders before a name give way to it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await openTree(page, 'en', ['src', 'pictures-of-the-evening/lighthouse'].map((folder) => `D:/pictures/${folder}`))
+  const [before, own] = await page.locator('#folder-tree .folder-row-open[data-path$="/lighthouse"] .folder-row-name > span')
+    .evaluateAll((all) => all.map((each) => {
+      const letters = document.createRange()
+      letters.selectNodeContents(each)
+      return { width: each.getBoundingClientRect().width, whole: letters.getBoundingClientRect().width }
+    }))
+  expect(before!.width).toBeLessThan(before!.whole)
+  // The smallest part of a pixel too little puts "…" in the place of two letters.
+  expect(own!.width).toBeGreaterThan(own!.whole - 0.01)
 })
 
 for (const lang of ['en', 'zh-CN'] as const) {

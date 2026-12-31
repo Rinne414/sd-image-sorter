@@ -22,13 +22,14 @@ export const scrollFurther = (page: Page): Promise<boolean> => page.evaluate(() 
 
 /**
  * What is wrong with the words in sight, measured where the letters are drawn: cut with nothing to read them whole
- * (no title) or down to a letter or two, standing out of their own button, or lying over other words. An empty list when all is well.
+ * (no title), down to a letter or two or pushed out of its line, standing out of their own button, or lying over other words. An empty list when all is well.
  */
 export const faultsOfWords = (page: Page): Promise<string[]> => page.evaluate(() => {
   interface Edges { left: number, right: number, top: number, bottom: number }
   interface Shown extends Edges { text: string, own: Element }
   const SIDE = 1.5
   const LEAST_WIDE = 32
+  const GIVES_WAY = '.folder-row-prefix' // the folders before the name, so that the name itself can be read
   const LINE = 3 // the box of a letter is higher than the letter
   const isInView = (r: DOMRect) => r.width > 1 && r.height > 1 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth
 
@@ -62,6 +63,15 @@ export const faultsOfWords = (page: Page): Promise<string[]> => page.evaluate(()
     return { seen: parts.filter((r) => r.right - r.left > 2 && r.bottom - r.top > 2), by }
   }
 
+  /** The words before them on a line that ends in "…" leave these no room at all. */
+  function isPushedOut(own: Element, rects: DOMRect[]): boolean {
+    let line: Element | null = own
+    while (line && getComputedStyle(line).textOverflow !== 'ellipsis') line = line.parentElement
+    if (!line || !rects.length) return false
+    const box = line.getBoundingClientRect()
+    return isInView(box) && clipped(line, [box]).seen.length > 0 && rects.every((r) => r.left >= box.right - 2)
+  }
+
   /** Two words in one place; one that lies under something with a ground of its own is another layer. */
   function isOver(a: Shown, b: Shown): boolean {
     if (a.own === b.own || a.own.contains(b.own) || b.own.contains(a.own)) return false
@@ -88,9 +98,12 @@ export const faultsOfWords = (page: Page): Promise<string[]> => page.evaluate(()
     range.selectNodeContents(texts.currentNode)
     const rects = [...range.getClientRects()].filter(isInView)
     const { seen, by } = clipped(own, rects)
-    if (!seen.length) continue
+    if (!seen.length) {
+      if (!own.closest(GIVES_WAY) && isPushedOut(own, rects)) faults.push(`nothing left: "${text}" ${placeOf(own)}`)
+      continue
+    }
     if (by && !own.closest('[title]:not([title=""])') && !by.querySelector('[title]')) faults.push(`cut: "${text}" ${placeOf(own)}`)
-    else if (by && Math.max(...seen.map((r) => r.right - r.left)) < LEAST_WIDE) faults.push(`next to nothing left: "${text}" ${placeOf(own)}`)
+    else if (by && !own.closest(GIVES_WAY) && Math.max(...seen.map((r) => r.right - r.left)) < LEAST_WIDE) faults.push(`next to nothing left: "${text}" ${placeOf(own)}`)
     const box = own.closest('button, [role="tab"], [role="button"]')?.getBoundingClientRect()
     if (box && seen.some((r) => r.right > box.right + SIDE || r.left < box.left - SIDE || r.bottom > box.bottom + LINE || r.top < box.top - LINE)) faults.push(`out of its button: "${text}" ${placeOf(own)}`)
     seen.forEach((edges) => shown.push({ text, own, ...edges }))

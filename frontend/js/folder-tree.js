@@ -277,14 +277,15 @@
         },
 
         /**
-         * The chain label with its leading folders in a span a look may hide, so
-         * the row can show just the folder's own name (the tooltip has the path).
+         * The chain label in two parts: the leading folders, which a look may hide and which give way
+         * first where there is little room, and the folder's own name (the tooltip has the path).
          */
         _chainLabelHtml(chain) {
             const label = this._chainLabel(chain);
             const cut = label.lastIndexOf('/');
-            if (cut <= 0 || cut === label.length - 1) return escapeHtml(label);
-            return `<span class="folder-row-prefix">${escapeHtml(label.slice(0, cut + 1))}</span>${escapeHtml(label.slice(cut + 1))}`;
+            const own = cut <= 0 || cut === label.length - 1 ? label : label.slice(cut + 1);
+            const prefix = label.slice(0, label.length - own.length);
+            return `${prefix && `<span class="folder-row-prefix">${escapeHtml(prefix)}</span>`}<span class="folder-row-own">${escapeHtml(own)}</span>`;
         },
 
         /** The row's folder button for a path; a path inside a chain finds the chain's row. */
