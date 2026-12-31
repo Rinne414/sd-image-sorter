@@ -331,7 +331,9 @@
                 this._renderBrowsingIndicator();
                 return;
             }
+            this._deepest = 1;
             container.innerHTML = this._rowsHtml(top, 0);
+            container.style.setProperty('--deepest', this._deepest);
             this._renderBrowsingIndicator();
         },
 
@@ -425,6 +427,7 @@
 
         /** The rows of one level. Two that end in the same name ("Forge/txt2img", "WebUI/txt2img") say what is before it too. */
         _rowsHtml(nodes, depth) {
+            this._deepest = Math.max(this._deepest, depth);
             const chains = [...nodes].map((node) => this._chainFrom(node));
             const lastOf = (chain) => chain.at(-1).name.toLowerCase();
             const isAlike = (chain) => chains.some((other) => other !== chain && lastOf(other) === lastOf(chain));
@@ -436,7 +439,6 @@
             const hasKids = node.children.size > 0;
             const isExpanded = this._expanded.has(node.path);
             const isActive = this._active != null && chain.some((link) => link.path === this._active);
-            const pad = 6 + depth * 14;
             const safePath = escapeHtml(node.path);
             const chainAttr = chain.length > 1
                 ? ` data-chain="${escapeHtml(JSON.stringify(chain.map((link) => link.path)))}"`
@@ -449,7 +451,7 @@
                 : '<span class="folder-row-toggle folder-row-toggle-empty" aria-hidden="true"></span>';
 
             let html = `<div class="folder-row${isActive ? ' is-active' : ''}${isAlike ? ' is-alike' : ''}" `
-                + `style="padding-left:${pad}px" data-path="${safePath}">`
+                + `style="--depth:${depth}" data-path="${safePath}">`
                 + toggle
                 + `<button type="button" class="folder-row-open" data-action="browse" data-path="${safePath}"${chainAttr} `
                 + `aria-pressed="${isActive ? 'true' : 'false'}" title="${safePath}">`

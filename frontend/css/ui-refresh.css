@@ -10155,6 +10155,10 @@ html.lang-zh #view-censor .queue-action-btn span {
     padding: 1px 2px;
     transition: background 0.15s ease;
 }
+/* Many levels share the room of four, so that the names of the last ones can still be read. */
+#folder-tree .folder-row {
+    padding-left: calc(6px + var(--depth) * min(14px, 56px / var(--deepest)));
+}
 .folder-row:hover {
     background: var(--bg-hover, rgba(43, 43, 43, 0.6));
 }

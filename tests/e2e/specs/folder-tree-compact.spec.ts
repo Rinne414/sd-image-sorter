@@ -38,6 +38,27 @@ test('two folders of one name say which is which, every other row only its own n
   await expect(name('ComfyUI/output')).toHaveText('output', { useInnerText: true })
 })
 
+test('the names of folders many levels down can still be read in a narrow window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  // Two in every folder, so that no two levels share a row.
+  const levels = Array.from({ length: 9 }, (_, depth) => `D:/pictures${Array.from({ length: depth }, (__, at) => `/evening-pictures-${at + 1}`).join('')}`)
+  await openTree(page, 'en', levels.flatMap((folder) => [folder, `${folder}/beside`]))
+  await page.evaluate((folders) => {
+    const tree = (window as any).FolderTreeUI
+    folders.forEach((folder: string) => tree._expanded.add(folder))
+    tree._renderTree()
+  }, levels)
+  const rows = await page.locator('#folder-tree .folder-row').evaluateAll((all) => all.map((row) => {
+    const name = row.querySelector<HTMLElement>('.folder-row-name')!
+    return { path: (row as HTMLElement).dataset.path!, start: name.getBoundingClientRect().left, width: name.clientWidth, whole: name.scrollWidth }
+  }))
+  expect(rows).toHaveLength(18)
+  expect(rows.filter(({ width, whole }) => width < Math.min(whole, 80))).toEqual([])
+  // Each level still starts further in than the one above it.
+  const starts = levels.map((folder) => rows.find(({ path }) => path === folder)!.start)
+  starts.slice(1).forEach((start, at) => expect(start - starts[at]!).toBeGreaterThanOrEqual(5))
+})
+
 for (const lang of ['en', 'zh-CN'] as const) {
   test(`a chain of single-child folders is one row that still filters and expands (${lang})`, async ({ page }) => {
     await openTree(page, lang)
