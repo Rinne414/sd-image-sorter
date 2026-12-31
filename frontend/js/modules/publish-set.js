@@ -30,6 +30,7 @@
         items: [],        // {id, filename, path, width, height, fileSize, pair, useCensored, outputName, censorFailed}
         exported: null,
         numberedAs: '',     // the names of a numbered set begin like this; their numbers follow the order here
+        usualStart: null,   // the first number the person had set, while a set goes behind the files that are there
         usualMetadata: '',  // what the person had chosen last, while a set brought its own choice
         handoff: new Map(), // id -> {censoredPath, censoredName, outputName, censorFailed, from} from Censor Edit or a set
         turn: 0,          // counts the openings: an answer belongs to the one it was asked in
@@ -62,6 +63,7 @@
         // itself starts off every time: it is a per-set choice.
         $('pub-watermark-enabled').checked = false;
         syncWatermarkControls();
+        STATE.usualStart = null;
         try {
             const raw = localStorage.getItem(SETTINGS_KEY);
             const saved = raw ? JSON.parse(raw) : null;
@@ -90,7 +92,7 @@
             localStorage.setItem(SETTINGS_KEY, JSON.stringify({
                 folder: $('pub-folder').value,
                 prefix: $('pub-prefix').value,
-                start: parseInt($('pub-start').value, 10) || 1,
+                start: STATE.usualStart ?? (parseInt($('pub-start').value, 10) || 1),
                 pad: $('pub-pad').value,
                 suffix: $('pub-suffix').value,
                 overwrite: $('pub-overwrite').checked,
@@ -309,10 +311,11 @@
     }
 
     function numberingFor(position) {
-        const start = Math.max(0, parseInt($('pub-start').value, 10) || 1);
-        const pad = Math.min(4, Math.max(1, parseInt($('pub-pad').value, 10) || 2));
-        return String(start + position).padStart(pad, '0');
+        return String(startNumber() + position).padStart(padWidth(), '0');
     }
+
+    const startNumber = () => Math.max(0, parseInt($('pub-start').value, 10) || 1);
+    const padWidth = () => Math.min(4, Math.max(1, parseInt($('pub-pad').value, 10) || 2));
 
     function splitName(name) {
         const text = String(name || '');
@@ -339,6 +342,13 @@
         const given = useCensorNames() && givenStem(item, position);
         if (given) return given + ext;
         return ($('pub-prefix').value || '').trim() + numberingFor(position) + ext;
+    }
+
+    function backToUsualStart() {
+        if (STATE.usualStart === null) return;
+        $('pub-start').value = String(STATE.usualStart);
+        STATE.usualStart = null;
+        render();
     }
 
     async function revealExportedFile(path) {
@@ -616,10 +626,24 @@
                 t('pub.leftOutUncensored', '{count} pictures without a censored version were left out.', { count: leftOut })));
         }
         if (result.skipped_existing.length) {
-            box.appendChild(makeEl('div', 'pub-result-line pub-result-warn',
+            const line = makeEl('div', 'pub-result-line pub-result-warn',
                 t('pub.skippedExisting', '{count} files already existed and were skipped (enable Overwrite to replace)', {
                     count: result.skipped_existing.length,
-                })));
+                }));
+            box.appendChild(line);
+            // Another set went into this folder under the same names: this one goes behind it. Part of it is out already? Then only Overwrite helps.
+            if (!isOut && !useCensorNames()) {
+                const first = String(result.next_free_index).padStart(padWidth(), '0');
+                const goOn = makeEl('button', 'btn btn-ghost btn-small pub-result-go-on', t('pub.numberOn', 'Number on from {number} and export', { number: first }));
+                goOn.type = 'button';
+                goOn.addEventListener('click', () => {
+                    STATE.usualStart = STATE.usualStart ?? startNumber();
+                    $('pub-start').value = String(result.next_free_index);
+                    render();
+                    runExport();
+                });
+                line.appendChild(goOn);
+            }
         }
         result.errors.forEach((entry) => {
             const item = STATE.items.find((candidate) => candidate.id === entry.image_id);
@@ -712,8 +736,8 @@
                     metadata_option: metadataOption,
                     output_folder: folder,
                     name_prefix: $('pub-prefix').value || '',
-                    start_index: Math.max(0, parseInt($('pub-start').value, 10) || 1),
-                    pad_width: Math.min(4, Math.max(1, parseInt($('pub-pad').value, 10) || 2)),
+                    start_index: startNumber(),
+                    pad_width: padWidth(),
                     caption_text: $('pub-caption').value || '',
                     censor_suffix: currentSuffix(),
                     overwrite: $('pub-overwrite').checked,
@@ -885,6 +909,9 @@
         $('btn-pub-add-selection')?.addEventListener('click', addGallerySelection);
         $('pub-master-censored')?.addEventListener('change', onMasterToggle);
         $('pub-suffix')?.addEventListener('change', () => { saveSettings(); rePair(); });
+        $('pub-start')?.addEventListener('change', () => { STATE.usualStart = null; });
+        // Behind the files of that folder, and only there.
+        ['pub-folder', 'pub-prefix'].forEach((id) => $(id)?.addEventListener('change', backToUsualStart));
         ['pub-start', 'pub-pad'].forEach((id) => {
             $(id)?.addEventListener('change', () => { saveSettings(); render(); });
         });

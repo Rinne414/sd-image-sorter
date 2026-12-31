@@ -232,18 +232,19 @@ def set_membership_bulk(collection_id: int, request: BulkMembershipRequest):
     else:
         ids = [int(image_id) for image_id in request.image_ids]
 
-    before = set(db.get_collection_image_ids(collection_id)) if request.member else set()
+    before = set(db.get_collection_image_ids(collection_id))
     try:
         changed = db.set_collection_membership_bulk(collection_id, ids, request.member)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
-    # What an undo takes out again: not the ones that were in it before.
-    new_ids = set(ids).intersection(db.get_collection_image_ids(collection_id)) - before if request.member else set()
+    # What an undo turns round again: only the pictures for which something changed.
+    now = set(db.get_collection_image_ids(collection_id))
     return {
         "success": True,
         "added": changed if request.member else 0,
-        "added_ids": sorted(new_ids),
+        "added_ids": sorted(set(ids) & (now - before)),
         "removed": 0 if request.member else changed,
+        "removed_ids": sorted(set(ids) & (before - now)),
         "requested": len(ids),
     }
 

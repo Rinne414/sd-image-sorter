@@ -575,7 +575,11 @@ function syncGenTabsWithFilters() {
         }
         t.setAttribute('aria-selected', t.classList.contains('active') ? 'true' : 'false');
     });
-    document.querySelector('.gen-tab.active')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    const active = document.querySelector('.gen-tab.active');
+    // Only along a strip that is too narrow for its tabs: the column it stands in keeps its place.
+    if (active && active.parentElement.scrollWidth > active.parentElement.clientWidth) {
+        active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
 }
 
 // Reflect the current FilterStore aspectRatio on the gallery-header

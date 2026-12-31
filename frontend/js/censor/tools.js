@@ -528,11 +528,11 @@ function handleKeydown(e) {
     }
     // Brush size [ ]
     else if (e.key === '[') {
-        CensorState.brushSize = Math.max(5, CensorState.brushSize - 5);
+        setCensorBrushSize(CensorState.brushSize - 5);
         updateBrushIndicator();
         e.preventDefault();
     } else if (e.key === ']') {
-        CensorState.brushSize = Math.min(200, CensorState.brushSize + 5);
+        setCensorBrushSize(CensorState.brushSize + 5);
         updateBrushIndicator();
         e.preventDefault();
     }
@@ -574,6 +574,20 @@ function handleKeydown(e) {
     }
 }
 
+/** The size stays for the next time the program is opened. */
+function setCensorBrushSize(size) {
+    CensorState.brushSize = clampCensorBrushSize(size);
+    try { localStorage.setItem('censor_brush_size', String(CensorState.brushSize)); } catch (_) {}
+    showCensorBrushSize();
+}
+
+function showCensorBrushSize() {
+    const slider = document.getElementById('tool-size');
+    const label = document.getElementById('tool-size-value');
+    if (slider) slider.value = CensorState.brushSize;
+    if (label) label.textContent = CensorState.brushSize;
+}
+
 function updateBrushIndicator() {
     const indicator = document.getElementById('brush-size-indicator');
     if (indicator) {
@@ -582,11 +596,6 @@ function updateBrushIndicator() {
         indicator.style.opacity = '1';
         setTimeout(() => { indicator.style.opacity = '0'; }, 1000);
     }
-    // Also sync the slider in the UI
-    const slider = document.getElementById('tool-size');
-    const label = document.getElementById('tool-size-value');
-    if (slider) slider.value = CensorState.brushSize;
-    if (label) label.textContent = CensorState.brushSize;
 }
 
 /** Enter: move on. Review tab: detect first, then approve (or pass a picture

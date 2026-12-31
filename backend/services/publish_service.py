@@ -306,6 +306,14 @@ def _output_name(item: Dict[str, Any], prefix: str, number: int, pad: int, exten
     return f"{prefix}{number:0{pad}d}{extension}"
 
 
+def _next_free_number(target: Path, prefix: str) -> int:
+    """The number after the highest one in use behind this prefix."""
+    lead = prefix.lower()
+    stems = (path.stem.lower() for path in target.iterdir())
+    numbers = [stem[len(lead):] for stem in stems if stem.startswith(lead)]
+    return max((int(number) for number in numbers if number.isascii() and number.isdigit()), default=0) + 1
+
+
 def _pick_metadata_kwargs(save_kwargs: Dict[str, object], output_format: str) -> Dict[str, object]:
     allowed = _METADATA_KWARGS[output_format]
     return {key: value for key, value in save_kwargs.items() if key in allowed}
@@ -581,6 +589,7 @@ def export_set(
         "success": not errors,
         "exported": exported,
         "skipped_existing": skipped_existing,
+        "next_free_index": _next_free_number(target, prefix) if skipped_existing else None,
         "errors": errors,
         "caption_file": caption_file,
         "output_folder": str(target),

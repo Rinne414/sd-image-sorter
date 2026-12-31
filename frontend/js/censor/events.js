@@ -599,10 +599,8 @@ function bindEvents() {
         $('#pen-opacity-value').textContent = e.target.value + '%';
     });
 
-    $('#tool-size')?.addEventListener('input', (e) => {
-        CensorState.brushSize = parseInt(e.target.value, 10) || 50;
-        $('#tool-size-value').textContent = e.target.value;
-    });
+    showCensorBrushSize();
+    $('#tool-size')?.addEventListener('input', (e) => setCensorBrushSize(parseInt(e.target.value, 10)));
 
     // Metadata option
     $('#censor-metadata-option')?.addEventListener('change', (e) => {

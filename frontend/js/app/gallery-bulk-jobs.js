@@ -155,6 +155,13 @@ async function moveOrCopySelectedGalleryImages(operation = 'move') {
 
 // v3.2.2 task #4: push the gallery selection into the Dataset Maker
 // queue and switch the user to that view.
+/** The selected pictures leave the collection that is shown; they stay in the gallery. */
+async function takeSelectionOutOfCollection() {
+    const begun = gallerySelectionNow();
+    const isDone = await window.CollectionsUI.takeOut(getSelectedGalleryIds(), getActiveSelectionTokenForActions());
+    if (isDone) clearGallerySelectionAfterBulkAction(begun);
+}
+
 function addSelectionToCollectionPicker() {
     const selectionToken = getActiveSelectionTokenForActions();
     const ids = getSelectedGalleryIds();

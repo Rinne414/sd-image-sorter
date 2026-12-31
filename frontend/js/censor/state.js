@@ -31,6 +31,13 @@ function getCensorUndoDepth() {
     return Math.max(CENSOR_UNDO_MIN_DEPTH, Math.min(CENSOR_UNDO_MAX_DEPTH, raw));
 }
 
+const CENSOR_BRUSH_SIZES = { least: 5, most: 200, first: 30 };
+
+function clampCensorBrushSize(size) {
+    const { least, most, first } = CENSOR_BRUSH_SIZES;
+    return Number.isFinite(size) ? Math.max(least, Math.min(most, size)) : first;
+}
+
 const CensorState = {
     // Queue of { id, originalFilename, outputFilename, originalUrl, currentDataUrl, regions, isProcessed, isModified }
     queue: [],
@@ -47,7 +54,7 @@ const CensorState = {
     // Tools
     currentTool: 'brush', // brush, pen, eraser, clone
     toolBeforeRightDrag: null, // set while a right-drag erases; restored on release
-    brushSize: 30,
+    brushSize: clampCensorBrushSize(parseInt(localStorage.getItem('censor_brush_size'), 10)),
     isDrawing: false,
     lastPoint: null,
 

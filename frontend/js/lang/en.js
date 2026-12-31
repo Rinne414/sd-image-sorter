@@ -96,6 +96,7 @@ window.I18nLang_en = {
     'pub.exportedSummary': 'Exported {count} files to {folder}',
     'pub.captionWritten': 'Caption saved as {name}',
     'pub.skippedExisting': 'Skipped, already there: {count} files (turn on Overwrite to replace existing files)',
+    'pub.numberOn': 'Number on from {number} and export',
     'pub.exportDoneDetail': 'Publish set exported: {censored} censored, {original} original · {metadata}',
     'pub.useCensorNames': 'Use the file names already given',
     'pub.pairFromCensor': 'Censored in Censor Edit',
@@ -616,6 +617,12 @@ window.I18nLang_en = {
     'collections.favoritesEmpty': 'No favorites yet',
     'collections.favoritesEmptyHint': 'Click the heart on any image to add it to Favorites.',
     'collections.addTo': 'Add to collection',
+    'selection.takeOut': 'Take out',
+    'collections.takeOut': 'Take out of the collection',
+    'collections.takeOutTip': 'Take the selected images out of this collection. They stay in the gallery.',
+    'collections.takenOut': 'Taken out of {name}: {count}. They are still in the gallery.',
+    'collections.takenOutNone': 'None of these images are in {name}',
+    'collections.takeOutFailed': 'Could not take the images out of the collection',
     'collections.contextAddTo': 'Add to collection…',
     'collections.addedToast': 'Added {count} images to {name}',
     'collections.alreadyIn': 'Already in {name}',
@@ -3227,8 +3234,8 @@ window.I18nLang_en = {
 
     // Aesthetic Predictor messages
     'models.aesthetic.ready': 'Aesthetic predictor is ready (CLIP + linear head).',
-    'models.aesthetic.headOnly': 'Scoring head downloaded, but the CLIP dependencies (torch / open_clip) are missing.',
-    'models.aesthetic.missing': 'Aesthetic predictor dependencies are not installed.',
+    'models.aesthetic.missingRuntime': 'Runtime packages are missing (torch / open_clip). Click Prepare / Download to get them.',
+    'models.aesthetic.missing': 'Not all model files are downloaded yet. Click Prepare / Download to get them (up to ~1.7 GB).',
 
     // Artist ID messages
     'models.artist.ready': 'Kaloscope is ready.',

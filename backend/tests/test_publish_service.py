@@ -152,12 +152,27 @@ def test_export_skips_existing_unless_overwrite(pub_env):
     assert kept["exported"] == []
     assert kept["skipped_existing"] == [{"image_id": 1, "output_name": "01.png"}]
     assert (out / "01.png").read_bytes() == b"pre-existing"
+    assert kept["next_free_index"] == 2
 
     replaced = ps.export_set(
         items=[{"image_id": 1}], output_folder=str(out), overwrite=True, metadata_option="keep",
     )
     assert replaced["skipped_existing"] == []
     assert (out / "01.png").read_bytes() == b"alpha-original"
+
+
+def test_a_second_set_can_go_behind_the_one_that_is_there(pub_env):
+    out = pub_env["tmp"] / "publish-behind"
+    out.mkdir(parents=True)
+    for name in ("Set_01.png", "set_07.jpg", "set_12b.png", "other_40.png", "99.png", "set_.png"):
+        (out / name).write_bytes(b"there")
+    export = {"items": [{"image_id": 1}], "output_folder": str(out), "name_prefix": "set_", "metadata_option": "keep"}
+
+    skipped = ps.export_set(**export)
+    assert (skipped["exported"], skipped["next_free_index"]) == ([], 8)
+    behind = ps.export_set(**export, start_index=skipped["next_free_index"])
+    assert [entry["output_name"] for entry in behind["exported"]] == ["set_08.png"]
+    assert (behind["skipped_existing"], behind["next_free_index"]) == ([], None)
 
 
 def test_export_writes_caption_file(pub_env):

@@ -641,6 +641,15 @@
       ]
     },
     {
+      "id": "select.out-of-collection",
+      "area": "selection",
+      "en": "Take picks out of the collection",
+      "zh": "选中图片从收藏集拿出",
+      "classic": [
+        "#btn-take-out-of-collection"
+      ]
+    },
+    {
       "id": "select.to-dataset",
       "area": "selection",
       "en": "Send picks to Dataset Maker",

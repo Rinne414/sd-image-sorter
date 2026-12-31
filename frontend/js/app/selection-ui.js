@@ -32,12 +32,14 @@ function updateSelectionUI() {
         'btn-send-selection-to-reverse',
         'btn-send-selection-to-privacy',
         'btn-add-selected-to-collection',
+        'btn-take-out-of-collection',
         'btn-publish-selected',
         'btn-remove-selected-gallery',
         'btn-delete-selected-files'
     ];
 
     syncSelectionModeButton();
+    window.CollectionsUI?.syncTakeOutButton?.();
 
     if (grid) {
         grid.classList.toggle('selection-mode', !!AppState.selectionMode);

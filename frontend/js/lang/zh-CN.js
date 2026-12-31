@@ -98,6 +98,7 @@ window.I18nLang_zhCN = {
     'pub.exportedSummary': '已导出 {count} 个文件到 {folder}',
     'pub.captionWritten': '文案已保存为 {name}',
     'pub.skippedExisting': '{count} 个文件已存在，已跳过（勾选“覆盖”可替换）',
+    'pub.numberOn': '从 {number} 接着编号，再导出',
     'pub.exportDoneDetail': '成套发布已导出：打码版 {censored} 张，原图 {original} 张 · {metadata}',
     'pub.useCensorNames': '用已经起好的文件名',
     'pub.pairFromCensor': '打码页处理好的版本',
@@ -618,6 +619,12 @@ window.I18nLang_zhCN = {
     'collections.favoritesEmpty': '还没有收藏',
     'collections.favoritesEmptyHint': '点击任意图片上的心形按钮即可加入收藏。',
     'collections.addTo': '加入合集',
+    'selection.takeOut': '从合集拿出',
+    'collections.takeOut': '从合集拿出',
+    'collections.takeOutTip': '把选中的图片从这个合集拿出来，图片还留在图库里。',
+    'collections.takenOut': '已从「{name}」拿出 {count} 张图片，它们还在图库里。',
+    'collections.takenOutNone': '这些图片都不在「{name}」里',
+    'collections.takeOutFailed': '没能从合集拿出',
     'collections.contextAddTo': '加入合集…',
     'collections.addedToast': '已将 {count} 张图片加入「{name}」',
     'collections.alreadyIn': '早就在「{name}」里了',
@@ -3415,8 +3422,8 @@ window.I18nLang_zhCN = {
 
     // Aesthetic Predictor messages
     'models.aesthetic.ready': '美学评分已就绪（CLIP + 线性头）。',
-    'models.aesthetic.headOnly': '评分头已下载，但还缺 CLIP 依赖（torch / open_clip）。',
-    'models.aesthetic.missing': '美学评分依赖尚未安装。',
+    'models.aesthetic.missingRuntime': '还缺运行包（torch / open_clip），点“准备 / 下载”获取。',
+    'models.aesthetic.missing': '模型文件还没下载齐，点“准备 / 下载”获取（最多约 1.7 GB）。',
 
     // Artist ID messages
     'models.artist.ready': 'Kaloscope 可以用了。',

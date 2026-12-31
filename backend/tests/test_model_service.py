@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import subprocess
@@ -64,6 +65,25 @@ def test_model_inventory_is_built_without_router_imports(monkeypatch):
     model_ids = {item["id"] for item in inventory}
     assert {"wd14", "toriigate", "clip", "aesthetic", "artist", "censor-legacy", "censor-nudenet", "sam3"}.issubset(model_ids)
     assert all("status" in item and "download_supported" in item for item in inventory)
+
+
+@pytest.mark.parametrize(("has_runtime", "expected"), [(True, "models.aesthetic.missing"), (False, "models.aesthetic.missingRuntime")])
+def test_the_scoring_card_says_whether_files_or_packages_are_missing(monkeypatch, tmp_path, has_runtime, expected):
+    monkeypatch.setattr(model_service, "get_model_health", lambda: _fake_health())
+    monkeypatch.setattr(model_service, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setitem(
+        sys.modules, "aesthetic",
+        SimpleNamespace(is_available=lambda: False, get_aesthetic_backbone_path=lambda: None, is_predictor_loaded=lambda: False),
+    )
+    real = importlib.util.find_spec
+    monkeypatch.setattr(
+        importlib.util, "find_spec",
+        lambda name, *rest: has_runtime or None if name in {"torch", "open_clip"} else real(name, *rest),
+    )
+
+    card = next(item for item in model_service.ModelService().build_model_inventory() if item["id"] == "aesthetic")
+
+    assert (card["available"], card["message_key"]) == (False, expected)
 
 
 def test_model_inventory_flags_recommended_essentials(monkeypatch):

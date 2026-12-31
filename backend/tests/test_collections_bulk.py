@@ -77,6 +77,18 @@ def test_bulk_add_names_only_the_pictures_that_were_not_there(test_client, test_
     assert test_client.post(favorites, json={"image_ids": ids}).json()["added_ids"] == ids[1:]
 
 
+def test_bulk_remove_names_only_the_pictures_that_were_there(test_client, test_db, tmp_path: Path):
+    ids = _add_images(tmp_path, 3, prefix="out")
+    for collection_id in (_make_collection(test_client, "Out Set"), _favorites_id(test_client)):
+        url = f"/api/collections/{collection_id}/items/bulk"
+        test_client.post(url, json={"image_ids": ids[:2]})
+
+        taken = test_client.post(url, json={"image_ids": [*ids, 987654], "member": False}).json()
+        assert (taken["removed_ids"], taken["added_ids"]) == (ids[:2], [])
+        assert test_client.get(f"/api/collections/{collection_id}/images").json()["image_ids"] == []
+        assert test_client.post(url, json={"image_ids": ids, "member": False}).json()["removed_ids"] == []
+
+
 def _favorites_id(test_client) -> int:
     collections = test_client.get("/api/collections").json()["collections"]
     return next(one["id"] for one in collections if one["slug"] == "favorites")

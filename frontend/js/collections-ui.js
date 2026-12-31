@@ -280,6 +280,7 @@
         _renderBrowsingIndicator() {
             const list = document.getElementById('collections-list');
             if (!list) return;
+            this.syncTakeOutButton();
             const existing = document.getElementById('collections-browsing');
             if (existing) existing.remove();
 
@@ -359,6 +360,40 @@
 
         isBrowsing() {
             return this._activeId != null;
+        },
+
+        /** The collection whose pictures the gallery shows, or null. A set made for one look is none. */
+        browsed() {
+            const id = Number(appRef().AppState.filters.collectionId);
+            const collection = this._collections.find((one) => Number(one.id) === id);
+            if (!collection) return null;
+            return { id, name: collection.slug === FAVORITES_SLUG ? t('collections.favorites', 'Favorites') : collection.name };
+        },
+
+        /** Pictures leave the collection that is shown and stay in the gallery. True when some did. */
+        async takeOut(ids, selectionToken = null) {
+            const from = this.browsed();
+            if (!from) return false;
+            const { id, name } = from;
+            try {
+                const { removed_ids: out } = await appRef().API.setCollectionMembershipBulk(id, { imageIds: ids, selectionToken, member: false });
+                if (!out.length) {
+                    toast(t('collections.takenOutNone', 'None of these images are in {name}', { name }), 'info');
+                    return false;
+                }
+                await this._afterChange(id);
+                this.sayTakenOut({ name, count: out.length, putBack: () => this._setMembers(id, out, true), takeOut: () => this._setMembers(id, out, false) });
+                return true;
+            } catch (error) {
+                log('warn', 'Failed to take images out of the collection', error);
+                toast(window.formatUserError(error, t('collections.takeOutFailed', 'Could not take the images out of the collection')), 'error');
+                return false;
+            }
+        },
+
+        syncTakeOutButton() {
+            const button = document.getElementById('btn-take-out-of-collection');
+            if (button) button.hidden = !this.browsed();
         },
 
         async createPrompt(parentId = null) {
@@ -629,6 +664,10 @@
 
         async _setMembers(collectionId, ids, member) {
             await appRef().API.setCollectionMembershipBulk(collectionId, { imageIds: ids, member });
+            await this._afterChange(collectionId);
+        },
+
+        async _afterChange(collectionId) {
             if (Number(collectionId) === Number(this._favoritesId)) window.Gallery?.hydrateFavorites?.();
             this._readAgainIfShown(collectionId);
             await this.refresh();
@@ -639,7 +678,7 @@
             const app = appRef();
             const { filters, currentView } = app.AppState;
             if (Number(filters.collectionId) !== Number(collectionId)) return;
-            if (currentView === 'gallery') app.loadImages();
+            if (currentView === 'gallery') app.loadImages(false, { keepPosition: true });
             else app.markGalleryNeedsRefresh();
         },
 
@@ -654,6 +693,23 @@
                         toast(t('collections.restored', '"{name}" is back.', { name }), 'success');
                     } catch (error) {
                         log('warn', 'Failed to bring a collection back', error);
+                        toast(window.formatUserError(error, t('collections.addUndoFailed', 'Could not undo')), 'error');
+                    }
+                },
+            });
+        },
+
+        /** What left a collection, with the way back. */
+        sayTakenOut({ name, count, putBack }) {
+            toast(t('collections.takenOut', 'Taken out of {name}: {count}. They are still in the gallery.', { name, count }), 'success', {
+                duration: UNDO_TOAST_MS,
+                actionLabel: t('modal.undo', 'Undo'),
+                onAction: async () => {
+                    try {
+                        await putBack();
+                        toast(t('collections.addedToast', 'Added {count} images to {name}', { count, name }), 'success');
+                    } catch (error) {
+                        log('warn', 'Failed to put images back into the collection', error);
                         toast(window.formatUserError(error, t('collections.addUndoFailed', 'Could not undo')), 'error');
                     }
                 },

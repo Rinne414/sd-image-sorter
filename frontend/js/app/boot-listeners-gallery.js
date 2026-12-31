@@ -64,6 +64,7 @@ function initBootListenersGallery() {
     // "Select all matching" selections pass their token so the backend expands
     // the ids server-side instead of shipping tens of thousands of ids.
     $('#btn-add-selected-to-collection')?.addEventListener('click', addSelectionToCollectionPicker);
+    $('#btn-take-out-of-collection')?.addEventListener('click', takeSelectionOutOfCollection);
     $('#btn-remove-selected-gallery')?.addEventListener('click', removeSelectedGalleryImages);
     $('#btn-delete-selected-files')?.addEventListener('click', deleteSelectedGalleryImages);
     // Publish-set workbench. A set is usually hand-picked, but "select all

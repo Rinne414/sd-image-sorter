@@ -326,6 +326,19 @@ test('workbench renders pairs, drag reorders, and exports through the UI', async
   await expect.poll(() => fsSync.existsSync(path.join(outDir, 'set_01.png'))).toBe(true)
   expect(fsSync.existsSync(path.join(outDir, 'set_02.png'))).toBe(true)
   expect(fsSync.existsSync(path.join(outDir, 'set_03.png'))).toBe(true)
+
+  // The same names again: nothing goes out, and one press numbers on after the files that are there.
+  await page.locator('#btn-pub-export').click()
+  await page.locator('#btn-pub-uncensored-include').click()
+  const goOn = page.locator('#pub-result').getByRole('button', { name: 'Number on from 04 and export' })
+  await expect(goOn).toBeInViewport()
+  await goOn.click()
+  await page.locator('#btn-pub-uncensored-include').click()
+  await expect(page.locator('.pub-result-file')).toHaveCount(3)
+  expect(fsSync.readdirSync(outDir).filter((name) => name.endsWith('.png'))).toHaveLength(6)
+  await expect(page.locator('#pub-start')).toHaveValue('4')
+  // The next set begins at the number the person had chosen, and so does another folder (blank_01 below).
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sd-sorter-publish-settings')!).start)).toBe(1)
   // Position 1 exported the censored variant of pub-2 (master toggle default).
   const censoredSource = path.join(fixtureRoot, 'src', 'v350-pub-2_censored.png')
   expect(inspectImage(path.join(outDir, 'set_01.png')).pixels).toBe(inspectImage(censoredSource).pixels)

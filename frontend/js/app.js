@@ -47,6 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateFilterSummary();
     syncAspectToggleWithFilters();
     syncMediaToggleWithFilters();
+    syncGenTabsWithFilters();
     updateSelectionUI();
     resumeScanProgress();
     resumeReconnectProgress();

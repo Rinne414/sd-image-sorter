@@ -383,7 +383,7 @@ const SETTING_RESET_KEYS = [
     'sd-image-sorter-separation-purpose', 'sd-sorter-publish-settings', 'sd-stylemap-color-by',
     'censor_output_format', 'censor_metadata_option', 'censor_mask_shape', 'censor_unedited_option',
     'censor_show_advanced_models', 'censor_name_conflict', 'censor_face_guard',
-    'censor_expand_percent', 'censor_block_size_auto', 'censor_undo_depth',
+    'censor_expand_percent', 'censor_block_size_auto', 'censor_undo_depth', 'censor_brush_size',
 ];
 const SETTING_RESET_PREFIXES = ['sidebar_section_collapsed_', 'disguise_'];
 

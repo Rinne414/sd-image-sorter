@@ -188,7 +188,7 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
         )
 
     aesthetic_available = False
-    aesthetic_message = "Aesthetic predictor dependencies are not installed"
+    aesthetic_message = "Not all of it is downloaded yet (CLIP ViT-L/14 + scoring head). Run Prepare / Download."
     aesthetic_head_path = str(_svc().PROJECT_ROOT / "models" / "aesthetic" / "sa_0_4_vit_l_14_linear.pth")
     aesthetic_head_exists = (
         Path(aesthetic_head_path).is_file()
@@ -218,12 +218,8 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
     )
     if aesthetic_available:
         aesthetic_message = "Aesthetic predictor is ready (CLIP + linear head)."
-    elif aesthetic_head_exists:
-        aesthetic_message = (
-            "Aesthetic linear head is present, but the CLIP backbone or runtime is missing. "
-            "Run Prepare / Download (~1.7 GB CLIP ViT-L/14 + head). "
-            "Scoring may still fetch missing files from Hugging Face."
-        )
+    elif not aesthetic_runtime_ready:
+        aesthetic_message = "The runtime packages (torch / open_clip) are missing. Run Prepare / Download."
 
     def with_status(*, is_ready: bool, is_downloaded: bool) -> Dict[str, str]:
         if is_ready:
@@ -287,8 +283,8 @@ def _build_inventory(health: Dict[str, Any]) -> List[Dict[str, Any]]:
     # -- Aesthetic --
     if aesthetic_available:
         aesthetic_msg_key = "models.aesthetic.ready"
-    elif aesthetic_head_exists:
-        aesthetic_msg_key = "models.aesthetic.headOnly"
+    elif not aesthetic_runtime_ready:
+        aesthetic_msg_key = "models.aesthetic.missingRuntime"
     else:
         aesthetic_msg_key = "models.aesthetic.missing"
 

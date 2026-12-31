@@ -29,6 +29,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **丢了样式文件，不再让整页重来**：打开页面时电脑一时连不上，页面过一会儿会自己重新加载，哪怕你已经开始做事。现在丢的是样式文件就原地补上，不会重来；只有丢了程序文件才会重新打开一次。
 - **Messages call a button what it is called**: many told you to press "Prepare / Download" while the button said "Set Up Now", and some help texts named buttons that do not exist. They now use the name you see.
   - **说明里的按钮名和画面上一致**：很多提示叫你点“准备 / 下载”，按钮却写着“立即准备”；有些说明还提到了没有的按钮。现在说的就是画面上看到的名字。
+- **A second set into the same folder**: when a published set found its file names taken, nothing went out. Now one press numbers it on after the files that are there.
+  - **第二套图导出到同一个文件夹**：以前文件名撞上时，一张也不会导出。现在按一下就从已有的编号接着往下排，再导出。
+- **What you chose is shown as chosen after a restart**: with a saved filter on NovelAI images, the gallery showed only those while "All" was marked. The censor brush keeps its size as well. The aesthetic scoring card says whether files or runtime packages are missing.
+  - **重新打开后，选过的东西显示得对**：保存过“只看 NovelAI”的筛选后重开程序，图库只显示 NovelAI 的图，标记却停在“全部”，现在会标在对的地方。打码的画笔大小也会记住。美学评分的卡片会说清楚缺的是模型文件还是运行包。
+- **Images can be taken out of a collection**: there was only a way in, and "Remove from Gallery" next to it took them out of the whole library. While a collection is shown, the selection bar and the right-click menu have "Take out of the collection", with Undo; the images stay in the gallery.
+  - **图片可以从合集拿出来了**：以前只能放进去，旁边的“从图库移除”却会把图片从整个图库拿掉。现在打开一个合集时，选择栏和右键菜单里都有“从合集拿出”，可以撤销，图片仍留在图库里。
 - **Every number follows when images leave**: after images were thrown away, removed, moved to another library or cleaned up as duplicates, the list was right but the folders, collections and tabs still showed the old numbers, and the duplicates window still promised the same space. They are all counted again now.
   - **图片拿走后，每个数字都会跟着变**：删除、移除、移到别的图库或清理重复图片以后，以前图片列表是对的，文件夹、合集和上方标签却还是旧数字，清理重复图片的窗口也还写着同样的“可释放”大小。现在全部会重新计算。
 - **Clearing the dataset clears its trigger word**: the old one stayed and ended up in the captions of the next character. A message says so, and one press on it puts the word back.

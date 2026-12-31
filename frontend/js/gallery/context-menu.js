@@ -48,6 +48,7 @@ Object.assign(window.Gallery, {
             return scopeLabel ? `${label} · ${scopeLabel}` : label;
         };
         const tagCopySource = { imageId: image.id, image };
+        const shownCollection = window.CollectionsUI?.browsed?.();
 
         const items = [
             { label: t('gallery.contextPreview', 'Preview'), icon: 'i-eye', action: () => this.openPreview(image.id) },
@@ -82,6 +83,8 @@ Object.assign(window.Gallery, {
               action: () => this.toggleFavorite(image.id) },
             { label: labelWithScope('collections.contextAddTo', 'Add to collection…'), icon: 'i-folders',
               action: () => window.CollectionsUI?.openAddToCollectionPicker?.(actionImageIds) },
+            shownCollection ? { label: labelWithScope('collections.takeOut', 'Take out of the collection'), icon: 'i-minus',
+              action: () => window.CollectionsUI.takeOut(actionImageIds) } : null,
             { type: 'separator' },
             { label: labelWithScope('gallery.contextMoveImage', 'Move...'), icon: 'i-arrow-right', action: () => app.moveOrCopyGalleryImages?.(actionImageIds, 'move', { source: 'context' }) },
             { label: labelWithScope('gallery.contextCopyImage', 'Copy...'), icon: 'i-file', action: () => app.moveOrCopyGalleryImages?.(actionImageIds, 'copy', { source: 'context' }) },

@@ -286,6 +286,9 @@ if (AppFilterStore) {
         if (typeof syncMediaToggleWithFilters === 'function') {
             syncMediaToggleWithFilters();
         }
+        if (typeof syncGenTabsWithFilters === 'function') {
+            syncGenTabsWithFilters();
+        }
     });
 }
 

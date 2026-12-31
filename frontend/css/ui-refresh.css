@@ -12393,6 +12393,13 @@ html.lang-zh #view-censor .queue-action-btn span {
     flex-wrap: wrap;
 }
 
+/* A collection has one button more: on a small laptop they stay in one row, and the panel at the left counts. */
+@media (max-width: 1365px) {
+    .gallery-action-bar:has(#btn-take-out-of-collection:not([hidden])) > .gallery-action-bar-stats {
+        display: none;
+    }
+}
+
 .gallery-action-bar-buttons .btn {
     white-space: nowrap;
 }
