@@ -9,6 +9,8 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from PIL import Image, ImageSequence, PngImagePlugin
 
+from utils.file_in_use import replace_once_free
+
 
 JPEG_LIMITATION_WARNING = "JPEG metadata support is limited; use PNG for the most reliable SD prompt preservation."
 WEBP_LIMITATION_WARNING = "WebP metadata support depends on the viewer; use PNG if another tool fails to read the saved prompt."
@@ -838,9 +840,9 @@ def write_image_atomically(
     destination with other links is updated in place instead (dd11296).
 
     Accepted trade: ``os.replace`` needs ``FILE_SHARE_DELETE`` on any concurrent
-    handle and the Windows CRT does not grant it, so a destination open in
-    another viewer can now fail where a bare write sometimes succeeded. It fails
-    with the user's original intact, which is the correct direction.
+    handle and the Windows CRT does not grant it, so a destination that stays
+    open in another viewer can fail where a bare write sometimes succeeded. It
+    fails with the user's original intact, which is the correct direction.
     """
     target = Path(output_path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -867,7 +869,7 @@ def _publish_staging(finished: Path, target: Path) -> None:
             _publish_preserving_links(staging, target)
         else:
             try:
-                os.replace(str(staging), str(target))
+                replace_once_free(staging, target)
             except PermissionError as exc:
                 raise PermissionError(
                     f"Could not replace {target.name}: the file is open in another "

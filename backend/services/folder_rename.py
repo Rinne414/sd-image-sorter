@@ -24,7 +24,7 @@ from db_helpers import _normalize_indexed_image_path
 from db_images_write import _sync_image_path_identity
 from db_images_write_lifecycle import _invalidate_facet_caches, delete_images_by_ids
 from db_library_roots import _normalize_root_path, _root_path_key
-from image_manager import _once_the_file_is_free
+from utils.file_in_use import once_the_file_is_free
 from utils.source_paths import is_indexed_image_path_in_folder_scope
 
 # Characters no folder name may hold on Windows; refused everywhere so a
@@ -194,7 +194,7 @@ def rename_folder(folder: str, new_name: str) -> Dict[str, Any]:
         pictures, readable = _pictures_in(conn.cursor(), old_indexed)
 
     try:
-        _once_the_file_is_free(os.rename, old, new)
+        once_the_file_is_free(os.rename, old, new)
     except PermissionError as exc:
         raise FolderRenameError(
             "in_use",

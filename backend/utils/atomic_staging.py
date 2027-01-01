@@ -36,9 +36,10 @@ otherwise overwrites in place behind an fsync'd ``.bak`` with restore-on-failure
 — the rule established in ``dd11296``.
 
 Accepted project-wide trade: ``os.replace`` needs ``FILE_SHARE_DELETE`` on any
-concurrent handle and the Windows CRT does not grant it, so publishing can fail
-where a bare write sometimes succeeded. It fails with the user's original file
-intact, which is the correct direction.
+concurrent handle and the Windows CRT does not grant it, so publishing waits for a
+reader (:mod:`utils.file_in_use`) and can still fail where a bare write sometimes
+succeeded. It fails with the user's original file intact, which is the correct
+direction.
 """
 
 from __future__ import annotations
@@ -47,6 +48,8 @@ import hashlib
 import os
 from pathlib import Path
 from typing import Optional, Tuple
+
+from utils.file_in_use import replace_once_free
 
 
 # Enough to step over a staging file left behind by a killed process, few enough
@@ -188,4 +191,4 @@ def publish_staging_file(staging: Path, target: Path) -> None:
         _publish_preserving_links(staging, target)
         discard_staging_file(staging)
         return
-    os.replace(str(staging), str(target))
+    replace_once_free(staging, target)

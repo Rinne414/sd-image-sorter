@@ -17,10 +17,11 @@ from fastapi import BackgroundTasks, HTTPException
 
 import database as db
 from exceptions import FileOperationError
-from image_manager import _move_file_atomically, _once_the_file_is_free
+from image_manager import _move_file_atomically
 from services import entry_stats_service
 from services.sorting import move_journal
 from services.sorting_models import MoveRequest, VALID_FILE_OPERATIONS
+from utils.file_in_use import once_the_file_is_free
 from utils.path_validation import normalize_user_path, validate_folder_path
 from utils.reported_cause import describe_readability_failure, normalize_reported_cause
 from text_counts import count_text
@@ -222,7 +223,7 @@ class MoveMixin:
             copied_image_id = history_entry.get("copied_image_id")
             copied_path = self._resolve_image_path(history_entry.get("new_path") or "")
             if copied_path and os.path.exists(copied_path):
-                _once_the_file_is_free(os.remove, copied_path)
+                once_the_file_is_free(os.remove, copied_path)
             if copied_image_id:
                 db.delete_image(int(copied_image_id))
             return

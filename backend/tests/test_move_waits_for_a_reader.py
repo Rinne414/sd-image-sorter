@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 import image_manager
+from utils import file_in_use
 
 windows_only = pytest.mark.skipif(
     os.name != "nt", reason="sharing violations exist only on Windows"
@@ -91,7 +92,7 @@ def test_a_file_held_past_the_wait_is_still_refused(
     source = _picture(tmp_path)
     destination = tmp_path / "to-d" / "picture.png"
     destination.parent.mkdir()
-    monkeypatch.setattr(image_manager, "_SHARED_FILE_RETRY_DELAYS", (0.01, 0.01))
+    monkeypatch.setattr(file_in_use, "_SHARED_FILE_RETRY_DELAYS", (0.01, 0.01))
 
     with open(source, "rb"):
         with pytest.raises(PermissionError) as refused:

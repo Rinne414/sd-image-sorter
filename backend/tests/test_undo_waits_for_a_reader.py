@@ -16,8 +16,8 @@ from pathlib import Path
 import pytest
 from fastapi import BackgroundTasks
 
-import image_manager
 import services.sorting_service as ss
+from utils import file_in_use
 
 pytestmark = pytest.mark.skipif(
     os.name != "nt", reason="sharing violations exist only on Windows"
@@ -122,7 +122,7 @@ def test_a_file_held_past_the_wait_stays_one_file_and_the_next_undo_takes_it_bac
     image_id, home = _picture(test_db, tmp_path)
     token = _run(svc, image_id, tmp_path / "dest", "move")
     there = tmp_path / "dest" / "0.png"
-    monkeypatch.setattr(image_manager, "_SHARED_FILE_RETRY_DELAYS", (0.01, 0.01))
+    monkeypatch.setattr(file_in_use, "_SHARED_FILE_RETRY_DELAYS", (0.01, 0.01))
 
     with open(there, "rb"):
         progress = _undo(svc, token)

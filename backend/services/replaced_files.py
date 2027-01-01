@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import List, NamedTuple, Optional, Tuple
 
 from utils.atomic_staging import create_staging_sibling, discard_staging_file, is_name_too_long
+from utils.file_in_use import replace_once_free
 from utils.unique_names import first_free_path
 
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ def _make_room(target: Path) -> Path:
     away, descriptor = create_staging_sibling(target)
     os.close(descriptor)
     try:
-        os.replace(target, away)
+        replace_once_free(target, away)
     except BaseException:
         discard_staging_file(away)
         raise
@@ -47,7 +48,7 @@ def _name_it(target: Path, away: Path) -> Path:
         stem = stem[:-1]
     try:
         named = first_free_path(target.parent, f"{stem}{_MARK}", target.suffix)
-        os.replace(away, named)
+        replace_once_free(away, named)
     except OSError:
         return away
     return named

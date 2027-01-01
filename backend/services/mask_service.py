@@ -41,6 +41,7 @@ from services.dataset_image_geometry import (
     normalized_exif_size,
     read_exif_orientation,
 )
+from utils.file_in_use import replace_once_free
 
 logger = logging.getLogger(__name__)
 
@@ -156,7 +157,7 @@ def save_mask_from_data_url(image_id: int, data_url: str) -> Dict[str, Any]:
     target = mask_path(image_id)
     tmp = target.with_suffix(".png.tmp")
     mask.save(tmp, format="PNG")
-    os.replace(str(tmp), str(target))
+    replace_once_free(tmp, target)
     logger.info("Saved training mask for image %s (%sx%s)", image_id, mask.width, mask.height)
     return {
         "saved": True,
