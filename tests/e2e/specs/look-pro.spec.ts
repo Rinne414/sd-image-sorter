@@ -1105,3 +1105,17 @@ test('Professional look: More keeps its place; a page opened from it gets its ta
   await expect.poll(moreLeft).toBe(home)
   await expect(page.locator('.nav-tab-visiting')).toHaveCount(0)
 })
+
+test('the time after which the AI models are freed says what it is', async ({ page }) => {
+  await open(page, 'pro')
+  await page.evaluate(() => (window as any).openModelManager('general'))
+  const row = page.locator('#settings-background-row')
+  await row.scrollIntoViewIfNeeded()
+  const label = row.locator('[data-i18n="settings.backgroundIdleLabel"]')
+  await expect(label).toHaveText('Free unused AI models after')
+  const [words, menu] = [(await label.boundingBox())!, (await page.locator('#settings-background-idle').boundingBox())!]
+  expect(words.width).toBeGreaterThan(100)
+  expect(words.x + words.width).toBeLessThanOrEqual(menu.x)
+  const [dialog, button] = [(await page.locator('#model-manager-modal .modal-content').boundingBox())!, (await page.locator('#btn-settings-background-unload').boundingBox())!]
+  expect(button.x + button.width).toBeLessThan(dialog.x + dialog.width)
+})

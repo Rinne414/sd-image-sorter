@@ -627,8 +627,9 @@ html[data-look="pro"] #model-manager-modal .settings-row-copy span {
     line-height: 1.45;
 }
 
-/* The small word before a menu repeats the row's title; screen readers keep it. */
-html[data-look="pro"] #model-manager-modal .settings-inline-control > span:first-child {
+/* The small word before a menu repeats the row's title; screen readers keep it. Not so for the time after which
+   the AI models are freed: under "Background" alone "30 minutes" says nothing. */
+html[data-look="pro"] #model-manager-modal .settings-row:not(.settings-background-row) .settings-inline-control > span:first-child {
     position: absolute;
     width: 1px;
     height: 1px;

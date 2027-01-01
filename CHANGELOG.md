@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **撤销移动认得重新导入的图**：移动之后从图库移除又导入回来的图，以前会留在新文件夹，说“已经不在图库里”。
 - **A folder path typed into the import window replaces the last one**: it was written behind it, and the folder was not found.
   - **导入窗口里直接打新路径就行**：以前新打的字会接在上次的路径后面，结果找不到文件夹。
+- **Settings say what "30 minutes" is**: in the pro look the row "Background" showed the time alone; it now says "Free unused AI models after".
+  - **设置里写清楚 “30 分钟” 是什么**：pro 外观的“后台”那一行以前只有时间，现在写着“闲置的 AI 模型多久后释放”。
 - **The list of shortcuts says what Esc does when nothing is open**: it goes to the entry page.
   - **快捷键列表写清楚 Esc**：没有弹窗时按 Esc 会回到入口页。
 - **The line under the color chart names what the buttons do**: it spoke of "Split" and "Luma", and no button has those names.
