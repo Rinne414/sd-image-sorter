@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **Pictures come back when their drive is back**: after a drive had been unplugged for a while, its pictures stayed away, and the bar over the gallery said their files had been deleted and offered to clear the records, although every file was there again. Clearing took the tags, ratings and collections with it. The pictures now come back by themselves, with everything on them, and a record whose file is there is never cleared.
+  - **硬盘接回来，图片也会自己回来**：硬盘拔掉一阵子再接上，以前那些图片不会回来，图库上方还会说文件已被删除、建议清掉记录，其实文件都在。一清，标签、评分和合集就跟着没了。现在图片会自己回来，标签、评分和合集都在；文件还在的记录，绝不会被清掉。
 - **Undo of a move waits until the picture is free**: when the page was just loading one of the moved pictures, Undo left that file in both folders and every further Undo was refused, because "another file with that name is already there". It now waits for the picture, and a file that stays in use is left whole where it is, so Undo can be pressed again. An export that moves pictures waits in the same way.
   - **撤销移动会等图片空出来**：页面正好在读某张图时，撤销以前会在两个文件夹里各留一份，之后再撤销都会说“已经有另一个同名文件”。现在会先等一下；一直被占用的图就留在原处，可以再按一次撤销。用“移动”方式导出训练集也一样会等。
 - **The line under the color chart names what the buttons do**: it spoke of "Split" and "Luma", and no button has those names.
@@ -33,8 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **读不到，不再说成“没有”**：以前程序回得慢或出错时，图片明明都在，却会显示“还没有文件夹”“还没有合集”“图库里还没有图片”“图库还是空的”。现在会说正在加载，或者说没能读到，并可以按“重试”。相似搜索的检查失败时，也不会再说缺少模型。
 - **An unplugged drive is no longer "no folders yet"**: when none of the original files could be found, the folder list told people to scan a folder first. It now says that the folders of these images cannot be found, and why.
   - **硬盘没接上，不再说成“还没有文件夹”**：原文件一个都找不到时，文件夹栏会叫你先去扫描。现在会说这些图的文件夹找不到了，以及可能的原因。
-- **Pictures come back when their drive is back**: after a drive had been unplugged for a while, its pictures stayed away, and the bar over the gallery said their files had been deleted and offered to clear the records, although every file was there again. Clearing took the tags, ratings and collections with it. The pictures now come back by themselves, with everything on them, and a record whose file is there is never cleared.
-  - **硬盘接回来，图片也会自己回来**：硬盘拔掉一阵子再接上，以前那些图片不会回来，图库上方还会说文件已被删除、建议清掉记录，其实文件都在。一清，标签、评分和合集就跟着没了。现在图片会自己回来，标签、评分和合集都在；文件还在的记录，绝不会被清掉。
 - **Two quick presses on Back no longer leave the program**: when the computer was busy and Back closed a window, a second press right after it could skip the page before and leave the program. It now goes one step at a time.
   - **快速连按两次“返回”，不会再离开程序**：电脑忙的时候，第一次“返回”刚关掉一个窗口，紧接着再按一次，以前可能跳过前一页、直接离开程序。现在每按一次只退一步。
 - **Folders many levels down can be read**: each level moved the names further in, until only a letter or two was left in a narrow window. Many levels now share the room, and where a row also shows the folders before the name, those give way first. The line about missing originals above the gallery takes a second line instead of ending in "…".
