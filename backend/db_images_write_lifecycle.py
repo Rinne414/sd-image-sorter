@@ -319,13 +319,17 @@ def mark_returned_images_readable(found_paths: Dict[int, str]) -> int:
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         cursor = conn.cursor()
+        listed_at = {
+            image_id: cursor.execute("SELECT path FROM images WHERE id = ?", (image_id,)).fetchone()
+            for image_id in found_paths
+        }
         cursor.executemany(
             f"""
             UPDATE images
             SET is_readable = 1, read_error = NULL, metadata_status = 'complete'
-            WHERE id = ? AND path = ? AND {_FILE_NOT_FOUND_SQL}
+            WHERE id = ? AND {_FILE_NOT_FOUND_SQL}
             """,
-            list(found_paths.items()),
+            [(image_id,) for image_id, path in found_paths.items() if listed_at[image_id] and listed_at[image_id][0] == path],
         )
         returned = cursor.rowcount
     if returned:
