@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.12.2] - 2027-01-02
+
 ### Fixed / 修复
 
 - **Pictures come back when their drive is back**: after a drive had been unplugged for a while, its pictures stayed away, and the bar over the gallery said their files had been deleted and offered to clear the records, although every file was there again. Clearing took the tags, ratings and collections with it. The pictures now come back by themselves, with everything on them, and a record whose file is there is never cleared.

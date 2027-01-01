@@ -51,6 +51,10 @@
 
 **SD Image Sorter：把“AI 图满盘爆炸、参数到处失踪、好图根本挑不出来、发出去前还得重新打码”的崩溃现场，硬生生压成“扫描、读取、打标、分拣、查重、炼词、识别、打码、加扰、评分”一套打完的本地工作流。**
 
+### v3.12.2
+
+- **硬盘接回来，图就回来**：拔掉过的硬盘再接上，图片会自己回来，标签、评分和合集都在；图片正在显示时，撤销移动和保存也不再失败。
+
 ### v3.12.1
 
 - **更新更可靠**：更新失败、中途停电或更新器被关掉时，会换回原来的版本并说明原因，不再剩下一半新一半旧。
@@ -639,6 +643,10 @@ Eagle and Billfish are general asset managers and are not in this SD-workflow ta
 ### Promo Line
 
 **SD Image Sorter turns “my AI image folder is a landfill” into a fast local workflow for finding, filtering, tagging, sorting, comparing, and cleaning your best shots.**
+
+### v3.12.2
+
+- **Pictures return with their drive**: plug a drive back in and its pictures come back by themselves, tags, ratings and collections included; Undo of a move and saving no longer fail while a picture is being shown.
 
 ### v3.12.1
 
