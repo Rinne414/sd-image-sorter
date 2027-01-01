@@ -72,3 +72,24 @@ test('Random sends a seed, and the button beside the sort menu shuffles again', 
   await expect.poll(() => gallery.sorts().at(-1)).toBe('oldest')
   expect(gallery.seeds().at(-1)).toBeNull()
 })
+
+test('the order chosen for the gallery stands again after a restart', async ({ page }) => {
+  const gallery = await mockGallery(page)
+  await page.addInitScript(() => localStorage.setItem('aurora-entry-skip', '1'))
+  await page.goto('/')
+  await expect(page.locator('#gallery-grid .gallery-item').first()).toBeVisible()
+
+  // Nothing but the order is changed, and the other way round as well.
+  await page.locator('#gallery-sort').selectOption('generator')
+  await expect.poll(() => gallery.sorts().at(-1)).toBe('generator')
+  await page.reload()
+  await expect.poll(() => gallery.sorts().at(-1)).toBe('generator')
+  await expect(page.locator('#gallery-sort')).toHaveValue('generator')
+
+  await page.locator('#sort-reverse-btn').click()
+  await expect.poll(() => gallery.sorts().at(-1)).toBe('generator_desc')
+  await page.reload()
+  await expect(page.locator('#sort-reverse-btn')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#gallery-sort')).toHaveValue('generator')
+  await expect.poll(() => gallery.sorts().at(-1)).toBe('generator_desc')
+})

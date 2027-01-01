@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed / 修复
 
+- **The order of the gallery is kept**: the order chosen in the sort menu, and its reverse, is there again the next time the program opens. It used to go back to the newest first unless a filter had been changed after it.
+  - **图库的排序会记住**：在排序菜单里选的顺序，以及有没有反过来，下次打开程序还在。以前只换排序、没有再动筛选的话，重开后会变回最新的在前。
 - **The tabs over the gallery no longer say "undefined"**: with a big library the first pictures are there before the library has been counted. The tabs show "…" until then.
   - **图库上方的标签不再显示 “undefined”**：图库很大时，图片会比统计数字先出来，在数完之前标签显示“…”。
 - **What could not be read is no longer called empty**: when an answer was late or failed, the program said "No folders yet", "No collections yet", "No images in the library yet" or "The library is empty" to people with a full library. It now says that it is loading, or that it could not be read, with a button to try again. A failed check of the similar search no longer says that its model is missing.

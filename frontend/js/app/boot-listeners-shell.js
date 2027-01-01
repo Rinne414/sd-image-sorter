@@ -619,6 +619,7 @@ function initBootListenersShell() {
                 showToast(appT('gallery.aestheticNeedScoring', 'No images have been scored yet. Open AI Tag Images and run Score Aesthetic first.'), 'info');
             }
         }
+        saveFilterState();
         updateSortReverseButton();
         loadImages();
     });
@@ -635,6 +636,7 @@ function initBootListenersShell() {
             updateAppFilters((filters) => {
                 filters.sortBy = reversed;
             });
+            saveFilterState();
             updateSortReverseButton();
             loadImages();
         }
