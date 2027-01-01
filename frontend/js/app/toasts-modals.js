@@ -455,6 +455,8 @@ function showModal(modalId, options = {}) {
                 // a confirmation or off the control it had just been handed back to.
                 if (_topOpenModal()?.modal !== modal || modal.contains(document.activeElement)) return;
                 firstFocus.focus();
+                // A path from last time is chosen whole: what is typed or pasted takes its place instead of standing behind it.
+                if (firstFocus instanceof HTMLInputElement) firstFocus.select();
             }, 100);
         }
     }

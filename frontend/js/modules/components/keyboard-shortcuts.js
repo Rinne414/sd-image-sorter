@@ -6,7 +6,7 @@ const KeyboardShortcutsPanel = (function () {
     const SHORTCUTS = {
         global: [
             { key: '?', descKey: 'shortcuts.global.help', fallback: 'Open the keyboard shortcuts panel.' },
-            { key: 'Esc', descKey: 'shortcuts.global.escape', fallback: 'Close a modal or cancel the current action.' },
+            { key: 'Esc', descKey: 'shortcuts.global.escape', fallback: 'Close a window or cancel the current action. With nothing open: back to the entry page.' },
             { key: 'Ctrl+K', descKey: 'shortcuts.global.find', fallback: 'Find a feature by name.' },
         ],
         gallery: [

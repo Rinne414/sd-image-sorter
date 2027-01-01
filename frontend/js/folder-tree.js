@@ -82,6 +82,29 @@
 
     const currentLibrary = () => window.LibraryWorkspace?.getCurrentLibraryId?.() || 'default';
 
+    /** Which folders were opened and closed by hand, per library: { library: { path: isOpen } }. */
+    const CHOICES_KEY = 'sd-image-sorter-folder-tree';
+
+    function readChoices() {
+        try {
+            return JSON.parse(localStorage.getItem(CHOICES_KEY)) || {};
+        } catch (_error) {
+            return {};
+        }
+    }
+
+    /** Folders that left the library are dropped on the way. */
+    function keepChoice(library, path, isOpen, libraryDirs) {
+        const isThere = (folder) => [...libraryDirs].some((dir) => dir === folder || dir.startsWith(`${folder}/`));
+        const all = readChoices();
+        const own = Object.entries({ ...all[library], [path]: isOpen }).filter(([folder]) => isThere(folder));
+        try {
+            localStorage.setItem(CHOICES_KEY, JSON.stringify({ ...all, [library]: Object.fromEntries(own) }));
+        } catch (_error) {
+            // Storage blocked: the list opens the way it does the first time.
+        }
+    }
+
     const FolderTreeUI = {
         _folders: [],
         _libraryDirs: new Set(),
@@ -145,6 +168,11 @@
                 if (!this._seeded.has(library) && this._tree.children.size > 0) {
                     const tops = [...this._tree.children.values()];
                     tops.forEach((node) => this._seedDefaults(node, 0, tops.length === 1));
+                    // As it was left the last time the program was open.
+                    Object.entries(readChoices()[library] || {}).forEach(([path, isOpen]) => {
+                        if (isOpen) this._expanded.add(path);
+                        else this._expanded.delete(path);
+                    });
                     this._seeded.add(library);
                 } else if (this._library === library) {
                     come.forEach((path) => this._expandAncestors(path));
@@ -426,7 +454,7 @@
             });
         },
 
-        /** The rows of one level. Two that end in the same name ("Forge/txt2img", "WebUI/txt2img") say what is before it too. */
+        /** The rows of one level. Two at the top that end in the same name ("Forge/txt2img", "WebUI/txt2img") say what is before it too. */
         _rowsHtml(nodes, depth) {
             this._deepest = Math.max(this._deepest, depth);
             const chains = [...nodes].map((node) => this._chainFrom(node));
@@ -451,7 +479,7 @@
                     + '<span aria-hidden="true"></span></button>'
                 : '<span class="folder-row-toggle folder-row-toggle-empty" aria-hidden="true"></span>';
 
-            let html = `<div class="folder-row${isActive ? ' is-active' : ''}${isAlike ? ' is-alike' : ''}" `
+            let html = `<div class="folder-row${isActive ? ' is-active' : ''}${depth ? '' : ' is-top'}${isAlike ? ' is-alike' : ''}" `
                 + `style="--depth:${depth}" data-path="${safePath}">`
                 + toggle
                 + `<button type="button" class="folder-row-open" data-action="browse" data-path="${safePath}"${chainAttr} `
@@ -508,6 +536,7 @@
                 } else {
                     this._expanded.add(path);
                 }
+                keepChoice(currentLibrary(), path, this._expanded.has(path), this._libraryDirs);
                 this._renderTree();
                 const refreshedToggle = [...(container?.querySelectorAll('[data-action="toggle"]') || [])]
                     .find((toggle) => normalizePath(toggle.dataset.path) === normalizePath(path));

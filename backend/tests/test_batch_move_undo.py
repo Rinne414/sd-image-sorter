@@ -112,6 +112,23 @@ def test_undo_puts_every_moved_file_back(svc, test_db, tmp_path):
     assert progress["errors"] == 0
 
 
+def test_undo_finds_a_picture_that_was_taken_out_and_imported_again(svc, test_db, tmp_path):
+    ids, paths = _library(test_db, tmp_path, 2)
+    dest = tmp_path / "dest"
+    token = _run(svc, ss.BatchMoveRequest(image_ids=ids, destination_folder=str(dest)))["run_token"]
+    test_db.delete_image(ids[0])
+    moved = dest / "0.png"
+    again = test_db.add_image(path=str(moved), filename=moved.name, generator="nai", metadata_json="{}")
+    assert again != ids[0]
+
+    _undo(svc, token)
+
+    progress = svc.get_batch_move_progress()
+    assert (progress["moved"], progress["errors"]) == (2, 0)
+    assert all(path.exists() for path in paths)
+    assert test_db.get_image_by_id(again)["path"] == str(paths[0])
+
+
 def test_undo_restores_what_it_can_and_says_why_for_the_rest(svc, test_db, tmp_path):
     ids, paths = _library(test_db, tmp_path, 3)
     dest = tmp_path / "dest"

@@ -1260,10 +1260,11 @@ html[data-look="pro"] .sidebar-section-head > #btn-collapse-desktop-sidebar {
     order: 99;
 }
 
-/* Folder rows name the folder; the leading folders of its path stay in the
-   tooltip (judges, round 5: "show folder names instead of paths"). Two rows
-   of one name keep them: "Forge/txt2img" and "WebUI/txt2img". */
-html[data-look="pro"] #folder-tree .folder-row:not(.is-alike) .folder-row-prefix {
+/* The rows at the top name the folder; what leads to it on the disk stays in
+   the tooltip (judges, round 5: "show folder names instead of paths"). Further
+   in, a joined row says all of it: "ComfyUI/output" alone as "output" was not
+   recognised (a person who knew the old list, 2027-01-01). */
+html[data-look="pro"] #folder-tree .folder-row.is-top:not(.is-alike) .folder-row-prefix {
     display: none;
 }
 

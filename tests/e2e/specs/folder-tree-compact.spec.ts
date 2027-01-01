@@ -25,19 +25,22 @@ async function openTree(page: import('@playwright/test').Page, lang: 'en' | 'zh-
   await expect(page.locator('#folder-tree .folder-row').first()).toBeVisible()
 }
 
-test('two folders of one name say which is which, every other row only its own name', async ({ page }) => {
+test('a joined row says all its folders, only the one at the top its own name', async ({ page }) => {
   await openTree(page, 'en', ['Forge/txt2img', 'WebUI/txt2img', 'ComfyUI/output'].map((folder) => `D:/art/${folder}`))
   // The looks that show only a folder's own name.
   await page.evaluate(() => { document.documentElement.dataset.look = 'pro' })
   const toggle = page.locator('#folder-tree [data-action="toggle"][data-path="D:/art"]')
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click()
   const name = (folder: string) => page.locator(`#folder-tree .folder-row-open[data-path="D:/art/${folder}"] .folder-row-name`)
-  // As it is seen: the part before the name is there and hidden in the others.
-  for (const [folder, before] of [['Forge/txt2img', 'Forge/'], ['WebUI/txt2img', 'WebUI/'], ['ComfyUI/output', null]] as const) {
-    await expect(name(folder).locator('.folder-row-own')).toHaveText(folder.split('/')[1]!)
-    if (before) await expect(name(folder).locator('.folder-row-prefix')).toHaveText(before)
-    await expect(name(folder).locator('.folder-row-prefix').filter({ visible: true })).toHaveCount(before ? 1 : 0)
+  for (const folder of ['Forge/txt2img', 'WebUI/txt2img', 'ComfyUI/output']) {
+    const [before, own] = folder.split('/')
+    await expect(name(folder).locator('.folder-row-own')).toHaveText(own!)
+    await expect(name(folder).locator('.folder-row-prefix')).toHaveText(`${before}/`)
+    await expect(name(folder).locator('.folder-row-prefix')).toBeVisible()
   }
+  const top = page.locator('#folder-tree .folder-row.is-top .folder-row-name')
+  await expect(top.locator('.folder-row-own')).toHaveText('art')
+  await expect(top.locator('.folder-row-prefix')).toBeHidden()
 })
 
 test('the names of folders many levels down can still be read in a narrow window', async ({ page }) => {

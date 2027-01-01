@@ -81,7 +81,10 @@ class BatchMoveUndoMixin:
 
     def _undo_moved_file(self, entry: Dict[str, Any]) -> Optional[str]:
         """Put one moved file back; the reason when it cannot be, None when it is back."""
-        image = db.get_image_by_id(int(entry["image_id"]))
+        # Taken out of the library and imported again, a picture has another number in the same place.
+        image = db.get_image_by_id(int(entry["image_id"])) or db.get_image_by_path(
+            entry["target"]
+        )
         if not image:
             return NOT_IN_LIBRARY
         if _same_path(image.get("path"), entry["source"]) and os.path.exists(

@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **硬盘接回来，图片也会自己回来**：硬盘拔掉一阵子再接上，以前那些图片不会回来，图库上方还会说文件已被删除、建议清掉记录，其实文件都在。一清，标签、评分和合集就跟着没了。现在图片会自己回来，标签、评分和合集都在；文件还在的记录，绝不会被清掉。
 - **Undo of a move waits until the picture is free**: when the page was just loading one of the moved pictures, Undo left that file in both folders and every further Undo was refused, because "another file with that name is already there". It now waits for the picture, and a file that stays in use is left whole where it is, so Undo can be pressed again. An export that moves pictures waits in the same way.
   - **撤销移动会等图片空出来**：页面正好在读某张图时，撤销以前会在两个文件夹里各留一份，之后再撤销都会说“已经有另一个同名文件”。现在会先等一下；一直被占用的图就留在原处，可以再按一次撤销。用“移动”方式导出训练集也一样会等。
+- **The folder list stays the way you left it**: which folders are open and which are closed is there again after the program was closed. A folder like "ComfyUI/output" is no longer listed as "output" alone.
+  - **文件夹列表会记住**：哪些文件夹展开、哪些收起，关掉程序再打开还在。“ComfyUI/output” 这样的文件夹也不再只写 “output”。
+- **Undo of a move also finds a picture that was removed from the library and imported again**: that file used to stay in the new folder, "no longer in the library".
+  - **撤销移动认得重新导入的图**：移动之后从图库移除又导入回来的图，以前会留在新文件夹，说“已经不在图库里”。
+- **A folder path typed into the import window replaces the last one**: it was written behind it, and the folder was not found.
+  - **导入窗口里直接打新路径就行**：以前新打的字会接在上次的路径后面，结果找不到文件夹。
+- **The list of shortcuts says what Esc does when nothing is open**: it goes to the entry page.
+  - **快捷键列表写清楚 Esc**：没有弹窗时按 Esc 会回到入口页。
 - **The line under the color chart names what the buttons do**: it spoke of "Split" and "Luma", and no button has those names.
   - **颜色分布下面那句话说的就是那几个按钮**：以前写的名字跟按钮对不上。
 - **Saving over a picture that is being shown works**: when the page was still loading the picture, a save of edited information, a censored picture, a mask or a training set exported into the same folder again failed at once with "the file is open in another program", and that program was this one. The save now waits for it, about two seconds at most.

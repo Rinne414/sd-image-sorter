@@ -140,3 +140,30 @@ test('a folder that just came stands in view, also when the list was scrolled pa
   await expect(row('zz-another')).toBeAttached()
   expect(await scrolled()).toBe(0)
 })
+
+test('the folders are open and closed the way they were left, also after the program was closed', async ({ page }) => {
+  const ROOT = 'D:/library'
+  const folders = ['output/may', 'output/june', 'sketches/a', 'sketches/b'].map((name) => `${ROOT}/${name}`)
+  await page.route('**/api/folders', (route) => route.fulfill({ json: { folders } }))
+  await page.addInitScript(() => {
+    localStorage.setItem('sd-image-sorter-lang', 'en')
+    localStorage.setItem('sd-sorter-entry-skip-session', '1')
+    localStorage.setItem('aurora-entry-skip', '1')
+  })
+  const open = async () => {
+    await page.goto('/')
+    await page.waitForFunction(() => document.documentElement.dataset.appReady === '1')
+  }
+  const toggle = (name: string) => page.locator(`#folder-tree [data-action="toggle"][data-path="${ROOT}${name}"]`)
+  await open()
+  await toggle('/sketches').click()
+  await expect(toggle('/sketches')).toHaveAttribute('aria-expanded', 'true')
+  await open()
+  await expect(toggle('/sketches')).toHaveAttribute('aria-expanded', 'true')
+  await expect(toggle('/output')).toHaveAttribute('aria-expanded', 'false')
+
+  await toggle('').click()
+  await expect(toggle('/sketches')).toHaveCount(0)
+  await open()
+  await expect(toggle('')).toHaveAttribute('aria-expanded', 'false')
+})

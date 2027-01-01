@@ -29,6 +29,15 @@ test('Scan Folder starts in the folder field and hands focus back', async ({ pag
   await expect(page.locator('#btn-scan')).toBeFocused()
 })
 
+test('a path typed into Scan Folder takes the place of the one from last time', async ({ page }) => {
+  await openApp(page)
+  await page.evaluate(() => { (document.getElementById('scan-folder-path') as HTMLInputElement).value = 'D:/last-time' })
+  await page.locator('#btn-scan').click()
+  await expect(page.locator('#scan-folder-path')).toBeFocused()
+  await page.keyboard.type('D:/now')
+  await expect(page.locator('#scan-folder-path')).toHaveValue('D:/now')
+})
+
 test('Find moved files starts in the folder field', async ({ page }) => {
   await openApp(page)
   await page.evaluate(() => (window as any).App.showModal('reconnect-modal'))
