@@ -549,7 +549,7 @@ def test_a_picture_in_use_that_cannot_be_moved_leaves_the_one_it_would_replace(
         engine.shutil.copy2(asked, target)
         raise PermissionError("in use")
 
-    monkeypatch.setattr(engine.shutil, "move", copies_and_stops)
+    monkeypatch.setattr(engine, "_move_file_atomically", copies_and_stops)
 
     done = _export(test_client, [image_id], out, overwrite_policy="overwrite")
 

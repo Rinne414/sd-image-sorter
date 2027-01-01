@@ -43,6 +43,7 @@ from PIL import Image, UnidentifiedImageError
 
 import database as db
 from caption_format import caption_format_for_storage
+from image_manager import _move_file_atomically
 from services.caption_dialect import nl_compose_advisory
 from services.dataset_bucket_service import (
     BucketTransformError,
@@ -1369,7 +1370,7 @@ def _run_export(
                     # file move. We now roll the file back to its source
                     # path on DB failure and surface the error, so the
                     # library never points at a non-existent path.
-                    shutil.move(src_image_path, str(folder_image_path))
+                    _move_file_atomically(src_image_path, str(folder_image_path))
                     if image_id:
                         move_error = _reconcile_moved_image_path(
                             image_id,
@@ -1380,7 +1381,7 @@ def _run_export(
                             # Best-effort rollback so the on-disk state
                             # matches the DB row we just failed to update.
                             try:
-                                shutil.move(str(folder_image_path), src_image_path)
+                                _move_file_atomically(str(folder_image_path), src_image_path)
                             except OSError:
                                 # If rollback fails we must still report
                                 # the desync rather than hide it.

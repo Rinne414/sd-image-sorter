@@ -23,6 +23,7 @@ from fastapi import BackgroundTasks, HTTPException
 
 import database as db
 from exceptions import FileOperationError
+from image_manager import _once_the_file_is_free
 from services import make_set_service
 from services.sorting import move_journal
 from services.sorting_models import BatchMoveUndoRequest
@@ -160,7 +161,7 @@ class BatchMoveUndoMixin:
         if imported and db.image_has_user_work(int(imported["id"])):
             return COPY_WORKED_ON
         try:
-            os.remove(target)
+            _once_the_file_is_free(os.remove, target)
         except OSError as exc:
             return normalize_reported_cause(str(exc)) or COPY_REMOVE_FAILED
         if imported:

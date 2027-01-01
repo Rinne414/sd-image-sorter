@@ -9,7 +9,6 @@ at call time so existing monkeypatches keep landing.
 
 import logging
 import os
-import shutil
 import threading
 import time
 from typing import Any, Dict, List, Optional
@@ -18,6 +17,7 @@ from fastapi import BackgroundTasks, HTTPException
 
 import database as db
 from exceptions import FileOperationError
+from image_manager import _move_file_atomically, _once_the_file_is_free
 from services import entry_stats_service
 from services.sorting import move_journal
 from services.sorting_models import MoveRequest, VALID_FILE_OPERATIONS
@@ -189,7 +189,9 @@ class MoveMixin:
             )
 
         try:
-            shutil.move(current_path, restored_path)
+            # The server may be reading it for the page: shutil.move then leaves a
+            # second file at the old place, and every further undo finds that taken.
+            _move_file_atomically(current_path, restored_path)
         except OSError as exc:
             raise FileOperationError(_describe_file_operation_cause(exc)) from exc
 
@@ -197,7 +199,7 @@ class MoveMixin:
             db.update_image_path(image_id, restored_path)
         except Exception as db_error:
             try:
-                shutil.move(restored_path, current_path)
+                _move_file_atomically(restored_path, current_path)
             except Exception as rollback_error:
                 raise FileOperationError(
                     "the library entry could not be updated and the file could not be "
@@ -220,7 +222,7 @@ class MoveMixin:
             copied_image_id = history_entry.get("copied_image_id")
             copied_path = self._resolve_image_path(history_entry.get("new_path") or "")
             if copied_path and os.path.exists(copied_path):
-                os.remove(copied_path)
+                _once_the_file_is_free(os.remove, copied_path)
             if copied_image_id:
                 db.delete_image(int(copied_image_id))
             return
