@@ -1112,7 +1112,7 @@ test('the time after which the AI models are freed says what it is', async ({ pa
   const row = page.locator('#settings-background-row')
   await row.scrollIntoViewIfNeeded()
   const label = row.locator('[data-i18n="settings.backgroundIdleLabel"]')
-  await expect(label).toHaveText('Free unused AI models after')
+  await expect(label).toHaveText('Unload unused AI models after')
   const [words, menu] = [(await label.boundingBox())!, (await page.locator('#settings-background-idle').boundingBox())!]
   expect(words.width).toBeGreaterThan(100)
   expect(words.x + words.width).toBeLessThanOrEqual(menu.x)

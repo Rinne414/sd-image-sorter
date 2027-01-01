@@ -199,13 +199,13 @@
             const released = (result.released || []).map(modelName);
             const busy = (result.busy || []).map(modelName);
             if (released.length) {
-                toast(t('settings.backgroundUnloaded', 'Freed: {list}', { list: listed(released) }), 'success');
+                toast(t('settings.backgroundUnloaded', 'Unloaded: {list}', { list: listed(released) }), 'success');
             }
             if (busy.length) {
                 toast(t('settings.backgroundBusyKept', 'Kept {list}: a running job is using it.', { list: listed(busy) }), 'info');
             }
             if (!released.length && !busy.length) {
-                toast(t('settings.backgroundNothing', 'Nothing to free: no model is loaded.'), 'info');
+                toast(t('settings.backgroundNothing', 'Nothing to unload: no model is loaded.'), 'info');
             }
         },
     };
