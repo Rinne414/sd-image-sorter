@@ -293,15 +293,17 @@ function clearFilteredSelectionIfFilterChanged(filters = AppState.filters) {
 
 function markGalleryNeedsRefresh({ resetSelectionCache = true } = {}) {
     AppState.galleryNeedsRefresh = true;
+    forgetGeneratorTabCounts();
     if (resetSelectionCache) {
         resetSelectionDataCache();
     }
 }
 
-/** Pictures came or went: every number that counts them is read again. */
+/** Pictures came or went: every number that counts them is read again, and which of them are favorites (kept by path, so an imported file can be one). */
 function recountLibrary() {
     return Promise.all([
         loadStats(),
+        window.Gallery?.hydrateFavorites?.(),
         window.FolderTreeUI?.refresh?.(),
         window.CollectionsUI?.refresh?.(),
         window.LibraryWorkspace?.refreshFromServer?.(),

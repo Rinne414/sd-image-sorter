@@ -98,6 +98,31 @@ test('a double click on a thumbnail opens the picture and leaves it open', async
   await expect(page.locator('#image-modal.visible')).toHaveCount(0)
 })
 
+test('a heart given while the favorites are being read stays', async ({ page }) => {
+  const ids = await open(page)
+  await page.waitForLoadState('networkidle')
+  let asked = 0
+  let letGo = () => {}
+  const held = new Promise<void>((resolve) => { letGo = resolve })
+  await page.route('**/api/collections/favorites/ids', async (route) => {
+    const response = await route.fetch()
+    // Counted once the answer is there: the first one is from before the click.
+    if ((asked += 1) === 1) await held
+    await route.fulfill({ response })
+  })
+  // An import reads them again every few seconds; its answer is from before the click.
+  const reading = page.evaluate(async () => { await (window as any).App.recountLibrary() })
+  await expect.poll(() => asked).toBe(1)
+  const given = page.waitForResponse((answer) => answer.url().endsWith('/api/collections/favorites') && answer.request().method() === 'POST')
+  await tile(page, ids[1]).hover()
+  await tile(page, ids[1]).locator('.gallery-item-fav').click()
+  await given
+  letGo()
+  await reading
+  await expect(tile(page, ids[1]).locator('.gallery-item-fav')).toHaveClass(/is-favorited/)
+  await setFavorite(page, ids[1], false)
+})
+
 test('the numbers of the library follow an import, at most once every few seconds', async ({ page }) => {
   await open(page)
   await page.waitForLoadState('networkidle')
@@ -109,4 +134,30 @@ test('the numbers of the library follow an import, at most once every few second
     await count()
   })
   expect(stats).toBe(1)
+})
+
+// Last: a page that opens after an import still follows it.
+test('a favorite whose file is imported again has its heart at once', async ({ page }) => {
+  const ids = await open(page)
+  await setFavorite(page, ids[0], true)
+  await page.reload()
+  await expect(tile(page, ids[0]).locator('.gallery-item-fav')).toHaveClass(/is-favorited/)
+  const { path } = await (await page.request.get(`/api/images/${ids[0]}`)).json().then((answer) => answer.image ?? answer)
+  await page.request.post('/api/images/remove-selected', { data: { image_ids: [ids[0]] } })
+  const readAgain = () => page.evaluate(() => (window as any).App.readLibraryAgain())
+  await readAgain()
+  await expect(tile(page, ids[0])).toHaveCount(0)
+
+  // The same file under another id: a favorite is remembered by where its file lies.
+  const folder = path.replace(/[\\/][^\\/]+$/, '')
+  expect((await page.request.post('/api/scan', { data: { folder_path: folder } })).ok()).toBe(true)
+  const idNow = async () => {
+    const listed = await (await page.request.get('/api/images?limit=200')).json()
+    return listed.images.find((image: { path: string }) => image.path === path)?.id ?? null
+  }
+  await expect.poll(idNow, { timeout: 20_000 }).not.toBeNull()
+  const again = await idNow()
+  await readAgain()
+  await expect(tile(page, again).locator('.gallery-item-fav')).toHaveClass(/is-favorited/)
+  await setFavorite(page, again, false)
 })

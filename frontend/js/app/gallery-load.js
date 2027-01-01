@@ -312,7 +312,8 @@ async function loadImages(appendMode = false, options = {}) {
             applyGalleryCountLabel();
         }
         if (!appendMode && typeof refreshGeneratorTabCounts === 'function') {
-            refreshGeneratorTabCounts();
+            // The same list read again means something about its pictures changed: the same filters leave another number.
+            refreshGeneratorTabCounts({ force: keepPosition });
         }
 
         if (!appendMode) clearFilteredSelectionIfFilterChanged();

@@ -57,10 +57,13 @@ test('picked pictures leave the collection that is shown, stay in the gallery, a
   await expect(tiles(page)).toHaveCount(INSIDE - 2)
   expect(await inside(page)).toEqual(sorted(ids.slice(2, INSIDE)))
   await expect(page.locator('.collection-row-count').filter({ hasText: String(INSIDE - 2) })).toHaveCount(1)
+  // The tab over the pictures counts the same ones.
+  await expect(page.locator('#count-all')).toHaveText(String(INSIDE - 2))
   await expect(page.locator('#gallery-action-bar')).toBeHidden()
 
   await page.locator('.toast').filter({ hasText: 'Taken out of Keepers: 2' }).locator('.toast-action-btn').click()
   await expect(tiles(page)).toHaveCount(INSIDE)
+  await expect(page.locator('#count-all')).toHaveText(String(INSIDE))
   expect(await inside(page)).toEqual(sorted(ids.slice(0, INSIDE)))
 
   await page.locator('#collections-clear-browse').click()

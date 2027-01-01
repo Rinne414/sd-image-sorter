@@ -229,6 +229,11 @@ function syncMediaToggle(videoCount) {
 let _generatorTabCountsKey = null;
 let _generatorTabCountsSequence = 0;
 
+/** Pictures changed while the gallery was out of sight: its tabs count again when it is looked at. */
+function forgetGeneratorTabCounts() {
+    _generatorTabCountsKey = null;
+}
+
 function generatorTabFilterRequest(filters) {
     return {
         ...buildSelectionFilterRequest(filters),

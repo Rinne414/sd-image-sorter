@@ -19,15 +19,28 @@ Object.assign(window.Gallery, {
     async hydrateFavorites() {
         const mine = this._favoritesRead = (this._favoritesRead || 0) + 1;
         try {
-            const result = await window.App?.API?.getFavoriteIds?.();
-            // Asked again since: this answer may be older, or of another library.
-            if (mine !== this._favoritesRead) return;
+            let result;
+            let turns;
+            do {
+                await this._heartsOnTheirWay;
+                turns = this._heartTurns;
+                result = await window.App?.API?.getFavoriteIds?.();
+                // Asked again since: this answer may be older, or of another library.
+                if (mine !== this._favoritesRead) return;
+                // A heart was turned meanwhile: this answer may not know it yet.
+            } while (turns !== this._heartTurns);
             const ids = Array.isArray(result?.image_ids) ? result.image_ids : [];
             this.favoriteIds = new Set(ids.map((id) => Number(id)).filter((id) => Number.isFinite(id)));
             this._applyFavoriteStateToDom();
         } catch (error) {
             window.App?.Logger?.warn?.('Failed to hydrate favorites:', error);
         }
+    },
+
+    /** A heart is turned here; sent: over when the program has answered. */
+    noteHeartTurned(sent) {
+        this._heartTurns = (this._heartTurns || 0) + 1;
+        this._heartsOnTheirWay = Promise.allSettled([this._heartsOnTheirWay, sent]);
     },
 
     /** Another library is open: none of the hearts is one of its own. */
@@ -88,7 +101,9 @@ Object.assign(window.Gallery, {
         if (next) this.favoriteIds.add(id); else this.favoriteIds.delete(id);
         this._applyFavoriteStateToDom();
         try {
-            const result = await app.API?.setFavorite?.(id, next);
+            const sent = app.API?.setFavorite?.(id, next);
+            this.noteHeartTurned(sent);
+            const result = await sent;
             const favorited = Boolean(result?.favorited);
             if (favorited) this.favoriteIds.add(id); else this.favoriteIds.delete(id);
             this._applyFavoriteStateToDom();

@@ -345,6 +345,7 @@ test('a collection that was open in the gallery shows what went into it from ano
   await page.evaluate(([into, some]) => (window as any).CollectionsUI._addToCollection(into, 'Growing', some, null), [id, ids] as const)
   await page.evaluate(() => (window as any).App.switchView('gallery'))
   await expect(page.locator('#gallery-grid .gallery-item')).toHaveCount(2)
+  await expect(page.locator('#count-all')).toHaveText('2')
 
   // Taken back while it is shown.
   await page.locator('.toast', { hasText: 'Added 2 images to Growing' }).getByRole('button', { name: 'Undo' }).click()
