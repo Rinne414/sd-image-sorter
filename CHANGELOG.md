@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **重新导入的图，收藏马上认得**：从图库移除又重新导入的收藏图，以前要重开程序才有红心。正在看的合集里拿出或加入图片后，上方的数字也会马上更新。
 - **An exported list keeps the name of its library**: with a Chinese name the file was called "library-export-_.json".
   - **导出的清单用图库的名字**：图库取中文名时，导出的文件以前叫 “library-export-_.json”。
+- **The training set page says what is so**: after clearing the set, the tags of its last picture stayed on the page; and when you answered "No" to the question that comes before saving, the page went on saying "Saving...".
+  - **训练集页面不再显示过时的内容**：清空数据集后，上一张图的标签还留在页面上；保存前的询问选了取消，页面却一直显示 “保存中...”。
+- **The picture you send to Censor is the one you see**: with others still waiting in the queue, the page went on showing an older one.
+  - **送去打码的图就是打开的那张**：队列里还有没做完的图时，页面以前会停在旧的那张。
+- **Sorting keys without a folder say so**: S read "Delete" and D "Best" although no folder was set, and a press only said that the key is not configured.
+  - **没选文件夹的分类键会直说**：没设置文件夹时，S 键以前写着 “Delete”、D 键写着 “Best”，按下去却只提示没有设置。
 - **The order of the gallery is kept**: the order chosen in the sort menu, and its reverse, is there again the next time the program opens. It used to go back to the newest first unless a filter had been changed after it.
   - **图库的排序会记住**：在排序菜单里选的顺序，以及有没有反过来，下次打开程序还在。以前只换排序、没有再动筛选的话，重开后会变回最新的在前。
 - **The tabs over the gallery no longer say "undefined"**: with a big library the first pictures are there before the library has been counted. The tabs show "…" until then.

@@ -387,6 +387,11 @@
         if (ta) ta.hidden = true;
         if (actions) actions.hidden = true;
         if (filenameEl) filenameEl.textContent = '';
+        // The tags of the last picture, what was changed in them and their count belong to nobody now.
+        const diff = document.getElementById('dataset-caption-diff');
+        if (diff) diff.hidden = true;
+        this._renderTagPills?.();
+        window.SeparationConsole?._updateTokenCounter?.();
     };
 
     // ---------- Zoom controls ----------

@@ -2,7 +2,7 @@
  * manual-sort/i18n-helpers.js — manual-sort.js decomposition.
  * Extracted VERBATIM (byte-identical) from frontend/js/manual-sort.js,
  * pre-split lines 172-210 + 630-634: normalizeManualSortPromptMatchMode,
- * DEFAULT_FOLDER_LABELS, manualSortText / formatManualSortI18n /
+ * MANUAL_SORT_FOLDER_KEYS, manualSortText / formatManualSortI18n /
  * formatManualSortText, getManualSortToolLabel. Classic script: loads after
  * manual-sort/state-constants.js (base).
  */
@@ -15,12 +15,7 @@ function normalizeManualSortPromptMatchMode(value) {
     return MANUAL_SORT_PROMPT_MATCH_MODES.has(text) ? text : 'exact';
 }
 
-const DEFAULT_FOLDER_LABELS = {
-    w: 'Top',
-    a: 'Keep',
-    s: 'Delete',
-    d: 'Best'
-};
+const MANUAL_SORT_FOLDER_KEYS = ['w', 'a', 's', 'd'];
 
 function manualSortText(key, enText, zhText = enText) {
     const translated = window.I18n?.t?.(key);

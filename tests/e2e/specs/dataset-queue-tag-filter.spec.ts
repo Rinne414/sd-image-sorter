@@ -288,6 +288,30 @@ test('clearing the dataset drops the queue filter before the next import', async
   await expectFiltersReset(page, [961, 962])
 })
 
+test('after clearing the dataset nothing of its last picture is left beside the empty place', async ({ page }) => {
+  await openDatasetWith(page, FILTER_CAPTIONS)
+  await page.evaluate(() => {
+    const dm = (window as any).DatasetMaker
+    dm.captionEdits.set(901, '1girl')
+    dm._setActive(901)
+  })
+  const ofThePicture = page.locator('#dataset-tag-pills-section, #dataset-caption-diff, #dataset-token-counter')
+  await expect(ofThePicture.filter({ visible: true })).toHaveCount(3)
+  await page.locator('#btn-dataset-clear').click()
+  await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
+  await expect(page.locator('#dataset-editor-empty')).toBeVisible()
+  await expect(ofThePicture.filter({ visible: true })).toHaveCount(0)
+  // And the next picture has all of it again.
+  await page.evaluate(() => {
+    const dm = (window as any).DatasetMaker
+    dm.imageIds = [961]
+    dm.captions.set(961, 'solo, hat')
+    dm.captionEdits.set(961, 'solo')
+    dm._setActive(961)
+  })
+  await expect(ofThePicture.filter({ visible: true })).toHaveCount(3)
+})
+
 test('clearing the dataset clears its trigger word as well, and one press puts it back', async ({ page }) => {
   await openDatasetWith(page, FILTER_CAPTIONS)
   const trigger = page.locator('#dataset-trigger')

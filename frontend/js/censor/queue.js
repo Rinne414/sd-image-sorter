@@ -291,6 +291,14 @@ function updateTokenQueueSourceFromPage(source, page, fallbackOffset = 0) {
     source.hasMore = Boolean(page.has_more && source.nextOffset !== null);
 }
 
+/** The pictures that were sent here are what one came to see, also when others still wait in the queue. */
+function openSentPicture(ids, { keepsOpen = false } = {}) {
+    const sent = ids.find((id) => CensorState.queue.some((item) => item.id === id));
+    const id = CensorState.activeId && keepsOpen ? CensorState.activeId : sent ?? CensorState.queue[0]?.id;
+    if (id === undefined || id === CensorState.activeId) return;
+    setTimeout(() => loadCanvasImage(id), 100);
+}
+
 async function loadTokenQueueWindow({ offset = 0, limit = CENSOR_TOKEN_QUEUE_WINDOW_SIZE, activateFirst = false } = {}) {
     const source = CensorState.tokenQueueSource;
     if (!source?.selectionToken || source.loading) {
@@ -306,9 +314,7 @@ async function loadTokenQueueWindow({ offset = 0, limit = CENSOR_TOKEN_QUEUE_WIN
         const items = appendCensorQueueImages(page.images || [], { tokenSource: source });
         renderQueue();
 
-        if (activateFirst && !CensorState.activeId && CensorState.queue.length > 0) {
-            setTimeout(() => loadCanvasImage(CensorState.queue[0].id), 100);
-        }
+        if (activateFirst) openSentPicture((page.images || []).map((image) => image.id));
 
         return {
             ...page,
@@ -350,9 +356,7 @@ async function addTokenBackedQueue(sourcePayload) {
                 const payload = await selectionLoader(visibleIds);
                 loadedItems = appendCensorQueueImages(payload?.images || [], { tokenSource: source });
                 renderQueue();
-                if (!CensorState.activeId && CensorState.queue.length > 0) {
-                    setTimeout(() => loadCanvasImage(CensorState.queue[0].id), 100);
-                }
+                openSentPicture(visibleIds);
             } catch (error) {
                 Logger.warn('Failed to load visible Censor queue window, falling back to token page', error);
             }

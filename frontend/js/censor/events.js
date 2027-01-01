@@ -648,7 +648,8 @@ function bindEvents() {
 
     // Add to Queue bridge for Gallery/App without mutating window.App.
     window.CensorEdit = window.CensorEdit || {};
-    window.CensorEdit.addToQueue = async (imageIds) => {
+    // keepsOpen: they were chosen on this page, beside the picture that is open.
+    window.CensorEdit.addToQueue = async (imageIds, { keepsOpen = false } = {}) => {
         const tokenSource = normalizeTokenQueueSourcePayload(imageIds);
         if (tokenSource) {
             return addTokenBackedQueue(tokenSource);
@@ -662,9 +663,7 @@ function bindEvents() {
         const idsToFetch = requestedIds.filter((id) => !queueIds.has(id) && !CensorState.pendingQueueIds.has(id));
 
         if (!idsToFetch.length) {
-            if (!CensorState.activeId && CensorState.queue.length > 0) {
-                setTimeout(() => loadCanvasImage(CensorState.queue[0].id), 100);
-            }
+            openSentPicture(requestedIds, { keepsOpen });
             return true;
         }
 
@@ -716,9 +715,7 @@ function bindEvents() {
         if (nextItems.length) {
             CensorState.queue.push(...nextItems);
             renderQueue();
-            if (!CensorState.activeId && CensorState.queue.length > 0) {
-                setTimeout(() => loadCanvasImage(CensorState.queue[0].id), 100);
-            }
+            openSentPicture(requestedIds, { keepsOpen });
         }
 
         if (failedIds.length) {

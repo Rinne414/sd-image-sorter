@@ -383,6 +383,14 @@
             status.textContent = this._t(key, fallback);
         },
 
+        /** What the line beside the buttons says now; the function it answers says that again. */
+        _keepProjectStatus() {
+            const status = document.querySelector('[data-testid="dataset-project-status"]');
+            const { state, i18n } = status?.dataset || {};
+            const text = status?.textContent;
+            return () => this._setProjectStatus(state || 'idle', i18n || 'dataset.projectStatusIdle', text || 'No saved project');
+        },
+
         _projectBrowserOnlyDraftDetails() {
             const editCount = (this.captionEdits?.size || 0)
                 + (this.nlEdits?.size || 0)
@@ -972,6 +980,7 @@
             if (name === null) return;
             this._flushProjectDraftPersistence();
             this._projectBusy = true;
+            const sayAsBefore = this._keepProjectStatus();
             this._setProjectStatus('saving', 'dataset.projectStatusSaving', 'Saving...');
             this._renderProjectControls();
             try {
@@ -983,7 +992,7 @@
                     throw new TypeError('Dataset local manifest materialization is unavailable.');
                 }
                 await this._materializeProjectLocalItems();
-                if (!(await this._confirmProjectDraftScope())) return;
+                if (!(await this._confirmProjectDraftScope())) { sayAsBefore(); return; }
                 this._requireUnchangedProjectSettings(settingsSnapshot);
                 const items = this._projectItems();
                 const savedFrom = { fromProjectId: this._activeProject?.id ?? null, libraryId: this._draftOwnerLibraryId() };
@@ -1022,6 +1031,7 @@
             this._flushPendingDatasetEdits?.();
             this._flushProjectDraftPersistence();
             this._projectBusy = true;
+            const sayAsBefore = this._keepProjectStatus();
             this._setProjectStatus('saving', 'dataset.projectStatusSaving', 'Saving...');
             this._renderProjectControls();
             try {
@@ -1033,7 +1043,7 @@
                     throw new TypeError('Dataset local manifest materialization is unavailable.');
                 }
                 await this._materializeProjectLocalItems();
-                if (!(await this._confirmProjectDraftScope())) return;
+                if (!(await this._confirmProjectDraftScope())) { sayAsBefore(); return; }
                 this._requireUnchangedProjectSettings(settingsSnapshot);
                 const items = projectSaveItems(this._projectItems(), this._projectMissingItems || []);
                 const body = await requestProjectJson(

@@ -1388,6 +1388,7 @@ window.I18nLang_zhCN = {
     'manual.slotTypeCollection': '收藏夹',
     'manual.collectChoose': '选择一个收藏夹…',
     'manual.collectSlotFallback': '收藏夹',
+    'manual.slotNoFolder': '未选文件夹',
     'manual.actionVerbCollect': '收藏',
     'manual.collectHint': '加入「{name}」，文件不会被移动。',
     'manual.collectedToast': '已加入「{name}」（原图保持不动）',

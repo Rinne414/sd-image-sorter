@@ -1696,6 +1696,19 @@ test('Save As discloses browser-only caption edits while persisting the ordered 
     dm._renderQueue()
   })
 
+  // "No", or a click beside the question: nothing is being saved, and the line beside the buttons says so.
+  const status = page.getByTestId('dataset-project-status')
+  for (const leave of [() => page.locator('#btn-confirm-cancel').click(), () => page.keyboard.press('Escape')]) {
+    await page.getByTestId('dataset-project-save-as').click()
+    await submitInputModal(page, 'Character set')
+    await expect(status).toHaveAttribute('data-state', 'saving')
+    await expect(page.locator('#confirm-modal')).toHaveClass(/visible/)
+    await leave()
+    await expect(status).toHaveAttribute('data-state', 'idle')
+    await expect(status).toHaveText('No saved project')
+  }
+  expect(createBody).toBeNull()
+
   await page.getByTestId('dataset-project-save-as').click()
   await submitInputModal(page, 'Character set')
   await expect(page.locator('#confirm-message')).toContainText('browser draft')

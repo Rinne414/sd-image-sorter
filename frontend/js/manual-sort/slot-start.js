@@ -337,7 +337,7 @@ function getManualSortFolderName(path) {
 function updateFolderNames() {
     const { $ } = window.App;
 
-    Object.keys(DEFAULT_FOLDER_LABELS).forEach((key) => {
+    MANUAL_SORT_FOLDER_KEYS.forEach((key) => {
         const nameEl = $(`#folder-name-${key}`);
         if (!nameEl) return;
 
@@ -357,9 +357,10 @@ function updateFolderNames() {
 
         const path = ManualSortState.folders[key];
         nameEl.title = path || '';
+        // It read "Delete" on S and "Best" on D, and a press only said that the key has no folder.
         nameEl.textContent = path
             ? getManualSortFolderName(path)
-            : (DEFAULT_FOLDER_LABELS[key] || key.toUpperCase());
+            : manualSortText('manual.slotNoFolder', 'No folder', '未选文件夹');
     });
 }
 

@@ -163,4 +163,10 @@ test('the WASD screen names each key destination', async ({ page }) => {
     await expect(label).toHaveText(name)
     await expect(label).toHaveAttribute('title', FOLDERS[key as 'w' | 'a'])
   }
+  // A key without a folder promises nothing ("Delete" stood on S), in either language.
+  for (const [lang, words] of [['en', 'No folder'], ['zh-CN', '未选文件夹']] as const) {
+    await page.evaluate((next) => (window as any).I18n.setLang(next), lang)
+    for (const key of ['s', 'd']) await expect(page.locator(`#folder-name-${key}`)).toHaveText(words)
+  }
+  await expect(page.locator('#folder-name-w')).toHaveText('old-w')
 })

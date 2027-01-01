@@ -1377,6 +1377,7 @@ window.I18nLang_en = {
     'manual.slotTypeCollection': 'Collection',
     'manual.collectChoose': 'Choose a collection…',
     'manual.collectSlotFallback': 'Collection',
+    'manual.slotNoFolder': 'No folder',
     'manual.actionVerbCollect': 'add',
     'manual.collectHint': 'Adds to “{name}”; the file is not moved.',
     'manual.collectedToast': 'Added to “{name}” (original kept in place)',

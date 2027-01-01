@@ -104,6 +104,33 @@ const isDrawn = (page: Page) => page.evaluate(`(() => {
   return red > 200 && green < 80 && blue < 80
 })()`)
 
+test('a picture that is sent here is the one shown, also when others still wait; what was drawn on those stays', async ({ page }) => {
+  const [first, second, third] = IMAGES.map(({ id }) => id) as [number, number, number]
+  await draw(page)
+  await kept(page, first)
+  const send = (ids: number[], options = {}) => page.evaluate(`void window.App.addToCensorQueue(${JSON.stringify(ids)}, ${JSON.stringify(options)})`)
+  await page.evaluate(`CensorState.queue = CensorState.queue.filter((one) => one.id !== ${third}); renderQueue()`)
+
+  await page.locator('.nav-tab[data-view="gallery"]').click()
+  await send([third])
+  await expect(page.locator('#view-censor.active')).toBeVisible()
+  await waitForActive(page, third)
+  // One that waits in the queue already is opened as well.
+  await page.locator('.nav-tab[data-view="gallery"]').click()
+  await send([second])
+  await waitForActive(page, second)
+  // Chosen on the page itself: the open picture stays.
+  await page.evaluate(`CensorState.queue = CensorState.queue.filter((one) => one.id !== ${third}); renderQueue()`)
+  await send([third], { keepsOpen: true })
+  await expect.poll(() => queueIds(page)).toEqual([first, second, third])
+  await page.waitForTimeout(300)
+  expect(await page.evaluate('CensorState.pendingActiveId ?? CensorState.activeId')).toBe(second)
+
+  await send([first])
+  await waitForActive(page, first)
+  await expect.poll(() => isDrawn(page)).toBe(true)
+})
+
 test('a drawn cover is there again after the window was closed, and closing does not ask', async ({ page }) => {
   await draw(page)
   await kept(page, IMAGES[0]!.id)

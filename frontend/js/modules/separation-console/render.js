@@ -34,14 +34,18 @@ Object.assign(SeparationConsole, {
         _updateTokenCounter() {
             const box = document.getElementById('dataset-editor-textarea');
             const id = this.dm?.activeId;
-            if (!box || id == null) return;
             let counter = document.getElementById('dataset-token-counter');
+            if (!box || id == null) {
+                if (counter) counter.hidden = true;
+                return;
+            }
             if (!counter) {
                 counter = document.createElement('div');
                 counter.id = 'dataset-token-counter';
                 counter.className = 'dataset-token-counter';
                 box.insertAdjacentElement('afterend', counter);
             }
+            counter.hidden = false;
             // The trainer reads tags and sentence as one text, so both count.
             const type = this.dm._captionTypeFor?.(id) || 'booru';
             const tags = type === 'nl' ? '' : box.value || '';

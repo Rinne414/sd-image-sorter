@@ -313,6 +313,7 @@ async function initManualSort() {
         updateManualSortScopeStatus();
     });
     document.addEventListener('languageChanged', () => {
+        updateFolderNames();
         updateManualSortFilterSummary();
         setManualSortOperationMode(ManualSortState.operationMode, { persist: false, updateUi: true });
         if (ManualSortState.resumeBannerSessionSnapshot) {
