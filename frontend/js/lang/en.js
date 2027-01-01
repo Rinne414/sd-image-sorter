@@ -2363,7 +2363,7 @@ window.I18nLang_en = {
     'modal.colorDistribution': 'Color Distribution',
     'modal.histogramSplit': 'Separate',
     'modal.histogramLuma': 'Brightness',
-    'modal.colorHint': 'Use RGB, Split, or Luma views to inspect overall balance.',
+    'modal.colorHint': 'The three colors over each other, each on its own, or only how bright it is.',
     'modal.folder': 'Folder',
     'modal.tags': 'Tags',
     'modal.edit': 'Edit',

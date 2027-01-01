@@ -2552,7 +2552,7 @@ window.I18nLang_zhCN = {
     'modal.colorDistribution': '颜色分布',
     'modal.histogramSplit': '分开',
     'modal.histogramLuma': '明暗',
-    'modal.colorHint': '可切换 RGB、分离通道或亮度视图来观察整体分布。',
+    'modal.colorHint': '三种颜色叠在一起、各看各的，或只看明暗。',
     'modal.folder': '文件夹',
     'modal.tags': '标签',
     'modal.edit': '编辑',
