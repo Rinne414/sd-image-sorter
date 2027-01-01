@@ -212,7 +212,7 @@ def rename_folder(folder: str, new_name: str) -> Dict[str, Any]:
             roots = _repoint_roots(cursor, old_indexed, new_indexed)
     except Exception:
         # The records still name the old folder: put the folder back under it.
-        os.rename(new, old)
+        once_the_file_is_free(os.rename, new, old)
         raise
 
     _invalidate_facet_caches()

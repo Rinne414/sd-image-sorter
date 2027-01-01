@@ -19,6 +19,7 @@ from PIL import Image
 
 from services import image_metadata_writer, replaced_files
 from services.censor import output_io
+from services.dataset_export import engine
 from utils import atomic_staging, file_in_use
 
 pytestmark = pytest.mark.skipif(
@@ -48,12 +49,18 @@ def _save_censored(target: Path) -> None:
     output_io._save_pillow_image_atomically(Image.new("RGB", (16, 16), color="red"), str(target), "PNG", {})
 
 
+def _export_again(target: Path) -> None:
+    staging = target.with_name("new.tmp")
+    Image.new("RGB", (16, 16), color="red").save(staging, format="PNG")
+    engine._publish_staged_row([(staging, target)])
+
+
 def _make_room(target: Path) -> None:
     os.replace(replaced_files._make_room(target), target)
     Image.new("RGB", (16, 16), color="red").save(target)
 
 
-@pytest.mark.parametrize("save", [_publish, _save_edited, _save_censored, _make_room])
+@pytest.mark.parametrize("save", [_publish, _save_edited, _save_censored, _export_again, _make_room])
 def test_a_save_waits_for_a_reader_to_finish(tmp_path: Path, save) -> None:
     target = _picture(tmp_path)
     handle = open(target, "rb")

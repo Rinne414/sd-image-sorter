@@ -143,6 +143,7 @@ from utils.atomic_staging import (
     discard_staging_file,
     publish_staging_file,
 )
+from utils.file_in_use import once_the_file_is_free, replace_once_free
 from utils.path_validation import normalize_user_path
 from text_counts import count_text
 
@@ -304,9 +305,9 @@ def _rollback_published_row(
     for target, backup in reversed(published):
         try:
             if backup is None:
-                target.unlink(missing_ok=True)
+                once_the_file_is_free(Path(target).unlink, True)
             else:
-                os.replace(str(backup), str(target))
+                replace_once_free(backup, target)
         except OSError as exc:
             errors.append(f"target={target}, error={exc}")
     return errors
@@ -330,7 +331,7 @@ def _publish_staged_row(
             current_backup = None
             if target.exists():
                 backup_path = _allocate_row_staging_path(target)
-                os.replace(str(target), str(backup_path))
+                replace_once_free(target, backup_path)
                 current_backup = backup_path
             try:
                 os.replace(str(staged_path), str(target))

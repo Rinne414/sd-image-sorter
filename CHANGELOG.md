@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Undo of a move waits until the picture is free**: when the page was just loading one of the moved pictures, Undo left that file in both folders and every further Undo was refused, because "another file with that name is already there". It now waits for the picture, and a file that stays in use is left whole where it is, so Undo can be pressed again. An export that moves pictures waits in the same way.
   - **撤销移动会等图片空出来**：页面正好在读某张图时，撤销以前会在两个文件夹里各留一份，之后再撤销都会说“已经有另一个同名文件”。现在会先等一下；一直被占用的图就留在原处，可以再按一次撤销。用“移动”方式导出训练集也一样会等。
-- **Saving over a picture that is being shown works**: when the page was still loading the picture, a save of edited information, a censored picture or a mask failed at once with "the file is open in another program", and that program was this one. The save now waits for it, about two seconds at most.
-  - **保存正在显示的图不会再失败**：页面还在读那张图时，保存改过的信息、打码后的图或遮罩会马上失败，说“文件被另一个程序打开”，其实就是本程序自己在读。现在会先等它读完，最多约两秒。
+- **Saving over a picture that is being shown works**: when the page was still loading the picture, a save of edited information, a censored picture, a mask or a training set exported into the same folder again failed at once with "the file is open in another program", and that program was this one. The save now waits for it, about two seconds at most.
+  - **保存正在显示的图不会再失败**：页面还在读那张图时，保存改过的信息、打码后的图、遮罩，或再次导出到同一个文件夹的训练集会马上失败，说“文件被另一个程序打开”，其实就是本程序自己在读。现在会先等它读完，最多约两秒。
 - **Favorites come back with their files**: a favorite that was removed from the library and imported again had no heart until the program was opened the next time. The number over the gallery also follows at once when pictures leave or enter the collection that is shown.
   - **重新导入的图，收藏马上认得**：从图库移除又重新导入的收藏图，以前要重开程序才有红心。正在看的合集里拿出或加入图片后，上方的数字也会马上更新。
 - **An exported list keeps the name of its library**: with a Chinese name the file was called "library-export-_.json".
