@@ -36,7 +36,7 @@ Object.assign(SeparationConsole, {
             const id = this.dm?.activeId;
             let counter = document.getElementById('dataset-token-counter');
             if (!box || id == null) {
-                if (counter) counter.hidden = true;
+                for (const part of [counter, document.getElementById('dataset-token-counter-note')]) if (part) part.hidden = true;
                 return;
             }
             if (!counter) {

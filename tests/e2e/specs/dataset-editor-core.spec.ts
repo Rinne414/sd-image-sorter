@@ -358,7 +358,7 @@ test('trigger quickfill can be saved before an image is queued', async ({ page }
   ))).toBe(true)
 })
 
-test('clearing the queue preserves managed trigger ownership for the next replacement', async ({ page }) => {
+test('clearing the queue gives up its trigger word, and the next one stands alone in the captions', async ({ page }) => {
   await stubTriggerCaptionPreview(page, 'clear-replace')
   await page.route('**/api/images/705', async (route) => {
     await route.fulfill({ json: { tags: [] } })
@@ -392,8 +392,8 @@ test('clearing the queue preserves managed trigger ownership for the next replac
     }
   })).toEqual({
     imageIds: [],
-    managedTrigger: 'Old_Token',
-    commonTags: 'Old_Token',
+    managedTrigger: '',
+    commonTags: '',
   })
 
   await page.locator('#dataset-trigger').fill('New_Token')
@@ -2020,8 +2020,9 @@ test('historical trigger cleanup preserves an empty local caption through clear 
       exportOverride: payload.image_overrides[path],
     }
   }, { path: localItem.abs_path, dsId: localItem.ds_id })).toEqual({
-    captionEdit: 'Current_Trigger',
-    exportOverride: 'Current_Trigger',
+    // Still empty, not the file's 'Legacy_Trigger' again; the word of the cleared set went with it.
+    captionEdit: '',
+    exportOverride: '',
   })
 })
 

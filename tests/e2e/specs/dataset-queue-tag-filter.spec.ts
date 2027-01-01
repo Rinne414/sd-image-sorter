@@ -292,11 +292,12 @@ test('after clearing the dataset nothing of its last picture is left beside the 
   await openDatasetWith(page, FILTER_CAPTIONS)
   await page.evaluate(() => {
     const dm = (window as any).DatasetMaker
-    dm.captionEdits.set(901, '1girl')
+    // Longer than the text encoder reads: the advice under the count stands there too.
+    dm.captionEdits.set(901, Array.from({ length: 60 }, (_, at) => `long tag ${at}`).join(', '))
     dm._setActive(901)
   })
-  const ofThePicture = page.locator('#dataset-tag-pills-section, #dataset-caption-diff, #dataset-token-counter')
-  await expect(ofThePicture.filter({ visible: true })).toHaveCount(3)
+  const ofThePicture = page.locator('#dataset-tag-pills-section, #dataset-caption-diff, #dataset-token-counter, #dataset-token-counter-note')
+  await expect(ofThePicture.filter({ visible: true })).toHaveCount(4)
   await page.locator('#btn-dataset-clear').click()
   await page.locator('#confirm-modal.visible #btn-confirm-ok').click()
   await expect(page.locator('#dataset-editor-empty')).toBeVisible()
