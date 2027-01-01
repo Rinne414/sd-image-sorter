@@ -5,6 +5,19 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+test('an exported list has the name of its library, in Chinese too', async ({ page }) => {
+  await page.goto('/')
+  await expect.poll(() => page.evaluate(() => Boolean((window as any).LibraryWorkspace))).toBe(true)
+  const savedAs = async (name: string) => {
+    const saved = page.waitForEvent('download')
+    await page.evaluate((called) => { void (window as any).LibraryWorkspace.exportLibraryIndex('main', called) }, name)
+    return (await saved).suggestedFilename()
+  }
+  expect(await savedAs('冬日图库 2')).toBe('library-export-冬日图库_2.json')
+  // What no file name may hold is left out.
+  expect(await savedAs('a/b:c?')).toBe('library-export-a_b_c_.json')
+})
+
 // New library and Rename library ask for the name in the program's own
 // dialog. They used the browser's prompt box, which the desktop program
 // (Electron) does not have: it throws, so both buttons did nothing there.

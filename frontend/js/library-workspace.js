@@ -655,7 +655,8 @@
             const blob = await res.blob();
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            const safe = String(libraryName || id).replace(/[^\w\-]+/g, '_').slice(0, 40);
+            // Letters of every language: a Chinese name would be nothing but "_".
+            const safe = String(libraryName || id).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 40);
             a.href = url;
             a.download = `library-export-${safe || 'library'}.json`;
             document.body.appendChild(a);
